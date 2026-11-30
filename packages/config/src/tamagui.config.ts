@@ -52,6 +52,19 @@ const nocheBrasa = {
   brasaOnAccent: "#FFFFFF",
   brasaOk: "#0B7A63",
   brasaError: "#C62F3A",
+  // One hue per business category so the sidebar chip identifies the type
+  // by color: bright shades for the dark Noche surface, deep shades for the
+  // light Brasa surface. "Other" deliberately stays on `muted`.
+  nocheCategoryFood: "#F2B84B",
+  nocheCategoryHealth: "#4ED8A6",
+  nocheCategoryRetail: "#5CA8FF",
+  nocheCategoryServices: "#B18AFF",
+  nocheCategoryComputing: "#4EC9E8",
+  brasaCategoryFood: "#B3730E",
+  brasaCategoryHealth: "#0E7A52",
+  brasaCategoryRetail: "#1D5FC2",
+  brasaCategoryServices: "#6C3FB5",
+  brasaCategoryComputing: "#0E7490",
 } as const;
 
 // Theme alias layer (additive: default preset themes stay untouched).
@@ -69,6 +82,11 @@ const nocheTheme = {
   onAccent: nocheBrasa.nocheOnAccent,
   ok: nocheBrasa.nocheOk,
   error: nocheBrasa.nocheError,
+  categoryFood: nocheBrasa.nocheCategoryFood,
+  categoryHealth: nocheBrasa.nocheCategoryHealth,
+  categoryRetail: nocheBrasa.nocheCategoryRetail,
+  categoryServices: nocheBrasa.nocheCategoryServices,
+  categoryComputing: nocheBrasa.nocheCategoryComputing,
 } as const;
 
 const brasaTheme = {
@@ -82,6 +100,11 @@ const brasaTheme = {
   onAccent: nocheBrasa.brasaOnAccent,
   ok: nocheBrasa.brasaOk,
   error: nocheBrasa.brasaError,
+  categoryFood: nocheBrasa.brasaCategoryFood,
+  categoryHealth: nocheBrasa.brasaCategoryHealth,
+  categoryRetail: nocheBrasa.brasaCategoryRetail,
+  categoryServices: nocheBrasa.brasaCategoryServices,
+  categoryComputing: nocheBrasa.brasaCategoryComputing,
 } as const;
 
 const tamaguiConfig = createTamagui({
