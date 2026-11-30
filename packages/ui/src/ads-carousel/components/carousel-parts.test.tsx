@@ -4,7 +4,6 @@ import {
   ContactActions,
   ContactRow,
   FlyerNavButton,
-  FlyerTransition,
 } from "@aqui-suena/ui/ads-carousel/components/carousel-parts";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
@@ -69,22 +68,5 @@ describe("FlyerNavButton", () => {
     expect(screen.getByRole("button", { name: "Next ad" }).getAttribute("data-testid")).toBe(
       "ads-carousel-next",
     );
-  });
-});
-
-describe("FlyerTransition", () => {
-  afterEach(() => {
-    cleanup();
-  });
-
-  it("renders its children inside the flyer layer", () => {
-    renderWithProviders(
-      <FlyerTransition>
-        <span>flyer content</span>
-      </FlyerTransition>,
-    );
-
-    expect(screen.getByTestId("ads-carousel-flyer-layer")).toBeTruthy();
-    expect(screen.getByText("flyer content")).toBeTruthy();
   });
 });

@@ -132,21 +132,37 @@ Every string below is quoted verbatim from the designs; do not reword UI copy.
   as `flyer-<business-slug>.<ext>`; native downloads it into the cache with
   `expo-file-system` and opens the system share sheet with `expo-sharing`,
   falling back to `Linking` when sharing is unavailable (no permissions).
-- **Flyer transition**: on web/desktop the image layer remounts keyed by the
-  current item and fades/slides in with the `quickLessBouncy` preset (Tamagui
-  CSS driver). Native remounts the same keyed layer and slides it 12 px
-  horizontally with the RN Animated driver, animating only the transform and
-  keeping opacity at 1, so the image is visible throughout; the native image
-  adapter ignores the Tamagui transition preset. The badge and navigation
-  buttons stay mounted outside the animated layer.
+- **Flyer strip motion (unified)**: the flyer panel renders as a three-slide
+  strip (previous / current / next, wrap-aware; the current flyer alone until
+  the panel is measured or when only one flyer exists). Every navigation
+  source — finger drag, prev/next buttons, auto-advance — runs one motion
+  machine: the track parks at the commit offset for one frame (the slots
+  reframe with the new index) and eases to rest with the quickLessBouncy
+  timing (220 ms, no bounce). Web drives a plain CSS transform + transition
+  on a raw track element; native binds the drag hook's shared Animated.Value
+  (finger-follow on the UI thread, no per-frame re-renders) and settles with
+  an Animated timing (220 ms ease-out, useNativeDriver). A rejected drag
+  springs back the same way from wherever the finger released, and a new
+  drag stops a running settle so the animation never fights the finger. The
+  retired remount fade/slide layer (FlyerTransition + flyer-animation) is
+  superseded by this motion. The badge and navigation buttons stay mounted
+  outside the strip.
 - **Navigation buttons**: circular 44×44 buttons in `surface` with a
   `borderColor` border and a chevron icon, vertically centred on the image
   (`left/right: 12`). They carry `aria-label="Anuncio anterior"` /
   `"Anuncio siguiente"` (per locale) and are hidden when only one flyer is
-  available. Horizontal drag over the card navigates one flyer in either
-  direction (40 px threshold, horizontal component must exceed the vertical);
-  a manual navigation restarts the auto-advance timer. The flyer container
-  keeps `role="group"` and `aria-label="Anuncio N de M"` for the current slide.
+  available. Horizontal drag over the card follows the finger so the neighbor
+  flyer peeks in from the edge; navigation is decided once, on release, by the
+  shared 40 px horizontal-dominance threshold, and a rejected drag springs
+  back with the same motion (so the 10–40 px range feels alive instead of
+  dead). On every platform the strip drives the peek: web follows the live
+  pointer offset while native claims the responder at the capture phase only
+  after ~10 px of horizontal movement, so taps keep opening the flyer viewer
+  and a claimed drag terminates the pending press instead. `swipeDirection`
+  ignores non-finite deltas, so platform events without the expected
+  coordinate fields can never phantom-navigate. A manual navigation restarts
+  the auto-advance timer. The flyer container keeps `role="group"` and
+  `aria-label="Anuncio N de M"` for the current slide.
 - **Card wrapper**: `border-radius: 28`, `border 1px --bd`, `overflow: hidden`,
   `background: surface`.
 - **Badge row**: top-right (`right:12; top:12`), `gap:8`, aligned as one

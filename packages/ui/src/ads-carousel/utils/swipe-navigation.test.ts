@@ -17,4 +17,10 @@ describe("swipeDirection", () => {
   it("ignores a mostly vertical drag", () => {
     expect(swipeDirection(-80, 120)).toBeNull();
   });
+
+  it("ignores non-finite deltas from events without the expected coordinate fields", () => {
+    expect(swipeDirection(Number.NaN, Number.NaN)).toBeNull();
+    expect(swipeDirection(-120, Number.NaN)).toBeNull();
+    expect(swipeDirection(Number.NaN, 4)).toBeNull();
+  });
 });
