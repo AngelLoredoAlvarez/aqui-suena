@@ -46,6 +46,24 @@ describe("BusinessCard", () => {
     expect(screen.getByTestId("business-card-a-category").textContent).toBe("Comida");
   });
 
+  it("colors the category chip with the theme token of its business type", () => {
+    renderWithProviders(<BusinessCard item={ITEM} selected={false} />, { locale: "en" });
+
+    expect(getComputedStyle(screen.getByTestId("business-card-a-category")).color).toBe(
+      "rgb(242, 184, 75)",
+    );
+  });
+
+  it("keeps the chip neutral for uncategorized businesses", () => {
+    renderWithProviders(<BusinessCard item={{ ...ITEM, category: "other" }} selected={false} />, {
+      locale: "en",
+    });
+
+    expect(getComputedStyle(screen.getByTestId("business-card-a-category")).color).toBe(
+      "rgb(163, 179, 194)",
+    );
+  });
+
   it("shrinks a long name to fit the measured width", () => {
     const longName = "Comida Casera con Sabor a Perú";
     const rectSpy = vi

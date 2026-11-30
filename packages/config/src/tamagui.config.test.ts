@@ -70,6 +70,14 @@ describe("noche/brasa theme pairs", () => {
     expect(colorVal("nocheError")).toBe("#FF6B6B");
   });
 
+  it("exposes the Noche business category colors", () => {
+    expect(colorVal("nocheCategoryFood")).toBe("#F2B84B");
+    expect(colorVal("nocheCategoryHealth")).toBe("#4ED8A6");
+    expect(colorVal("nocheCategoryRetail")).toBe("#5CA8FF");
+    expect(colorVal("nocheCategoryServices")).toBe("#B18AFF");
+    expect(colorVal("nocheCategoryComputing")).toBe("#4EC9E8");
+  });
+
   it("exposes Brasa light tokens", () => {
     expect(colorVal("brasaBg")).toBe("#F6F3EE");
     expect(colorVal("brasaSurface")).toBe("#FFFFFF");
@@ -81,6 +89,14 @@ describe("noche/brasa theme pairs", () => {
     expect(colorVal("brasaOnAccent")).toBe("#FFFFFF");
     expect(colorVal("brasaOk")).toBe("#0B7A63");
     expect(colorVal("brasaError")).toBe("#C62F3A");
+  });
+
+  it("exposes the Brasa business category colors", () => {
+    expect(colorVal("brasaCategoryFood")).toBe("#B3730E");
+    expect(colorVal("brasaCategoryHealth")).toBe("#0E7A52");
+    expect(colorVal("brasaCategoryRetail")).toBe("#1D5FC2");
+    expect(colorVal("brasaCategoryServices")).toBe("#6C3FB5");
+    expect(colorVal("brasaCategoryComputing")).toBe("#0E7490");
   });
 });
 
@@ -114,6 +130,19 @@ describe("noche/brasa themes", () => {
     expect(themeVal("brasa", "onAccent")).toBe("#FFFFFF");
     expect(themeVal("brasa", "ok")).toBe("#0B7A63");
     expect(themeVal("brasa", "error")).toBe("#C62F3A");
+  });
+
+  it("maps the business category tokens to theme-specific values", () => {
+    expect(themeVal("noche", "categoryFood")).toBe("#F2B84B");
+    expect(themeVal("noche", "categoryHealth")).toBe("#4ED8A6");
+    expect(themeVal("noche", "categoryRetail")).toBe("#5CA8FF");
+    expect(themeVal("noche", "categoryServices")).toBe("#B18AFF");
+    expect(themeVal("noche", "categoryComputing")).toBe("#4EC9E8");
+    expect(themeVal("brasa", "categoryFood")).toBe("#B3730E");
+    expect(themeVal("brasa", "categoryHealth")).toBe("#0E7A52");
+    expect(themeVal("brasa", "categoryRetail")).toBe("#1D5FC2");
+    expect(themeVal("brasa", "categoryServices")).toBe("#6C3FB5");
+    expect(themeVal("brasa", "categoryComputing")).toBe("#0E7490");
   });
 
   it("keeps every default theme token inside noche and brasa", () => {

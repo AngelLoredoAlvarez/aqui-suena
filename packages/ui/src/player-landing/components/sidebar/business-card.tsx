@@ -1,5 +1,7 @@
 import type { AdsCarouselItem } from "@aqui-suena/api/client";
 import { useLocale } from "@aqui-suena/ui/i18n";
+import type { CategoryTone } from "@aqui-suena/ui/player-landing/utils/category-tone";
+import { categoryTone } from "@aqui-suena/ui/player-landing/utils/category-tone";
 import { fitNameFontSize } from "@aqui-suena/ui/shared/utils/fit-name-font-size";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { LayoutChangeEvent } from "react-native";
@@ -8,7 +10,7 @@ import { Button, isWeb, type TamaguiTextElement, Text, XStack, YStack } from "ta
 const BASE_NAME_FONT_SIZE = 14;
 const MIN_NAME_FONT_SIZE = 8;
 
-type CardBadgeTone = "ok" | "error" | "muted";
+type CardBadgeTone = "ok" | "error" | CategoryTone;
 
 function CardBadge({
   testID,
@@ -124,7 +126,7 @@ export function BusinessCard({
         >
           {item.name}
         </Text>
-        <CardBadge testID={`business-card-${item.id}-category`} tone="muted">
+        <CardBadge testID={`business-card-${item.id}-category`} tone={categoryTone(item.category)}>
           {dictionary.category(item.category)}
         </CardBadge>
         <CardBadge testID={`business-card-${item.id}-status`} tone={item.isOpen ? "ok" : "error"}>
