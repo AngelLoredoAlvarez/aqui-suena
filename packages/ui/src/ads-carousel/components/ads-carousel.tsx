@@ -3,8 +3,9 @@ import {
   ContactActions,
   ContactRow,
   FlyerNavButton,
-  FlyerTransition,
 } from "@aqui-suena/ui/ads-carousel/components/carousel-parts";
+import { FlyerStrip } from "@aqui-suena/ui/ads-carousel/components/flyer-strip";
+import type { FlyerStripMotion } from "@aqui-suena/ui/ads-carousel/components/flyer-strip-slots";
 import { useCarouselDrag } from "@aqui-suena/ui/ads-carousel/hooks/use-carousel-drag";
 import { composeMeta } from "@aqui-suena/ui/ads-carousel/utils/compose-meta";
 import { formatSchedule } from "@aqui-suena/ui/ads-carousel/utils/format-schedule";
@@ -12,9 +13,13 @@ import {
   getResponsiveCarouselMaxW,
   getResponsiveFlyerWidth,
 } from "@aqui-suena/ui/ads-carousel/utils/responsive";
+import {
+  commitOffset,
+  enterOffset,
+  type StripDirection,
+} from "@aqui-suena/ui/ads-carousel/utils/strip-motion";
 import { FlyerLightbox } from "@aqui-suena/ui/flyer-lightbox/flyer-lightbox";
 import { useLocale } from "@aqui-suena/ui/i18n";
-import { OptimizedImage } from "@aqui-suena/ui/optimized-image";
 import { useImagePrefetch } from "@aqui-suena/ui/optimized-image/use-image-prefetch";
 import { Icon } from "@aqui-suena/ui/shared";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
@@ -246,35 +251,44 @@ export function AdsCarousel({
   const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [openFlyer, setOpenFlyer] = useState<AdsCarouselItem | null>(null);
+  const [panelWidth, setPanelWidth] = useState(0);
+  const [motion, setMotion] = useState<FlyerStripMotion>({ nonce: 0, from: null });
 
   const hasItems = items.length > 0;
   const safeIndex = hasItems ? index % items.length : 0;
 
-  const advance = useCallback(() => {
-    if (!hasItems) return;
-    setIndex((i) => (i + 1) % items.length);
-  }, [hasItems, items.length]);
-
-  const goTo = useCallback(
-    (next: number) => {
+  /** One motion machine for every navigation source (drag, buttons, timer). */
+  const navigate = useCallback(
+    (direction: StripDirection, from: number | null): void => {
       if (!hasItems) return;
-      setIndex(((next % items.length) + items.length) % items.length);
+
+      const step = direction === "next" ? 1 : -1;
+
+      setIndex((i) => (((i + step) % items.length) + items.length) % items.length);
+      setMotion((current) => ({ nonce: current.nonce + 1, from }));
     },
     [hasItems, items.length],
   );
 
-  const goPrevious = (): void => goTo(safeIndex - 1);
-  const goNext = (): void => goTo(safeIndex + 1);
+  const advance = useCallback(() => {
+    navigate("next", enterOffset("next", panelWidth));
+  }, [navigate, panelWidth]);
 
-  const {
-    dragging,
-    swiped,
-    handlePointerDown,
-    handlePointerMove,
-    handlePointerUp,
-    handlePointerCancel,
-    handlePointerLeave,
-  } = useCarouselDrag({ previous: goPrevious, next: goNext });
+  const goPrevious = (): void => navigate("previous", enterOffset("previous", panelWidth));
+  const goNext = (): void => navigate("next", enterOffset("next", panelWidth));
+
+  const handleSwipe = (direction: StripDirection, dx: number): void => {
+    navigate(direction, commitOffset(dx, direction, panelWidth));
+  };
+
+  const handleSettle = (): void => {
+    setMotion((current) => ({ nonce: current.nonce + 1, from: null }));
+  };
+
+  const { dragging, swiped, offset, handlers } = useCarouselDrag({
+    onSwipe: handleSwipe,
+    onSettle: handleSettle,
+  });
 
   const isPaused = hovered || dragging || openFlyer !== null;
 
@@ -350,11 +364,7 @@ export function AdsCarousel({
       onTouchStart={() => setHovered(true)}
       onTouchEnd={() => setHovered(false)}
       onTouchCancel={() => setHovered(false)}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerCancel}
-      onPointerLeave={handlePointerLeave}
+      {...handlers}
     >
       <YStack
         testID="ads-carousel-flyer"
@@ -365,18 +375,16 @@ export function AdsCarousel({
         width={isWide ? flyerW : undefined}
         shrink={isWide ? 0 : undefined}
         flex={isWide ? undefined : 1}
+        onLayout={(event: LayoutChangeEvent) => setPanelWidth(event.nativeEvent.layout.width)}
       >
-        <FlyerTransition key={current.id}>
-          <OptimizedImage
-            src={current.imageUrl}
-            alt={current.alt}
-            fill
-            objectFit="contain"
-            rounded={0}
-            priority
-            draggable={false}
-          />
-        </FlyerTransition>
+        <FlyerStrip
+          items={items}
+          index={safeIndex}
+          width={panelWidth}
+          dragging={dragging}
+          offset={offset}
+          motion={motion}
+        />
         <Button
           testID="ads-carousel-open-flyer"
           type="button"

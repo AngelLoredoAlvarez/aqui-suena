@@ -158,13 +158,16 @@ describe("AdsCarousel", () => {
     expect(screen.queryByRole("button", { name: "Anuncio siguiente" })).toBeNull();
   });
 
-  it("navigates with a horizontal drag", () => {
+  it("navigates with a horizontal drag once the pointer is released", () => {
     renderWithProviders(<AdsCarousel items={ITEMS} />, { locale: "es" });
 
     const carousel = screen.getByTestId("ads-carousel");
 
     fireEvent.pointerDown(carousel, { clientX: 220, clientY: 120 });
     fireEvent.pointerMove(carousel, { clientX: 120, clientY: 124 });
+    expect(screen.getByAltText("Ad A")).toBeTruthy();
+
+    fireEvent.pointerUp(carousel, { clientX: 120, clientY: 124 });
 
     expect(screen.getByAltText("Ad B")).toBeTruthy();
   });
@@ -181,16 +184,16 @@ describe("AdsCarousel", () => {
     expect(prefetchImages).toHaveBeenLastCalledWith([ITEMS[0]?.imageUrl]);
   });
 
-  it("remounts the flyer layer so the change runs its transition", () => {
+  it("renders the flyer strip and swaps its current slide on navigation", () => {
     renderWithProviders(<AdsCarousel items={ITEMS} />, { locale: "es" });
-    const firstLayer = screen.getByTestId("ads-carousel-flyer-layer");
+
+    expect(screen.getByTestId("flyer-strip")).toBeTruthy();
+    expect(within(screen.getByTestId("flyer-strip-slide-current")).getByAltText("Ad A"));
 
     fireEvent.click(screen.getByRole("button", { name: "Anuncio siguiente" }));
 
-    const secondLayer = screen.getByTestId("ads-carousel-flyer-layer");
-    expect(secondLayer).not.toBe(firstLayer);
+    expect(within(screen.getByTestId("flyer-strip-slide-current")).getByAltText("Ad B"));
   });
-
   it("restarts auto-advance after a manual drag", () => {
     vi.useFakeTimers();
     renderWithProviders(<AdsCarousel items={ITEMS} autoAdvanceMs={100} />, { locale: "es" });

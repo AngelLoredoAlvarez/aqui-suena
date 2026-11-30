@@ -1,9 +1,6 @@
-import { flyerLayerStyle } from "@aqui-suena/ui/ads-carousel/utils/flyer-animation";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { Icon } from "@aqui-suena/ui/shared";
-import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
-import { Button, isWeb, Text, XStack, YStack } from "tamagui";
+import { Button, Text, XStack, YStack } from "tamagui";
 
 export function ContactRow({ label, value }: { label: string; value: string }) {
   return (
@@ -123,46 +120,5 @@ export function FlyerNavButton({
     >
       <Icon name={isPrevious ? "chevron-left" : "chevron-right"} size={22} tone="text" />
     </Button>
-  );
-}
-
-export function FlyerTransition({ children }: { children: ReactNode }) {
-  const [shown, setShown] = useState(false);
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setShown(true));
-
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
-  const layer = flyerLayerStyle(isWeb, shown);
-
-  if (!isWeb) {
-    return (
-      <YStack
-        testID="ads-carousel-flyer-layer"
-        transition="quickLessBouncy"
-        opacity={layer.opacity}
-        x={layer.x}
-        flex={1}
-        width="100%"
-        overflow="hidden"
-      >
-        {children}
-      </YStack>
-    );
-  }
-
-  return (
-    <YStack
-      testID="ads-carousel-flyer-layer"
-      transition="quickLessBouncy"
-      opacity={layer.opacity}
-      x={layer.x}
-      position="absolute"
-      inset={0}
-    >
-      {children}
-    </YStack>
   );
 }
