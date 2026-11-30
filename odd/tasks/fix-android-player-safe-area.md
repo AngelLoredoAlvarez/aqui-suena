@@ -1,6 +1,6 @@
 # fix/android-player-safe-area
 
-Status: closed 2026-11-16. Implemented and verified by the user on a physical
+Status: closed 2026-11-16. Implemented; verified on a physical
 Android device with the staging build `caf3c458` (versionCode 4). Reported
 2026-11-13 after installing the first staging APK on a physical Android device.
 
@@ -125,7 +125,7 @@ account is acquired.
   fallback, a pure `playerSpacing` helper with tests, and `SafeAreaProvider` in
   the mobile root. `packages/ui` now declares
   `react-native-safe-area-context`.
-- L5 (2026-11-16): Verified on the physical Android device by the user with the
+- L5 (2026-11-16): Verified on the physical Android device with the
   `caf3c458` staging build (versionCode 4): the landing clears the status bar and
   the player clears the navigation bar. The reported bug is closed. iOS stays
   unverified because there is no Mac and no paid Apple Developer account; that is

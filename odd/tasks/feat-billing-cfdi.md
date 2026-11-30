@@ -48,7 +48,7 @@ T4 and T6 share one commit because both edit `packages/db/src/schema.ts`; splitt
 
 L1 (2026-11-16): Authorized the CFDI slice and asked to run it in teaching mode, working together as in previous slices.
 
-L2 (2026-11-16): Teaching-mode rules recovered from Engram (#479, #574): the user transcribes the code, the agent gives complete well-explained code with target files and line references, strict TDD (RED → GREEN → REFACTOR), Clean Code and SOLID, no commits until explicit go-ahead, artifacts in English, chat in Spanish, one question at a time.
+L2 (2026-11-16): Teaching-mode working agreements (recovered from Engram #479, #574): the code is transcribed manually while the agent hands complete, well-explained code with target files and line references; strict TDD (RED → GREEN → REFACTOR); Clean Code and SOLID; commits only on explicit go-ahead; artifacts in English.
 
 L3 (2026-11-16): Slice decisions carried over from Engram (#586): port/adapter split, Facturama sandbox, `resolvePlan` gate, `UPGRADE_REQUIRED` prefix, `cfdi_invoices` + `payments.plan_id`, fiscal data open to authenticated accounts, sandbox credentials in Infisical.
 
