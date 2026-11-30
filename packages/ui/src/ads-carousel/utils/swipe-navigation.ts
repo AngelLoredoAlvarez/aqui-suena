@@ -8,6 +8,10 @@ export function swipeDirection(
   dy: number,
   threshold = DEFAULT_THRESHOLD_PX,
 ): SwipeDirection {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) {
+    return null;
+  }
+
   if (Math.abs(dx) < threshold || Math.abs(dx) <= Math.abs(dy)) {
     return null;
   }
