@@ -33,6 +33,6 @@ Out of scope: signup/verification and payment-receipt triggers (blocked on auth 
 - `RESEND_FROM` added to `.env.schema`; `RESEND_API_KEY` was already declared (sensitive, injected by Infisical). No secret is committed; the code reads the env var at runtime.
 - The only production trigger wired is `subscriptions.cancel`. Signup/verification, payment receipt and renewal reminders stay blocked (auth, payment provider, Worker cron).
 
-### L1 — 2026-11-11 — request summary (paraphrased)
+### L1 — 2026-11-11 — scope selection
 
-After closing the billing follow-ups, the user picked the "email sender + triggers" backlog item. Reconnaissance showed the domain already has `EmailSender`, `ResendEmailSender`, the renderer and the three notifiers, but none is wired and `SubscriptionService` has no production call site. The achievable slice is the sender + notifier wiring plus a `subscriptions.cancel` mutation; the auth and payment triggers stay blocked.
+After closing the billing follow-ups, the "email sender + triggers" backlog item was selected as the next slice. Reconnaissance showed the domain already has `EmailSender`, `ResendEmailSender`, the renderer and the three notifiers, but none is wired and `SubscriptionService` has no production call site. The achievable slice is the sender + notifier wiring plus a `subscriptions.cancel` mutation; the auth and payment triggers stay blocked.

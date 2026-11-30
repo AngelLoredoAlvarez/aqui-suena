@@ -12,8 +12,7 @@
 // Pass --mobile-only to start only Metro (with LAN IP injection) without
 // api/web/desktop — use when those are already running manually.
 //
-// Ctrl-C stops the whole group. Pass --android to open the app on a running
-// emulator or device once Metro is up.
+// Ctrl-C stops the whole group.
 //
 // Running the file boots the group; importing it only exposes the helpers below,
 // which scripts/dev.test.mjs exercises without touching a single port.

@@ -51,9 +51,9 @@ urgent-plumbing query). Cross-language retrieval confirmed.
 
 ## Log
 
-- L1 (2026-11-04): "¿podemos iniciar la inclusion de vectorize y ai gatway
-  en lo que tenemos del proyecto?" — followed by scope choice (a): vectorize
-  the plan catalog as a learning exercise.
+- L1 (2026-11-04): Objective set: start including Vectorize and AI Gateway in
+  the existing project; scope choice (a): vectorize the plan catalog as a
+  learning exercise.
 - L2 (2026-11-04): free-tier limits verified from official docs: Vectorize
   free = 30M queried dims/mo, 5M stored dims, 100 indexes; AI Gateway core
   free on all plans, 5% fee only on Unified Billing credits (we use BYOK /

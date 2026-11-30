@@ -130,7 +130,6 @@ export function usePlayer({
           continue;
         }
 
-        // result.kind === "playing"
         updatePlayerState("playing", url);
         lastUrlRef.current = url;
         driverRef.current.setNowPlaying?.(nowPlayingRef.current ?? null);

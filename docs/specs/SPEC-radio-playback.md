@@ -202,7 +202,7 @@ Conventions: zod-validated inputs in tRPC, media errors mapped via `describeMedi
 - Which indie operators, if any, grant written permission for in-app test streams? (link-out is the default until `permissionStatus=granted`)
 - Live metadata per test station (artist/track via Icecast JSON or just "Live" label)?
 - Fallback order across harness stations (per-station mirrors first, then next station, or fixed global order)?
-- Is `expo-audio` background enough for MVP or do we need track-player from day one?
+- Is `expo-audio` background enough for MVP, or is track-player required from day one?
 - Expo Router version pin and Next.js App Router as canonical (Pages Router excluded)?
 - Tamagui compiler enabled from day one? Which themes, tokens, and fonts are canonical?
 - Autoplay policy: audible-first attempt with `NotAllowedError` → `blocked` resume tap, or muted probe first? iOS silent-switch and Media Engagement Index expectations?
