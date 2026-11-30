@@ -50,7 +50,6 @@ export interface Logger {
   error(message: string, ...args: unknown[]): void;
 }
 
-/** Current behavior: inject the whole catalog into the prompt. */
 export class FullCatalogRetriever implements PlanCatalogRetriever {
   constructor(private readonly planRepository: PlanRepository) {}
 

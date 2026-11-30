@@ -1,4 +1,3 @@
-// Pure helpers for the failed-renewal grace window.
 export const GRACE_DAYS = 7;
 
 export function graceDeadline(failedAt: Date): Date {

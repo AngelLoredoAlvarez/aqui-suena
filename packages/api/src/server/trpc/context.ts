@@ -48,7 +48,6 @@ export async function createContext(
   return { user: { id: data.user.id, accountId }, origin };
 }
 
-// Factory for production: builds the Supabase client from env vars.
 export function createSupabaseFromEnv(
   url: string | undefined,
   anonKey: string | undefined,
