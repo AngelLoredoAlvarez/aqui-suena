@@ -59,7 +59,14 @@ the directory/carousel is used, and no station screen is introduced.
   The chips row and the business list scroll when they overflow; on web their
   scrollbars stay invisible until the pointer enters and hide as soon as it
   leaves. The web UI draws these scrollbars so the desktop webview hides them
-  immediately.
+  immediately. On web both lists also pan by pointer drag: the content follows
+  the pointer from its first move and holds wherever the release lands, and
+  the click that ends a real drag is swallowed so panning never selects a
+  chip or card by accident (a plain tap still selects). The chips row maps
+  the plain vertical mouse wheel onto its horizontal scroll (the browser
+  only does this with Shift held); the vertical business list wheels
+  natively. Native lists already drag on touch through their ScrollViews,
+  so nothing is wired there.
 - Right panel: flyer panel (330 px) with badge + navigation arrows, business name, meta,
   contact rows (phone, WhatsApp, address, schedule), "Ver negocio" (`trades` and
   `commerce` plans only), and call/WhatsApp/directions actions.

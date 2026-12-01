@@ -12,7 +12,7 @@ type DragState = {
   readonly scroll: number;
 };
 
-function asDomElement(node: unknown): HTMLElement | null {
+export function asDomElement(node: unknown): HTMLElement | null {
   if (!node || typeof node !== "object") return null;
 
   const candidate =

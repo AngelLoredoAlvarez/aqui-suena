@@ -7,6 +7,7 @@ import {
   FilterChip,
 } from "@aqui-suena/ui/player-landing/components/sidebar/filter-chip";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
+import { useDragScroll } from "@aqui-suena/ui/shared/scrollbar/use-drag-scroll";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { useMemo, useRef, useState } from "react";
 import {
@@ -51,6 +52,8 @@ export function LandingSidebar({
     orientation: "vertical",
     enabled: isWeb,
   });
+  const filtersDrag = useDragScroll({ axis: "horizontal" });
+  const listDrag = useDragScroll({ axis: "vertical" });
 
   const businesses = useMemo(() => {
     const seen = new Set<string>();
@@ -123,13 +126,17 @@ export function LandingSidebar({
           style={{ paddingBottom: 8 }}
         >
           <ScrollView
-            ref={filtersScrollRef}
+            ref={(node) => {
+              filtersScrollRef.current = node;
+              filtersDrag.scrollRef.current = node;
+            }}
             testID="landing-sidebar-filters-scroll"
             className="hide-native-scrollbar"
             horizontal
             showsHorizontalScrollIndicator={false}
             style={{ flexGrow: 0, flexShrink: 0 }}
             width="100%"
+            {...filtersDrag.handlers}
           >
             {filterChips}
           </ScrollView>
@@ -166,12 +173,16 @@ export function LandingSidebar({
           style={{ paddingRight: 8 }}
         >
           <ScrollView
-            ref={listScrollRef}
+            ref={(node) => {
+              listScrollRef.current = node;
+              listDrag.scrollRef.current = node;
+            }}
             testID="landing-sidebar-scroll"
             className="hide-native-scrollbar"
             flex={1}
             minH={0}
             showsVerticalScrollIndicator={false}
+            {...listDrag.handlers}
           >
             {businessCards}
           </ScrollView>
