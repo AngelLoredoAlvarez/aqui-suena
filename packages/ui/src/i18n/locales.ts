@@ -64,6 +64,22 @@ export type Dictionary = {
   readonly allFilter: string;
   readonly openNowFilter: string;
   readonly deliveryFilter: string;
+  readonly searchPlaceholder: string;
+  readonly clearSearch: string;
+  readonly searchResults: (count: number) => string;
+  readonly searchSourceName: string;
+  readonly searchSourceCategory: string;
+  readonly searchSourceProduct: string;
+  readonly searchSourceMixed: string;
+  readonly searchCategory: (name: string) => string;
+  readonly paidPlansFirst: string;
+  readonly searchNoResults: string;
+  readonly searchNoResultsFor: (term: string) => string;
+  readonly searchNoResultsHint: string;
+  readonly searching: string;
+  readonly searchError: string;
+  readonly paidPlanBadge: string;
+  readonly productMatch: (name: string, price: string) => string;
   readonly phone: string;
   readonly whatsapp: string;
   readonly address: string;
@@ -214,6 +230,23 @@ export const es: Dictionary = {
   allFilter: "Todos",
   openNowFilter: "Abierto ahora",
   deliveryFilter: "A domicilio",
+  searchPlaceholder: "Nombre, categoría o producto",
+  clearSearch: "Borrar búsqueda",
+  searchResults: (count) => `${count} ${count === 1 ? "negocio" : "negocios"}`,
+  searchSourceName: "coincidencias en el nombre",
+  searchSourceCategory: "coincidencias en la categoría",
+  searchSourceProduct: "coinciden con un producto",
+  searchSourceMixed: "coincidencias",
+  searchCategory: (name) => `categoría ${name}`,
+  paidPlansFirst: "planes de pago primero",
+  searchNoResults: "0 negocios encontrados",
+  searchNoResultsFor: (term) => `Sin resultados para «${term}»`,
+  searchNoResultsHint:
+    "Revisa la ortografía, prueba con una parte del nombre o busca por categoría.",
+  searching: "Buscando…",
+  searchError: "No se pudo buscar. Intenta de nuevo.",
+  paidPlanBadge: "Plan de pago",
+  productMatch: (name, price) => `Producto: ${name} · ${price}`,
   phone: "Teléfono",
   whatsapp: "WhatsApp",
   address: "Dirección",
@@ -282,6 +315,22 @@ export const en: Dictionary = {
   allFilter: "All",
   openNowFilter: "Open now",
   deliveryFilter: "Delivery",
+  searchPlaceholder: "Name, category or product",
+  clearSearch: "Clear search",
+  searchResults: (count) => `${count} ${count === 1 ? "business" : "businesses"}`,
+  searchSourceName: "name matches",
+  searchSourceCategory: "category matches",
+  searchSourceProduct: "product matches",
+  searchSourceMixed: "matches",
+  searchCategory: (name) => `category ${name}`,
+  paidPlansFirst: "paid plans first",
+  searchNoResults: "0 businesses found",
+  searchNoResultsFor: (term) => `No results for “${term}”`,
+  searchNoResultsHint: "Check the spelling, try part of the name, or browse by category.",
+  searching: "Searching…",
+  searchError: "Search failed. Try again.",
+  paidPlanBadge: "Paid plan",
+  productMatch: (name, price) => `Product: ${name} · ${price}`,
   phone: "Phone",
   whatsapp: "WhatsApp",
   address: "Address",

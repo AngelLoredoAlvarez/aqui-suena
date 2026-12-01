@@ -1,6 +1,4 @@
-import type { AdsCarouselItem } from "@aqui-suena/api/client";
 import { useLocale } from "@aqui-suena/ui/i18n";
-import type { CategoryTone } from "@aqui-suena/ui/player-landing/utils/category-tone";
 import { categoryTone } from "@aqui-suena/ui/player-landing/utils/category-tone";
 import { fitNameFontSize } from "@aqui-suena/ui/shared/utils/fit-name-font-size";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -10,7 +8,17 @@ import { Button, isWeb, type TamaguiTextElement, Text, XStack, YStack } from "ta
 const BASE_NAME_FONT_SIZE = 14;
 const MIN_NAME_FONT_SIZE = 8;
 
-type CardBadgeTone = "ok" | "error" | CategoryTone;
+export type BusinessCardItem = {
+  id: string;
+  name: string;
+  category: string;
+  subcategory?: string | null;
+  isOpen: boolean;
+  delivery: boolean;
+  plan: string;
+};
+
+type CardBadgeTone = "ok" | "error" | ReturnType<typeof categoryTone>;
 
 function CardBadge({
   testID,
@@ -49,14 +57,36 @@ function initials(name: string): string {
     .join("");
 }
 
+function splitMatch(name: string, query: string | undefined): { text: string; match: boolean }[] {
+  const term = query?.trim() ?? "";
+
+  if (term.length === 0) return [{ text: name, match: false }];
+
+  const index = name.toLocaleLowerCase("es-MX").indexOf(term.toLocaleLowerCase("es-MX"));
+
+  if (index < 0) return [{ text: name, match: false }];
+
+  return [
+    { text: name.slice(0, index), match: false },
+    { text: name.slice(index, index + term.length), match: true },
+    { text: name.slice(index + term.length), match: false },
+  ].filter((part) => part.text.length > 0);
+}
+
 export function BusinessCard({
   item,
   selected,
   onPress,
+  product = null,
+  showPlanBadge = false,
+  query,
 }: {
-  item: AdsCarouselItem;
+  item: BusinessCardItem;
   selected: boolean;
   onPress?: () => void;
+  product?: { name: string; price: number } | null;
+  showPlanBadge?: boolean;
+  query?: string;
 }) {
   const { dictionary } = useLocale();
   const [nameWidth, setNameWidth] = useState<number>();
@@ -67,6 +97,9 @@ export function BusinessCard({
     BASE_NAME_FONT_SIZE,
     MIN_NAME_FONT_SIZE,
   );
+  const parts = splitMatch(item.name, query);
+  const showPlan = showPlanBadge && item.plan !== "community";
+  const price = product === null ? null : `$${(product.price / 100).toFixed(2)}`;
 
   useEffect(() => {
     if (!isWeb) return;
@@ -109,30 +142,75 @@ export function BusinessCard({
           {initials(item.name)}
         </Text>
       </YStack>
-      <XStack flex={1} minW={0} items="center" gap={8}>
-        <Text
-          ref={nameRef}
-          color="text"
-          fontWeight="700"
-          fontSize={nameFontSize}
-          numberOfLines={1}
-          style={{ textAlign: "left" }}
-          flex={1}
-          onLayout={
-            isWeb
-              ? undefined
-              : (event: LayoutChangeEvent) => setNameWidth(event.nativeEvent.layout.width)
-          }
-        >
-          {item.name}
-        </Text>
-        <CardBadge testID={`business-card-${item.id}-category`} tone={categoryTone(item.category)}>
-          {dictionary.category(item.category)}
-        </CardBadge>
-        <CardBadge testID={`business-card-${item.id}-status`} tone={item.isOpen ? "ok" : "error"}>
-          {item.isOpen ? dictionary.open : dictionary.closed}
-        </CardBadge>
-      </XStack>
+      <YStack flex={1} minW={0} gap={3}>
+        <XStack minW={0} items="center" gap={8}>
+          <Text
+            ref={nameRef}
+            color="text"
+            fontWeight="700"
+            fontSize={nameFontSize}
+            numberOfLines={1}
+            style={{ textAlign: "left" }}
+            flex={1}
+            onLayout={
+              isWeb
+                ? undefined
+                : (event: LayoutChangeEvent) => setNameWidth(event.nativeEvent.layout.width)
+            }
+          >
+            {parts.map((part, index) =>
+              part.match ? (
+                <Text key={index} color="accent">
+                  {part.text}
+                </Text>
+              ) : (
+                part.text
+              ),
+            )}
+          </Text>
+          <CardBadge
+            testID={`business-card-${item.id}-category`}
+            tone={categoryTone(item.category)}
+          >
+            {dictionary.category(item.subcategory ?? item.category)}
+          </CardBadge>
+          <CardBadge testID={`business-card-${item.id}-status`} tone={item.isOpen ? "ok" : "error"}>
+            {item.isOpen ? dictionary.open : dictionary.closed}
+          </CardBadge>
+        </XStack>
+        {showPlan || product !== null ? (
+          <XStack minW={0} items="center" gap={6}>
+            {showPlan ? (
+              <Text
+                testID={`business-card-${item.id}-plan`}
+                color="onAccent"
+                bg="accent"
+                fontSize={10}
+                fontWeight="800"
+                rounded={999}
+                px={7}
+                py={2}
+                shrink={0}
+              >
+                {dictionary.paidPlanBadge}
+              </Text>
+            ) : null}
+            {product !== null && price !== null ? (
+              <Text
+                testID={`business-card-${item.id}-product`}
+                color="muted"
+                fontSize={12}
+                fontWeight="600"
+                numberOfLines={1}
+                flex={1}
+                minW={0}
+              >
+                {dictionary.productMatch(product.name, price)}
+              </Text>
+            ) : null}
+          </XStack>
+        ) : null}
+      </YStack>
     </Button>
   );
 }

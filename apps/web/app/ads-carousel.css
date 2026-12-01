@@ -8,3 +8,9 @@
 .hide-native-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* The search field draws its rounded accent border on the wrapper; the inner
+   input must not paint a second focus rectangle on top of it. */
+.search-field-input:focus {
+  outline: none;
+}
