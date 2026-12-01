@@ -10,6 +10,7 @@ import { usePlayerInsets } from "@aqui-suena/ui/player-landing/player-insets";
 import { landingTopPadding } from "@aqui-suena/ui/player-landing/utils/player-spacing";
 import { selectListenerStatus } from "@aqui-suena/ui/player-landing/utils/select-listener-status";
 import { channelById } from "@aqui-suena/ui/player-landing/utils/test-channels";
+import type { RecentSearchStore } from "@aqui-suena/ui/search/recent-searches";
 import type { PlayerCardPosition } from "@aqui-suena/ui/state";
 import { playerCardPositionAtom, selectedStationIdAtom } from "@aqui-suena/ui/state";
 import { useAtom } from "jotai";
@@ -24,12 +25,14 @@ export function PlayerLanding({
   onPositionChange,
   onSchemeChange,
   initialPosition,
+  recentSearchStore,
 }: {
   scheme?: LandingScheme;
   trayBridge?: TrayBridge;
   onPositionChange?: (position: PlayerCardPosition) => void;
   onSchemeChange?: (scheme: LandingScheme) => void;
   initialPosition?: PlayerCardPosition;
+  recentSearchStore?: RecentSearchStore;
 }) {
   const [mounted, setMounted] = useState(false);
   const [activeScheme, setActiveScheme] = useState<LandingScheme>(scheme);
@@ -146,7 +149,11 @@ export function PlayerLanding({
               </YStack>
             ) : (
               <XStack flex={1} minH={0} gap={isWebLayout ? 20 : 16}>
-                <LandingSidebar items={items} width={isWebLayout ? 380 : 300} />
+                <LandingSidebar
+                  items={items}
+                  width={isWebLayout ? 380 : 300}
+                  recentSearchStore={recentSearchStore}
+                />
                 <YStack flex={1} minW={0} minH={0}>
                   <AdsCarousel items={items} />
                 </YStack>

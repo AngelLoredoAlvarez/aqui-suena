@@ -44,6 +44,7 @@ export default function HomePage() {
       onPositionChange={handlePositionChange}
       onSchemeChange={handleSchemeChange}
       initialPosition={initialPosition}
+      recentSearchStore={typeof window === "undefined" ? undefined : window.localStorage}
     />
   );
 }

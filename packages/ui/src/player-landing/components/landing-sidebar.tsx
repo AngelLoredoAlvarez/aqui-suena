@@ -12,10 +12,13 @@ import {
 import { SearchField } from "@aqui-suena/ui/player-landing/components/sidebar/search-field";
 import { useBusinessSearch } from "@aqui-suena/ui/search/hooks/use-business-search";
 import { useDebouncedValue } from "@aqui-suena/ui/search/hooks/use-debounced-value";
+import { useRecentSearches } from "@aqui-suena/ui/search/hooks/use-recent-searches";
+import { type RecentSearchStore, recentSearchKind } from "@aqui-suena/ui/search/recent-searches";
+import { Icon } from "@aqui-suena/ui/shared";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useDragScroll } from "@aqui-suena/ui/shared/scrollbar/use-drag-scroll";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   type GetRef,
@@ -34,13 +37,17 @@ type ScrollViewElement = GetRef<typeof ScrollView>;
 export function LandingSidebar({
   items,
   width,
+  recentSearchStore,
 }: {
   items: readonly AdsCarouselItem[];
   width: number;
+  recentSearchStore?: RecentSearchStore;
 }) {
   const { dictionary } = useLocale();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const { recent, remember } = useRecentSearches(recentSearchStore);
   const trimmedQuery = query.trim();
   const searching = trimmedQuery.length > 0;
   const debouncedQuery = useDebouncedValue(trimmedQuery, 300);
@@ -59,6 +66,13 @@ export function LandingSidebar({
     { enabled: searching && debouncedQuery.length > 0 },
   );
   const results = search.data ?? [];
+
+  useEffect(() => {
+    if (search.isSuccess === true && debouncedQuery.length > 0) {
+      remember(debouncedQuery, recentSearchKind(debouncedQuery, dictionary));
+    }
+  }, [debouncedQuery, dictionary, remember, search.isSuccess]);
+
   const filtersScrollRef = useRef<ScrollViewElement>(null);
   const filtersHoverRef = useRef<TamaguiElement>(null);
   const listScrollRef = useRef<ScrollViewElement>(null);
@@ -150,6 +164,7 @@ export function LandingSidebar({
     !search.isPending &&
     !search.isError &&
     results.length === 0;
+  const showRecentSearches = searchFocused && !searching && recent.length > 0;
   const linkSize = width >= 380 ? 12 : 11;
 
   const filterChips = (
@@ -201,9 +216,69 @@ export function LandingSidebar({
     </YStack>
   );
 
-  const listContent = emptySearch ? (
-    emptyState
-  ) : (
+  const recentSearches = (
+    <YStack testID="sidebar-recent-searches" gap={0}>
+      <Text color="text" fontWeight="700" fontSize={18} mb={2}>
+        {dictionary.recentSearches}
+      </Text>
+      {recent.map((entry) => {
+        const kind = entry.kind ?? recentSearchKind(entry.term, dictionary);
+
+        return (
+          <Button
+            key={entry.term}
+            testID={`sidebar-recent-${entry.term}`}
+            type="button"
+            flexDirection="row"
+            items="center"
+            gap={10}
+            minH={44}
+            px={0}
+            bg="transparent"
+            borderWidth={0}
+            borderBottomWidth={1}
+            borderColor="borderColor"
+            rounded={0}
+            onPressIn={() => setQuery(entry.term)}
+            onPress={() => setQuery(entry.term)}
+          >
+            <Icon name="clock" size={20} tone="muted" />
+            <Text
+              flex={1}
+              color="text"
+              fontSize={14}
+              style={{ textAlign: "left" }}
+              numberOfLines={1}
+            >
+              {entry.term}
+            </Text>
+            <Text color="muted" fontSize={12} shrink={0}>
+              {kind === "category" ? dictionary.recentSearchCategory : dictionary.recentSearchName}
+            </Text>
+          </Button>
+        );
+      })}
+    </YStack>
+  );
+
+  const listHeading =
+    searchStatus === null ? (
+      <Text color="text" fontWeight="700" fontSize={18}>
+        {dictionary.businesses}
+      </Text>
+    ) : (
+      <Text
+        testID="sidebar-search-status"
+        role="status"
+        color="muted"
+        fontSize={13}
+        fontWeight="600"
+      >
+        {searchStatus}
+      </Text>
+    );
+
+  let listContent = (
     <YStack gap={10} pr={2}>
       {cards.map((entry, index) => (
         <BusinessCard
@@ -218,9 +293,23 @@ export function LandingSidebar({
     </YStack>
   );
 
+  if (emptySearch) {
+    listContent = emptyState;
+  }
+
+  if (showRecentSearches) {
+    listContent = recentSearches;
+  }
+
   return (
     <YStack testID="landing-sidebar" width={width} shrink={0} minH={0} gap={10}>
-      <SearchField value={query} onChange={setQuery} onClear={() => setQuery("")} />
+      <SearchField
+        value={query}
+        onChange={setQuery}
+        onClear={() => setQuery("")}
+        onFocus={() => setSearchFocused(true)}
+        onBlur={() => setSearchFocused(false)}
+      />
       {isWeb ? (
         <YStack
           ref={filtersHoverRef}
@@ -264,21 +353,7 @@ export function LandingSidebar({
           {filterChips}
         </ScrollView>
       )}
-      {searchStatus === null ? (
-        <Text color="text" fontWeight="700" fontSize={18}>
-          {dictionary.businesses}
-        </Text>
-      ) : (
-        <Text
-          testID="sidebar-search-status"
-          role="status"
-          color="muted"
-          fontSize={13}
-          fontWeight="600"
-        >
-          {searchStatus}
-        </Text>
-      )}
+      {showRecentSearches ? null : listHeading}
       {isWeb ? (
         <YStack
           ref={listHoverRef}

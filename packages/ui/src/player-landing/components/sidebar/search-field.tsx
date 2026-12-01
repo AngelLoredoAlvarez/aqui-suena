@@ -1,17 +1,28 @@
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { Icon } from "@aqui-suena/ui/shared";
-import { Button, Input, XStack } from "tamagui";
+import { useRef } from "react";
+import { Button, Input, type TamaguiElement, XStack } from "tamagui";
 
 export function SearchField({
   value,
   onChange,
   onClear,
+  onFocus,
+  onBlur,
 }: {
   value: string;
   onChange: (value: string) => void;
   onClear: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }) {
   const { dictionary } = useLocale();
+  const inputRef = useRef<TamaguiElement>(null);
+
+  const clear = (): void => {
+    onClear();
+    (inputRef.current as unknown as { focus?: () => void } | null)?.focus?.();
+  };
 
   return (
     <XStack
@@ -26,11 +37,14 @@ export function SearchField({
     >
       <Icon name="search" size={20} tone="muted" />
       <Input
+        ref={inputRef}
         testID="sidebar-search-input"
         aria-label={dictionary.searchBusinessesAria}
         placeholder={dictionary.searchPlaceholder}
         value={value}
         onChangeText={onChange}
+        onFocus={onFocus}
+        onBlur={onBlur}
         flex={1}
         height={44}
         minW={0}
@@ -52,7 +66,7 @@ export function SearchField({
           minW={32}
           items="center"
           justify="center"
-          onPress={onClear}
+          onPress={clear}
         >
           <Icon name="x" size={20} tone="muted" />
         </Button>

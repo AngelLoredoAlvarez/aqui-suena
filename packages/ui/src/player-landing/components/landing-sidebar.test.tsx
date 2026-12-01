@@ -2,8 +2,9 @@
 
 import type { AdsCarouselItem } from "@aqui-suena/api/client";
 import { LandingSidebar } from "@aqui-suena/ui/player-landing/components/landing-sidebar";
+import type { RecentSearch, RecentSearchStore } from "@aqui-suena/ui/search/recent-searches";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const searchHook = vi.hoisted(() => ({ useBusinessSearch: vi.fn() }));
@@ -57,8 +58,27 @@ const SEARCH_RESULTS = [
   },
 ];
 
-function renderSidebar(items: readonly AdsCarouselItem[] = ITEMS, width = 380) {
-  return renderWithProviders(<LandingSidebar items={items} width={width} />, { locale: "en" });
+function renderSidebar(
+  items: readonly AdsCarouselItem[] = ITEMS,
+  width = 380,
+  recentSearchStore?: RecentSearchStore,
+) {
+  return renderWithProviders(
+    <LandingSidebar items={items} width={width} recentSearchStore={recentSearchStore} />,
+    { locale: "en" },
+  );
+}
+
+function fakeRecentStore(initial: readonly (string | RecentSearch)[] = []) {
+  let value = initial.length > 0 ? JSON.stringify(initial) : null;
+
+  return {
+    getItem: vi.fn(async () => value),
+    setItem: vi.fn(async (_key: string, next: string) => {
+      value = next;
+    }),
+    read: () => value,
+  };
 }
 
 describe("LandingSidebar", () => {
@@ -113,6 +133,134 @@ describe("LandingSidebar", () => {
 
     expect(screen.getByTestId("business-card-a")).toBeTruthy();
     expect(screen.queryByTestId("sidebar-search-empty")).toBeNull();
+  });
+
+  it("shows the stored recent searches while the empty field is focused", async () => {
+    const store = fakeRecentStore([
+      { term: "Hardware", kind: "category" },
+      { term: "Casa Rosa", kind: "name" },
+    ]);
+    renderSidebar(ITEMS, 380, store);
+
+    fireEvent.focus(screen.getByTestId("sidebar-search-input"));
+
+    const section = await screen.findByTestId("sidebar-recent-searches");
+
+    expect(within(section).getByText("Hardware")).toBeTruthy();
+    expect(within(section).getByText("Casa Rosa")).toBeTruthy();
+    expect(within(section).getByText("Category")).toBeTruthy();
+    expect(within(section).getByText("Name")).toBeTruthy();
+  });
+
+  it("hides the recent searches once the field has a term", async () => {
+    const store = fakeRecentStore(["Hardware"]);
+    renderSidebar(ITEMS, 380, store);
+
+    const input = screen.getByTestId("sidebar-search-input");
+    fireEvent.focus(input);
+    await screen.findByTestId("sidebar-recent-searches");
+
+    fireEvent.change(input, { target: { value: "casa" } });
+
+    expect(screen.queryByTestId("sidebar-recent-searches")).toBeNull();
+  });
+
+  it("hides the recent searches when the field loses focus", async () => {
+    const store = fakeRecentStore(["Hardware"]);
+    renderSidebar(ITEMS, 380, store);
+
+    const input = screen.getByTestId("sidebar-search-input");
+    fireEvent.focus(input);
+    await screen.findByTestId("sidebar-recent-searches");
+
+    fireEvent.blur(input);
+
+    expect(screen.queryByTestId("sidebar-recent-searches")).toBeNull();
+  });
+
+  it("reopens the recent searches after clearing the field", async () => {
+    const store = fakeRecentStore(["Hardware"]);
+    renderSidebar(ITEMS, 380, store);
+
+    const input = screen.getByTestId("sidebar-search-input");
+    fireEvent.focus(input);
+    await screen.findByTestId("sidebar-recent-searches");
+
+    fireEvent.change(input, { target: { value: "casa" } });
+    expect(screen.queryByTestId("sidebar-recent-searches")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("sidebar-search-clear"));
+
+    expect(await screen.findByTestId("sidebar-recent-searches")).toBeTruthy();
+  });
+
+  it("runs the search selected from the recent list", async () => {
+    const store = fakeRecentStore(["Hardware"]);
+    renderSidebar(ITEMS, 380, store);
+
+    fireEvent.focus(screen.getByTestId("sidebar-search-input"));
+    fireEvent.click(await screen.findByText("Hardware"));
+
+    expect((screen.getByTestId("sidebar-search-input") as HTMLInputElement).value).toBe("Hardware");
+    expect(searchHook.useBusinessSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: "Hardware" }),
+      { enabled: true },
+    );
+  });
+
+  it("remembers a completed search", async () => {
+    const store = fakeRecentStore();
+    searchHook.useBusinessSearch.mockReturnValue({
+      data: [],
+      isPending: false,
+      isSuccess: true,
+    });
+    renderSidebar(ITEMS, 380, store);
+
+    fireEvent.change(screen.getByTestId("sidebar-search-input"), {
+      target: { value: "casa" },
+    });
+
+    await waitFor(() => {
+      expect(JSON.parse(store.read() ?? "[]")).toEqual([{ term: "casa", kind: "name" }]);
+    });
+    expect(store.setItem).toHaveBeenCalled();
+  });
+
+  it("records a category kind for a label search", async () => {
+    const store = fakeRecentStore();
+    searchHook.useBusinessSearch.mockReturnValue({
+      data: [],
+      isPending: false,
+      isSuccess: true,
+    });
+    renderSidebar(ITEMS, 380, store);
+
+    fireEvent.change(screen.getByTestId("sidebar-search-input"), {
+      target: { value: "Hardware" },
+    });
+
+    await waitFor(() => {
+      expect(JSON.parse(store.read() ?? "[]")).toEqual([{ term: "Hardware", kind: "category" }]);
+    });
+  });
+
+  it("derives the kind of a legacy stored term", async () => {
+    renderSidebar(ITEMS, 380, fakeRecentStore(["Hardware"]));
+
+    fireEvent.focus(screen.getByTestId("sidebar-search-input"));
+
+    const section = await screen.findByTestId("sidebar-recent-searches");
+
+    expect(within(section).getByText("Category")).toBeTruthy();
+  });
+
+  it("does not open an empty recent searches section", () => {
+    renderSidebar(ITEMS, 380, fakeRecentStore());
+
+    fireEvent.focus(screen.getByTestId("sidebar-search-input"));
+
+    expect(screen.queryByTestId("sidebar-recent-searches")).toBeNull();
   });
 
   it("passes the selected category filter to the search", () => {

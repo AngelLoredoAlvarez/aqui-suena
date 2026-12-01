@@ -4,9 +4,9 @@
 > header/search pill/assistant/language/menu + carousel + player dock; tablet/web
 > header + sponsored directory (300/380 px) + carousel detail panel with contact
 > rows/actions + dock; the web theme toggle works and persists. The tablet/web
-> sidebar search queries `search.businesses` with a 300 ms debounce. The mobile
-> search pill, assistant, directory detail routes, recent searches and contact
-> actions remain inert until they land. The web shell is verified at 390×844,
+> sidebar search queries `search.businesses` with a 300 ms debounce and keeps the
+> last five searches locally. The mobile search pill, assistant, directory detail
+> routes and contact actions remain inert until they land. The web shell is verified at 390×844,
 > 1024×768 and 1440×900; native renders the same shared component and is
 > typechecked, not headed-verified.
 
@@ -58,7 +58,17 @@ the directory/carousel is used, and no station screen is introduced.
   subcategory label replaces the giro when present. The status line reads
   "N negocios · <source> · planes de pago primero" (or "Buscando…" while the
   request is in flight), and an empty result shows "Sin resultados para «…»"
-  with a clear action. An empty term restores the sponsored list. Each card's category chip carries the theme
+  with a clear action. An empty term restores the sponsored list. While the
+  empty field is focused, a "Recientes" section lists the last five searches,
+  newest first, deduplicated by case and accents. Each row shows a clock icon,
+  the term and a "Nombre"/"Categoría" badge. The kind is recorded when the
+  search runs: "Categoría" when the term equals a localized giro or
+  subcategory label at that moment, otherwise "Nombre"; a later language
+  change does not flip it. Entries stored before kinds existed derive the badge
+  with the active language until they are searched again. Selecting a row fills
+  the field and runs the search; clearing keeps the focus so the section comes
+  back. The list persists in `localStorage` on web and AsyncStorage on native,
+  and a denied store is ignored. Each card's category chip carries the theme
   color of its business type — food amber, health green, auto parts/hardware/
   clothing blue, beauty/trades/professional violet, computing cyan; "other" and
   unknown values stay muted — with bright
@@ -112,19 +122,21 @@ the directory/carousel is used, and no station screen is introduced.
 ## i18n
 
 Search (placeholder, clear, result count, match source, paid-first, empty and
-product labels), assistant, language, menu, theme, my businesses, businesses,
-filters, legal links, contact labels, call/WhatsApp/directions, weekdays, and the
-existing carousel labels ship in `es` and `en` with key parity.
+product labels, recent searches and their Nombre/Categoría badges), assistant,
+language, menu, theme, my businesses, businesses, filters, legal links, contact
+labels, call/WhatsApp/directions, weekdays, and the existing carousel labels ship
+in `es` and `en` with key parity.
 
 ## Interactions
 
 - Working: language menu (the ES/EN pill opens a dropdown listing Español and
   English, with the active check), web theme toggle + persistence, directory
   filters, the tablet/web sidebar search (debounce, filters, status, empty
-  state), carousel auto-advance, arrows and drag, station selector, play/pause,
-  move-player control.
-- Inert until their routes land: mobile search pill, assistant, recent searches,
-  assistant CTA, my businesses, legal links, business cards, "Ver negocio",
+  state), recent searches (focus, select, clear, local persistence), carousel
+  auto-advance, arrows and drag, station selector, play/pause, move-player
+  control.
+- Inert until their routes land: mobile search pill, assistant, assistant CTA,
+  my businesses, legal links, business cards, "Ver negocio",
   call/WhatsApp/directions.
 
 ## Non-goals
@@ -136,6 +148,7 @@ existing carousel labels ship in `es` and `en` with key parity.
 ## Testing
 
 - Unit: header/sidebar/contact rendering, schedule formatting, theme
-  persistence, existing player/carousel suites.
+  persistence, recent search storage/classification and sidebar focus/select/
+  clear behavior, existing player/carousel suites.
 - E2E: 390×844 mobile shell, 1024×768 two-column shell, 1440×900 web shell,
   theme toggle + reload persistence, and the existing player/splash specs.
