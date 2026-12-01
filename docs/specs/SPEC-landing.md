@@ -1,13 +1,14 @@
 # Spec: landing — Aquí Suena (by 17Labs)
 
-> **Status: partial (2026-11-27).** The shared responsive shell ships: mobile
-> header/search/assistant/language/menu + carousel + player dock; tablet/web
+> **Status: partial (2026-12-01).** The shared responsive shell ships: mobile
+> header/search pill/assistant/language/menu + carousel + player dock; tablet/web
 > header + sponsored directory (300/380 px) + carousel detail panel with contact
-> rows/actions + dock; the web theme toggle works and persists. Navigation,
-> search, assistant, business detail, and contact actions remain inert until
-> their routes land. The web shell is verified at 390×844, 1024×768 and
-> 1440×900; native renders the same shared component and is typechecked, not
-> headed-verified.
+> rows/actions + dock; the web theme toggle works and persists. The tablet/web
+> sidebar search queries `search.businesses` with a 300 ms debounce. The mobile
+> search pill, assistant, directory detail routes, recent searches and contact
+> actions remain inert until they land. The web shell is verified at 390×844,
+> 1024×768 and 1440×900; native renders the same shared component and is
+> typechecked, not headed-verified.
 
 ## Objective
 
@@ -46,11 +47,18 @@ the directory/carousel is used, and no station screen is introduced.
 ### Tablet (1024×768) — `TabletLanding`
 
 - Header: brand lockup (logo mark + "Aquí Suena"), assistant pill, language pill, menu icon.
-- Left column (300 px): search, category/open/delivery chips in a single
-  horizontally scrollable row, "Negocios" list of unique sponsored businesses
-  (initials avatar, full name, localized category chip and open/closed badge on
-  one vertically centered row; the name shrinks its font size to fit the
-  available width), legal links. Each card's category chip carries the theme
+- Left column (300 px): search field with a 300 ms debounce and a clear action,
+  category/open/delivery chips in a single horizontally scrollable row,
+  "Negocios" list of unique sponsored businesses (initials avatar, full name,
+  localized category chip and open/closed badge on one vertically centered row;
+  the name shrinks its font size to fit the available width), legal links.
+  With a term, the field queries `search.businesses` and replaces the sponsored
+  list with the results: the name highlights the match, a paid plan shows a
+  "Plan de pago" badge, a product hit shows its name and price, and the
+  subcategory label replaces the giro when present. The status line reads
+  "N negocios · <source> · planes de pago primero" (or "Buscando…" while the
+  request is in flight), and an empty result shows "Sin resultados para «…»"
+  with a clear action. An empty term restores the sponsored list. Each card's category chip carries the theme
   color of its business type — food amber, health green, auto parts/hardware/
   clothing blue, beauty/trades/professional violet, computing cyan; "other" and
   unknown values stay muted — with bright
@@ -90,6 +98,10 @@ the directory/carousel is used, and no station screen is introduced.
   opening-time strings are localized in the UI; the wide "Ver negocio" CTA is
   rendered only for `trades` and `commerce` plans. See `SPEC-ads-display.md`.
 - The directory list deduplicates the ranked carousel entries by business id.
+- `search.businesses` returns the visible directory results with the giro,
+  subcategory, free-text category, plan, open state, match source and the
+  optional matched product; the sidebar consumes it only while the field has a
+  term, and the category label match is resolved client-side.
 - The wide contact panel formats weekly hours into a compact range
   (`Lun–Sáb 9:00 – 17:00`) with `formatSchedule`.
 - The player keeps audio running while the carousel advances, filters change, or
@@ -99,18 +111,21 @@ the directory/carousel is used, and no station screen is introduced.
 
 ## i18n
 
-Search, assistant, language, menu, theme, my businesses, businesses, filters,
-legal links, contact labels, call/WhatsApp/directions, weekdays, and the existing
-carousel labels ship in `es` and `en` with key parity.
+Search (placeholder, clear, result count, match source, paid-first, empty and
+product labels), assistant, language, menu, theme, my businesses, businesses,
+filters, legal links, contact labels, call/WhatsApp/directions, weekdays, and the
+existing carousel labels ship in `es` and `en` with key parity.
 
 ## Interactions
 
 - Working: language menu (the ES/EN pill opens a dropdown listing Español and
   English, with the active check), web theme toggle + persistence, directory
-  filters, carousel auto-advance, arrows and drag, station selector, play/pause,
+  filters, the tablet/web sidebar search (debounce, filters, status, empty
+  state), carousel auto-advance, arrows and drag, station selector, play/pause,
   move-player control.
-- Inert until their routes land: search, assistant, my businesses, legal links,
-  business cards, "Ver negocio", call/WhatsApp/directions.
+- Inert until their routes land: mobile search pill, assistant, recent searches,
+  assistant CTA, my businesses, legal links, business cards, "Ver negocio",
+  call/WhatsApp/directions.
 
 ## Non-goals
 

@@ -22,6 +22,7 @@ import { createFlyersRouter } from "@aqui-suena/api/server/routers/directory/fly
 import { createHoursRouter } from "@aqui-suena/api/server/routers/directory/hours";
 import { createPhotosRouter } from "@aqui-suena/api/server/routers/directory/photos";
 import { createProductsRouter } from "@aqui-suena/api/server/routers/directory/products";
+import { createSearchRouter } from "@aqui-suena/api/server/routers/directory/search";
 import { createServicesRouter } from "@aqui-suena/api/server/routers/directory/services";
 import { createWorkEntriesRouter } from "@aqui-suena/api/server/routers/directory/work-entries";
 import { createMediaRouter } from "@aqui-suena/api/server/routers/media/media";
@@ -96,6 +97,12 @@ export function createAppRouter(
     products: createProductsRouter({
       product: directoryRepositories.product,
       business: directoryRepositories.business,
+      subscription: directoryRepositories.subscription,
+    }),
+    search: createSearchRouter({
+      business: directoryRepositories.business,
+      product: directoryRepositories.product,
+      hour: directoryRepositories.hour,
       subscription: directoryRepositories.subscription,
     }),
     services: createServicesRouter({

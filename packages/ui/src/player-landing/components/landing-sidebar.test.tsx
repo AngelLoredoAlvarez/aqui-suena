@@ -4,7 +4,17 @@ import type { AdsCarouselItem } from "@aqui-suena/api/client";
 import { LandingSidebar } from "@aqui-suena/ui/player-landing/components/landing-sidebar";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const searchHook = vi.hoisted(() => ({ useBusinessSearch: vi.fn() }));
+
+vi.mock("@aqui-suena/ui/search/hooks/use-business-search", () => ({
+  useBusinessSearch: searchHook.useBusinessSearch,
+}));
+
+vi.mock("@aqui-suena/ui/search/hooks/use-debounced-value", () => ({
+  useDebouncedValue: (value: string) => value,
+}));
 
 const ITEMS: readonly [AdsCarouselItem, AdsCarouselItem] = [
   {
@@ -29,23 +39,95 @@ const ITEMS: readonly [AdsCarouselItem, AdsCarouselItem] = [
   },
 ];
 
+const SEARCH_RESULTS = [
+  {
+    id: "s-1",
+    name: "Casa Rosa",
+    category: "food",
+    subcategory: null,
+    categoryOther: null,
+    subcategoryOther: null,
+    delivery: true,
+    plan: "commerce",
+    isOpen: true,
+    phone: null,
+    address: null,
+    match: "name",
+    product: null,
+  },
+];
+
 function renderSidebar(items: readonly AdsCarouselItem[] = ITEMS, width = 380) {
   return renderWithProviders(<LandingSidebar items={items} width={width} />, { locale: "en" });
 }
 
 describe("LandingSidebar", () => {
+  beforeEach(() => {
+    searchHook.useBusinessSearch.mockReset();
+    searchHook.useBusinessSearch.mockReturnValue({ data: [], isPending: false });
+  });
+
   afterEach(() => {
     cleanup();
   });
 
-  it("renders the search pill, filters and business cards", () => {
+  it("renders the search field, filters and business cards", () => {
     renderSidebar();
 
     expect(screen.getByTestId("landing-sidebar")).toBeTruthy();
-    expect(screen.getByTestId("landing-search")).toBeTruthy();
+    expect(screen.getByTestId("sidebar-search-input")).toBeTruthy();
     expect(screen.getByText("Businesses")).toBeTruthy();
     expect(screen.getByTestId("business-card-a")).toBeTruthy();
     expect(screen.getByTestId("business-card-b")).toBeTruthy();
+  });
+
+  it("shows the search results and the status line", () => {
+    searchHook.useBusinessSearch.mockReturnValue({ data: SEARCH_RESULTS, isPending: false });
+    renderSidebar();
+
+    fireEvent.change(screen.getByTestId("sidebar-search-input"), {
+      target: { value: "casa" },
+    });
+
+    expect(screen.getByTestId("business-card-s-1")).toBeTruthy();
+    expect(screen.getByTestId("sidebar-search-status").textContent).toBe(
+      "1 business · name matches · paid plans first",
+    );
+    expect(searchHook.useBusinessSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: "casa" }),
+      { enabled: true },
+    );
+  });
+
+  it("shows the empty state and clears the query", () => {
+    renderSidebar();
+
+    fireEvent.change(screen.getByTestId("sidebar-search-input"), {
+      target: { value: "zzz" },
+    });
+
+    expect(screen.getByTestId("sidebar-search-empty")).toBeTruthy();
+    expect(screen.getByText("No results for “zzz”")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("sidebar-search-empty-clear"));
+
+    expect(screen.getByTestId("business-card-a")).toBeTruthy();
+    expect(screen.queryByTestId("sidebar-search-empty")).toBeNull();
+  });
+
+  it("passes the selected category filter to the search", () => {
+    searchHook.useBusinessSearch.mockReturnValue({ data: SEARCH_RESULTS, isPending: false });
+    renderSidebar();
+
+    fireEvent.change(screen.getByTestId("sidebar-search-input"), {
+      target: { value: "casa" },
+    });
+    fireEvent.click(screen.getByTestId("landing-filter-category:health"));
+
+    expect(searchHook.useBusinessSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: "casa", category: "health" }),
+      { enabled: true },
+    );
   });
 
   it("renders a chip and a label for a category added by the taxonomy", () => {

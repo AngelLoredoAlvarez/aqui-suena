@@ -100,6 +100,16 @@ Conventions: valibot schemas shared between API and forms; hours stored as weekl
 - Ask first: add a listing field, change hours model, add image hosting provider (now R2 — see SPEC-media-storage).
 - Never: expose owner emails/phones to scrapers without rate limits, hardcode categories in UI (use shared enum), stop audio when opening a listing.
 
+## Search
+
+`search.businesses` is the public directory read behind the landing search:
+
+- Input: `{ q (1..80), category?, subcategory?, openNow?, delivery?, limit 1..50 (default 20) }`; a provided subcategory must belong to the category.
+- Matching is accent- and case-insensitive over the business name, the free-text category (`category_other`/`subcategory_other`) and product names. The response reports the source (`name`, `category`, `product`); the localized category label is resolved client-side into the category filter.
+- Ranking: plan priority (`commerce` > `trades` > `community`), then match source (name, category, product), then name.
+- Each result carries the giro, subcategory, free text, delivery, plan, open state and `opensAt`, plus the matched product (name, price) when the hit is a product.
+- The read path scans the visible businesses and joins products, hours and the active subscription per business, mirroring the carousel; it does not require a flyer, so the search and the sponsored carousel are independent. A SQL/FTS optimization is a follow-up.
+
 ## Success Criteria
 
 - `business.get` returns full listing in <500ms p95 with correct `open` for current time.

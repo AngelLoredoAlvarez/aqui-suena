@@ -1,12 +1,17 @@
-import { BUSINESS_CATEGORY_ORDER } from "@aqui-suena/api/categories";
-import type { AdsCarouselItem } from "@aqui-suena/api/client";
+import { BUSINESS_CATEGORY_ORDER, type BusinessCategory } from "@aqui-suena/api/categories";
+import type { AdsCarouselItem, BusinessSearchItem } from "@aqui-suena/api/client";
 import { useLocale } from "@aqui-suena/ui/i18n";
-import { SearchPill } from "@aqui-suena/ui/player-landing/components/search-pill";
-import { BusinessCard } from "@aqui-suena/ui/player-landing/components/sidebar/business-card";
+import {
+  BusinessCard,
+  type BusinessCardItem,
+} from "@aqui-suena/ui/player-landing/components/sidebar/business-card";
 import {
   type Filter,
   FilterChip,
 } from "@aqui-suena/ui/player-landing/components/sidebar/filter-chip";
+import { SearchField } from "@aqui-suena/ui/player-landing/components/sidebar/search-field";
+import { useBusinessSearch } from "@aqui-suena/ui/search/hooks/use-business-search";
+import { useDebouncedValue } from "@aqui-suena/ui/search/hooks/use-debounced-value";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useDragScroll } from "@aqui-suena/ui/shared/scrollbar/use-drag-scroll";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
@@ -29,14 +34,31 @@ type ScrollViewElement = GetRef<typeof ScrollView>;
 export function LandingSidebar({
   items,
   width,
-  onOpenSearch,
 }: {
   items: readonly AdsCarouselItem[];
   width: number;
-  onOpenSearch?: () => void;
 }) {
   const { dictionary } = useLocale();
   const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+  const trimmedQuery = query.trim();
+  const searching = trimmedQuery.length > 0;
+  const debouncedQuery = useDebouncedValue(trimmedQuery, 300);
+  const waitingForDebounce = searching && debouncedQuery !== trimmedQuery;
+  const categoryFilter: BusinessCategory | null = filter.startsWith("category:")
+    ? (filter.slice("category:".length) as BusinessCategory)
+    : null;
+  const search = useBusinessSearch(
+    {
+      q: debouncedQuery,
+      category: categoryFilter,
+      openNow: filter === "open" ? true : undefined,
+      delivery: filter === "delivery" ? true : undefined,
+      limit: 20,
+    },
+    { enabled: searching && debouncedQuery.length > 0 },
+  );
+  const results = search.data ?? [];
   const filtersScrollRef = useRef<ScrollViewElement>(null);
   const filtersHoverRef = useRef<TamaguiElement>(null);
   const listScrollRef = useRef<ScrollViewElement>(null);
@@ -68,8 +90,8 @@ export function LandingSidebar({
   }, [items]);
 
   const filters = useMemo(() => {
-    const categories = CATEGORY_ORDER.filter((category) =>
-      businesses.some((item) => item.category === category),
+    const categories = (searching ? BUSINESS_CATEGORY_ORDER : CATEGORY_ORDER).filter((category) =>
+      searching ? true : businesses.some((item) => item.category === category),
     );
 
     return [
@@ -81,7 +103,7 @@ export function LandingSidebar({
       { key: "open" as const, label: dictionary.openNowFilter },
       { key: "delivery" as const, label: dictionary.deliveryFilter },
     ];
-  }, [businesses, dictionary]);
+  }, [businesses, dictionary, searching]);
 
   const visible = businesses.filter((item) => {
     if (filter === "all") return true;
@@ -91,6 +113,43 @@ export function LandingSidebar({
     return item.category === filter.slice("category:".length);
   });
 
+  const sourceLabel = (matched: readonly BusinessSearchItem[]): string => {
+    if (matched.every((item) => item.match === "name")) return dictionary.searchSourceName;
+    if (matched.every((item) => item.match === "product")) return dictionary.searchSourceProduct;
+    if (matched.every((item) => item.match === "category")) return dictionary.searchSourceCategory;
+
+    return dictionary.searchSourceMixed;
+  };
+
+  let searchStatus: string | null = null;
+
+  if (searching) {
+    if (waitingForDebounce || search.isPending) {
+      searchStatus = dictionary.searching;
+    } else if (search.isError) {
+      searchStatus = dictionary.searchError;
+    } else if (results.length === 0) {
+      searchStatus = dictionary.searchNoResults;
+    } else {
+      const source =
+        categoryFilter === null
+          ? sourceLabel(results)
+          : dictionary.searchCategory(dictionary.category(categoryFilter));
+
+      searchStatus = `${dictionary.searchResults(results.length)} · ${source} · ${dictionary.paidPlansFirst}`;
+    }
+  }
+
+  const cards: { item: BusinessCardItem; product: { name: string; price: number } | null }[] =
+    searching
+      ? results.map((item) => ({ item, product: item.product }))
+      : visible.map((item) => ({ item, product: null }));
+  const emptySearch =
+    searching &&
+    !waitingForDebounce &&
+    !search.isPending &&
+    !search.isError &&
+    results.length === 0;
   const linkSize = width >= 380 ? 12 : 11;
 
   const filterChips = (
@@ -107,17 +166,61 @@ export function LandingSidebar({
     </XStack>
   );
 
-  const businessCards = (
+  const emptyState = (
+    <YStack
+      testID="sidebar-search-empty"
+      gap={8}
+      p={16}
+      bg="surface"
+      borderWidth={1}
+      borderColor="borderColor"
+      rounded={20}
+    >
+      <Text color="text" fontWeight="700" fontSize={15}>
+        {dictionary.searchNoResultsFor(trimmedQuery)}
+      </Text>
+      <Text color="muted" fontSize={13} lineHeight={1.4}>
+        {dictionary.searchNoResultsHint}
+      </Text>
+      <Button
+        testID="sidebar-search-empty-clear"
+        type="button"
+        self="flex-start"
+        bg="surface2"
+        borderWidth={1}
+        borderColor="borderColor"
+        rounded={999}
+        minH={36}
+        px={14}
+        onPress={() => setQuery("")}
+      >
+        <Text color="text" fontWeight="700" fontSize={13}>
+          {dictionary.clearSearch}
+        </Text>
+      </Button>
+    </YStack>
+  );
+
+  const listContent = emptySearch ? (
+    emptyState
+  ) : (
     <YStack gap={10} pr={2}>
-      {visible.map((item, index) => (
-        <BusinessCard key={item.id} item={item} selected={index === 0} />
+      {cards.map((entry, index) => (
+        <BusinessCard
+          key={entry.item.id}
+          item={entry.item}
+          selected={index === 0}
+          product={entry.product}
+          showPlanBadge={searching}
+          query={searching ? trimmedQuery : undefined}
+        />
       ))}
     </YStack>
   );
 
   return (
     <YStack testID="landing-sidebar" width={width} shrink={0} minH={0} gap={10}>
-      <SearchPill onPress={onOpenSearch} />
+      <SearchField value={query} onChange={setQuery} onClear={() => setQuery("")} />
       {isWeb ? (
         <YStack
           ref={filtersHoverRef}
@@ -161,9 +264,21 @@ export function LandingSidebar({
           {filterChips}
         </ScrollView>
       )}
-      <Text color="text" fontWeight="700" fontSize={18}>
-        {dictionary.businesses}
-      </Text>
+      {searchStatus === null ? (
+        <Text color="text" fontWeight="700" fontSize={18}>
+          {dictionary.businesses}
+        </Text>
+      ) : (
+        <Text
+          testID="sidebar-search-status"
+          role="status"
+          color="muted"
+          fontSize={13}
+          fontWeight="600"
+        >
+          {searchStatus}
+        </Text>
+      )}
       {isWeb ? (
         <YStack
           ref={listHoverRef}
@@ -185,7 +300,7 @@ export function LandingSidebar({
             showsVerticalScrollIndicator={false}
             {...listDrag.handlers}
           >
-            {businessCards}
+            {listContent}
           </ScrollView>
           <ScrollbarThumb
             testID="landing-sidebar-scroll-thumb"
@@ -203,7 +318,7 @@ export function LandingSidebar({
           minH={0}
           showsVerticalScrollIndicator={false}
         >
-          {businessCards}
+          {listContent}
         </ScrollView>
       )}
       <XStack flexWrap="wrap" gap={10} mt="auto" pt={6}>

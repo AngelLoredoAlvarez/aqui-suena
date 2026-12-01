@@ -89,6 +89,13 @@ describe("i18n contract", () => {
     expect(es.category("tax-advisor")).toBe("Fiscalistas");
     expect(en.category("other-trade")).toBe("Other trade");
     expect(es.category("unknown")).toBe("unknown");
+    expect(es.searchPlaceholder).toBe("Nombre, categoría o producto");
+    expect(es.searchResults(1)).toBe("1 negocio");
+    expect(es.searchResults(3)).toBe("3 negocios");
+    expect(en.searchResults(1)).toBe("1 business");
+    expect(es.searchNoResultsFor("Dental")).toBe("Sin resultados para «Dental»");
+    expect(es.productMatch("Licuado", "$45.00")).toBe("Producto: Licuado · $45.00");
+    expect(es.paidPlanBadge).toBe("Plan de pago");
     expect(en.opensAt("8:00")).toBe("Opens 8:00");
     expect(es.opensAt("8:00")).toBe("Abre 8:00");
   });

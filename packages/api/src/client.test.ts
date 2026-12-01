@@ -165,3 +165,69 @@ describe("fetchAdsCarousel", () => {
     await expect(fetchAdsCarousel("https://api.example.com")).rejects.toThrow("network down");
   });
 });
+
+describe("fetchBusinessSearch", () => {
+  const originalFetch = globalThis.fetch;
+
+  const VALID_SEARCH_ITEM = {
+    id: "casa",
+    name: "Casa Rosa",
+    category: "food",
+    subcategory: null,
+    categoryOther: null,
+    subcategoryOther: null,
+    delivery: true,
+    plan: "commerce",
+    isOpen: true,
+    phone: null,
+    address: null,
+    match: "name",
+    product: null,
+  };
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("parses the items and sends the validated query", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(makeTrpcResponse([VALID_SEARCH_ITEM])) as typeof fetch;
+
+    const { fetchBusinessSearch } = await import("@aqui-suena/api/client");
+    const result = await fetchBusinessSearch({ q: "casa" }, "https://api.example.com");
+
+    expect(result).toEqual([VALID_SEARCH_ITEM]);
+
+    const [url] = vi.mocked(globalThis.fetch).mock.calls[0] ?? [];
+    const parsed = new URL(String(url));
+
+    expect(parsed.pathname).toBe("/trpc/search.businesses");
+    expect(JSON.parse(parsed.searchParams.get("input") ?? "{}")).toMatchObject({
+      q: "casa",
+      openNow: false,
+      delivery: false,
+      limit: 20,
+    });
+  });
+
+  it("throws on HTTP error", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(makeTrpcResponse(null, false, 500)) as typeof fetch;
+
+    const { fetchBusinessSearch } = await import("@aqui-suena/api/client");
+
+    await expect(fetchBusinessSearch({ q: "casa" }, "https://api.example.com")).rejects.toThrow(
+      /HTTP 500/,
+    );
+  });
+
+  it("throws on an invalid response", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(makeTrpcResponse([{ id: "x" }])) as typeof fetch;
+
+    const { fetchBusinessSearch } = await import("@aqui-suena/api/client");
+
+    await expect(fetchBusinessSearch({ q: "casa" }, "https://api.example.com")).rejects.toThrow();
+  });
+});

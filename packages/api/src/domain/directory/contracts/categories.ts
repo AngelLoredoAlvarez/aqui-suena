@@ -101,6 +101,13 @@ export function subcategoriesFor(category: BusinessCategory): readonly BusinessS
   return SUBCATEGORY_ORDER[category as keyof typeof SUBCATEGORY_ORDER] ?? [];
 }
 
+export function isSubcategoryOf(
+  category: BusinessCategory,
+  subcategory: BusinessSubcategory,
+): boolean {
+  return subcategoriesFor(category).includes(subcategory);
+}
+
 export function requiresSubcategory(category: BusinessCategory): boolean {
   return REQUIRED_SUBCATEGORY_SET.has(category);
 }
