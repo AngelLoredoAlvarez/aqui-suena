@@ -41,6 +41,7 @@ export function SearchField({
         testID="sidebar-search-input"
         aria-label={dictionary.searchBusinessesAria}
         placeholder={dictionary.searchPlaceholder}
+        placeholderTextColor="muted"
         value={value}
         onChangeText={onChange}
         onFocus={onFocus}
@@ -52,6 +53,7 @@ export function SearchField({
         color="text"
         fontSize={15}
         borderWidth={0}
+        rounded={0}
         className="search-field-input"
       />
       {value.length > 0 ? (
