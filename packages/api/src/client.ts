@@ -1,5 +1,13 @@
 import type { AdsCarouselItem } from "@aqui-suena/api/domain/ads/contract";
 import { adsCarouselOutput } from "@aqui-suena/api/domain/ads/contract";
+import type {
+  BusinessSearchItem,
+  BusinessSearchQuery,
+} from "@aqui-suena/api/domain/directory/contracts/search";
+import {
+  businessSearchOutput,
+  businessSearchQuery,
+} from "@aqui-suena/api/domain/directory/contracts/search";
 import type { ListenerStatus } from "@aqui-suena/api/domain/radio/listener";
 import { listenerStatusInput, listenerStatusOutput } from "@aqui-suena/api/domain/radio/listener";
 import * as v from "valibot";
@@ -73,7 +81,29 @@ export async function fetchAdsCarousel(baseUrl?: string): Promise<AdsCarouselIte
   return v.parse(adsCarouselOutput, items);
 }
 
+export async function fetchBusinessSearch(
+  input: BusinessSearchQuery,
+  baseUrl?: string,
+): Promise<BusinessSearchItem[]> {
+  const base = baseUrl ?? resolveApiBaseUrl();
+  const parsed = v.parse(businessSearchQuery, input);
+  const encoded = encodeURIComponent(JSON.stringify(parsed));
+  const response = await fetch(`${base}/trpc/search.businesses?input=${encoded}`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+
+  const json = (await response.json()) as { result?: { data?: unknown } };
+
+  return v.parse(businessSearchOutput, json?.result?.data);
+}
+
 export type {
   AdsCarouselHour,
   AdsCarouselItem,
 } from "@aqui-suena/api/domain/ads/contract";
+export type {
+  BusinessSearchItem,
+  BusinessSearchQuery,
+} from "@aqui-suena/api/domain/directory/contracts/search";
