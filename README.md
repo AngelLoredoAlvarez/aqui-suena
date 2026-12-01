@@ -4,7 +4,7 @@ Open-stream radio with autoplay plus local business discovery, by 17Labs. A Turb
 
 ## Quick path
 
-1. Install: `pnpm install` (requires Node 24, see `.nvmrc`; pnpm 12.23.0)
+1. Install: `pnpm install` (requires Node 24, see `.nvmrc`; pnpm 12.25.1)
 2. Run everything: `pnpm dev` → API on :3001, web on :3000, Metro on :8081 and the desktop window. Add `--android` to open mobile on an emulator. If a service is already listening on its port, `pnpm dev` reuses it instead of restarting it; the desktop window still opens and waits for :3000 to answer (Ctrl-C stops only what this invocation started).
 3. Run a single client: `pnpm dev:web`, `pnpm dev:mobile`, `pnpm dev:desktop` (this one starts its own web).
 4. Verify: `pnpm build && pnpm typecheck && pnpm exec biome check .`
@@ -42,6 +42,10 @@ Open-stream radio with autoplay plus local business discovery, by 17Labs. A Turb
 | `pnpm build` / `test` / `typecheck` | Turbo pipelines across workspaces                                                                                                                                                                                                  |
 | `pnpm lint`                         | `biome check --write .`                                                                                                                                                                                                            |
 | `pnpm arch`                         | Dependency-cruiser architecture check                                                                                                                                                                                              |
+
+## Dependency policy
+
+Direct dependencies track their latest published release, except the packages an Expo SDK owns: those stay at the version declared in `expo/bundledNativeModules.json`, because bumping one of them forks the native module set away from the SDK. `scripts/expo-managed-versions.test.mjs` fails when a manifest or the shared catalog drifts from that pin, and `scripts/tauri-version-parity.test.mjs` fails when the Tauri CLI, the JS API and the Rust crate stop sharing one minor version. The pnpm pin is recorded in `package.json`, `README.md` and `pnpm-lock.yaml` together.
 
 ## Mobile playback
 
