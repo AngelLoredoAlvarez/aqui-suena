@@ -10,19 +10,33 @@ const ui = vi.hoisted(() => ({
   savePosition: vi.fn(async (): Promise<void> => {}),
 }));
 
+const router = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn() }));
+
+vi.mock("expo-router", () => ({ useRouter: () => router }));
+
 vi.mock("@aqui-suena/ui", () => ({
   PlayerLanding: ({
     initialPosition,
     onPositionChange,
+    onOpenSearch,
   }: {
     initialPosition?: string;
     onPositionChange?: (next: string) => void;
+    onOpenSearch?: () => void;
   }) =>
-    React.createElement("div", {
-      "data-testid": "player-landing",
-      "data-initial": String(initialPosition),
-      onClick: () => onPositionChange?.("top"),
-    }),
+    React.createElement(
+      "div",
+      {
+        "data-testid": "player-landing",
+        "data-initial": String(initialPosition),
+        onClick: () => onPositionChange?.("top"),
+      },
+      React.createElement(
+        "button",
+        { type: "button", "data-testid": "open-search", onClick: onOpenSearch },
+        "search",
+      ),
+    ),
 }));
 
 vi.mock("@aqui-suena/ui/state", () => ({
@@ -38,6 +52,7 @@ afterEach(() => {
 beforeEach(() => {
   vi.useFakeTimers();
   ui.loadPosition.mockResolvedValue(undefined);
+  router.push.mockClear();
 });
 
 describe("Index", () => {
@@ -78,5 +93,13 @@ describe("Index", () => {
     fireEvent.click(screen.getByTestId("player-landing"));
 
     expect(ui.savePosition).toHaveBeenCalledWith(expect.anything(), "top");
+  });
+
+  it("opens the search screen from the landing", () => {
+    render(<Index />);
+
+    fireEvent.click(screen.getByTestId("open-search"));
+
+    expect(router.push).toHaveBeenCalledWith("/search");
   });
 });
