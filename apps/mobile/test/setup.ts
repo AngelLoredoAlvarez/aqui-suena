@@ -132,6 +132,7 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
 
 vi.mock("expo-router", () => ({
   Stack: () => React.createElement("div", { "data-testid": "stack" }),
+  useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
 }));
 
 vi.mock("expo-splash-screen", () => ({

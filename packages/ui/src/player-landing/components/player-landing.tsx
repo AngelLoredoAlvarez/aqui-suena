@@ -26,6 +26,7 @@ export function PlayerLanding({
   onSchemeChange,
   initialPosition,
   recentSearchStore,
+  onOpenSearch,
 }: {
   scheme?: LandingScheme;
   trayBridge?: TrayBridge;
@@ -33,6 +34,7 @@ export function PlayerLanding({
   onSchemeChange?: (scheme: LandingScheme) => void;
   initialPosition?: PlayerCardPosition;
   recentSearchStore?: RecentSearchStore;
+  onOpenSearch?: () => void;
 }) {
   const [mounted, setMounted] = useState(false);
   const [activeScheme, setActiveScheme] = useState<LandingScheme>(scheme);
@@ -107,7 +109,11 @@ export function PlayerLanding({
         px={12}
         gap={12}
       >
-        <LandingHeader variant={headerVariant} onToggleTheme={toggleTheme} />
+        <LandingHeader
+          variant={headerVariant}
+          onToggleTheme={toggleTheme}
+          onOpenSearch={onOpenSearch}
+        />
         <Paragraph color="muted">{dictionary.loadingStation}</Paragraph>
         <AdsCarousel items={items} />
       </YStack>
@@ -128,7 +134,11 @@ export function PlayerLanding({
         pt={insets.top + (isMobile ? 8 : 0)}
         pb={insets.bottom + (isMobile ? 16 : 12)}
       >
-        <LandingHeader variant={headerVariant} onToggleTheme={toggleTheme} />
+        <LandingHeader
+          variant={headerVariant}
+          onToggleTheme={toggleTheme}
+          onOpenSearch={onOpenSearch}
+        />
 
         {/* Keep the player mounted; a remount would start a second audio element. */}
         <YStack

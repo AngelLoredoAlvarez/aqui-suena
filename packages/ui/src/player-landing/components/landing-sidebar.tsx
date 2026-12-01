@@ -1,5 +1,5 @@
 import { BUSINESS_CATEGORY_ORDER, type BusinessCategory } from "@aqui-suena/api/categories";
-import type { AdsCarouselItem, BusinessSearchItem } from "@aqui-suena/api/client";
+import type { AdsCarouselItem } from "@aqui-suena/api/client";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import {
   BusinessCard,
@@ -10,11 +10,12 @@ import {
   FilterChip,
 } from "@aqui-suena/ui/player-landing/components/sidebar/filter-chip";
 import { SearchField } from "@aqui-suena/ui/player-landing/components/sidebar/search-field";
+import { RecentSearchList } from "@aqui-suena/ui/search/components/recent-search-list";
 import { useBusinessSearch } from "@aqui-suena/ui/search/hooks/use-business-search";
 import { useDebouncedValue } from "@aqui-suena/ui/search/hooks/use-debounced-value";
 import { useRecentSearches } from "@aqui-suena/ui/search/hooks/use-recent-searches";
 import { type RecentSearchStore, recentSearchKind } from "@aqui-suena/ui/search/recent-searches";
-import { Icon } from "@aqui-suena/ui/shared";
+import { buildSearchStatus } from "@aqui-suena/ui/search/search-status";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useDragScroll } from "@aqui-suena/ui/shared/scrollbar/use-drag-scroll";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
@@ -127,32 +128,16 @@ export function LandingSidebar({
     return item.category === filter.slice("category:".length);
   });
 
-  const sourceLabel = (matched: readonly BusinessSearchItem[]): string => {
-    if (matched.every((item) => item.match === "name")) return dictionary.searchSourceName;
-    if (matched.every((item) => item.match === "product")) return dictionary.searchSourceProduct;
-    if (matched.every((item) => item.match === "category")) return dictionary.searchSourceCategory;
-
-    return dictionary.searchSourceMixed;
-  };
-
-  let searchStatus: string | null = null;
-
-  if (searching) {
-    if (waitingForDebounce || search.isPending) {
-      searchStatus = dictionary.searching;
-    } else if (search.isError) {
-      searchStatus = dictionary.searchError;
-    } else if (results.length === 0) {
-      searchStatus = dictionary.searchNoResults;
-    } else {
-      const source =
-        categoryFilter === null
-          ? sourceLabel(results)
-          : dictionary.searchCategory(dictionary.category(categoryFilter));
-
-      searchStatus = `${dictionary.searchResults(results.length)} · ${source} · ${dictionary.paidPlansFirst}`;
-    }
-  }
+  const searchStatus = searching
+    ? buildSearchStatus({
+        dictionary,
+        results,
+        categoryLabel: categoryFilter === null ? null : dictionary.category(categoryFilter),
+        waiting: waitingForDebounce,
+        isPending: search.isPending,
+        isError: search.isError,
+      })
+    : null;
 
   const cards: { item: BusinessCardItem; product: { name: string; price: number } | null }[] =
     searching
@@ -217,48 +202,7 @@ export function LandingSidebar({
   );
 
   const recentSearches = (
-    <YStack testID="sidebar-recent-searches" gap={0}>
-      <Text color="text" fontWeight="700" fontSize={18} mb={2}>
-        {dictionary.recentSearches}
-      </Text>
-      {recent.map((entry) => {
-        const kind = entry.kind ?? recentSearchKind(entry.term, dictionary);
-
-        return (
-          <Button
-            key={entry.term}
-            testID={`sidebar-recent-${entry.term}`}
-            type="button"
-            flexDirection="row"
-            items="center"
-            gap={10}
-            minH={44}
-            px={0}
-            bg="transparent"
-            borderWidth={0}
-            borderBottomWidth={1}
-            borderColor="borderColor"
-            rounded={0}
-            onPressIn={() => setQuery(entry.term)}
-            onPress={() => setQuery(entry.term)}
-          >
-            <Icon name="clock" size={20} tone="muted" />
-            <Text
-              flex={1}
-              color="text"
-              fontSize={14}
-              style={{ textAlign: "left" }}
-              numberOfLines={1}
-            >
-              {entry.term}
-            </Text>
-            <Text color="muted" fontSize={12} shrink={0}>
-              {kind === "category" ? dictionary.recentSearchCategory : dictionary.recentSearchName}
-            </Text>
-          </Button>
-        );
-      })}
-    </YStack>
+    <RecentSearchList testID="sidebar-recent-searches" recent={recent} onSelect={setQuery} />
   );
 
   const listHeading =

@@ -16,7 +16,7 @@ export type BusinessSearchMatch = (typeof BUSINESS_SEARCH_MATCHES)[number];
 export const businessSearchMatchSchema = v.picklist(BUSINESS_SEARCH_MATCHES);
 
 export const businessSearchQuery = v.object({
-  q: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80)),
+  q: v.optional(v.pipe(v.string(), v.trim(), v.maxLength(80)), ""),
   category: v.optional(v.nullable(businessCategorySchema)),
   subcategory: v.optional(v.nullable(businessSubcategorySchema)),
   openNow: v.optional(v.boolean(), false),
@@ -33,6 +33,10 @@ export const businessSearchInput = v.pipe(
       value.subcategory == null ||
       (value.category != null && isSubcategoryOf(value.category, value.subcategory)),
     "subcategory must belong to the category",
+  ),
+  v.check(
+    (value) => value.q.length > 0 || value.category != null || value.subcategory != null,
+    "q or a category filter is required",
   ),
 );
 

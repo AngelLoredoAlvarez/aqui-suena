@@ -6,12 +6,14 @@ import {
   savePersistedPlayerCardPositionAsync,
 } from "@aqui-suena/ui/state";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 const deviceStore = AsyncStorage;
 
 export default function Index() {
+  const router = useRouter();
   const [booted, setBooted] = useState(false);
   const [initialPosition, setInitialPosition] = useState<PlayerCardPosition | undefined>(undefined);
 
@@ -51,6 +53,7 @@ export default function Index() {
         onPositionChange={handlePositionChange}
         initialPosition={initialPosition}
         recentSearchStore={deviceStore}
+        onOpenSearch={() => router.push("/search")}
       />
       {!booted ? (
         <View style={styles.splash}>

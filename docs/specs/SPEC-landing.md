@@ -5,10 +5,12 @@
 > header + sponsored directory (300/380 px) + carousel detail panel with contact
 > rows/actions + dock; the web theme toggle works and persists. The tablet/web
 > sidebar search queries `search.businesses` with a 300 ms debounce and keeps the
-> last five searches locally. The mobile search pill, assistant, directory detail
-> routes and contact actions remain inert until they land. The web shell is verified at 390×844,
-> 1024×768 and 1440×900; native renders the same shared component and is
-> typechecked, not headed-verified.
+> last five searches locally; the mobile search pill opens the native `/search`
+> screen with categories, recent searches and results. The assistant, directory
+> detail routes and contact actions remain inert until they land. The web shell is verified at 390×844,
+> 1024×768 and 1440×900; the Android tablet build is verified headed on the
+> Pixel Tablet emulator (landing and `/search`), and the phone shares the same
+> components and is typechecked.
 
 ## Objective
 
@@ -31,7 +33,15 @@ the directory/carousel is used, and no station screen is introduced.
 
 - Header: search pill, assistant icon button, language `ES`/`EN` pill, menu icon.
   The language pill opens a compact dropdown sized to its options (Español /
-  English) with an active check.
+  English) with an active check. The search pill opens `/search`.
+- Search screen (`/search`): a back control and the shared search field with a
+  300 ms debounce. With an empty term it shows a two-column grid of the ten
+  giros from the shared taxonomy and the persisted recent searches
+  (AsyncStorage, same Nombre/Categoría rule). A category or a typed taxonomy label runs a category
+  browse through `search.businesses` with an empty term; a free term runs the
+  normal name/category/product search. The search state shows the filter chips,
+  status line, result cards and the empty state with a clear action. The
+  assistant CTA remains pending with the assistant feature.
 - Content: one ads card (flyer, open badge, navigation arrows, name, localized meta, CTA),
   starting 12 px below the header.
 - Player dock: circular play/pause, status/listener line, station selector,
@@ -111,7 +121,10 @@ the directory/carousel is used, and no station screen is introduced.
 - `search.businesses` returns the visible directory results with the giro,
   subcategory, free-text category, plan, open state, match source and the
   optional matched product; the sidebar consumes it only while the field has a
-  term, and the category label match is resolved client-side.
+  term, and the category label match is resolved client-side. The mobile
+  category grid sends an empty `q` with a category or subcategory and receives
+  the visible businesses in that filter with `match: "category"`, ranked
+  paid-first.
 - The wide contact panel formats weekly hours into a compact range
   (`Lun–Sáb 9:00 – 17:00`) with `formatSchedule`.
 - The player keeps audio running while the carousel advances, filters change, or
@@ -122,22 +135,22 @@ the directory/carousel is used, and no station screen is introduced.
 ## i18n
 
 Search (placeholder, clear, result count, match source, paid-first, empty and
-product labels, recent searches and their Nombre/Categoría badges), assistant,
-language, menu, theme, my businesses, businesses, filters, legal links, contact
-labels, call/WhatsApp/directions, weekdays, and the existing carousel labels ship
-in `es` and `en` with key parity.
+product labels, recent searches and their Nombre/Categoría badges, categories
+and back), assistant, language, menu, theme, my businesses, businesses, filters,
+legal links, contact labels, call/WhatsApp/directions, weekdays, and the existing
+carousel labels ship in `es` and `en` with key parity.
 
 ## Interactions
 
 - Working: language menu (the ES/EN pill opens a dropdown listing Español and
   English, with the active check), web theme toggle + persistence, directory
   filters, the tablet/web sidebar search (debounce, filters, status, empty
-  state), recent searches (focus, select, clear, local persistence), carousel
-  auto-advance, arrows and drag, station selector, play/pause, move-player
-  control.
-- Inert until their routes land: mobile search pill, assistant, assistant CTA,
-  my businesses, legal links, business cards, "Ver negocio",
-  call/WhatsApp/directions.
+  state), recent searches (focus, select, clear, local persistence), the mobile
+  search screen (`/search`: categories, recents, filters, results, empty state),
+  carousel auto-advance, arrows and drag, station selector, play/pause,
+  move-player control.
+- Inert until their routes land: assistant, assistant CTA, my businesses, legal
+  links, business cards, "Ver negocio", call/WhatsApp/directions.
 
 ## Non-goals
 
@@ -149,6 +162,8 @@ in `es` and `en` with key parity.
 
 - Unit: header/sidebar/contact rendering, schedule formatting, theme
   persistence, recent search storage/classification and sidebar focus/select/
-  clear behavior, existing player/carousel suites.
+  clear behavior, the mobile search screen (categories, recents, results, empty),
+  the category-label resolver and the shared status line, existing
+  player/carousel suites.
 - E2E: 390×844 mobile shell, 1024×768 two-column shell, 1440×900 web shell,
   theme toggle + reload persistence, and the existing player/splash specs.

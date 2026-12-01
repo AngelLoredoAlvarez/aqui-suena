@@ -211,6 +211,28 @@ describe("fetchBusinessSearch", () => {
     });
   });
 
+  it("sends a category-only query and defaults the term", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(makeTrpcResponse([VALID_SEARCH_ITEM])) as typeof fetch;
+
+    const { fetchBusinessSearch } = await import("@aqui-suena/api/client");
+
+    await fetchBusinessSearch({ category: "food" }, "https://api.example.com");
+
+    const [url] = vi.mocked(globalThis.fetch).mock.calls[0] ?? [];
+
+    const parsed = new URL(String(url));
+
+    expect(JSON.parse(parsed.searchParams.get("input") ?? "{}")).toMatchObject({
+      q: "",
+      category: "food",
+      openNow: false,
+      delivery: false,
+      limit: 20,
+    });
+  });
+
   it("throws on HTTP error", async () => {
     globalThis.fetch = vi
       .fn()

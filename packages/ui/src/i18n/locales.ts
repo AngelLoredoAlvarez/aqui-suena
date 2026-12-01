@@ -50,6 +50,8 @@ export type Dictionary = {
   readonly downloadFlyer: string;
   readonly searchBusinesses: string;
   readonly searchBusinessesAria: string;
+  readonly categories: string;
+  readonly back: string;
   readonly assistant: string;
   readonly assistantAria: string;
   readonly changeLanguage: string;
@@ -219,6 +221,8 @@ export const es: Dictionary = {
   downloadFlyer: "Descargar flyer",
   searchBusinesses: "Buscar",
   searchBusinessesAria: "Buscar negocios por nombre, categoría o producto",
+  categories: "Categorías",
+  back: "Volver",
   assistant: "Asistente",
   assistantAria: "Asistente de negocios con IA",
   changeLanguage: "Cambiar idioma",
@@ -307,6 +311,8 @@ export const en: Dictionary = {
   downloadFlyer: "Download flyer",
   searchBusinesses: "Search",
   searchBusinessesAria: "Search businesses by name, category, or product",
+  categories: "Categories",
+  back: "Back",
   assistant: "Assistant",
   assistantAria: "AI business assistant",
   changeLanguage: "Change language",

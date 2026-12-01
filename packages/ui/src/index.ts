@@ -24,4 +24,5 @@ export type {
 } from "@aqui-suena/ui/player-card";
 export { PlayerCard } from "@aqui-suena/ui/player-card";
 export { PlayerLanding, useListenerStatus } from "@aqui-suena/ui/player-landing";
+export { MobileSearchScreen } from "@aqui-suena/ui/search/components/mobile-search-screen";
 export { SharedButton, UiProvider } from "@aqui-suena/ui/shared";
