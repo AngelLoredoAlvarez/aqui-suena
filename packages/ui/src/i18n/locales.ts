@@ -78,6 +78,9 @@ export type Dictionary = {
   readonly searchNoResultsHint: string;
   readonly searching: string;
   readonly searchError: string;
+  readonly recentSearches: string;
+  readonly recentSearchName: string;
+  readonly recentSearchCategory: string;
   readonly paidPlanBadge: string;
   readonly productMatch: (name: string, price: string) => string;
   readonly phone: string;
@@ -245,6 +248,9 @@ export const es: Dictionary = {
     "Revisa la ortografía, prueba con una parte del nombre o busca por categoría.",
   searching: "Buscando…",
   searchError: "No se pudo buscar. Intenta de nuevo.",
+  recentSearches: "Recientes",
+  recentSearchName: "Nombre",
+  recentSearchCategory: "Categoría",
   paidPlanBadge: "Plan de pago",
   productMatch: (name, price) => `Producto: ${name} · ${price}`,
   phone: "Teléfono",
@@ -329,6 +335,9 @@ export const en: Dictionary = {
   searchNoResultsHint: "Check the spelling, try part of the name, or browse by category.",
   searching: "Searching…",
   searchError: "Search failed. Try again.",
+  recentSearches: "Recent",
+  recentSearchName: "Name",
+  recentSearchCategory: "Category",
   paidPlanBadge: "Paid plan",
   productMatch: (name, price) => `Product: ${name} · ${price}`,
   phone: "Phone",

@@ -9,6 +9,12 @@ const shapes: Record<IconName, ReactNode> = {
       <path d="M20 20l-4-4" />
     </>
   ),
+  clock: (
+    <>
+      <circle cx={12} cy={12} r={9} />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
   sparkles: <path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />,
   globe: (
     <>

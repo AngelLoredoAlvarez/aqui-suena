@@ -47,7 +47,11 @@ export default function Index() {
 
   return (
     <View style={styles.root}>
-      <PlayerLanding onPositionChange={handlePositionChange} initialPosition={initialPosition} />
+      <PlayerLanding
+        onPositionChange={handlePositionChange}
+        initialPosition={initialPosition}
+        recentSearchStore={deviceStore}
+      />
       {!booted ? (
         <View style={styles.splash}>
           <NativeBootSplash />

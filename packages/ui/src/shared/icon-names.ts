@@ -1,5 +1,6 @@
 export type IconName =
   | "search"
+  | "clock"
   | "sparkles"
   | "globe"
   | "sun"
