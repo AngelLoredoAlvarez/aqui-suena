@@ -9,9 +9,13 @@ export type CategoryTone =
 const TONES: Readonly<Record<string, CategoryTone>> = {
   food: "categoryFood",
   health: "categoryHealth",
-  retail: "categoryRetail",
-  services: "categoryServices",
+  "auto-parts": "categoryRetail",
+  hardware: "categoryRetail",
   computing: "categoryComputing",
+  clothing: "categoryRetail",
+  beauty: "categoryServices",
+  trades: "categoryServices",
+  professional: "categoryServices",
 };
 
 /**

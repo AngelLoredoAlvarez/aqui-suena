@@ -1,6 +1,12 @@
 import {
-  addPhotoInputSchema,
+  ALL_SUBCATEGORIES,
   BUSINESS_CATEGORIES,
+  BUSINESS_CATEGORY_ORDER,
+  classificationProblem,
+  subcategoriesFor,
+} from "@aqui-suena/api/domain/directory/contracts/categories";
+import {
+  addPhotoInputSchema,
   businessCategorySchema,
   capProducts,
   createProductInputSchema,
@@ -9,6 +15,7 @@ import {
   listingInputSchema,
   nextOpeningTime,
   parseBusinessCategory,
+  parseBusinessSubcategory,
 } from "@aqui-suena/api/domain/directory/contracts/listing";
 import { DataIntegrityError } from "@aqui-suena/api/shared/domain-error";
 import { parse } from "valibot";
@@ -29,9 +36,12 @@ describe("parseBusinessCategory", () => {
     expect(parseBusinessCategory(category)).toBe(category);
   });
 
-  it.each(["restaurant", "", "FOOD"])("rejects the unknown category %s", (value) => {
-    expect(() => parseBusinessCategory(value)).toThrow(DataIntegrityError);
-  });
+  it.each(["restaurant", "", "FOOD", "retail", "services"])(
+    "rejects the unknown category %s",
+    (value) => {
+      expect(() => parseBusinessCategory(value)).toThrow(DataIntegrityError);
+    },
+  );
 
   it.each([null, 7, {}])("rejects the non-string value %s", (value) => {
     expect(() => parseBusinessCategory(value)).toThrow(DataIntegrityError);
@@ -47,6 +57,96 @@ describe("parseBusinessCategory", () => {
 
     expect(thrown).toBeInstanceOf(DataIntegrityError);
     expect(thrown).toMatchObject({ field: "category", value: "restaurant" });
+  });
+});
+
+describe("business taxonomy", () => {
+  it("offers the giros and the subcategories from the design", () => {
+    expect(BUSINESS_CATEGORY_ORDER).toEqual([
+      "food",
+      "health",
+      "auto-parts",
+      "hardware",
+      "computing",
+      "clothing",
+      "beauty",
+      "trades",
+      "professional",
+      "other",
+    ]);
+    expect(subcategoriesFor("trades")).toHaveLength(14);
+    expect(subcategoriesFor("professional")).toHaveLength(13);
+    expect(subcategoriesFor("health")).toEqual(["dentist"]);
+    expect(ALL_SUBCATEGORIES).toHaveLength(28);
+  });
+
+  it.each(ALL_SUBCATEGORIES)("accepts the valid subcategory %s", (subcategory) => {
+    expect(parseBusinessSubcategory(subcategory)).toBe(subcategory);
+  });
+
+  it("rejects an unknown subcategory with its field", () => {
+    let thrown: unknown;
+
+    try {
+      parseBusinessSubcategory("astronaut");
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(DataIntegrityError);
+    expect(thrown).toMatchObject({ field: "subcategory", value: "astronaut" });
+  });
+});
+
+describe("classificationProblem", () => {
+  it("accepts a complete classification", () => {
+    expect(
+      classificationProblem({
+        category: "trades",
+        subcategory: "electrician",
+        categoryOther: null,
+        subcategoryOther: null,
+      }),
+    ).toBeNull();
+  });
+
+  it("requires a subcategory for trades and professional", () => {
+    expect(classificationProblem({ category: "trades" })).toMatch(/requires a subcategory/);
+    expect(classificationProblem({ category: "professional" })).toMatch(/requires a subcategory/);
+  });
+
+  it("rejects a subcategory that belongs to another giro", () => {
+    expect(classificationProblem({ category: "trades", subcategory: "lawyer" })).toMatch(
+      /does not accept the subcategory/,
+    );
+  });
+
+  it("requires the free text for other and for the other subcategories", () => {
+    expect(classificationProblem({ category: "other" })).toMatch(/requires its free text/);
+    expect(classificationProblem({ category: "trades", subcategory: "other-trade" })).toMatch(
+      /requires its free text/,
+    );
+    expect(classificationProblem({ category: "other", categoryOther: "Miscelánea" })).toBeNull();
+    expect(
+      classificationProblem({
+        category: "professional",
+        subcategory: "other-professional",
+        subcategoryOther: "Traducción",
+      }),
+    ).toBeNull();
+  });
+
+  it("rejects free text on a concrete category", () => {
+    expect(classificationProblem({ category: "food", categoryOther: "Miscelánea" })).toMatch(
+      /does not accept a free-text category/,
+    );
+    expect(
+      classificationProblem({
+        category: "trades",
+        subcategory: "electrician",
+        subcategoryOther: "X",
+      }),
+    ).toMatch(/only belongs to the other subcategories/);
   });
 });
 
@@ -201,6 +301,46 @@ describe("listingInputSchema — categoryOther", () => {
     expect(() =>
       parse(listingInputSchema, { ...valid, category: "other", categoryOther: "" }),
     ).toThrow();
+  });
+});
+
+describe("listingInputSchema — classification", () => {
+  const valid = {
+    name: "Desayunos Casa Rosa",
+    category: "food" as const,
+    timezone: "America/Mexico_City",
+    delivery: true,
+    hours: [{ day: 1, openMinute: 480, closeMinute: 900 }],
+  };
+
+  it("accepts trades with its subcategory", () => {
+    expect(
+      parse(listingInputSchema, {
+        ...valid,
+        category: "trades",
+        subcategory: "electrician",
+      }),
+    ).toMatchObject({ category: "trades", subcategory: "electrician" });
+  });
+
+  it("rejects trades without a subcategory", () => {
+    expect(() => parse(listingInputSchema, { ...valid, category: "trades" })).toThrow();
+  });
+
+  it("rejects a subcategory from another giro", () => {
+    expect(() =>
+      parse(listingInputSchema, { ...valid, category: "trades", subcategory: "lawyer" }),
+    ).toThrow();
+  });
+
+  it("accepts other with its free text", () => {
+    expect(
+      parse(listingInputSchema, { ...valid, category: "other", categoryOther: "Miscelánea" }),
+    ).toMatchObject({ category: "other", categoryOther: "Miscelánea" });
+  });
+
+  it("rejects other without its free text", () => {
+    expect(() => parse(listingInputSchema, { ...valid, category: "other" })).toThrow();
   });
 });
 

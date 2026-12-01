@@ -4,7 +4,7 @@
 
 ## Objective
 
-Single source of truth for Aquí Suena small-business listings (restaurants, clothing shops, etc.): name, category (food, computing, etc.), products with prices, product photos (when applicable), phone numbers, emails (when applicable), address, working hours, open/closed state, and home-delivery flag (when applicable). Users: owners edit via owner-portal; listeners read via ads-display sheets. Success = every paid listing renders complete, correct info without stopping audio.
+Single source of truth for Aquí Suena small-business listings (restaurants, clothing shops, etc.): name, giro and subcategory (food; trades → electrician; professional → lawyer), products with prices, product photos (when applicable), phone numbers, emails (when applicable), address, working hours, open/closed state, and home-delivery flag (when applicable). Users: owners edit via owner-portal; listeners read via ads-display sheets. Success = every paid listing renders complete, correct info without stopping audio.
 
 ## Tech Stack
 
@@ -13,7 +13,7 @@ Single source of truth for Aquí Suena small-business listings (restaurants, clo
 - Navigation: TBD — routes `/business/[businessId]`. No shared navigation package (no Solito); routes live in the apps.
 - UI: Tamagui (universal cards, sheets, image lists)
 - Data: tRPC + TanStack Query (list/get with cache), valibot validation
-- DB: Drizzle + SQLite/D1 (`businesses`, `services`, `products`, `photos`, `work_entries`, `flyers`, `hours`)
+- DB: Drizzle + SQLite/D1 (`businesses`, `services`, `products`, `photos`, `work_entries`, `flyers`, `hours`). `businesses` stores `category`, `subcategory`, `category_other` and `subcategory_other` as text; the API validates the taxonomy and the database keeps no enum or catalog table.
 - Language: TypeScript strict
 - Lint/format: Biome (replaces ESLint + Prettier)
 
@@ -115,7 +115,7 @@ Conventions: valibot schemas shared between API and forms; hours stored as weekl
 - Sheet rows are tappable: phone dials, WhatsApp opens chat, address opens directions via system links.
 - Phone values use E.164 (`+` followed by 2-15 digits, first digit 1-9); `tel:` links retain the `+`, while `wa.me` links omit it.
 - One location per business in V1 (single address + hours + timezone); a second branch registers as another business on the same account.
-- Category is a fixed giro enum shared between API and forms (display names via i18n dictionary, free text only for Otro); no free-text categories.
+- Category is a two-level fixed taxonomy shared between API, forms and UI. Offered giros: Comida, Salud, Autopartes, Ferretería, Cómputo, Ropa y calzado, Belleza, Oficios, Asesorías, Otro. Oficios requires one of thirteen oficios, Lavanderías included (plus Otro oficio); Asesorías requires one of twelve asesorías (plus Otra asesoría); Salud exposes Dentistas. Otro, Otro oficio and Otra asesoría persist their free text in `category_other` and `subcategory_other`; every other value rejects free text. The old `retail` and `services` values are retired: no row keeps them and the API rejects them. Display names come from the i18n dictionary.
 - Inventory and stock management are owner-side responsibilities and out of scope for Aquí Suena V1; the app displays reference prices and catalog data only.
 - Stats count a carousel view after 2s visible and a detail visit on sheet open, with detail visits as the primary stat.
 

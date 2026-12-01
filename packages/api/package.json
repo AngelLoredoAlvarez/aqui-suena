@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./ads": "./src/domain/ads/contract.ts",
+    "./categories": "./src/domain/directory/contracts/categories.ts",
     "./client": "./src/client.ts",
     "./entitlements": "./src/domain/plans/entitlements.ts",
     "./listener": "./src/domain/radio/listener.ts",

@@ -1,12 +1,18 @@
-import type { businessCategorySchema } from "@aqui-suena/api/domain/directory/contracts/listing";
+import type {
+  BusinessCategory,
+  BusinessSubcategory,
+  BusinessClassification as Classification,
+} from "@aqui-suena/api/domain/directory/contracts/categories";
 import type { CursorPage, OffsetPage } from "@aqui-suena/api/shared/pagination/page";
-import type * as v from "valibot";
 
 export type Business = {
   id: string;
   accountId: string;
   name: string;
-  category: v.InferOutput<typeof businessCategorySchema>;
+  category: BusinessCategory;
+  subcategory: BusinessSubcategory | null;
+  categoryOther: string | null;
+  subcategoryOther: string | null;
   phone: string | null;
   email: string | null;
   address: string | null;
@@ -17,6 +23,8 @@ export type Business = {
   createdAt: Date;
   updatedAt: Date;
 };
+
+export type BusinessClassification = Classification;
 
 export type ListBusinessesInput = {
   limit: number;
@@ -29,10 +37,9 @@ export type ListBusinessesByAccountInput = {
   offset: number;
 };
 
-export type CreateBusinessInput = {
+export type CreateBusinessInput = BusinessClassification & {
   accountId: string;
   name: string;
-  category: v.InferOutput<typeof businessCategorySchema>;
   phone: string | null;
   email: string | null;
   address: string | null;
@@ -42,7 +49,10 @@ export type CreateBusinessInput = {
 
 export type UpdateBusinessInput = {
   name?: string;
-  category?: v.InferOutput<typeof businessCategorySchema>;
+  category?: BusinessCategory;
+  subcategory?: BusinessSubcategory | null;
+  categoryOther?: string | null;
+  subcategoryOther?: string | null;
   phone?: string | null;
   email?: string | null;
   address?: string | null;

@@ -4,11 +4,15 @@ import { describe, expect, it } from "vitest";
 
 const DDL = `
   CREATE TABLE accounts (id TEXT PRIMARY KEY);
+
   CREATE TABLE businesses (
     id TEXT PRIMARY KEY,
     account_id TEXT NOT NULL REFERENCES accounts(id),
     name TEXT NOT NULL,
     category TEXT NOT NULL,
+    subcategory TEXT,
+    category_other TEXT,
+    subcategory_other TEXT,
     phone TEXT,
     email TEXT,
     address TEXT,
@@ -19,6 +23,7 @@ const DDL = `
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );
+
   CREATE TABLE services (
     id TEXT PRIMARY KEY,
     business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
@@ -28,6 +33,7 @@ const DDL = `
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );
+
   CREATE TABLE work_entries (
     id TEXT PRIMARY KEY,
     business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
@@ -36,6 +42,7 @@ const DDL = `
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );
+
   CREATE TABLE products (
     id TEXT PRIMARY KEY,
     business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
@@ -44,6 +51,7 @@ const DDL = `
     price INTEGER NOT NULL,
     created_at INTEGER NOT NULL
   );
+
   CREATE TABLE photos (
     id TEXT PRIMARY KEY,
     business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
@@ -53,6 +61,7 @@ const DDL = `
     url TEXT NOT NULL,
     created_at INTEGER NOT NULL
   );
+
   CREATE TABLE flyers (
     id TEXT PRIMARY KEY,
     business_id TEXT NOT NULL UNIQUE REFERENCES businesses(id) ON DELETE CASCADE,
@@ -61,6 +70,7 @@ const DDL = `
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );
+  
   CREATE TABLE hours (
     id TEXT PRIMARY KEY,
     business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,

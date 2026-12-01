@@ -1,4 +1,8 @@
-import { parseBusinessCategory } from "@aqui-suena/api/domain/directory/contracts/listing";
+import { classificationProblem } from "@aqui-suena/api/domain/directory/contracts/categories";
+import {
+  parseBusinessCategory,
+  parseBusinessSubcategory,
+} from "@aqui-suena/api/domain/directory/contracts/listing";
 import type {
   Business,
   BusinessRepository,
@@ -8,6 +12,7 @@ import type {
   UpdateBusinessInput,
 } from "@aqui-suena/api/domain/directory/model/business";
 import { fromEpoch, toEpoch } from "@aqui-suena/api/infrastructure/d1/d1-epoch";
+import { DataIntegrityError } from "@aqui-suena/api/shared/domain-error";
 import { decodeCursor } from "@aqui-suena/api/shared/pagination/cursor";
 import type { CursorPage, OffsetPage } from "@aqui-suena/api/shared/pagination/page";
 import { paginateCursor, paginateOffset } from "@aqui-suena/api/shared/pagination/page";
@@ -17,6 +22,9 @@ type BusinessRow = {
   account_id: string;
   name: string;
   category: string;
+  subcategory: string | null;
+  category_other: string | null;
+  subcategory_other: string | null;
   phone: string | null;
   email: string | null;
   address: string | null;
@@ -33,6 +41,9 @@ const BUSINESS_COLUMNS = [
   "account_id",
   "name",
   "category",
+  "subcategory",
+  "category_other",
+  "subcategory_other",
   "phone",
   "email",
   "address",
@@ -133,15 +144,19 @@ export class D1BusinessRepository implements BusinessRepository {
     const now = toEpoch(new Date());
     const result = await this.db
       .prepare(
-        `INSERT INTO businesses (id, account_id, name, category, phone, email, address,
-        timezone, delivery, hidden_at, retained_until, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO businesses (id, account_id, name, category, subcategory, category_other,
+        subcategory_other, phone, email, address, timezone, delivery, hidden_at, retained_until,
+        created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         id,
         input.accountId,
         input.name,
         input.category,
+        input.subcategory,
+        input.categoryOther,
+        input.subcategoryOther,
         input.phone ?? null,
         input.email ?? null,
         input.address ?? null,
@@ -163,6 +178,9 @@ export class D1BusinessRepository implements BusinessRepository {
       account_id: input.accountId,
       name: input.name,
       category: input.category,
+      subcategory: input.subcategory,
+      category_other: input.categoryOther,
+      subcategory_other: input.subcategoryOther,
       phone: input.phone,
       email: input.email,
       address: input.address,
@@ -185,6 +203,11 @@ export class D1BusinessRepository implements BusinessRepository {
       ...current,
       name: input.name ?? current.name,
       category: input.category ?? current.category,
+      subcategory: input.subcategory !== undefined ? input.subcategory : current.subcategory,
+      categoryOther:
+        input.categoryOther !== undefined ? input.categoryOther : current.categoryOther,
+      subcategoryOther:
+        input.subcategoryOther !== undefined ? input.subcategoryOther : current.subcategoryOther,
       phone: input.phone !== undefined ? input.phone : current.phone,
       email: input.email !== undefined ? input.email : current.email,
       address: input.address !== undefined ? input.address : current.address,
@@ -198,13 +221,16 @@ export class D1BusinessRepository implements BusinessRepository {
     const result = await this.db
       .prepare(
         `UPDATE businesses
-        SET name = ?, category = ?, phone = ?, email = ?, address = ?, timezone = ?,
-        delivery = ?, updated_at = ?
+        SET name = ?, category = ?, subcategory = ?, category_other = ?, subcategory_other = ?,
+        phone = ?, email = ?, address = ?, timezone = ?, delivery = ?, updated_at = ?
         WHERE id = ?`,
       )
       .bind(
         updated.name,
         updated.category,
+        updated.subcategory,
+        updated.categoryOther,
+        updated.subcategoryOther,
         updated.phone,
         updated.email,
         updated.address,
@@ -251,11 +277,30 @@ export class D1BusinessRepository implements BusinessRepository {
   }
 
   private mapRow(row: BusinessRow): Business {
+    const category = parseBusinessCategory(row.category);
+    const subcategory = row.subcategory === null ? null : parseBusinessSubcategory(row.subcategory);
+    const categoryOther = row.category_other;
+    const subcategoryOther = row.subcategory_other;
+
+    const problem = classificationProblem({
+      category,
+      subcategory,
+      categoryOther,
+      subcategoryOther,
+    });
+
+    if (problem !== null) {
+      throw new DataIntegrityError("classification", problem);
+    }
+
     return {
       id: row.id,
       accountId: row.account_id,
       name: row.name,
-      category: parseBusinessCategory(row.category),
+      category,
+      subcategory,
+      categoryOther,
+      subcategoryOther,
       phone: row.phone,
       email: row.email,
       address: row.address,
