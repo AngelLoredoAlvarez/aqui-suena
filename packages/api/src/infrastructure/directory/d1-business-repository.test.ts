@@ -66,15 +66,26 @@ describe("D1BusinessRepository", () => {
     });
   });
 
-  it("throws DataIntegrityError when the stored classification is inconsistent", async () => {
+  it("reads a legacy other row without free text", async () => {
+    const fake = new FakeD1Database(() => ({
+      all: [{ ...sampleRow, category: "other", category_other: null }],
+    }));
+    const repository = new D1BusinessRepository(fake.db);
+
+    const page = await repository.list({ limit: 20, cursor: null });
+
+    expect(page.items[0]).toMatchObject({ category: "other", categoryOther: null });
+  });
+
+  it("reads a legacy trades row without a subcategory", async () => {
     const fake = new FakeD1Database(() => ({
       all: [{ ...sampleRow, category: "trades", subcategory: null }],
     }));
     const repository = new D1BusinessRepository(fake.db);
 
-    await expect(repository.list({ limit: 20, cursor: null })).rejects.toBeInstanceOf(
-      DataIntegrityError,
-    );
+    const page = await repository.list({ limit: 20, cursor: null });
+
+    expect(page.items[0]).toMatchObject({ category: "trades", subcategory: null });
   });
 
   it("binds the classification columns when creating", async () => {

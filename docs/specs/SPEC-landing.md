@@ -51,8 +51,9 @@ the directory/carousel is used, and no station screen is introduced.
   (initials avatar, full name, localized category chip and open/closed badge on
   one vertically centered row; the name shrinks its font size to fit the
   available width), legal links. Each card's category chip carries the theme
-  color of its business type — food amber, health green, retail blue, services
-  violet, computing cyan; "other" and unknown values stay muted — with bright
+  color of its business type — food amber, health green, auto parts/hardware/
+  clothing blue, beauty/trades/professional violet, computing cyan; "other" and
+  unknown values stay muted — with bright
   shades on Noche and deep shades on Brasa (additive `category*` tokens in the
   shared Tamagui config). The localized text stays on the chip, so color is a
   second cue, never the only one.
