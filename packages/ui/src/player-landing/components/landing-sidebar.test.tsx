@@ -58,6 +58,63 @@ describe("LandingSidebar", () => {
     expect(screen.getByTestId("landing-filter-delivery")).toBeTruthy();
   });
 
+  it("pans the category chips row by dragging", () => {
+    renderSidebar();
+
+    const row = screen.getByTestId("landing-sidebar-filters-scroll");
+
+    fireEvent.pointerDown(row, { button: 0, clientX: 300, clientY: 20 });
+    fireEvent.pointerMove(row, { clientX: 240, clientY: 20 });
+
+    expect(row.scrollLeft).toBe(60);
+  });
+
+  it("pans the business list vertically by dragging", () => {
+    renderSidebar();
+
+    const list = screen.getByTestId("landing-sidebar-scroll");
+
+    fireEvent.pointerDown(list, { button: 0, clientX: 20, clientY: 300 });
+    fireEvent.pointerMove(list, { clientX: 20, clientY: 240 });
+
+    expect(list.scrollTop).toBe(60);
+  });
+
+  it("scrolls the category chips row with the mouse wheel", () => {
+    renderSidebar();
+
+    const row = screen.getByTestId("landing-sidebar-filters-scroll");
+
+    fireEvent.wheel(row, { deltaY: 120 });
+
+    expect(row.scrollLeft).toBe(120);
+  });
+
+  it("keeps a drag over a filter chip from selecting it", () => {
+    renderSidebar();
+
+    const chip = screen.getByTestId("landing-filter-category:food");
+
+    fireEvent.pointerDown(chip, { button: 0, clientX: 300, clientY: 20 });
+    fireEvent.pointerMove(chip, { clientX: 240, clientY: 20 });
+    fireEvent.pointerUp(chip, { clientX: 240, clientY: 20 });
+    fireEvent.click(chip);
+
+    expect(screen.getByTestId("business-card-b")).toBeTruthy();
+  });
+
+  it("still selects a filter chip on a plain tap", () => {
+    renderSidebar();
+
+    const chip = screen.getByTestId("landing-filter-category:food");
+
+    fireEvent.pointerDown(chip, { button: 0, clientX: 300, clientY: 20 });
+    fireEvent.pointerUp(chip, { clientX: 300, clientY: 20 });
+    fireEvent.click(chip);
+
+    expect(screen.queryByTestId("business-card-b")).toBeNull();
+  });
+
   it("shows the custom scrollbar only while hovering the list", () => {
     renderSidebar();
 
