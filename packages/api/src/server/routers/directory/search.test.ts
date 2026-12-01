@@ -132,6 +132,19 @@ describe("search.businesses", () => {
     expect(result.map((item) => item.id)).toEqual(["commerce", "community"]);
   });
 
+  it("browses a category without a term", async () => {
+    const caller = makeRouter({
+      businesses: [
+        business({ id: "hardware", name: "Ferretería El Tornillo", category: "hardware" }),
+        business({ id: "food", name: "Casa Rosa", category: "food" }),
+      ],
+    }).createCaller({ user: null });
+
+    await expect(caller.businesses({ category: "hardware" })).resolves.toMatchObject([
+      { id: "hardware", match: "category", product: null },
+    ]);
+  });
+
   it("rejects an empty term and a subcategory from another giro", async () => {
     const caller = makeRouter({ businesses: [] }).createCaller({ user: null });
 

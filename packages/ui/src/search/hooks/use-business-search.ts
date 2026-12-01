@@ -9,7 +9,9 @@ import { useQuery } from "@tanstack/react-query";
 export type { BusinessSearchItem, BusinessSearchQuery };
 
 export function useBusinessSearch(query: BusinessSearchQuery, options: { enabled?: boolean } = {}) {
-  const enabled = (options.enabled ?? true) && query.q.trim().length > 0;
+  const hasTerm = (query.q ?? "").trim().length > 0;
+  const hasFilter = query.category != null || query.subcategory != null;
+  const enabled = (options.enabled ?? true) && (hasTerm || hasFilter);
 
   return useQuery({
     queryKey: ["business-search", query],

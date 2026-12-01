@@ -218,6 +218,24 @@ describe("searchBusinesses", () => {
     ).toMatchObject([{ id: "laundry" }]);
   });
 
+  it("browses a category when the term is empty", async () => {
+    const hardware = business({
+      id: "hardware",
+      name: "Ferretería El Tornillo",
+      category: "hardware",
+    });
+
+    const food = business({ id: "food", name: "Casa Rosa", category: "food" });
+
+    const result = await searchBusinesses(
+      deps({ businesses: [hardware, food] }),
+      query("", { category: "hardware" }),
+      NOW,
+    );
+
+    expect(result).toMatchObject([{ id: "hardware", match: "category", product: null }]);
+  });
+
   it("filters open now and delivery", async () => {
     const open = business({
       id: "open",

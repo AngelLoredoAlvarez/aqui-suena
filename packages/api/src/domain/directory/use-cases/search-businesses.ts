@@ -44,8 +44,9 @@ export async function searchBusinesses(
   now: Date = new Date(),
 ): Promise<BusinessSearchItem[]> {
   const term = fold(input.q);
+  const browsing = term.length === 0;
 
-  if (term.length === 0) return [];
+  if (browsing && input.category === null && input.subcategory === null) return [];
 
   const businesses = await deps.business.listAll();
   const ranked: { item: BusinessSearchItem; priority: number }[] = [];
@@ -65,22 +66,27 @@ export async function searchBusinesses(
 
     if (input.openNow && !isOpen) continue;
 
-    const nameMatch = fold(business.name).includes(term);
+    const nameMatch = !browsing && fold(business.name).includes(term);
+
     const categoryMatch =
-      (business.categoryOther !== null && fold(business.categoryOther).includes(term)) ||
-      (business.subcategoryOther !== null && fold(business.subcategoryOther).includes(term));
-    const product = nameMatch || categoryMatch ? null : matchedProduct(products, term);
+      !browsing &&
+      ((business.categoryOther !== null && fold(business.categoryOther).includes(term)) ||
+        (business.subcategoryOther !== null && fold(business.subcategoryOther).includes(term)));
+
+    const product = browsing || nameMatch || categoryMatch ? null : matchedProduct(products, term);
+
+    if (!browsing && !nameMatch && !categoryMatch && product === null) continue;
 
     let match: BusinessSearchMatch;
 
-    if (nameMatch) {
+    if (browsing) {
+      match = "category";
+    } else if (nameMatch) {
       match = "name";
     } else if (categoryMatch) {
       match = "category";
-    } else if (product !== null) {
-      match = "product";
     } else {
-      continue;
+      match = "product";
     }
 
     const opensAt = isOpen
