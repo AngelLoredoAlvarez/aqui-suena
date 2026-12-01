@@ -1,4 +1,3 @@
-import { classificationProblem } from "@aqui-suena/api/domain/directory/contracts/categories";
 import {
   parseBusinessCategory,
   parseBusinessSubcategory,
@@ -12,7 +11,6 @@ import type {
   UpdateBusinessInput,
 } from "@aqui-suena/api/domain/directory/model/business";
 import { fromEpoch, toEpoch } from "@aqui-suena/api/infrastructure/d1/d1-epoch";
-import { DataIntegrityError } from "@aqui-suena/api/shared/domain-error";
 import { decodeCursor } from "@aqui-suena/api/shared/pagination/cursor";
 import type { CursorPage, OffsetPage } from "@aqui-suena/api/shared/pagination/page";
 import { paginateCursor, paginateOffset } from "@aqui-suena/api/shared/pagination/page";
@@ -281,17 +279,6 @@ export class D1BusinessRepository implements BusinessRepository {
     const subcategory = row.subcategory === null ? null : parseBusinessSubcategory(row.subcategory);
     const categoryOther = row.category_other;
     const subcategoryOther = row.subcategory_other;
-
-    const problem = classificationProblem({
-      category,
-      subcategory,
-      categoryOther,
-      subcategoryOther,
-    });
-
-    if (problem !== null) {
-      throw new DataIntegrityError("classification", problem);
-    }
 
     return {
       id: row.id,
