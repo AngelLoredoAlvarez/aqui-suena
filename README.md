@@ -43,6 +43,10 @@ Open-stream radio with autoplay plus local business discovery, by 17Labs. A Turb
 | `pnpm lint`                         | `biome check --write .`                                                                                                                                                                                                            |
 | `pnpm arch`                         | Dependency-cruiser architecture check                                                                                                                                                                                              |
 
+## Dependency policy
+
+Direct dependencies track their latest published release, except the packages an Expo SDK owns: those stay at the version declared in `expo/bundledNativeModules.json`, because bumping one of them forks the native module set away from the SDK. `scripts/expo-managed-versions.test.mjs` fails when a manifest or the shared catalog drifts from that pin, and `scripts/tauri-version-parity.test.mjs` fails when the Tauri CLI, the JS API and the Rust crate stop sharing one minor version. The pnpm pin is recorded in `package.json`, `README.md` and `pnpm-lock.yaml` together.
+
 ## Mobile playback
 
 `pnpm dev` does not start the emulator by default. To boot an available
