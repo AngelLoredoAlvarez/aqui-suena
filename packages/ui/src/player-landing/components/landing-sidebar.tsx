@@ -1,3 +1,4 @@
+import { BUSINESS_CATEGORY_ORDER } from "@aqui-suena/api/categories";
 import type { AdsCarouselItem } from "@aqui-suena/api/client";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { SearchPill } from "@aqui-suena/ui/player-landing/components/search-pill";
@@ -21,7 +22,7 @@ import {
   YStack,
 } from "tamagui";
 
-const CATEGORY_ORDER = ["food", "health", "retail", "services", "computing", "other"] as const;
+const CATEGORY_ORDER = BUSINESS_CATEGORY_ORDER;
 
 type ScrollViewElement = GetRef<typeof ScrollView>;
 

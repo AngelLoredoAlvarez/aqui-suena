@@ -31,7 +31,7 @@ const ITEMS: readonly AdsCarouselItem[] = [
     imageUrl: "https://example.com/c.png",
     alt: "Ad C",
     name: "Ferretería El Tornillo",
-    category: "retail",
+    category: "hardware",
     delivery: false,
     plan: "community",
     isOpen: true,

@@ -1,22 +1,28 @@
+import {
+  ALL_SUBCATEGORIES,
+  BUSINESS_CATEGORIES,
+  type BusinessCategory,
+  type BusinessSubcategory,
+  classificationProblem,
+} from "@aqui-suena/api/domain/directory/contracts/categories";
 import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import { getEntitlements } from "@aqui-suena/api/domain/plans/entitlements";
 import { DataIntegrityError } from "@aqui-suena/api/shared/domain-error";
 import * as v from "valibot";
 
-// Fixed giro enum shared between API and forms. "other" is the only free-text
-// escape hatch (display name via i18n). Extend this list in one place only.
-export const BUSINESS_CATEGORIES = [
-  "food",
-  "health",
-  "retail",
-  "services",
-  "computing",
-  "other",
-] as const;
+export { ALL_SUBCATEGORIES, BUSINESS_CATEGORIES, type BusinessCategory, type BusinessSubcategory };
 
 export const businessCategorySchema = v.picklist(BUSINESS_CATEGORIES);
 
-export type BusinessCategory = v.InferOutput<typeof businessCategorySchema>;
+export const businessSubcategorySchema = v.picklist(ALL_SUBCATEGORIES);
+
+const freeTextSchema = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80));
+
+const classificationInput = {
+  categoryOther: v.optional(v.nullable(freeTextSchema)),
+  subcategory: v.optional(v.nullable(businessSubcategorySchema)),
+  subcategoryOther: v.optional(v.nullable(freeTextSchema)),
+};
 
 /** Parses a persisted category; an unknown value is a data-integrity failure. */
 export function parseBusinessCategory(value: unknown): BusinessCategory {
@@ -27,39 +33,51 @@ export function parseBusinessCategory(value: unknown): BusinessCategory {
   throw new DataIntegrityError("category", value);
 }
 
-export const listingInputSchema = v.object({
-  name: v.pipe(v.string(), v.minLength(1)),
-  category: businessCategorySchema,
-  categoryOther: v.optional(v.pipe(v.string(), v.minLength(1))),
-  phone: v.optional(
-    v.pipe(v.string(), v.regex(/^\+[1-9]\d{1,14}$/, "phone must use E.164 format")),
-  ),
-  email: v.optional(v.pipe(v.string(), v.email())),
-  address: v.optional(v.string()),
-  timezone: v.pipe(
-    v.string(),
-    v.minLength(1),
-    v.check((tz) => {
-      try {
-        new Intl.DateTimeFormat("en-US", { timeZone: tz });
-        return true;
-      } catch {
-        return false;
-      }
-    }, "invalid IANA timezone"),
-  ),
-  delivery: v.boolean(),
-  hours: v.array(
-    v.pipe(
-      v.object({
-        day: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(6)),
-        openMinute: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(1439)),
-        closeMinute: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(1439)),
-      }),
-      v.check((h) => h.closeMinute !== h.openMinute, "open and close must differ"),
+/** Parses a persisted subcategory; an unknown value is a data-integrity failure. */
+export function parseBusinessSubcategory(value: unknown): BusinessSubcategory {
+  const result = v.safeParse(businessSubcategorySchema, value);
+
+  if (result.success) return result.output;
+
+  throw new DataIntegrityError("subcategory", value);
+}
+
+export const listingInputSchema = v.pipe(
+  v.object({
+    name: v.pipe(v.string(), v.minLength(1)),
+    category: businessCategorySchema,
+    ...classificationInput,
+    phone: v.optional(
+      v.pipe(v.string(), v.regex(/^\+[1-9]\d{1,14}$/, "phone must use E.164 format")),
     ),
-  ),
-});
+    email: v.optional(v.pipe(v.string(), v.email())),
+    address: v.optional(v.string()),
+    timezone: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.check((tz) => {
+        try {
+          new Intl.DateTimeFormat("en-US", { timeZone: tz });
+          return true;
+        } catch {
+          return false;
+        }
+      }, "invalid IANA timezone"),
+    ),
+    delivery: v.boolean(),
+    hours: v.array(
+      v.pipe(
+        v.object({
+          day: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(6)),
+          openMinute: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(1439)),
+          closeMinute: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(1439)),
+        }),
+        v.check((h) => h.closeMinute !== h.openMinute, "open and close must differ"),
+      ),
+    ),
+  }),
+  v.check((value) => classificationProblem(value) === null, "invalid business classification"),
+);
 
 export type ListingInput = v.InferOutput<typeof listingInputSchema>;
 

@@ -55,6 +55,9 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       accountId: input.accountId,
       name: input.name,
       category: input.category,
+      subcategory: input.subcategory,
+      categoryOther: input.categoryOther,
+      subcategoryOther: input.subcategoryOther,
       phone: input.phone,
       email: input.email,
       address: input.address,
@@ -81,6 +84,11 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       ...current,
       name: input.name ?? current.name,
       category: input.category ?? current.category,
+      subcategory: input.subcategory !== undefined ? input.subcategory : current.subcategory,
+      categoryOther:
+        input.categoryOther !== undefined ? input.categoryOther : current.categoryOther,
+      subcategoryOther:
+        input.subcategoryOther !== undefined ? input.subcategoryOther : current.subcategoryOther,
       phone: input.phone !== undefined ? input.phone : current.phone,
       email: input.email !== undefined ? input.email : current.email,
       address: input.address !== undefined ? input.address : current.address,

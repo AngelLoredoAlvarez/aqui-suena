@@ -8,6 +8,9 @@ const sampleBusiness = {
   accountId: "acc-1",
   name: "Tacos El Güero",
   category: "food" as const,
+  subcategory: null,
+  categoryOther: null,
+  subcategoryOther: null,
   phone: "+521234567890",
   email: "tacos@example.com",
   address: "Calle Falsa 123",
@@ -82,6 +85,9 @@ describe("businesses router", () => {
       accountId: "acc-1",
       name: "Tacos El Güero",
       category: "food",
+      subcategory: null,
+      categoryOther: null,
+      subcategoryOther: null,
       phone: "+521234567890",
       email: "tacos@example.com",
       address: "Calle Falsa 123",
@@ -92,6 +98,90 @@ describe("businesses router", () => {
     expect(created.id).toBeTruthy();
     expect(created.name).toBe("Tacos El Güero");
     expect(created.category).toBe("food");
+  });
+
+  it("creates a trade with its oficio", async () => {
+    const repository = new InMemoryBusinessRepository([]);
+    const router = createBusinessesRouter({
+      business: repository,
+      subscription: new InMemorySubscriptionRepository([]),
+    });
+    const caller = router.createCaller({ user: { id: "u1", accountId: "acc-1" } });
+    const created = await caller.create({
+      accountId: "acc-1",
+      name: "Electricidad Rangel",
+      category: "trades",
+      subcategory: "electrician",
+      phone: null,
+      email: null,
+      address: null,
+      timezone: "America/Mexico_City",
+      delivery: false,
+    });
+
+    expect(created).toMatchObject({ category: "trades", subcategory: "electrician" });
+  });
+
+  it("rejects a trade without its oficio", async () => {
+    const repository = new InMemoryBusinessRepository([]);
+    const router = createBusinessesRouter({
+      business: repository,
+      subscription: new InMemorySubscriptionRepository([]),
+    });
+    const caller = router.createCaller({ user: { id: "u1", accountId: "acc-1" } });
+
+    await expect(
+      caller.create({
+        accountId: "acc-1",
+        name: "Sin oficio",
+        category: "trades",
+        phone: null,
+        email: null,
+        address: null,
+        timezone: "America/Mexico_City",
+        delivery: false,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("rejects free text on a concrete category", async () => {
+    const repository = new InMemoryBusinessRepository([]);
+    const router = createBusinessesRouter({
+      business: repository,
+      subscription: new InMemorySubscriptionRepository([]),
+    });
+    const caller = router.createCaller({ user: { id: "u1", accountId: "acc-1" } });
+
+    await expect(
+      caller.create({
+        accountId: "acc-1",
+        name: "Con texto libre",
+        category: "food",
+        categoryOther: "Miscelánea",
+        phone: null,
+        email: null,
+        address: null,
+        timezone: "America/Mexico_City",
+        delivery: false,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("validates the merged classification on update", async () => {
+    const repository = new InMemoryBusinessRepository([{ ...sampleBusiness }]);
+    const router = createBusinessesRouter({
+      business: repository,
+      subscription: new InMemorySubscriptionRepository([]),
+    });
+    const caller = router.createCaller({ user: { id: "u1", accountId: "acc-1" } });
+
+    await expect(
+      caller.update({ id: "biz-1", category: "professional", subcategory: "lawyer" }),
+    ).resolves.toMatchObject({ category: "professional", subcategory: "lawyer" });
+
+    await expect(caller.update({ id: "biz-1", category: "trades" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
   });
 
   it("updates a business and preserves unprovided fields", async () => {
@@ -214,6 +304,9 @@ describe("businesses router", () => {
         accountId: "acc-1",
         name: "Otro negocio",
         category: "food",
+        subcategory: null,
+        categoryOther: null,
+        subcategoryOther: null,
         phone: null,
         email: null,
         address: null,

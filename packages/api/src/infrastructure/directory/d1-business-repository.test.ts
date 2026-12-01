@@ -9,6 +9,9 @@ const sampleRow = {
   account_id: "acc-1",
   name: "Tacos El Güero",
   category: "food",
+  subcategory: null,
+  category_other: null,
+  subcategory_other: null,
   phone: "+521234567890",
   email: "tacos@example.com",
   address: "Calle Falsa 123",
@@ -44,6 +47,77 @@ describe("D1BusinessRepository", () => {
 
     await expect(repository.list({ limit: 20, cursor: null })).rejects.toBeInstanceOf(
       DataIntegrityError,
+    );
+  });
+
+  it("maps the stored classification", async () => {
+    const fake = new FakeD1Database(() => ({
+      all: [{ ...sampleRow, category: "trades", subcategory: "electrician" }],
+    }));
+    const repository = new D1BusinessRepository(fake.db);
+
+    const page = await repository.list({ limit: 20, cursor: null });
+
+    expect(page.items[0]).toMatchObject({
+      category: "trades",
+      subcategory: "electrician",
+      categoryOther: null,
+      subcategoryOther: null,
+    });
+  });
+
+  it("throws DataIntegrityError when the stored classification is inconsistent", async () => {
+    const fake = new FakeD1Database(() => ({
+      all: [{ ...sampleRow, category: "trades", subcategory: null }],
+    }));
+    const repository = new D1BusinessRepository(fake.db);
+
+    await expect(repository.list({ limit: 20, cursor: null })).rejects.toBeInstanceOf(
+      DataIntegrityError,
+    );
+  });
+
+  it("binds the classification columns when creating", async () => {
+    const fake = new FakeD1Database(() => ({ run: { success: true } }));
+    const repository = new D1BusinessRepository(fake.db);
+
+    await repository.create({
+      accountId: "acc-1",
+      name: "Miscelánea Doña Mari",
+      category: "other",
+      subcategory: null,
+      categoryOther: "Miscelánea",
+      subcategoryOther: null,
+      phone: null,
+      email: null,
+      address: null,
+      timezone: "America/Mexico_City",
+      delivery: false,
+    });
+
+    expect(normalizeSql(fake.statements[0]?.sql)).toMatch(
+      /INSERT INTO businesses .*subcategory, category_other,\s+subcategory_other/s,
+    );
+    expect(fake.statements[0]?.params).toContain("Miscelánea");
+  });
+
+  it("writes the classification columns when updating", async () => {
+    const fake = new FakeD1Database(({ sql }) => {
+      if (sql.includes("WHERE id = ?")) return { first: sampleRow };
+
+      return { run: { success: true } };
+    });
+    const repository = new D1BusinessRepository(fake.db);
+
+    const updated = await repository.update("biz-1", {
+      category: "trades",
+      subcategory: "electrician",
+    });
+
+    expect(updated).toMatchObject({ category: "trades", subcategory: "electrician" });
+    expect(normalizeSql(fake.statements.at(-1)?.sql)).toMatch(/subcategory = \?/);
+    expect(fake.statements.at(-1)?.params).toEqual(
+      expect.arrayContaining(["trades", "electrician"]),
     );
   });
 
@@ -86,6 +160,9 @@ describe("D1BusinessRepository", () => {
       accountId: "acc-1",
       name: "Tacos El Güero",
       category: "food",
+      subcategory: null,
+      categoryOther: null,
+      subcategoryOther: null,
       phone: "+521234567890",
       email: "tacos@example.com",
       address: "Calle Falsa 123",

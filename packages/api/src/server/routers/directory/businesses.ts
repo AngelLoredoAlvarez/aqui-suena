@@ -1,12 +1,16 @@
 import { resolvePlan } from "@aqui-suena/api/domain/ads/ad-plan";
 import type { SubscriptionRepository } from "@aqui-suena/api/domain/billing/subscriptions/model/subscription";
-import { businessCategorySchema } from "@aqui-suena/api/domain/directory/contracts/listing";
+import { classificationProblem } from "@aqui-suena/api/domain/directory/contracts/categories";
+import {
+  businessCategorySchema,
+  businessSubcategorySchema,
+} from "@aqui-suena/api/domain/directory/contracts/listing";
 import type { BusinessRepository } from "@aqui-suena/api/domain/directory/model/business";
 import { assertCanCreateBusiness } from "@aqui-suena/api/domain/plans/entitlements";
 import { assertBusinessOwned } from "@aqui-suena/api/server/routers/directory/access";
 import { idInput, requireFound } from "@aqui-suena/api/server/trpc/errors";
 import { protectedProcedure, publicProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
-import { NotFoundError } from "@aqui-suena/api/shared/domain-error";
+import { NotFoundError, ValidationError } from "@aqui-suena/api/shared/domain-error";
 import { cursorInputSchema, offsetInputSchema } from "@aqui-suena/api/shared/pagination/input";
 import * as v from "valibot";
 
@@ -15,10 +19,21 @@ export type BusinessesRouterDeps = {
   readonly subscription: SubscriptionRepository;
 };
 
+const classificationFields = {
+  categoryOther: v.optional(
+    v.nullable(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80))),
+  ),
+  subcategory: v.optional(v.nullable(businessSubcategorySchema)),
+  subcategoryOther: v.optional(
+    v.nullable(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80))),
+  ),
+};
+
 const createBusinessInput = v.object({
   accountId: v.pipe(v.string(), v.minLength(1)),
   name: v.pipe(v.string(), v.minLength(1)),
   category: businessCategorySchema,
+  ...classificationFields,
   phone: v.nullable(v.string()),
   email: v.nullable(v.pipe(v.string(), v.email())),
   address: v.nullable(v.string()),
@@ -30,6 +45,7 @@ const updateBusinessInput = v.object({
   id: v.pipe(v.string(), v.minLength(1)),
   name: v.optional(v.pipe(v.string(), v.minLength(1))),
   category: v.optional(businessCategorySchema),
+  ...classificationFields,
   phone: v.optional(v.nullable(v.string())),
   email: v.optional(v.nullable(v.pipe(v.string(), v.email()))),
   address: v.optional(v.nullable(v.string())),
@@ -84,12 +100,39 @@ export function createBusinessesRouter(deps: BusinessesRouterDeps) {
 
       assertCanCreateBusiness(plan, existing.length);
 
-      return repository.create({ ...input, accountId });
+      const classification = {
+        category: input.category,
+        subcategory: input.subcategory ?? null,
+        categoryOther: input.categoryOther ?? null,
+        subcategoryOther: input.subcategoryOther ?? null,
+      };
+      const problem = classificationProblem(classification);
+
+      if (problem !== null) {
+        throw new ValidationError(problem);
+      }
+
+      return repository.create({ ...input, ...classification, accountId });
     }),
 
     update: protectedProcedure.input(updateBusinessInput).mutation(async ({ input, ctx }) => {
       const { id, ...rest } = input;
       await assertBusinessOwned(repository, ctx.user.accountId, id);
+
+      const current = requireFound(await repository.getByIdForOwner(id), "Business not found");
+      const classification = {
+        category: rest.category ?? current.category,
+        subcategory: rest.subcategory !== undefined ? rest.subcategory : current.subcategory,
+        categoryOther:
+          rest.categoryOther !== undefined ? rest.categoryOther : current.categoryOther,
+        subcategoryOther:
+          rest.subcategoryOther !== undefined ? rest.subcategoryOther : current.subcategoryOther,
+      };
+      const problem = classificationProblem(classification);
+
+      if (problem !== null) {
+        throw new ValidationError(problem);
+      }
 
       return requireFound(await repository.update(id, rest), "Business not found");
     }),

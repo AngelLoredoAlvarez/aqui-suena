@@ -48,6 +48,15 @@ describe("LandingSidebar", () => {
     expect(screen.getByTestId("business-card-b")).toBeTruthy();
   });
 
+  it("renders a chip and a label for a category added by the taxonomy", () => {
+    renderSidebar([
+      { ...ITEMS[0], id: "c", name: "Refacciones del Norte", category: "auto-parts" },
+    ]);
+
+    expect(screen.getByTestId("landing-filter-category:auto-parts")).toBeTruthy();
+    expect(screen.getAllByText("Auto parts").length).toBeGreaterThan(0);
+  });
+
   it("renders a filter chip per present category plus all/open/delivery", () => {
     renderSidebar();
 
