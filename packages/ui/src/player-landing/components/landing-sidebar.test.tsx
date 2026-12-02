@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { BUSINESS_CATEGORY_ORDER } from "@aqui-suena/api/categories";
 import type { AdsCarouselItem } from "@aqui-suena/api/client";
 import { LandingSidebar } from "@aqui-suena/ui/player-landing/components/landing-sidebar";
 import type { RecentSearch, RecentSearchStore } from "@aqui-suena/ui/search/recent-searches";
@@ -199,7 +200,9 @@ describe("LandingSidebar", () => {
     renderSidebar(ITEMS, 380, store);
 
     fireEvent.focus(screen.getByTestId("sidebar-search-input"));
-    fireEvent.click(await screen.findByText("Hardware"));
+
+    const recent = await screen.findByTestId("sidebar-recent-searches");
+    fireEvent.click(within(recent).getByText("Hardware"));
 
     expect((screen.getByTestId("sidebar-search-input") as HTMLInputElement).value).toBe("Hardware");
     expect(searchHook.useBusinessSearch).toHaveBeenLastCalledWith(
@@ -287,12 +290,14 @@ describe("LandingSidebar", () => {
     expect(screen.getAllByText("Auto parts").length).toBeGreaterThan(0);
   });
 
-  it("renders a filter chip per present category plus all/open/delivery", () => {
+  it("renders a filter chip for every taxonomy category plus all/open/delivery", () => {
     renderSidebar();
 
+    for (const category of BUSINESS_CATEGORY_ORDER) {
+      expect(screen.getByTestId(`landing-filter-category:${category}`)).toBeTruthy();
+    }
+
     expect(screen.getByTestId("landing-filter-all")).toBeTruthy();
-    expect(screen.getByTestId("landing-filter-category:food")).toBeTruthy();
-    expect(screen.getByTestId("landing-filter-category:health")).toBeTruthy();
     expect(screen.getByTestId("landing-filter-open")).toBeTruthy();
     expect(screen.getByTestId("landing-filter-delivery")).toBeTruthy();
   });

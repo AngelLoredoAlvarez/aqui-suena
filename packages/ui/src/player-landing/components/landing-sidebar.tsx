@@ -31,8 +31,6 @@ import {
   YStack,
 } from "tamagui";
 
-const CATEGORY_ORDER = BUSINESS_CATEGORY_ORDER;
-
 type ScrollViewElement = GetRef<typeof ScrollView>;
 
 export function LandingSidebar({
@@ -104,21 +102,18 @@ export function LandingSidebar({
     });
   }, [items]);
 
-  const filters = useMemo(() => {
-    const categories = (searching ? BUSINESS_CATEGORY_ORDER : CATEGORY_ORDER).filter((category) =>
-      searching ? true : businesses.some((item) => item.category === category),
-    );
-
-    return [
+  const filters = useMemo(
+    () => [
       { key: "all" as const, label: dictionary.allFilter },
-      ...categories.map((category) => ({
+      ...BUSINESS_CATEGORY_ORDER.map((category) => ({
         key: `category:${category}` as Filter,
         label: dictionary.category(category),
       })),
       { key: "open" as const, label: dictionary.openNowFilter },
       { key: "delivery" as const, label: dictionary.deliveryFilter },
-    ];
-  }, [businesses, dictionary, searching]);
+    ],
+    [dictionary],
+  );
 
   const visible = businesses.filter((item) => {
     if (filter === "all") return true;
@@ -230,7 +225,6 @@ export function LandingSidebar({
           item={entry.item}
           selected={index === 0}
           product={entry.product}
-          showPlanBadge={searching}
           query={searching ? trimmedQuery : undefined}
         />
       ))}

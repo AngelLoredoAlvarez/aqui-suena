@@ -78,14 +78,12 @@ export function BusinessCard({
   selected,
   onPress,
   product = null,
-  showPlanBadge = false,
   query,
 }: {
   item: BusinessCardItem;
   selected: boolean;
   onPress?: () => void;
   product?: { name: string; price: number } | null;
-  showPlanBadge?: boolean;
   query?: string;
 }) {
   const { dictionary } = useLocale();
@@ -98,7 +96,6 @@ export function BusinessCard({
     MIN_NAME_FONT_SIZE,
   );
   const parts = splitMatch(item.name, query);
-  const showPlan = showPlanBadge && item.plan !== "community";
   const price = product === null ? null : `$${(product.price / 100).toFixed(2)}`;
 
   useEffect(() => {
@@ -178,36 +175,19 @@ export function BusinessCard({
             {item.isOpen ? dictionary.open : dictionary.closed}
           </CardBadge>
         </XStack>
-        {showPlan || product !== null ? (
+        {product !== null && price !== null ? (
           <XStack minW={0} items="center" gap={6}>
-            {showPlan ? (
-              <Text
-                testID={`business-card-${item.id}-plan`}
-                color="onAccent"
-                bg="accent"
-                fontSize={10}
-                fontWeight="800"
-                rounded={999}
-                px={7}
-                py={2}
-                shrink={0}
-              >
-                {dictionary.paidPlanBadge}
-              </Text>
-            ) : null}
-            {product !== null && price !== null ? (
-              <Text
-                testID={`business-card-${item.id}-product`}
-                color="muted"
-                fontSize={12}
-                fontWeight="600"
-                numberOfLines={1}
-                flex={1}
-                minW={0}
-              >
-                {dictionary.productMatch(product.name, price)}
-              </Text>
-            ) : null}
+            <Text
+              testID={`business-card-${item.id}-product`}
+              color="muted"
+              fontSize={12}
+              fontWeight="600"
+              numberOfLines={1}
+              flex={1}
+              minW={0}
+            >
+              {dictionary.productMatch(product.name, price)}
+            </Text>
           </XStack>
         ) : null}
       </YStack>
