@@ -61,6 +61,23 @@ function makeWavBytes(): Buffer {
 
 const WAV = makeWavBytes();
 
+const SEARCH_RESULT = {
+  id: "search-casa",
+  name: "Casa Rosa",
+  category: "food",
+  subcategory: null,
+  categoryOther: null,
+  subcategoryOther: null,
+  delivery: true,
+  plan: "commerce",
+  isOpen: true,
+  opensAt: "09:00",
+  phone: null,
+  address: null,
+  match: "name",
+  product: null,
+};
+
 // Fail on any console error or uncaught page error. Call before goto,
 // assert at the end of each test.
 function trackConsole(page: Page): string[] {
@@ -82,6 +99,36 @@ async function fulfillStreamWithWav(page: Page): Promise<void> {
   });
 }
 
+async function trackPlayCalls(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const original = window.HTMLMediaElement.prototype.play;
+    const state = window as unknown as { __playCalls?: number };
+    state.__playCalls = 0;
+    window.HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      state.__playCalls = (state.__playCalls ?? 0) + 1;
+      return original.call(this);
+    };
+  });
+}
+
+async function playCalls(page: Page): Promise<number> {
+  return page.evaluate(() => (window as unknown as { __playCalls?: number }).__playCalls ?? 0);
+}
+
+async function settlePlayback(page: Page, copy: { playing: string; tap: string }): Promise<void> {
+  await expect(
+    page.getByText(copy.playing).or(page.getByRole("button", { name: copy.tap })),
+  ).toBeVisible();
+
+  const tap = page.getByRole("button", { name: copy.tap });
+
+  if (await tap.isVisible()) {
+    await tap.click();
+  }
+
+  await expect(page.getByText(copy.playing)).toBeVisible();
+}
+
 // The landing shell fetches ads and listener status through tRPC on mount.
 // There is no API server in e2e, so those requests proxy to a dead origin and
 // log a 500 — the UI degrades gracefully, but trackConsole fails on any console
@@ -89,14 +136,22 @@ async function fulfillStreamWithWav(page: Page): Promise<void> {
 // self-contained, exactly like the stream stub.
 async function fulfillTrpc(page: Page): Promise<void> {
   await page.route(/\/trpc\//, async (route) => {
-    const isListenerStatus = route.request().url().includes("listener.getStatus");
-    const data = isListenerStatus
-      ? {
-          station: { id: "test-station", name: "Test Station" },
-          activeUrl: "https://example.com/stream.mp3",
-          listeners: 0,
-        }
-      : [];
+    const url = route.request().url();
+    const isListenerStatus = url.includes("listener.getStatus");
+    const isBusinessSearch = url.includes("search.businesses");
+
+    let data: unknown = [];
+
+    if (isListenerStatus) {
+      data = {
+        station: { id: "test-station", name: "Test Station" },
+        activeUrl: "https://example.com/stream.mp3",
+        listeners: 0,
+      };
+    } else if (isBusinessSearch) {
+      data = [SEARCH_RESULT];
+    }
+
     await route.fulfill({ json: { result: { data } } });
   });
 }
@@ -351,5 +406,72 @@ test.describe("wide desktop composition", () => {
     await expect(sheet).toBeHidden();
 
     expect(errors, `console errors: ${errors.join("\n")}`).toEqual([]);
+  });
+});
+
+test.describe("mobile search route", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("search pill opens /search and keeps playback", async ({ page }, testInfo) => {
+    const copy = COPY[localeOf(testInfo.project.name)];
+    const errors = trackConsole(page);
+    await fulfillStreamWithWav(page);
+    await trackPlayCalls(page);
+
+    await page.goto("/");
+    await settlePlayback(page, copy);
+
+    const playsBefore = await playCalls(page);
+
+    await page.getByTestId("landing-search").click();
+    await page.waitForURL("**/search");
+    await expect(page.getByTestId("mobile-search")).toBeVisible();
+    await expect(page.getByTestId("mobile-search-category-food")).toBeVisible();
+
+    await page.getByTestId("sidebar-search-input").fill("casa");
+    await expect(page.getByTestId("business-card-search-casa")).toBeVisible();
+
+    await page.getByTestId("mobile-search-back").click();
+    await page.waitForURL((url) => url.pathname === "/");
+    await expect(page.getByTestId("mobile-search")).toBeHidden();
+    await expect(page.getByTestId("player-dock")).toBeVisible();
+
+    expect(await playCalls(page), "searching must not restart playback").toBe(playsBefore);
+    expect(errors, `console errors: ${errors.join("\n")}`).toEqual([]);
+  });
+
+  test("browser back from /search keeps playback", async ({ page }, testInfo) => {
+    const copy = COPY[localeOf(testInfo.project.name)];
+    const errors = trackConsole(page);
+    await fulfillStreamWithWav(page);
+    await trackPlayCalls(page);
+
+    await page.goto("/");
+    await settlePlayback(page, copy);
+    const playsBefore = await playCalls(page);
+
+    await page.getByTestId("landing-search").click();
+    await page.waitForURL("**/search");
+    await expect(page.getByTestId("mobile-search")).toBeVisible();
+
+    await page.goBack();
+    await page.waitForURL((url) => url.pathname === "/");
+
+    await expect(page.getByTestId("player-dock")).toBeVisible();
+    await expect(page.getByText(copy.playing)).toBeVisible();
+    expect(await playCalls(page), "browser back must not restart playback").toBe(playsBefore);
+    expect(errors, `console errors: ${errors.join("\n")}`).toEqual([]);
+  });
+
+  test("a direct /search load does not start playback", async ({ page }) => {
+    await trackPlayCalls(page);
+
+    await page.goto("/search");
+
+    await expect(page.getByTestId("mobile-search")).toBeVisible();
+    await expect(page.getByTestId("mobile-search-category-food")).toBeVisible();
+
+    await page.waitForTimeout(1000);
+    expect(await playCalls(page), "search alone must not autoplay").toBe(0);
   });
 });
