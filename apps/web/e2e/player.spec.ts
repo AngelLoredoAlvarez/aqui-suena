@@ -438,6 +438,7 @@ test.describe("flyer pinch zoom", () => {
 
   test("pinches to zoom the flyer in the mobile web viewer", async ({ page }) => {
     const errors = trackConsole(page);
+    await fulfillStreamWithWav(page);
     await fulfillAdsWithFlyer(page);
 
     await page.goto("/");
