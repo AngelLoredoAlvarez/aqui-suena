@@ -51,9 +51,14 @@ export function LandingSidebar({
   const searching = trimmedQuery.length > 0;
   const debouncedQuery = useDebouncedValue(trimmedQuery, 300);
   const waitingForDebounce = searching && debouncedQuery !== trimmedQuery;
+
   const categoryFilter: BusinessCategory | null = filter.startsWith("category:")
     ? (filter.slice("category:".length) as BusinessCategory)
     : null;
+
+  const browsingCategory = !searching && categoryFilter !== null;
+  const activeSearch = searching || browsingCategory;
+
   const search = useBusinessSearch(
     {
       q: debouncedQuery,
@@ -62,7 +67,7 @@ export function LandingSidebar({
       delivery: filter === "delivery" ? true : undefined,
       limit: 20,
     },
-    { enabled: searching && debouncedQuery.length > 0 },
+    { enabled: activeSearch },
   );
   const results = search.data ?? [];
 
@@ -123,7 +128,7 @@ export function LandingSidebar({
     return item.category === filter.slice("category:".length);
   });
 
-  const searchStatus = searching
+  const searchStatus = activeSearch
     ? buildSearchStatus({
         dictionary,
         results,
@@ -135,16 +140,18 @@ export function LandingSidebar({
     : null;
 
   const cards: { item: BusinessCardItem; product: { name: string; price: number } | null }[] =
-    searching
+    activeSearch
       ? results.map((item) => ({ item, product: item.product }))
       : visible.map((item) => ({ item, product: null }));
+
   const emptySearch =
-    searching &&
+    activeSearch &&
     !waitingForDebounce &&
     !search.isPending &&
     !search.isError &&
     results.length === 0;
-  const showRecentSearches = searchFocused && !searching && recent.length > 0;
+
+  const showRecentSearches = searchFocused && !activeSearch && recent.length > 0;
   const linkSize = width >= 380 ? 12 : 11;
 
   const filterChips = (
@@ -161,6 +168,11 @@ export function LandingSidebar({
     </XStack>
   );
 
+  const clearSearch = (): void => {
+    setQuery("");
+    setFilter("all");
+  };
+
   const emptyState = (
     <YStack
       testID="sidebar-search-empty"
@@ -172,7 +184,7 @@ export function LandingSidebar({
       rounded={20}
     >
       <Text color="text" fontWeight="700" fontSize={15}>
-        {dictionary.searchNoResultsFor(trimmedQuery)}
+        {searching ? dictionary.searchNoResultsFor(trimmedQuery) : dictionary.searchNoResults}
       </Text>
       <Text color="muted" fontSize={13} lineHeight={1.4}>
         {dictionary.searchNoResultsHint}
@@ -187,7 +199,7 @@ export function LandingSidebar({
         rounded={999}
         minH={36}
         px={14}
-        onPress={() => setQuery("")}
+        onPress={clearSearch}
       >
         <Text color="text" fontWeight="700" fontSize={13}>
           {dictionary.clearSearch}
