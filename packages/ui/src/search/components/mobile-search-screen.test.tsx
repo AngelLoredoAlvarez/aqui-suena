@@ -76,6 +76,18 @@ describe("MobileSearchScreen", () => {
     }
   });
 
+  it("shrinks a long category label to fit its measured width", () => {
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 120 } as DOMRect);
+
+    renderScreen();
+
+    rectSpy.mockRestore();
+
+    expect(getComputedStyle(screen.getByText("Clothing & footwear")).fontSize).toBe("11px");
+  });
+
   it("shows the category grid and the recent searches on the empty state", async () => {
     renderScreen({
       store: fakeStore([
