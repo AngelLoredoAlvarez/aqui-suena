@@ -63,6 +63,15 @@ Use `--env staging` for `aqui-suena-db-staging`; the default environment targets
 CI fails when `src/schema/` changes without a committed migration (job
 "Migration drift" in `ci.yml`).
 
+## Virtual tables
+
+`media_insights_fts` is an FTS5 virtual table created by raw SQL in
+`0018_outgoing_post.sql`; Drizzle does not model virtual tables. The application
+keeps it in sync with `media_insights`, so any write or delete must touch both.
+D1 excludes virtual tables from `d1 export`: a restore from an export loses the
+keyword index and it must be rebuilt from `media_insights` (`document`,
+`ocr_text`, `caption`).
+
 ## Deploy order
 
 Migrate before deploying the Worker. The Worker queries the new columns as soon as

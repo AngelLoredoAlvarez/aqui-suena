@@ -1,7 +1,15 @@
 import { accounts } from "@aqui-suena/db/schema/accounts";
 import { businesses, products, workEntries } from "@aqui-suena/db/schema/directory";
 import { sql } from "drizzle-orm";
-import { check, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  blob,
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 // Media rows (R2-backed) and the directory attachments that point at them.
 // Photos and flyers live here because they reference `media`; keeping them in
@@ -66,5 +74,46 @@ export const flyers = sqliteTable(
   (table) => [
     uniqueIndex("flyers_media_id_unique").on(table.mediaId),
     check("flyers_media_or_url", sql`${table.mediaId} IS NOT NULL OR ${table.url} IS NOT NULL`),
+  ],
+);
+
+export const mediaInsights = sqliteTable(
+  "media_insights",
+  {
+    id: text("id").primaryKey(),
+    mediaId: text("media_id")
+      .notNull()
+      .references(() => media.id, { onDelete: "cascade" }),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    photoId: text("photo_id").references(() => photos.id, { onDelete: "cascade" }),
+    flyerId: text("flyer_id").references(() => flyers.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["flyer", "work", "product"] }).notNull(),
+    visibility: text("visibility", { enum: ["public", "private"] })
+      .notNull()
+      .default("private"),
+    ocrText: text("ocr_text"),
+    caption: text("caption"),
+    document: text("document").notNull().default(""),
+    embedding: blob("embedding", { mode: "buffer" }),
+    embeddingModel: text("embedding_model"),
+    contentHash: text("content_hash").notNull(),
+    status: text("status", { enum: ["pending", "ready", "failed"] })
+      .notNull()
+      .default("pending"),
+    error: text("error"),
+    attempts: integer("attempts").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("media_insights_media_id_unique").on(table.mediaId),
+    index("media_insights_business_kind_status_idx").on(table.businessId, table.kind, table.status),
+    index("media_insights_status_idx").on(table.status),
   ],
 );
