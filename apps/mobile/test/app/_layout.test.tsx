@@ -14,6 +14,7 @@ const ui = vi.hoisted(() => ({
 
 vi.mock("@aqui-suena/ui", () => ({
   UiProvider: ({ children }: { children?: unknown }) => children,
+  PlaybackProvider: ({ children }: { children?: unknown }) => children,
   LocaleProvider: ({
     locale,
     onChange,

@@ -2,12 +2,13 @@
 
 import type { SupportedLocale } from "@aqui-suena/ui/i18n";
 import { LocaleProvider } from "@aqui-suena/ui/i18n";
+import { PlaybackProvider } from "@aqui-suena/ui/playback";
 import { PlayerLanding } from "@aqui-suena/ui/player-landing/components/player-landing";
 import { UiProvider } from "@aqui-suena/ui/shared";
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createStore, Provider as JotaiProvider } from "jotai";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 class FakeAudio {
@@ -58,7 +59,11 @@ beforeEach(() => {
   pauseSpy.mockClear();
 });
 
-function renderLanding(locale: SupportedLocale = "en", scheme: "noche" | "brasa" = "noche") {
+function renderLanding(
+  locale: SupportedLocale = "en",
+  scheme: "noche" | "brasa" = "noche",
+  props: Partial<ComponentProps<typeof PlayerLanding>> = {},
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -70,13 +75,13 @@ function renderLanding(locale: SupportedLocale = "en", scheme: "noche" | "brasa"
     <JotaiProvider store={jotaiStore}>
       <UiProvider queryClient={queryClient}>
         <LocaleProvider locale={locale} onChange={() => {}}>
-          {children}
+          <PlaybackProvider>{children}</PlaybackProvider>
         </LocaleProvider>
       </UiProvider>
     </JotaiProvider>
   );
 
-  return render(<PlayerLanding scheme={scheme} />, { wrapper });
+  return render(<PlayerLanding scheme={scheme} {...props} />, { wrapper });
 }
 
 describe("PlayerLanding with channels", () => {
@@ -273,5 +278,20 @@ describe("PlayerLanding station sheet", () => {
     fireEvent.click(screen.getByTestId("station-name"));
 
     expect(getComputedStyle(screen.getByTestId("station-sheet-backdrop")).bottom).toBe("106px");
+  });
+});
+
+describe("PlayerLanding search navigation", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("forwards the mobile search pill to onOpenSearch", () => {
+    const onOpenSearch = vi.fn();
+    renderLanding("en", "noche", { onOpenSearch });
+
+    fireEvent.click(screen.getByTestId("landing-search"));
+
+    expect(onOpenSearch).toHaveBeenCalledTimes(1);
   });
 });

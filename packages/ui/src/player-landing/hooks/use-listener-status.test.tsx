@@ -2,6 +2,7 @@
 import { defaultStationId } from "@aqui-suena/config";
 import type { SupportedLocale } from "@aqui-suena/ui/i18n";
 import { LocaleProvider } from "@aqui-suena/ui/i18n";
+import { PlaybackProvider } from "@aqui-suena/ui/playback";
 import { PlayerLanding } from "@aqui-suena/ui/player-landing/components/player-landing";
 import { useListenerStatus } from "@aqui-suena/ui/player-landing/hooks/use-listener-status";
 import { UiProvider } from "@aqui-suena/ui/shared";
@@ -60,7 +61,9 @@ function renderLanding(locale: SupportedLocale = "en") {
     <JotaiProvider store={jotaiStore}>
       <UiProvider>
         <LocaleProvider locale={locale} onChange={() => {}}>
-          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+          <PlaybackProvider>
+            <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+          </PlaybackProvider>
         </LocaleProvider>
       </UiProvider>
     </JotaiProvider>
@@ -110,7 +113,9 @@ describe("PlayerLanding listener status", () => {
       <JotaiProvider store={createStore()}>
         <UiProvider>
           <LocaleProvider locale="en" onChange={() => {}}>
-            <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+            <PlaybackProvider>
+              <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+            </PlaybackProvider>
           </LocaleProvider>
         </UiProvider>
       </JotaiProvider>

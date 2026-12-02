@@ -3,6 +3,7 @@ import {
   detectNativeLocale,
   LocaleProvider,
   loadPersistedLocaleAsync,
+  PlaybackProvider,
   type SupportedLocale,
   savePersistedLocaleAsync,
   UiProvider,
@@ -82,12 +83,14 @@ export default function RootLayout() {
           {/* Screen backdrop mirrors $nocheBg, same as web body style. The
                 header stays hidden: the landing is the whole screen, and
                 expo-router 58 shows it by default. */}
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: "#0F1720" },
-            }}
-          />
+          <PlaybackProvider>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: "#0F1720" },
+              }}
+            />
+          </PlaybackProvider>
         </LocaleProvider>
       </UiProvider>
     </SafeAreaProvider>

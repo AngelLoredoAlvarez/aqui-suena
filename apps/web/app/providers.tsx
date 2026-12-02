@@ -5,6 +5,7 @@ import {
   detectWebLocale,
   LocaleProvider,
   loadPersistedLocale,
+  PlaybackProvider,
   type SupportedLocale,
   savePersistedLocale,
   UiProvider,
@@ -40,7 +41,7 @@ export function Providers({ children }: ProvidersProps) {
   return (
     <UiProvider queryClient={queryClient}>
       <LocaleProvider locale={locale} onChange={handleChange}>
-        {children}
+        <PlaybackProvider>{children}</PlaybackProvider>
       </LocaleProvider>
     </UiProvider>
   );
