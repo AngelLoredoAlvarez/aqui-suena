@@ -104,25 +104,25 @@ land.
 
 ## Docs and planning
 
-| Doc                                      | Purpose                                                         |
-| ---------------------------------------- | --------------------------------------------------------------- |
-| `docs/specs/SPEC-ads-display.md`         | Sponsor carousel during listening                               |
-| `docs/specs/SPEC-business-directory.md`  | Listings: products, services, photos, hours, flyers             |
-| `docs/specs/SPEC-landing.md`             | Responsive landing shell: directory, carousel, dock, theme      |
-| `docs/specs/SPEC-live-listener-count.md` | Superseded decision record for the heartbeat                    |
-| `docs/specs/SPEC-media-storage.md`       | Media storage: R2 upload + image optimization (free tier)       |
-| `docs/specs/SPEC-memberships.md`         | Three business plans, entitlements, and carousel priority       |
-| `docs/specs/SPEC-notifications.md`       | Push notifications: campaigns and owner triggers Comercios-only |
-| `docs/specs/SPEC-offline.md`             | Offline/no-connection handling                                  |
-| `docs/specs/SPEC-owner-portal.md`        | Owner portal: listings, billing, media/PDF viewer, spot preview |
-| `docs/specs/SPEC-radio-playback.md`      | MVP spec: autoplay, fallback, status, test-stations harness     |
-| `docs/specs/SPEC-radio-spots.md`         | Audio spots: Comercios & Catálogo only, flag off until launch   |
-| `docs/specs/SPEC-splash-screens.md`      | Splash animations, platform behavior and timing policy          |
-| `docs/specs/SPEC-support-chatbot.md`     | Support chatbot scope and constraints                           |
-| `docs/specs/SPEC-support-media-context.md` | Chatbot media context: flyers, work photos, product photos    |
-| `CAPABILITY-MAP.md`                      | Module map                                                      |
-| `odd/tasks/`                             | Per-task execution trackers                                     |
-| `odd/tasks/backlog.md`                   | Cross-feature TODO list                                         |
+| Doc                                        | Purpose                                                         |
+| ------------------------------------------ | --------------------------------------------------------------- |
+| `docs/specs/SPEC-ads-display.md`           | Sponsor carousel during listening                               |
+| `docs/specs/SPEC-business-directory.md`    | Listings: products, services, photos, hours, flyers             |
+| `docs/specs/SPEC-landing.md`               | Responsive landing shell: directory, carousel, dock, theme      |
+| `docs/specs/SPEC-live-listener-count.md`   | Superseded decision record for the heartbeat                    |
+| `docs/specs/SPEC-media-storage.md`         | Media storage: R2 upload + image optimization (free tier)       |
+| `docs/specs/SPEC-memberships.md`           | Three business plans, entitlements, and carousel priority       |
+| `docs/specs/SPEC-notifications.md`         | Push notifications: campaigns and owner triggers Comercios-only |
+| `docs/specs/SPEC-offline.md`               | Offline/no-connection handling                                  |
+| `docs/specs/SPEC-owner-portal.md`          | Owner portal: listings, billing, media/PDF viewer, spot preview |
+| `docs/specs/SPEC-radio-playback.md`        | MVP spec: autoplay, fallback, status, test-stations harness     |
+| `docs/specs/SPEC-radio-spots.md`           | Audio spots: Comercios & Catálogo only, flag off until launch   |
+| `docs/specs/SPEC-splash-screens.md`        | Splash animations, platform behavior and timing policy          |
+| `docs/specs/SPEC-support-chatbot.md`       | Support chatbot scope and constraints                           |
+| `docs/specs/SPEC-support-media-context.md` | Chatbot media context: flyers, work photos, product photos      |
+| `CAPABILITY-MAP.md`                        | Module map                                                      |
+| `odd/tasks/`                               | Per-task execution trackers                                     |
+| `odd/tasks/backlog.md`                     | Cross-feature TODO list                                         |
 
 ## Status
 

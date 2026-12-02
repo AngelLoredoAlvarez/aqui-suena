@@ -97,14 +97,14 @@ Why this option:
 
 ## Current limits and model facts (2026-12-02)
 
-| Resource | Free allowance | Notes |
-| --- | --- | --- |
-| Workers AI | 10,000 neurons/day | Hard cutoff on Free; no paid fallback. |
-| D1 | 5M rows read/day, 100k rows written/day, 5 GB/account, 500 MB/database, 50 subrequests/invocation | FTS5 virtual tables are supported. |
-| R2 | 10 GB, 1M Class A + 10M Class B ops/month, free egress | Originals only; derivatives are optional. |
-| Workers CPU | 10 ms per HTTP request on Free | Keep the cosine candidate set small (100-200). |
-| Vectorize | 5M stored dimensions, 30M queried dimensions/month, 100 indexes | Used only by the existing plan catalog. |
-| AI Search (not used) | 5M ingestion tokens, 10 GB-month, 1,000 semantic + 1,000 full-text queries/month | Billing started 2026-12-01; overage is billed. |
+| Resource             | Free allowance                                                                                    | Notes                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Workers AI           | 10,000 neurons/day                                                                                | Hard cutoff on Free; no paid fallback.         |
+| D1                   | 5M rows read/day, 100k rows written/day, 5 GB/account, 500 MB/database, 50 subrequests/invocation | FTS5 virtual tables are supported.             |
+| R2                   | 10 GB, 1M Class A + 10M Class B ops/month, free egress                                            | Originals only; derivatives are optional.      |
+| Workers CPU          | 10 ms per HTTP request on Free                                                                    | Keep the cosine candidate set small (100-200). |
+| Vectorize            | 5M stored dimensions, 30M queried dimensions/month, 100 indexes                                   | Used only by the existing plan catalog.        |
+| AI Search (not used) | 5M ingestion tokens, 10 GB-month, 1,000 semantic + 1,000 full-text queries/month                  | Billing started 2026-12-01; overage is billed. |
 
 Models:
 
@@ -124,13 +124,13 @@ Models:
 
 Cost estimates:
 
-| Operation | Approx. neurons | Daily capacity (10k budget) |
-| --- | --- | --- |
-| Embedding one text or image | 0.04-0.16 | negligible |
-| Flyer OCR + caption | 40-70 | ~140-200 flyers/day |
-| Work/product image embedding | ~0.15 | thousands |
-| On-demand image description | 17-30 | ~300-500/day |
-| Chat answer with evidence | 15-25 | ~400-600/day |
+| Operation                    | Approx. neurons | Daily capacity (10k budget) |
+| ---------------------------- | --------------- | --------------------------- |
+| Embedding one text or image  | 0.04-0.16       | negligible                  |
+| Flyer OCR + caption          | 40-70           | ~140-200 flyers/day         |
+| Work/product image embedding | ~0.15           | thousands                   |
+| On-demand image description  | 17-30           | ~300-500/day                |
+| Chat answer with evidence    | 15-25           | ~400-600/day                |
 
 These are estimates; the implementation must measure real token counts. Caps
 must leave headroom for chat, OCR and on-demand vision.
@@ -143,25 +143,25 @@ One row per attached image. Created after the image is attached to a listing,
 product or work entry, never at raw `media.confirm` time (the business/product
 context is not known yet).
 
-| Column | Type | Rules |
-| --- | --- | --- |
-| `id` | text PK | UUID. |
-| `media_id` | text FK `media.id` | Unique; `ON DELETE CASCADE`. |
-| `business_id` | text FK `businesses.id` | `ON DELETE CASCADE`; indexed. |
-| `photo_id` | text FK `photos.id` | Nullable; `ON DELETE CASCADE`. |
-| `flyer_id` | text FK `flyers.id` | Nullable; `ON DELETE CASCADE`. |
-| `kind` | text | `flyer`, `work`, `product`. |
-| `visibility` | text | `public` or `private`; only `public` rows are indexed for shared retrieval. |
-| `ocr_text` | text | Flyer OCR output; null for work/product photos. |
-| `caption` | text | Generated on demand; null until requested. |
-| `document` | text | Canonical searchable text: business + category + plan + kind + OCR/caption + product/work facts. |
-| `embedding` | blob | 768 float32 values (3,072 bytes). |
-| `embedding_model` | text | Model ID and version used. |
-| `content_hash` | text | SHA-256 of the source identity + model + prompt version; prevents duplicate work. |
-| `status` | text | `pending`, `ready`, `failed`. |
-| `error` | text | Last failure, bounded length. |
-| `attempts` | integer | Retry counter, default 0. |
-| `created_at`, `updated_at` | integer timestamp | Existing repository convention. |
+| Column                     | Type                    | Rules                                                                                            |
+| -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `id`                       | text PK                 | UUID.                                                                                            |
+| `media_id`                 | text FK `media.id`      | Unique; `ON DELETE CASCADE`.                                                                     |
+| `business_id`              | text FK `businesses.id` | `ON DELETE CASCADE`; indexed.                                                                    |
+| `photo_id`                 | text FK `photos.id`     | Nullable; `ON DELETE CASCADE`.                                                                   |
+| `flyer_id`                 | text FK `flyers.id`     | Nullable; `ON DELETE CASCADE`.                                                                   |
+| `kind`                     | text                    | `flyer`, `work`, `product`.                                                                      |
+| `visibility`               | text                    | `public` or `private`; only `public` rows are indexed for shared retrieval.                      |
+| `ocr_text`                 | text                    | Flyer OCR output; null for work/product photos.                                                  |
+| `caption`                  | text                    | Generated on demand; null until requested.                                                       |
+| `document`                 | text                    | Canonical searchable text: business + category + plan + kind + OCR/caption + product/work facts. |
+| `embedding`                | blob                    | 768 float32 values (3,072 bytes).                                                                |
+| `embedding_model`          | text                    | Model ID and version used.                                                                       |
+| `content_hash`             | text                    | SHA-256 of the source identity + model + prompt version; prevents duplicate work.                |
+| `status`                   | text                    | `pending`, `ready`, `failed`.                                                                    |
+| `error`                    | text                    | Last failure, bounded length.                                                                    |
+| `attempts`                 | integer                 | Retry counter, default 0.                                                                        |
+| `created_at`, `updated_at` | integer timestamp       | Existing repository convention.                                                                  |
 
 Indexes: unique `(media_id)`, `(business_id, kind, status)`, `(status)` for the
 retry sweep.
@@ -292,15 +292,15 @@ are stable.
 
 ## Failure modes and fallbacks
 
-| Failure | Behavior |
-| --- | --- |
-| No `AI` binding | Existing no-AI fallback; media context is skipped. |
-| OCR fails | `failed` + retry up to 3; the flyer is excluded from answers until ready. Never claim its content. |
-| Embedding fails | FTS5-only retrieval for that row; no semantic match. |
-| D1 error | Plans-only fallback; no fabricated media context. |
-| CPU risk | Candidate cap; reduce dimensions or move retrieval to a later phase if a probe exceeds budget. |
-| Daily cap reached | No AI call; text-only or refusal; never paid overage. |
-| Business hidden/deleted | Insight removed/invalidated; retrieval join excludes it. |
+| Failure                 | Behavior                                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| No `AI` binding         | Existing no-AI fallback; media context is skipped.                                                 |
+| OCR fails               | `failed` + retry up to 3; the flyer is excluded from answers until ready. Never claim its content. |
+| Embedding fails         | FTS5-only retrieval for that row; no semantic match.                                               |
+| D1 error                | Plans-only fallback; no fabricated media context.                                                  |
+| CPU risk                | Candidate cap; reduce dimensions or move retrieval to a later phase if a probe exceeds budget.     |
+| Daily cap reached       | No AI call; text-only or refusal; never paid overage.                                              |
+| Business hidden/deleted | Insight removed/invalidated; retrieval join excludes it.                                           |
 
 ## Acceptance criteria
 
