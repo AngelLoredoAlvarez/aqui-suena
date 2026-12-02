@@ -106,6 +106,25 @@ describe("MobileSearchScreen", () => {
     expect(screen.getByTestId("mobile-search-status").textContent).toBe("0 businesses found");
   });
 
+  it("browses a category with an empty term and clears it from the empty state", () => {
+    renderScreen();
+
+    fireEvent.click(screen.getByTestId("mobile-search-category-hardware"));
+    fireEvent.click(screen.getByTestId("sidebar-search-clear"));
+
+    expect(searchHook.useBusinessSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: "", category: "hardware" }),
+    );
+    expect(
+      within(screen.getByTestId("mobile-search-empty")).getByText("0 businesses found"),
+    ).toBeTruthy();
+    expect(screen.queryByText("No results for “”")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("mobile-search-empty-clear"));
+
+    expect(screen.getByText("Categories")).toBeTruthy();
+  });
+
   it("queries a typed term and renders the results", () => {
     searchHook.useBusinessSearch.mockReturnValue({ data: [RESULT], isPending: false });
     renderScreen();
