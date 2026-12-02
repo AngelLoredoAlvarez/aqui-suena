@@ -81,7 +81,10 @@ Conventions: sheet overlays content but never unmounts the player; carousel auto
   clamped to the viewport. On touch browsers the viewer reserves its gestures
   (`touch-action: none` plus iOS `gesturestart` prevention) so the page does
   not zoom under the pinch, and the carousel strip reserves horizontal panning
-  (`touch-action: pan-y`) while vertical scrolling stays native.
+  (`touch-action: pan-y`) while vertical scrolling stays native. The viewer
+  sits outside the carousel's drag surface and refuses responder termination
+  while it owns a gesture, so the native capture-phase pan cannot cut a pinch
+  or pan short.
 - Carousel visible on home during playback on web and native from shared code.
 - Carousel navigation: previous/next buttons and horizontal drag move exactly one flyer in either direction, wrap around, and are hidden when only one flyer exists. Manual navigation restarts the auto-advance timer; the old pagination dots are gone.
 - Tap card → sheet with name, products + prices, phone, address, open/closed, delivery flag; audio continues.
@@ -132,8 +135,9 @@ Every string below is quoted verbatim from the designs; do not reword UI copy.
   browser zooms the flyer instead of the page; the carousel strip uses
   `touch-action: pan-y` so a horizontal swipe reaches the app and vertical
   scrolling stays native. Zoom resets when the viewer closes or the flyer
-  changes. The viewer is rendered as a sibling of the flyer panel, so the
-  card's `overflow: hidden` cannot clip it.
+  changes. The viewer is rendered as a sibling of the carousel card, outside
+  its drag surface, so the card's `overflow: hidden` cannot clip it and the
+  carousel responder never enters the viewer's gesture ancestry.
 - **Viewer actions**: a floating pill at the bottom center holds 44×44 zoom out,
   zoom in and reset buttons plus a download action, all labelled through i18n.
   The zoom buttons move 0.5× and are disabled at their limit (out/reset at 1×,
@@ -167,11 +171,13 @@ Every string below is quoted verbatim from the designs; do not reword UI copy.
   dead). On every platform the strip drives the peek: web follows the live
   pointer offset while native claims the responder at the capture phase only
   after ~10 px of horizontal movement, so taps keep opening the flyer viewer
-  and a claimed drag terminates the pending press instead. `swipeDirection`
-  ignores non-finite deltas, so platform events without the expected
-  coordinate fields can never phantom-navigate. A manual navigation restarts
-  the auto-advance timer. The flyer container keeps `role="group"` and
-  `aria-label="Anuncio N de M"` for the current slide.
+  and a claimed drag terminates the pending press instead. Native ignores the
+  press that ends a navigating swipe only for a short window, so taps after a
+  swipe reopen the viewer. `swipeDirection` ignores non-finite deltas, so
+  platform events without the expected coordinate fields can never
+  phantom-navigate. A manual navigation restarts the auto-advance timer. The
+  flyer container keeps `role="group"` and `aria-label="Anuncio N de M"` for
+  the current slide.
 - **Card wrapper**: `border-radius: 28`, `border 1px --bd`, `overflow: hidden`,
   `background: surface`.
 - **Badge row**: top-right (`right:12; top:12`), `gap:8`, aligned as one

@@ -38,7 +38,9 @@ the directory/carousel is used, and no station screen is introduced.
   web; playback is app-level, so opening the search never stops the stream.
 - Search screen (`/search`): a back control and the shared search field with a
   300 ms debounce. With an empty term it shows a two-column grid of the ten
-  giros from the shared taxonomy and the persisted recent searches
+  giros from the shared taxonomy, each label shrunk through the shared fitting
+  helper against its measured width, adjusted by the system font scale, so it
+  renders complete inside the button, and the persisted recent searches
   (AsyncStorage, same Nombre/Categoría rule). A category or a typed taxonomy label runs a category
   browse through `search.businesses` with an empty term; a free term runs the
   normal name/category/product search. The search state shows the filter chips,
