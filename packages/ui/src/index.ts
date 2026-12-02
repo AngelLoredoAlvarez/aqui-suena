@@ -17,6 +17,8 @@ export type { Dictionary, SupportedLocale } from "@aqui-suena/ui/i18n/locales";
 export { defaultLocale, en, es, getDictionary, resolveLocale } from "@aqui-suena/ui/i18n/locales";
 export type { OptimizedImageProps } from "@aqui-suena/ui/optimized-image";
 export { OptimizedImage } from "@aqui-suena/ui/optimized-image";
+export type { PlaybackContextValue } from "@aqui-suena/ui/playback";
+export { PlaybackProvider, usePlayback } from "@aqui-suena/ui/playback";
 export type {
   PlayerCardProps,
   PlayerCardStatus,

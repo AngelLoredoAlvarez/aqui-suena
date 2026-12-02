@@ -9,9 +9,11 @@ import {
   savePersistedTheme,
 } from "@aqui-suena/ui/state";
 import { trayBridge } from "@aqui-suena/web/app/tray-bridge";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 export default function HomePage() {
+  const router = useRouter();
   const [initialPosition, setInitialPosition] = useState<PlayerCardPosition | undefined>(undefined);
   const [initialScheme, setInitialScheme] = useState<ThemePreference | undefined>(undefined);
 
@@ -37,6 +39,10 @@ export default function HomePage() {
     savePersistedTheme(window.localStorage, next);
   }, []);
 
+  const handleOpenSearch = useCallback(() => {
+    router.push("/search");
+  }, [router]);
+
   return (
     <PlayerLanding
       scheme={initialScheme ?? "noche"}
@@ -45,6 +51,7 @@ export default function HomePage() {
       onSchemeChange={handleSchemeChange}
       initialPosition={initialPosition}
       recentSearchStore={typeof window === "undefined" ? undefined : window.localStorage}
+      onOpenSearch={handleOpenSearch}
     />
   );
 }

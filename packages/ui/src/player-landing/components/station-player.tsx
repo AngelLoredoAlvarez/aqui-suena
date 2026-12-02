@@ -1,6 +1,6 @@
-import { type TrayBridge, type TrayLabels, usePlayer, useTraySync } from "@aqui-suena/player";
-import { useExpoAudioDriver } from "@aqui-suena/ui/drivers";
+import { type TrayBridge, type TrayLabels, useTraySync } from "@aqui-suena/player";
 import { useLocale } from "@aqui-suena/ui/i18n";
+import { usePlayback } from "@aqui-suena/ui/playback";
 import { PlayerCard } from "@aqui-suena/ui/player-card";
 import { PlayerDock } from "@aqui-suena/ui/player-landing/components/player-dock";
 import { STATIONS, type TestChannel } from "@aqui-suena/ui/player-landing/utils/test-channels";
@@ -36,15 +36,14 @@ export function StationPlayer({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [position, setPosition] = useAtom(playerCardPositionAtom);
 
-  const driver = useExpoAudioDriver();
+  const { status, activeUrl, pause, resume, activate } = usePlayback();
   const { dictionary } = useLocale();
   const media = useMedia();
   const isWide = media.md;
-  const { status, activeUrl, pause, resume } = usePlayer({
-    urls: channel.urls,
-    driver,
-    nowPlaying: { title: channel.name, artist: dictionary.appTitle },
-  });
+
+  useEffect(() => {
+    activate();
+  }, [activate]);
 
   const closeSheet = (): void => {
     setSheetOpen(false);

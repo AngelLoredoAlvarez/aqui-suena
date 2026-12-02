@@ -5,8 +5,9 @@
 > header + sponsored directory (300/380 px) + carousel detail panel with contact
 > rows/actions + dock; the web theme toggle works and persists. The tablet/web
 > sidebar search queries `search.businesses` with a 300 ms debounce and keeps the
-> last five searches locally; the mobile search pill opens the native `/search`
-> screen with categories, recent searches and results. The assistant, directory
+> last five searches locally; the mobile search pill opens the `/search` route
+> on native and web with categories, recent searches and results. Playback is
+> provided above the router, so the stream keeps running across navigation. The assistant, directory
 > detail routes and contact actions remain inert until they land. The web shell is verified at 390×844,
 > 1024×768 and 1440×900; the Android tablet build is verified headed on the
 > Pixel Tablet emulator (landing and `/search`), and the phone shares the same
@@ -33,7 +34,8 @@ the directory/carousel is used, and no station screen is introduced.
 
 - Header: search pill, assistant icon button, language `ES`/`EN` pill, menu icon.
   The language pill opens a compact dropdown sized to its options (Español /
-  English) with an active check. The search pill opens `/search`.
+  English) with an active check. The search pill pushes `/search` on native and
+  web; playback is app-level, so opening the search never stops the stream.
 - Search screen (`/search`): a back control and the shared search field with a
   300 ms debounce. With an empty term it shows a two-column grid of the ten
   giros from the shared taxonomy and the persisted recent searches
@@ -133,6 +135,10 @@ the directory/carousel is used, and no station screen is introduced.
   (`Lun–Sáb 9:00 – 17:00`) with `formatSchedule`.
 - The player keeps audio running while the carousel advances, filters change, or
   the station sheet opens.
+- Playback state (the audio element, status and active URL) lives in a provider
+  above the router on both apps, so navigating to `/search` and back never
+  stops or restarts the stream. Playback starts only when the landing mounts,
+  so a direct `/search` load never autoplays without player controls.
 - Moving the dock changes the layout order without remounting the player, so
   playback never restarts as a second audio element.
 
@@ -150,9 +156,10 @@ carousel labels ship in `es` and `en` with key parity.
   English, with the active check), web theme toggle + persistence, directory
   filters, the tablet/web sidebar search (debounce, filters, status, empty
   state), recent searches (focus, select, clear, local persistence), the mobile
-  search screen (`/search`: categories, recents, filters, results, empty state),
-  carousel auto-advance, arrows and drag, station selector, play/pause,
-  move-player control.
+  search screen (`/search`: categories, recents, filters, results, empty state;
+  routed on native and web, with playback surviving the navigation), carousel
+  auto-advance, arrows and drag, station selector, play/pause, move-player
+  control.
 - Inert until their routes land: assistant, assistant CTA, my businesses, legal
   links, business cards, "Ver negocio", call/WhatsApp/directions.
 
@@ -167,7 +174,10 @@ carousel labels ship in `es` and `en` with key parity.
 - Unit: header/sidebar/contact rendering, schedule formatting, theme
   persistence, recent search storage/classification and sidebar focus/select/
   clear behavior, the mobile search screen (categories, recents, results, empty),
-  the category-label resolver and the shared status line, existing
-  player/carousel suites.
-- E2E: 390×844 mobile shell, 1024×768 two-column shell, 1440×900 web shell,
-  theme toggle + reload persistence, and the existing player/splash specs.
+  app-level playback activation and continuity across a consumer remount, the
+  category-label resolver and the shared status line, existing player/carousel
+  suites.
+- E2E: 390×844 mobile shell, the mobile search route (open, query, back and
+  browser back, playback continuity, no autoplay on a direct `/search` load),
+  1024×768 two-column shell, 1440×900 web shell, theme toggle + reload
+  persistence, and the existing player/splash specs.
