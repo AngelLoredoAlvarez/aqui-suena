@@ -94,11 +94,13 @@ decision: the player switches stations in place via its selector. The tablet/web
 sidebar search is built: one term matches the business name, the free-text
 category or a product, with category/open/delivery filters and paid-plan-first
 ranking, and it keeps the last five searches locally under "Recientes" while the
-empty field is focused. The native mobile header search pill opens `/search`:
-category grid, recent searches, filters, results and the empty state, with
-category taps browsing through `search.businesses`. Directory detail routes, the
-assistant and contact actions are not built yet; those landing links are inert
-until they land.
+empty field is focused. The mobile header search pill pushes `/search` on native
+and web: category grid, recent searches, filters, results and the empty state,
+with category taps browsing through `search.businesses`. Playback is provided
+above the router on both apps, so the stream keeps running while the directory
+is searched and returns untouched. Directory detail routes, the assistant and
+contact actions are not built yet; those landing links are inert until they
+land.
 
 ## Docs and planning
 
@@ -126,7 +128,7 @@ until they land.
 ### Current state (2026-11-27)
 
 - **API** ships the public player surface, the business directory, memberships and billing, media storage, fiscal archives (XML, PDF and acuse) and transactional email. 1491 tests across 179 files; `typecheck`, `biome`, `pnpm arch` and `check:singletons` are green on every commit.
-- **Clients**: web and mobile render the responsive landing shell (sponsored directory, ads carousel and player dock) from shared `packages/ui` code; desktop is a dev-only Tauri shell. There is no owner portal, billing view or directory detail route yet — `apps/web` has exactly one page.
+- **Clients**: web and mobile render the responsive landing shell (sponsored directory, ads carousel and player dock) from shared `packages/ui` code; desktop is a dev-only Tauri shell. There is no owner portal, billing view or directory detail route yet — `apps/web` serves the landing (`/`) and the mobile search route (`/search`).
 - **Environments**: staging only (Worker + D1 + R2 + Pages). Production has no deployment, no company CSD and no payment provider, so production-only work is not tracked here.
 - **Proven on staging**: media round trip (presign → R2 → confirm → list → delete), account provisioning on a first request, account deletion with fiscal tombstone, CFDI issuing through the sandbox PAC, delivery by email with both attachments, invoice history with signed downloads, cancellation with motive `03`, the fifteen-minute cancellation sweep firing on its own, one-off Conekta charges (card, cash, SPEI) with the renewal scheduler, and cancellation with motive `01` (substitution).
 - **Not proven anywhere**: archiving a _real_ acuse (the sandbox returns a canned one, which the code now rejects), receiver acceptance or rejection, and the positive ficta.
@@ -155,6 +157,7 @@ Next, tracked in `odd/tasks/backlog.md` and the `free-test-stations` feature:
 - **Sidebar drag panning (2026-11-30)**: on web, the category chips row and the business list pan by pointer drag — the content follows the pointer from its first move and holds where the release lands, and the click ending a real drag is swallowed so panning never selects a chip or card by accident. The chips row also maps the plain vertical mouse wheel onto its horizontal scroll (browsers only do that with Shift held). Native already drags these lists on touch, so only the web path is wired (a shared `useDragScroll` hook next to the hover scrollbar utilities).
 - **Business search (2026-12-01)**: the tablet/web sidebar search field queries `search.businesses` with a 300 ms debounce. It matches the business name, the free-text category and product names (accent- and case-insensitive), applies a chip for every taxonomy category plus open/delivery, ranks paid plans first, shows the count/source/paid-first status line, the matched product with its price and an empty state with a clear action. Selecting a category chip with no term browses the directory for that category, so categories without sponsored inventory still list their businesses. The result cards do not surface the business plan. The assistant CTA is pending.
 - **Mobile search (2026-12-01)**: the native app's header search pill opens `/search`, a search screen with the shared field (300 ms debounce), a two-column category grid (the ten giros from the shared taxonomy), recent searches from AsyncStorage with the recorded Nombre/Categoría badge, filter chips, the count/source/paid-first status line, result cards and the empty state. Category taps and typed taxonomy labels browse the category; `search.businesses` now accepts an empty `q` when a category or subcategory is present and returns the visible businesses in that filter with `match: "category"`.
+- **Web mobile search route (2026-12-01)**: the web mobile header search pill navigates to `/search` like the native app. Playback moved to an app-level `PlaybackProvider` mounted above the router on web and native, so the audio element and player state survive the route change: opening and leaving the search never stops or restarts the stream. Playback still starts only when the landing mounts, so a direct `/search` load does not autoplay. E2E covers open/query/back, the browser back gesture, playback continuity and the direct-load gate.
 - **Android tablet fix (2026-12-01)**: the debug build crashed at startup on the Pixel Tablet because the sidebar search input received a string corner radius on an `AndroidTextInput` float prop. The input now pins a numeric `rounded={0}` (the wrapper owns the pill); verified headed on the tablet, including the landing and `/search`.
 - **Recent searches (2026-12-01)**: the tablet/web sidebar keeps the last five searches locally (`localStorage` on web, AsyncStorage on native) and lists them under "Recientes" while the empty field is focused. Each row shows a clock icon, the term and a Nombre/Categoría badge recorded when the search runs (Categoría when the term matches a localized giro/subcategory label at that moment); selecting a row fills the field and runs the search, and clearing keeps the focus so the list comes back. Entries dedupe by case and accents, newest first, and a denied store is ignored.
 - Landing v2 shell — DONE (2026-11-23): mobile header/search/assistant/language/menu + carousel + dock; tablet/web header + 300/380 px sponsored directory + carousel detail panel with contact rows/actions + dock; web theme toggle persists Noche/Brasa. Navigation, the assistant, business detail and contact actions are inert until their routes land. Unit tests, the web build, and Playwright at 390×844, 1024×768 and 1440×900 are green. See `docs/specs/SPEC-landing.md`.
