@@ -409,6 +409,71 @@ test.describe("wide desktop composition", () => {
   });
 });
 
+async function fulfillAdsWithFlyer(page: Page): Promise<void> {
+  await page.route(/\/trpc\/ads\.carousel/, async (route) => {
+    await route.fulfill({
+      json: {
+        result: {
+          data: [
+            {
+              id: "e2e-flyer",
+              imageUrl: "/icon.png",
+              alt: "Ad flyer",
+              name: "Casa Rosa",
+              category: "food",
+              delivery: true,
+              plan: "commerce",
+              opensAt: "9:00",
+              isOpen: true,
+            },
+          ],
+        },
+      },
+    });
+  });
+}
+
+test.describe("flyer pinch zoom", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test("pinches to zoom the flyer in the mobile web viewer", async ({ page }) => {
+    const errors = trackConsole(page);
+    await fulfillStreamWithWav(page);
+    await fulfillAdsWithFlyer(page);
+
+    await page.goto("/");
+    await page.getByTestId("ads-carousel-open-flyer").click();
+    await expect(page.getByTestId("flyer-lightbox")).toBeVisible();
+
+    const content = page.getByTestId("zoomable-image-content");
+    await expect(content).toHaveAttribute("data-scale", "1");
+
+    const client = await page.context().newCDPSession(page);
+    await client.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [
+        { id: 1, x: 120, y: 400 },
+        { id: 2, x: 270, y: 400 },
+      ],
+    });
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [
+        { id: 1, x: 70, y: 400 },
+        { id: 2, x: 320, y: 400 },
+      ],
+    });
+    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+
+    await expect
+      .poll(async () => Number(await content.getAttribute("data-scale")))
+      .toBeGreaterThan(1);
+    await expect(page.getByTestId("flyer-lightbox")).toBeVisible();
+    expect(errors, `console errors: ${errors.join("\n")}`).toEqual([]);
+  });
+});
+
 test.describe("mobile search route", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

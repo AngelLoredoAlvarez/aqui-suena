@@ -75,9 +75,13 @@ Conventions: sheet overlays content but never unmounts the player; carousel auto
   viewer or the 44×44 close button. Native: transparent `Modal` with
   `onRequestClose`. Auto-advance pauses while the viewer is open and a
   navigation drag never opens it.
-- Zoom range is 1×–3×: web/desktop uses ctrl/meta + wheel, double click,
-  `+`/`-`/`0` and drag to pan; native pinches and drags. The zoom resets when
-  the viewer closes or the flyer changes, and panning is clamped to the viewport.
+- Zoom range is 1×–3×: both platforms pinch with two fingers and drag to pan;
+  web/desktop also uses ctrl/meta + wheel, double click and `+`/`-`/`0`. The
+  zoom resets when the viewer closes or the flyer changes, and panning is
+  clamped to the viewport. On touch browsers the viewer reserves its gestures
+  (`touch-action: none` plus iOS `gesturestart` prevention) so the page does
+  not zoom under the pinch, and the carousel strip reserves horizontal panning
+  (`touch-action: pan-y`) while vertical scrolling stays native.
 - Carousel visible on home during playback on web and native from shared code.
 - Carousel navigation: previous/next buttons and horizontal drag move exactly one flyer in either direction, wrap around, and are hidden when only one flyer exists. Manual navigation restarts the auto-advance timer; the old pagination dots are gone.
 - Tap card → sheet with name, products + prices, phone, address, open/closed, delivery flag; audio continues.
@@ -121,10 +125,15 @@ Every string below is quoted verbatim from the designs; do not reword UI copy.
   (`role="dialog"`, `aria-modal`, i18n label) and native a transparent `Modal`
   with `onRequestClose`; both keep a 44×44 close button top-right, and the web
   overlay also closes on Escape and a tap over the viewer. `ZoomableImage`
-  handles the 1×–3× zoom: ctrl/meta + wheel, double click, `+`/`-`/`0` and drag
-  to pan on web; pinch and drag on native (PanResponder + Animated). Zoom resets
-  when the viewer closes or the flyer changes. The viewer is rendered as a
-  sibling of the flyer panel, so the card's `overflow: hidden` cannot clip it.
+  handles the 1×–3× zoom on both platforms: pinch with two fingers and drag to
+  pan; web/desktop also supports ctrl/meta + wheel, double click and
+  `+`/`-`/`0`. The web image uses Pointer Events for the pinch and suppresses
+  the browser gesture (`touch-action: none`, `gesturestart`), so a phone
+  browser zooms the flyer instead of the page; the carousel strip uses
+  `touch-action: pan-y` so a horizontal swipe reaches the app and vertical
+  scrolling stays native. Zoom resets when the viewer closes or the flyer
+  changes. The viewer is rendered as a sibling of the flyer panel, so the
+  card's `overflow: hidden` cannot clip it.
 - **Viewer actions**: a floating pill at the bottom center holds 44×44 zoom out,
   zoom in and reset buttons plus a download action, all labelled through i18n.
   The zoom buttons move 0.5× and are disabled at their limit (out/reset at 1×,

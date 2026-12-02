@@ -285,6 +285,10 @@ export function AdsCarousel({
     setMotion((current) => ({ nonce: current.nonce + 1, from: null }));
   };
 
+  const closeFlyer = useCallback(() => {
+    setOpenFlyer(null);
+  }, []);
+
   const { dragging, swiped, offset, handlers } = useCarouselDrag({
     onSwipe: handleSwipe,
     onSettle: handleSettle,
@@ -364,6 +368,7 @@ export function AdsCarousel({
       onTouchStart={() => setHovered(true)}
       onTouchEnd={() => setHovered(false)}
       onTouchCancel={() => setHovered(false)}
+      style={isWeb ? { touchAction: "pan-y" } : undefined}
       {...handlers}
     >
       <YStack
@@ -457,7 +462,7 @@ export function AdsCarousel({
         meta={meta}
         schedule={schedule}
       />
-      <FlyerLightbox item={openFlyer} onClose={() => setOpenFlyer(null)} />
+      <FlyerLightbox item={openFlyer} onClose={closeFlyer} />
     </YStack>
   );
 }
