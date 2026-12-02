@@ -199,7 +199,6 @@ export function MobileSearchScreen({
                     item={item}
                     selected={index === 0}
                     product={item.product}
-                    showPlanBadge
                     query={trimmed}
                     onPress={() => onSelectBusiness?.(item)}
                   />

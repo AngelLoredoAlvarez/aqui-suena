@@ -83,7 +83,6 @@ export type Dictionary = {
   readonly recentSearches: string;
   readonly recentSearchName: string;
   readonly recentSearchCategory: string;
-  readonly paidPlanBadge: string;
   readonly productMatch: (name: string, price: string) => string;
   readonly phone: string;
   readonly whatsapp: string;
@@ -255,7 +254,6 @@ export const es: Dictionary = {
   recentSearches: "Recientes",
   recentSearchName: "Nombre",
   recentSearchCategory: "Categoría",
-  paidPlanBadge: "Plan de pago",
   productMatch: (name, price) => `Producto: ${name} · ${price}`,
   phone: "Teléfono",
   whatsapp: "WhatsApp",
@@ -344,7 +342,6 @@ export const en: Dictionary = {
   recentSearches: "Recent",
   recentSearchName: "Name",
   recentSearchCategory: "Category",
-  paidPlanBadge: "Paid plan",
   productMatch: (name, price) => `Product: ${name} · ${price}`,
   phone: "Phone",
   whatsapp: "WhatsApp",

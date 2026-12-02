@@ -104,30 +104,21 @@ describe("BusinessCard", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it("renders the paid plan badge, the subcategory label and the product match", () => {
+  it("renders the subcategory label and the product match without a plan badge", () => {
     renderWithProviders(
       <BusinessCard
         item={{ ...ITEM, plan: "commerce", subcategory: "laundry" }}
         selected={false}
-        showPlanBadge
         product={{ name: "Licuado de fresa", price: 4500 }}
       />,
       { locale: "es" },
     );
 
-    expect(screen.getByTestId("business-card-a-plan").textContent).toBe("Plan de pago");
+    expect(screen.queryByTestId("business-card-a-plan")).toBeNull();
     expect(screen.getByTestId("business-card-a-product").textContent).toBe(
       "Producto: Licuado de fresa · $45.00",
     );
     expect(screen.getByTestId("business-card-a-category").textContent).toBe("Lavanderías");
-  });
-
-  it("hides the plan badge for the community plan and without the search context", () => {
-    renderWithProviders(<BusinessCard item={ITEM} selected={false} showPlanBadge />, {
-      locale: "en",
-    });
-
-    expect(screen.queryByTestId("business-card-a-plan")).toBeNull();
   });
 
   it("highlights the matched part of the name", () => {
