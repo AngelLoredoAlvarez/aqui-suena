@@ -69,7 +69,10 @@ the directory/carousel is used, and no station screen is introduced.
   affect ranking and the status line. The status line reads
   "N negocios · <source> · planes de pago primero" (or "Buscando…" while the
   request is in flight), and an empty result shows "Sin resultados para «…»"
-  with a clear action. An empty term restores the sponsored list. While the
+  with a clear action. An empty term restores the sponsored list; selecting a
+  category chip with no term runs a directory category browse through
+  `search.businesses` with an empty term, so categories without sponsored
+  inventory still list their businesses. While the
   empty field is focused, a "Recientes" section lists the last five searches,
   newest first, deduplicated by case and accents. Each row shows a clock icon,
   the term and a "Nombre"/"Categoría" badge. The kind is recorded when the

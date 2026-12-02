@@ -48,7 +48,9 @@ export function MobileSearchScreen({
 
   const results = search.data ?? [];
   const active = trimmed.length > 0 || resolved.category !== null;
+  const browsing = trimmed.length === 0 && resolved.category !== null;
   const waiting = active && debounced !== trimmed;
+
   let categoryLabel: string | null = null;
 
   if (resolved.subcategory !== null) {
@@ -94,6 +96,11 @@ export function MobileSearchScreen({
       setQuery("");
     }
     setFilter(next);
+  };
+
+  const clearSearch = (): void => {
+    setQuery("");
+    setFilter("all");
   };
 
   return (
@@ -169,7 +176,7 @@ export function MobileSearchScreen({
             >
               <Icon name="search" size={40} tone="muted" />
               <Text color="text" fontWeight="700" fontSize={20} style={{ textAlign: "center" }}>
-                {dictionary.searchNoResultsFor(trimmed)}
+                {browsing ? dictionary.searchNoResults : dictionary.searchNoResultsFor(trimmed)}
               </Text>
               <Text color="muted" fontSize={13} lineHeight={1.5} style={{ textAlign: "center" }}>
                 {dictionary.searchNoResultsHint}
@@ -183,7 +190,7 @@ export function MobileSearchScreen({
                 rounded={999}
                 minH={40}
                 px={16}
-                onPress={() => setQuery("")}
+                onPress={clearSearch}
               >
                 <Text color="text" fontWeight="700" fontSize={13}>
                   {dictionary.clearSearch}

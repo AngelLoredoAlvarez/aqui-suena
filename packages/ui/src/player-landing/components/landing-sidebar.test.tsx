@@ -414,12 +414,34 @@ describe("LandingSidebar", () => {
     expect(screen.queryByTestId("business-card-b")).toBeNull();
   });
 
-  it("filters the visible cards by category", () => {
+  it("browses the directory when a category chip is selected without a term", () => {
+    searchHook.useBusinessSearch.mockReturnValue({ data: SEARCH_RESULTS, isPending: false });
     renderSidebar();
 
     fireEvent.click(screen.getByTestId("landing-filter-category:health"));
 
-    expect(screen.queryByTestId("business-card-a")).toBeNull();
+    expect(searchHook.useBusinessSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: "", category: "health" }),
+      { enabled: true },
+    );
+    expect(screen.getByTestId("business-card-s-1")).toBeTruthy();
+    expect(screen.getByTestId("sidebar-search-status").textContent).toBe(
+      "1 business · category Health · paid plans first",
+    );
+  });
+
+  it("clears the category browse from the empty state", () => {
+    renderSidebar();
+
+    fireEvent.click(screen.getByTestId("landing-filter-category:health"));
+
+    expect(
+      within(screen.getByTestId("sidebar-search-empty")).getByText("0 businesses found"),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("sidebar-search-empty-clear"));
+
+    expect(screen.getByTestId("business-card-a")).toBeTruthy();
     expect(screen.getByTestId("business-card-b")).toBeTruthy();
   });
 
