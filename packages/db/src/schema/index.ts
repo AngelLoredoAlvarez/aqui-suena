@@ -1,4 +1,5 @@
 export { accountPreferences, accounts } from "@aqui-suena/db/schema/accounts";
+export { aiUsage } from "@aqui-suena/db/schema/ai";
 export {
   cfdiInvoices,
   paymentEvents,
@@ -13,6 +14,6 @@ export {
   services,
   workEntries,
 } from "@aqui-suena/db/schema/directory";
-export { flyers, media, photos } from "@aqui-suena/db/schema/media";
+export { flyers, media, mediaInsights, photos } from "@aqui-suena/db/schema/media";
 export { plans } from "@aqui-suena/db/schema/plans";
 export { listenSessions, stations } from "@aqui-suena/db/schema/radio";

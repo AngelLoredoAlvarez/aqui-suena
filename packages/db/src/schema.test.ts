@@ -1,12 +1,14 @@
 import {
   accountPreferences,
   accounts,
+  aiUsage,
   businesses,
   cfdiInvoices,
   flyers,
   hours,
   listenSessions,
   media,
+  mediaInsights,
   paymentEvents,
   payments,
   photos,
@@ -400,5 +402,71 @@ describe("media", () => {
 
     expect(r2Key?.notNull).toBe(true);
     expect(r2Key?.isUnique).toBe(true);
+  });
+});
+
+describe("mediaInsights", () => {
+  it("stores the media scope, ingestion state and embedding columns", () => {
+    expect(columnNames(mediaInsights)).toEqual(
+      expect.arrayContaining([
+        "id",
+        "media_id",
+        "business_id",
+        "photo_id",
+        "flyer_id",
+        "kind",
+        "visibility",
+        "ocr_text",
+        "caption",
+        "document",
+        "embedding",
+        "embedding_model",
+        "content_hash",
+        "status",
+        "error",
+        "attempts",
+        "created_at",
+        "updated_at",
+      ]),
+    );
+  });
+
+  it("defaults new insights to private and pending with zero attempts", () => {
+    expect(columnByName(mediaInsights, "visibility")?.default).toBe("private");
+    expect(columnByName(mediaInsights, "status")?.default).toBe("pending");
+    expect(columnByName(mediaInsights, "attempts")?.default).toBe(0);
+  });
+
+  it("cascades the insight from every parent it references", () => {
+    for (const column of ["media_id", "business_id", "photo_id", "flyer_id"]) {
+      const foreignKey = getTableConfig(mediaInsights).foreignKeys.find(
+        (entry) => entry.reference().columns[0]?.name === column,
+      );
+
+      expect(foreignKey?.onDelete).toBe("cascade");
+    }
+  });
+
+  it("enforces one insight per media and the retrieval indexes", () => {
+    expect(indexColumns(mediaInsights, "media_insights_media_id_unique")).toEqual(["media_id"]);
+    expect(indexColumns(mediaInsights, "media_insights_business_kind_status_idx")).toEqual([
+      "business_id",
+      "kind",
+      "status",
+    ]);
+    expect(indexColumns(mediaInsights, "media_insights_status_idx")).toEqual(["status"]);
+  });
+});
+
+describe("aiUsage", () => {
+  it("keys the daily counter by day, scope and kind", () => {
+    const [primaryKey] = getTableConfig(aiUsage).primaryKeys;
+
+    expect(primaryKey?.columns.map((column) => column.name)).toEqual(["day", "scope", "kind"]);
+  });
+
+  it("starts both counters at zero", () => {
+    expect(columnByName(aiUsage, "count")?.default).toBe(0);
+    expect(columnByName(aiUsage, "neuron_estimate")?.default).toBe(0);
   });
 });

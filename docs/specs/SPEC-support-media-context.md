@@ -1,7 +1,9 @@
 # SPEC: Support media context (flyers, work photos, product photos)
 
-> **Status: proposed (2026-12-02).** No implementation yet. This document is the
-> handoff for a dedicated implementation branch and supersedes the multimodal
+> **Status: proposed (2026-12-02); P0 foundation implemented (T1).** The
+> `media_insights`, `media_insights_fts` and `ai_usage` migration is on
+> `feat/support-media-context`; ingestion and retrieval are not implemented yet.
+> This document is the handoff for that branch and supersedes the multimodal
 > media-retrieval sections of `SPEC-support-chatbot.md`. Recommendation A is
 > selected: D1 + Workers AI + FTS5/cosine in the Worker. AI Search and a media
 > Vectorize index are explicitly out of scope for the first implementation.
@@ -362,6 +364,11 @@ are stable.
   interiors).
 - Whether AI Search becomes an optional managed accelerator after the free-tier
   implementation, and what query cap makes it safe.
+- Deployment budget policy for T8: the first implementation blocks at the Free
+  daily allowance; a Workers Paid deployment needs a configurable daily/monthly
+  neuron budget and a fail-closed policy. Design detail lives in
+  `odd/tasks/support-media-context.md` (L10-L12); paid overage stays disabled
+  until that policy is confirmed.
 
 ## References
 
