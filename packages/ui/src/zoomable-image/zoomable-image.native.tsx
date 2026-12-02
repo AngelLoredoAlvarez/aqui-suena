@@ -89,6 +89,7 @@ export const ZoomableImage = forwardRef<ZoomableImageHandle, ZoomableImageProps>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
+        onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: (event) => {
           const touches = event.nativeEvent.touches;
 

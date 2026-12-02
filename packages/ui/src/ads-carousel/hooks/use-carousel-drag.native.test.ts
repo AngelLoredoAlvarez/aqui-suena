@@ -82,6 +82,7 @@ describe("useCarouselDrag (native)", () => {
   afterEach(() => {
     native.config = null;
     native.values = [];
+    vi.useRealTimers();
   });
 
   function setup() {
@@ -191,6 +192,53 @@ describe("useCarouselDrag (native)", () => {
 
     act(() => releasePan({ dx: -45, dy: 4 }));
     expect(result.current.dragging).toBe(false);
+  });
+
+  it("stops ignoring presses once the swipe suppression window elapses", () => {
+    vi.useFakeTimers();
+    const { result } = setup();
+
+    act(() => {
+      grant();
+      releasePan({ dx: -45, dy: 4 });
+    });
+    expect(result.current.swiped.current).toBe(true);
+
+    act(() => {
+      vi.advanceTimersByTime(349);
+    });
+    expect(result.current.swiped.current).toBe(true);
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(result.current.swiped.current).toBe(false);
+  });
+
+  it("restarts the suppression window when another swipe lands meanwhile", () => {
+    vi.useFakeTimers();
+    const { result } = setup();
+
+    act(() => {
+      grant();
+      releasePan({ dx: -45, dy: 4 });
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(300);
+      grant();
+      releasePan({ dx: 45, dy: 4 });
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(349);
+    });
+    expect(result.current.swiped.current).toBe(true);
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(result.current.swiped.current).toBe(false);
   });
 
   it("resets swiped and the offset on the next gesture's grant", () => {

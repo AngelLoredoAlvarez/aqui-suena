@@ -142,6 +142,15 @@ describe("ZoomableImage (native)", () => {
     expect(onScaleChange).toHaveBeenLastCalledWith(1);
   });
 
+  it("keeps an active gesture when another responder asks for it", () => {
+    renderZoomable();
+
+    const config = native.config as Record<string, (...args: never[]) => unknown>;
+    const request = config.onPanResponderTerminationRequest as () => boolean;
+
+    expect(request()).toBe(false);
+  });
+
   it("scales from the distance between two touches", () => {
     renderZoomable();
 
