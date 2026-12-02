@@ -6,7 +6,7 @@ structured listing facts, and `support.chat` answers only from the retrieved
 evidence. Free-tier constraint: D1 + Workers AI + FTS5/cosine, no media
 Vectorize, no AI Search. Design source: `docs/specs/SPEC-support-media-context.md`.
 Implementation branch: `feat/support-media-context`, created from `main` at
-38dacff. Test runner: `vitest run` per package plus
+38dacff. Pull request: #171 (draft). Test runner: `vitest run` per package plus
 `node --test "scripts/*.test.mjs"`.
 
 ## Specs
