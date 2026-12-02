@@ -2,6 +2,8 @@ import type { ZoomableImageHandle } from "@aqui-suena/ui/zoomable-image/types";
 import {
   clampOffset,
   clampScale,
+  distance,
+  pinchScale,
   toggleScale,
   ZOOM_STEP,
   type ZoomOffset,
@@ -36,6 +38,8 @@ export const ZoomableImage = forwardRef<ZoomableImageHandle, ZoomableImageProps>
       readonly startY: number;
       readonly origin: ZoomOffset;
     } | null>(null);
+    const pointers = useRef(new Map<number, { x: number; y: number }>());
+    const pinchRef = useRef<{ startScale: number; startDistance: number } | null>(null);
 
     const scaleChangeRef = useRef(onScaleChange);
     scaleChangeRef.current = onScaleChange;
@@ -82,6 +86,60 @@ export const ZoomableImage = forwardRef<ZoomableImageHandle, ZoomableImageProps>
         return;
       }
 
+      const pointerDistance = (): number => {
+        const [first, second] = [...pointers.current.values()];
+
+        if (first === undefined || second === undefined) {
+          return 0;
+        }
+
+        return distance(first.x, first.y, second.x, second.y);
+      };
+
+      const startPinch = (): void => {
+        pinchRef.current = { startScale: scaleRef.current, startDistance: pointerDistance() };
+        dragRef.current = null;
+        moved.current = true;
+        setPanning(true);
+
+        if (tapTimer.current !== null) {
+          clearTimeout(tapTimer.current);
+          tapTimer.current = null;
+        }
+      };
+
+      const endPointer = (): void => {
+        if (pointers.current.size >= 2) {
+          pinchRef.current = { startScale: scaleRef.current, startDistance: pointerDistance() };
+          dragRef.current = null;
+
+          return;
+        }
+
+        pinchRef.current = null;
+
+        if (pointers.current.size === 0) {
+          dragRef.current = null;
+          setPanning(false);
+
+          return;
+        }
+
+        const [remaining] = [...pointers.current.values()];
+
+        if (remaining === undefined || scaleRef.current <= 1) {
+          dragRef.current = null;
+
+          return;
+        }
+
+        dragRef.current = {
+          startX: remaining.x,
+          startY: remaining.y,
+          origin: offsetRef.current,
+        };
+      };
+
       const onWheel = (event: WheelEvent) => {
         event.preventDefault();
 
@@ -93,6 +151,10 @@ export const ZoomableImage = forwardRef<ZoomableImageHandle, ZoomableImageProps>
       };
 
       const onDoubleClick = () => {
+        if (moved.current) {
+          return;
+        }
+
         if (tapTimer.current !== null) {
           clearTimeout(tapTimer.current);
           tapTimer.current = null;
@@ -113,7 +175,17 @@ export const ZoomableImage = forwardRef<ZoomableImageHandle, ZoomableImageProps>
       };
 
       const onPointerDown = (event: PointerEvent) => {
-        moved.current = false;
+        if (pointers.current.size === 0) {
+          moved.current = false;
+        }
+
+        pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+        if (pointers.current.size >= 2) {
+          startPinch();
+
+          return;
+        }
 
         if (scaleRef.current <= 1) {
           return;
@@ -128,6 +200,22 @@ export const ZoomableImage = forwardRef<ZoomableImageHandle, ZoomableImageProps>
       };
 
       const onPointerMove = (event: PointerEvent) => {
+        if (pointers.current.has(event.pointerId)) {
+          pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        }
+
+        if (pointers.current.size >= 2 && pinchRef.current !== null) {
+          const nextScale = pinchScale(
+            pinchRef.current.startScale,
+            pinchRef.current.startDistance,
+            pointerDistance(),
+          );
+
+          commit(nextScale, clampOffset(offsetRef.current, nextScale, viewport()));
+
+          return;
+        }
+
         const drag = dragRef.current;
 
         if (drag === null) {
@@ -151,9 +239,24 @@ export const ZoomableImage = forwardRef<ZoomableImageHandle, ZoomableImageProps>
         );
       };
 
-      const onPointerUp = () => {
-        dragRef.current = null;
-        setPanning(false);
+      const onPointerUp = (event: PointerEvent) => {
+        pointers.current.delete(event.pointerId);
+        endPointer();
+      };
+
+      const onPointerCancel = (event: PointerEvent) => {
+        pointers.current.delete(event.pointerId);
+        endPointer();
+      };
+
+      const onTouchMove = (event: TouchEvent) => {
+        if (event.touches.length >= 2) {
+          event.preventDefault();
+        }
+      };
+
+      const onGestureStart = (event: Event) => {
+        event.preventDefault();
       };
 
       const onKeyDown = (event: KeyboardEvent) => {
@@ -180,8 +283,12 @@ export const ZoomableImage = forwardRef<ZoomableImageHandle, ZoomableImageProps>
       node.addEventListener("dblclick", onDoubleClick);
       node.addEventListener("click", onClick);
       node.addEventListener("pointerdown", onPointerDown);
+      node.addEventListener("touchmove", onTouchMove, { passive: false });
+      node.addEventListener("gesturestart", onGestureStart, { passive: false });
+      node.addEventListener("gesturechange", onGestureStart, { passive: false });
       window.addEventListener("pointermove", onPointerMove);
       window.addEventListener("pointerup", onPointerUp);
+      window.addEventListener("pointercancel", onPointerCancel);
       window.addEventListener("keydown", onKeyDown);
 
       return () => {
@@ -189,8 +296,12 @@ export const ZoomableImage = forwardRef<ZoomableImageHandle, ZoomableImageProps>
         node.removeEventListener("dblclick", onDoubleClick);
         node.removeEventListener("click", onClick);
         node.removeEventListener("pointerdown", onPointerDown);
+        node.removeEventListener("touchmove", onTouchMove);
+        node.removeEventListener("gesturestart", onGestureStart);
+        node.removeEventListener("gesturechange", onGestureStart);
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerUp);
+        window.removeEventListener("pointercancel", onPointerCancel);
         window.removeEventListener("keydown", onKeyDown);
 
         if (tapTimer.current !== null) {
@@ -213,7 +324,7 @@ export const ZoomableImage = forwardRef<ZoomableImageHandle, ZoomableImageProps>
         justify="center"
         overflow="hidden"
         cursor={scale > 1 ? "grab" : "zoom-in"}
-        style={{ touchAction: "none" }}
+        style={{ touchAction: "none", overscrollBehavior: "contain", userSelect: "none" }}
       >
         <YStack
           testID="zoomable-image-content"

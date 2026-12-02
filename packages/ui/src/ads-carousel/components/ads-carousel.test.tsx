@@ -57,6 +57,12 @@ describe("AdsCarousel", () => {
     expect(screen.getByText("Desayunos Casa Rosa")).toBeTruthy();
   });
 
+  it("leaves vertical panning to the browser so horizontal swipes stay in the app", () => {
+    renderWithProviders(<AdsCarousel items={ITEMS} />, { locale: "es" });
+
+    expect(screen.getByTestId("ads-carousel").style.touchAction).toBe("pan-y");
+  });
+
   it("composes the mobile meta line (category · opensAt)", () => {
     renderWithProviders(<AdsCarousel items={ITEMS} />, { locale: "es" });
     expect(screen.getByText("Comida · Abre 8:00")).toBeTruthy();

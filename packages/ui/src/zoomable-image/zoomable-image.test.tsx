@@ -121,6 +121,71 @@ describe("ZoomableImage (web)", () => {
     expect(offset()).toBe("200,400");
   });
 
+  it("zooms with a two-finger pinch and clamps at 3x", () => {
+    renderZoomable();
+
+    fireEvent.pointerDown(surface(), { pointerId: 1, clientX: 200, clientY: 400 });
+    fireEvent.pointerDown(surface(), { pointerId: 2, clientX: 300, clientY: 400 });
+    fireEvent.pointerMove(window, { pointerId: 2, clientX: 400, clientY: 400 });
+
+    expect(scale()).toBe("2");
+
+    fireEvent.pointerMove(window, { pointerId: 2, clientX: 420, clientY: 400 });
+    expect(scale()).toBe("2.2");
+
+    fireEvent.pointerMove(window, { pointerId: 2, clientX: 900, clientY: 400 });
+    expect(scale()).toBe("3");
+
+    fireEvent.pointerUp(window, { pointerId: 2 });
+    fireEvent.pointerUp(window, { pointerId: 1 });
+  });
+
+  it("continues panning with the remaining finger after a pinch", () => {
+    renderZoomable();
+    vi.spyOn(surface(), "getBoundingClientRect").mockReturnValue({
+      width: 400,
+      height: 800,
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 400,
+      bottom: 800,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    fireEvent.pointerDown(surface(), { pointerId: 1, clientX: 200, clientY: 400 });
+    fireEvent.pointerDown(surface(), { pointerId: 2, clientX: 300, clientY: 400 });
+    fireEvent.pointerMove(window, { pointerId: 2, clientX: 400, clientY: 400 });
+    fireEvent.pointerUp(window, { pointerId: 2 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 260, clientY: 400 });
+
+    expect(scale()).toBe("2");
+    expect(offset()).toBe("60,0");
+
+    fireEvent.pointerUp(window, { pointerId: 1 });
+  });
+
+  it("does not report a tap after a pinch", () => {
+    vi.useFakeTimers();
+    const onTap = vi.fn();
+    renderZoomable(onTap);
+
+    fireEvent.pointerDown(surface(), { pointerId: 1, clientX: 200, clientY: 400 });
+    fireEvent.pointerDown(surface(), { pointerId: 2, clientX: 300, clientY: 400 });
+    fireEvent.pointerMove(window, { pointerId: 2, clientX: 400, clientY: 400 });
+    fireEvent.pointerUp(window, { pointerId: 2 });
+    fireEvent.pointerUp(window, { pointerId: 1 });
+    fireEvent.click(surface());
+
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+
+    expect(scale()).toBe("2");
+    expect(onTap).not.toHaveBeenCalled();
+  });
+
   it("does not pan at the base scale", () => {
     renderZoomable();
 
