@@ -58,14 +58,15 @@ the directory/carousel is used, and no station screen is introduced.
 
 - Header: brand lockup (logo mark + "Aquí Suena"), assistant pill, language pill, menu icon.
 - Left column (300 px): search field with a 300 ms debounce and a clear action,
-  category/open/delivery chips in a single horizontally scrollable row,
-  "Negocios" list of unique sponsored businesses (initials avatar, full name,
-  localized category chip and open/closed badge on one vertically centered row;
-  the name shrinks its font size to fit the available width), legal links.
-  With a term, the field queries `search.businesses` and replaces the sponsored
-  list with the results: the name highlights the match, a paid plan shows a
-  "Plan de pago" badge, a product hit shows its name and price, and the
-  subcategory label replaces the giro when present. The status line reads
+  a chip for every taxonomy category plus open/delivery in a single horizontally
+  scrollable row, "Negocios" list of unique sponsored businesses (initials
+  avatar, full name, localized category chip and open/closed badge on one
+  vertically centered row; the name shrinks its font size to fit the available
+  width), legal links. With a term, the field queries `search.businesses` and
+  replaces the sponsored list with the results: the name highlights the match,
+  a product hit shows its name and price, and the subcategory label replaces the
+  giro when present. The cards do not surface the business plan; paid plans only
+  affect ranking and the status line. The status line reads
   "N negocios · <source> · planes de pago primero" (or "Buscando…" while the
   request is in flight), and an empty result shows "Sin resultados para «…»"
   with a clear action. An empty term restores the sponsored list. While the
