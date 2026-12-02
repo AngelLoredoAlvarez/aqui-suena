@@ -239,6 +239,17 @@ describe("AdsCarousel", () => {
     expect(within(lightbox).getByLabelText("Cerrar flyer")).toBeTruthy();
   });
 
+  it("renders the fullscreen flyer outside the drag surface", () => {
+    renderWithProviders(<AdsCarousel items={ITEMS} />, { locale: "es" });
+
+    fireEvent.click(screen.getByTestId("ads-carousel-open-flyer"));
+
+    const surface = screen.getByTestId("ads-carousel");
+    const lightbox = screen.getByTestId("flyer-lightbox");
+
+    expect(surface.contains(lightbox)).toBe(false);
+  });
+
   it("closes the fullscreen flyer with Escape", () => {
     renderWithProviders(<AdsCarousel items={ITEMS} />, { locale: "es" });
 

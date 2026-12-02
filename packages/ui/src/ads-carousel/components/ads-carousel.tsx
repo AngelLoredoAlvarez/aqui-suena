@@ -349,75 +349,90 @@ export function AdsCarousel({
   }
 
   return (
-    <YStack
-      testID="ads-carousel"
-      aria-label={dictionary.advertisements}
-      width="100%"
-      maxW={maxW}
-      flex={1}
-      flexDirection={isWide ? "row" : "column"}
-      bg="surface"
-      borderWidth={1}
-      borderColor="borderColor"
-      rounded={28}
-      overflow="hidden"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocus={() => setHovered(true)}
-      onBlur={() => setHovered(false)}
-      onTouchStart={() => setHovered(true)}
-      onTouchEnd={() => setHovered(false)}
-      onTouchCancel={() => setHovered(false)}
-      style={isWeb ? { touchAction: "pan-y" } : undefined}
-      {...handlers}
-    >
+    <>
       <YStack
-        testID="ads-carousel-flyer"
-        role="group"
-        aria-label={groupLabel}
-        position="relative"
+        testID="ads-carousel"
+        aria-label={dictionary.advertisements}
+        width="100%"
+        maxW={maxW}
+        flex={1}
+        flexDirection={isWide ? "row" : "column"}
+        bg="surface"
+        borderWidth={1}
+        borderColor="borderColor"
+        rounded={28}
         overflow="hidden"
-        width={isWide ? flyerW : undefined}
-        shrink={isWide ? 0 : undefined}
-        flex={isWide ? undefined : 1}
-        onLayout={(event: LayoutChangeEvent) => setPanelWidth(event.nativeEvent.layout.width)}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocus={() => setHovered(true)}
+        onBlur={() => setHovered(false)}
+        onTouchStart={() => setHovered(true)}
+        onTouchEnd={() => setHovered(false)}
+        onTouchCancel={() => setHovered(false)}
+        style={isWeb ? { touchAction: "pan-y" } : undefined}
+        {...handlers}
       >
-        <FlyerStrip
-          items={items}
-          index={safeIndex}
-          width={panelWidth}
-          dragging={dragging}
-          offset={offset}
-          motion={motion}
-        />
-        <Button
-          testID="ads-carousel-open-flyer"
-          type="button"
-          aria-label={dictionary.openFlyer}
-          onPress={() => {
-            if (swiped.current) {
-              return;
-            }
+        <YStack
+          testID="ads-carousel-flyer"
+          role="group"
+          aria-label={groupLabel}
+          position="relative"
+          overflow="hidden"
+          width={isWide ? flyerW : undefined}
+          shrink={isWide ? 0 : undefined}
+          flex={isWide ? undefined : 1}
+          onLayout={(event: LayoutChangeEvent) => setPanelWidth(event.nativeEvent.layout.width)}
+        >
+          <FlyerStrip
+            items={items}
+            index={safeIndex}
+            width={panelWidth}
+            dragging={dragging}
+            offset={offset}
+            motion={motion}
+          />
+          <Button
+            testID="ads-carousel-open-flyer"
+            type="button"
+            aria-label={dictionary.openFlyer}
+            onPress={() => {
+              if (swiped.current) {
+                return;
+              }
 
-            setOpenFlyer(current);
-          }}
-          position="absolute"
-          t={0}
-          l={0}
-          r={0}
-          b={0}
-          p={0}
-          bg="transparent"
-          borderWidth={0}
-          rounded={0}
-          z={1}
-        />
-        <XStack position="absolute" r={12} t={12} z={2} gap={8} items="center">
-          {current.delivery ? (
-            <XStack
-              testID="ads-carousel-delivery-badge"
-              gap={6}
-              items="center"
+              setOpenFlyer(current);
+            }}
+            position="absolute"
+            t={0}
+            l={0}
+            r={0}
+            b={0}
+            p={0}
+            bg="transparent"
+            borderWidth={0}
+            rounded={0}
+            z={1}
+          />
+          <XStack position="absolute" r={12} t={12} z={2} gap={8} items="center">
+            {current.delivery ? (
+              <XStack
+                testID="ads-carousel-delivery-badge"
+                gap={6}
+                items="center"
+                rounded={999}
+                py={4}
+                px={10}
+                bg="surface"
+                borderWidth={1}
+                borderColor="borderColor"
+              >
+                <Icon name="home" size={14} tone="accent" />
+                <Paragraph fontSize={12} fontWeight="700" color="text">
+                  {dictionary.deliveryBadge}
+                </Paragraph>
+              </XStack>
+            ) : null}
+            <YStack
               rounded={999}
               py={4}
               px={10}
@@ -425,44 +440,33 @@ export function AdsCarousel({
               borderWidth={1}
               borderColor="borderColor"
             >
-              <Icon name="home" size={14} tone="accent" />
-              <Paragraph fontSize={12} fontWeight="700" color="text">
-                {dictionary.deliveryBadge}
+              <Paragraph fontSize={12} fontWeight="700" color={statusColor}>
+                {statusLabel}
               </Paragraph>
-            </XStack>
+            </YStack>
+          </XStack>
+          {items.length > 1 ? (
+            <>
+              <FlyerNavButton
+                direction="previous"
+                label={dictionary.previousAd}
+                onPress={goPrevious}
+              />
+              <FlyerNavButton direction="next" label={dictionary.nextAd} onPress={goNext} />
+            </>
           ) : null}
-          <YStack
-            rounded={999}
-            py={4}
-            px={10}
-            bg="surface"
-            borderWidth={1}
-            borderColor="borderColor"
-          >
-            <Paragraph fontSize={12} fontWeight="700" color={statusColor}>
-              {statusLabel}
-            </Paragraph>
-          </YStack>
-        </XStack>
-        {items.length > 1 ? (
-          <>
-            <FlyerNavButton
-              direction="previous"
-              label={dictionary.previousAd}
-              onPress={goPrevious}
-            />
-            <FlyerNavButton direction="next" label={dictionary.nextAd} onPress={goNext} />
-          </>
-        ) : null}
+        </YStack>
+        <AdsCarouselDetails
+          item={current}
+          isWide={isWide}
+          nameFontSize={nameFontSize}
+          meta={meta}
+          schedule={schedule}
+        />
       </YStack>
-      <AdsCarouselDetails
-        item={current}
-        isWide={isWide}
-        nameFontSize={nameFontSize}
-        meta={meta}
-        schedule={schedule}
-      />
+      {/* Outside the drag surface: modal fibers keep this component as their
+          ancestry, so the capture-phase pan would steal the lightbox gestures. */}
       <FlyerLightbox item={openFlyer} onClose={closeFlyer} />
-    </YStack>
+    </>
   );
 }

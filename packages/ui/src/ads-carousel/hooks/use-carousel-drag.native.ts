@@ -1,11 +1,13 @@
 import type { CarouselDragRelease } from "@aqui-suena/ui/ads-carousel/hooks/use-carousel-drag";
 import { swipeDirection } from "@aqui-suena/ui/ads-carousel/utils/swipe-navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PanResponderGestureState } from "react-native";
 import { Animated, PanResponder } from "react-native";
 
 /** Distance a touch must travel horizontally before the pan steals the responder. */
 const CLAIM_SLOP_PX = 10;
+
+const SWIPE_PRESS_SUPPRESSION_MS = 350;
 
 /**
  * Native twin of `use-carousel-drag.ts`. Web pointer events do not honor the
@@ -24,8 +26,27 @@ export function useCarouselDrag(release: CarouselDragRelease) {
   const [dragging, setDragging] = useState(false);
   const [offset] = useState(() => new Animated.Value(0));
   const swiped = useRef(false);
+  const suppression = useRef<ReturnType<typeof setTimeout> | null>(null);
   const releaseRef = useRef(release);
   releaseRef.current = release;
+
+  function clearSuppression(): void {
+    if (suppression.current !== null) {
+      clearTimeout(suppression.current);
+      suppression.current = null;
+    }
+  }
+
+  function suppressPress(): void {
+    clearSuppression();
+
+    swiped.current = true;
+
+    suppression.current = setTimeout(() => {
+      swiped.current = false;
+      suppression.current = null;
+    }, SWIPE_PRESS_SUPPRESSION_MS);
+  }
 
   function claimsSwipe(state: PanResponderGestureState): boolean {
     const dx = Math.abs(state.dx);
@@ -37,11 +58,14 @@ export function useCarouselDrag(release: CarouselDragRelease) {
     setDragging(false);
   }
 
+  useEffect(() => clearSuppression, []);
+
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponderCapture: (_event, state) => claimsSwipe(state),
       onPanResponderGrant: () => {
+        clearSuppression();
         swiped.current = false;
         setDragging(true);
         offset.setValue(0);
@@ -55,7 +79,7 @@ export function useCarouselDrag(release: CarouselDragRelease) {
         if (direction === null) {
           releaseRef.current.onSettle();
         } else {
-          swiped.current = true;
+          suppressPress();
           releaseRef.current.onSwipe(direction, state.dx);
         }
 

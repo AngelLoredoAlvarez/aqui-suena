@@ -16,8 +16,67 @@ import { type RecentSearchStore, recentSearchKind } from "@aqui-suena/ui/search/
 import { resolveSearchQuery } from "@aqui-suena/ui/search/resolve-search-query";
 import { buildSearchStatus } from "@aqui-suena/ui/search/search-status";
 import { Icon } from "@aqui-suena/ui/shared";
-import { useEffect, useMemo, useState } from "react";
-import { Button, ScrollView, Text, XStack, YStack } from "tamagui";
+import { deviceFontScale } from "@aqui-suena/ui/shared/utils/device-font-scale";
+import { fitNameFontSize } from "@aqui-suena/ui/shared/utils/fit-name-font-size";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button, isWeb, ScrollView, type TamaguiTextElement, Text, XStack, YStack } from "tamagui";
+
+const CATEGORY_LABEL_FONT_SIZE = 13;
+const CATEGORY_LABEL_MIN_FONT_SIZE = 8;
+
+function CategoryChipLabel({ label }: { readonly label: string }) {
+  const [width, setWidth] = useState<number>();
+  const labelRef = useRef<TamaguiTextElement>(null);
+
+  // Fit in base units: RN multiplies the rendered size by the system font
+  // scale, so the label stays complete with accessibility scaling on.
+  const available = width === undefined ? undefined : width / deviceFontScale;
+
+  const fontSize = fitNameFontSize(
+    label,
+    available,
+    CATEGORY_LABEL_FONT_SIZE,
+    CATEGORY_LABEL_MIN_FONT_SIZE,
+  );
+
+  useEffect(() => {
+    if (!isWeb) return;
+
+    const node = labelRef.current;
+    if (!node || !("getBoundingClientRect" in node)) return;
+
+    const element = node as unknown as HTMLElement;
+
+    const updateWidth = (): void => {
+      const measured = element.getBoundingClientRect().width;
+      if (measured > 0) setWidth(measured);
+    };
+
+    updateWidth();
+
+    if (typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <Text
+      ref={labelRef}
+      color="text"
+      fontWeight="700"
+      fontSize={fontSize}
+      numberOfLines={1}
+      flex={1}
+      minW={0}
+      onLayout={isWeb ? undefined : (event) => setWidth(event.nativeEvent.layout.width)}
+    >
+      {label}
+    </Text>
+  );
+}
 
 export function MobileSearchScreen({
   recentSearchStore,
@@ -245,6 +304,7 @@ export function MobileSearchScreen({
                   <YStack
                     width={40}
                     height={40}
+                    shrink={0}
                     rounded={12}
                     bg="surface2"
                     items="center"
@@ -254,9 +314,7 @@ export function MobileSearchScreen({
                       {dictionary.category(category).slice(0, 1).toUpperCase()}
                     </Text>
                   </YStack>
-                  <Text color="text" fontWeight="700" fontSize={13} numberOfLines={1}>
-                    {dictionary.category(category)}
-                  </Text>
+                  <CategoryChipLabel label={dictionary.category(category)} />
                 </Button>
               ))}
             </XStack>
