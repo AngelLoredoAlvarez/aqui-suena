@@ -34,9 +34,9 @@ Implementation branch: `feat/support-media-context`, created from `main` at
 ## Tasks
 
 - T1 — S1/S9 — inline — migration for `media_insights`, FTS5 and `ai_usage`; schema and indexes — DONE; RED 14/14 new tests failed (no 0018 migration, no schema exports); GREEN 14/14 passed, db suite 54 passed, no migration drift — commit d8b96bc
-- T2 — S1/S2 — inline — repository and ports (`MediaInsightsRepository`, embedding, OCR/caption) — PENDING
+- T2 — S1/S2 — inline — repository and ports (`MediaInsightsRepository`, embedding, OCR/caption) — DONE (ports/repository only; S1/S2 end to end land in T3); RED 6 test files failed (missing modules); GREEN 20/20 passed, API 187 files / 1587 tests passed — commit 741e359
 - T3 — S1/S2/S3 — inline — ingest use case with `content_hash`, status and retry — PENDING
-- T4 — S1/S2/S10 — inline — triggers in the photo and flyer routers plus `ctx.waitUntil` and the retry cron — PENDING
+- T4 — S1/S2/S10 — inline — triggers in the photo and flyer routers plus `ctx.waitUntil`, the retry cron and the fail-closed `MEDIA_CONTEXT_ENABLED` environment flag — PENDING
 - T5 — S5 — inline — FTS5 sync and keyword retrieval — PENDING
 - T6 — S4/S5/S6/S10 — inline — retrieval service: public/visibility filters, candidate cap, cosine, ranking — PENDING
 - T7 — S7/S8 — inline — evidence pack, system prompt and post-generation validation in `support.chat` — PENDING
@@ -152,3 +152,41 @@ work unit; no task is marked done without observed evidence.
   host ran at load average 10.75 with two Android emulators; the db coverage
   that owns this change passes at 52.94% statements / 38.46% functions. Commit
   d8b96bc holds T1.
+- L14: T2 design decisions — the domain aggregate and repository port live in
+  `domain/support/media-insight.ts`, with typed parsers that reject unknown
+  persisted `kind`/`visibility`/`status` values. Embedding and image-to-text
+  capabilities are separate ports (`media-embedding.ts`, `media-vision.ts`) so
+  the ingest use case depends only on what it needs. `embeddinggemma-2` rejects
+  remote image URLs, so the adapter accepts image bytes plus MIME and builds the
+  base64 data URI itself; queries use the `task: search result | query: ...`
+  prefix on the text `input`, documents use `messages` with
+  `title: ... | text: ...` plus the image part. The D1 adapter stores the vector
+  through a float32 codec that enforces 768 values / 3072 bytes, upserts by
+  `media_id` with `INSERT ... ON CONFLICT ... RETURNING *` (id and `created_at`
+  survive updates), and deletes by media. Moondream runs the `query` task with a
+  bounded OCR prompt that forbids inference and the `caption` task with
+  `caption_length: short`; a missing answer becomes an empty string. An in-memory
+  repository mirrors the upsert semantics for future use-case tests. No
+  composition wiring or feature flag yet: T3 introduces the ingest use case and
+  wires it at the composition root, T4 gates the triggers.
+- L15: T2 evidence — files: `domain/support/media-insight.ts`,
+  `media-embedding.ts`, `media-vision.ts`; infrastructure
+  `d1-media-insights-repository.ts`, `media-embedding-codec.ts`,
+  `workers-ai-media-embedding-model.ts`, `workers-ai-media-vision-model.ts`,
+  `ai-gateway-options.ts`; memory
+  `in-memory-media-insights-repository.ts`; six test files. RED: 6 files failed
+  to resolve the new modules. GREEN: 20/20. `pnpm --filter @aqui-suena/api test`:
+  187 files / 1587 tests passed. `pnpm arch` clean, `pnpm -r typecheck` clean,
+  `pnpm exec biome check .` clean (875 files), `pnpm test` and
+  `pnpm -r test:coverage` clean; API coverage 93.34% statements / 83.41%
+  branches / 95.35% functions / 94.7% lines. Commit 741e359 holds T2. A later
+  full coverage rerun failed only in an unrelated `packages/ui` test (5 s
+  timeout, a different test than the T1 flake) with the host at load average
+  10.06; `packages/api`, `packages/db` and `packages/player` coverage pass.
+- L16: Feature flag decision — T4 owns a single environment boolean
+  `MEDIA_CONTEXT_ENABLED`, parsed fail-closed (absent, empty or invalid means
+  off) and injected at the composition root. It gates only the runtime triggers
+  and retrieval, never the migration or the ports. Staging enables it for
+  validation; production stays off until quality and neuron cost are measured.
+  It is separate from the T8 budget cap: the flag stops the feature, the cap
+  limits spend. No generic flag service and no flags table.

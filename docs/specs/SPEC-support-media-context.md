@@ -1,12 +1,14 @@
 # SPEC: Support media context (flyers, work photos, product photos)
 
-> **Status: proposed (2026-12-02); P0 foundation implemented (T1).** The
-> `media_insights`, `media_insights_fts` and `ai_usage` migration is on
-> `feat/support-media-context`; ingestion and retrieval are not implemented yet.
-> This document is the handoff for that branch and supersedes the multimodal
-> media-retrieval sections of `SPEC-support-chatbot.md`. Recommendation A is
-> selected: D1 + Workers AI + FTS5/cosine in the Worker. AI Search and a media
-> Vectorize index are explicitly out of scope for the first implementation.
+> **Status: proposed (2026-12-02); P0 foundation implemented (T1-T2).** The
+> `media_insights`, `media_insights_fts` and `ai_usage` migration and the media
+> insight repository, embedding and vision ports are on
+> `feat/media-insights-repository`; ingestion, retrieval and the feature flag are
+> not implemented yet. This document is the handoff for that branch and
+> supersedes the multimodal media-retrieval sections of
+> `SPEC-support-chatbot.md`. Recommendation A is selected: D1 + Workers AI +
+> FTS5/cosine in the Worker. AI Search and a media Vectorize index are explicitly
+> out of scope for the first implementation.
 
 ## Goal
 
@@ -335,7 +337,8 @@ are stable.
 ## Phases
 
 1. **P0 — Foundation.** Migration for `media_insights`, FTS5 table and
-   `ai_usage`; repository and ports; feature flag off.
+   `ai_usage`; repository and ports; environment feature flag off
+   (`MEDIA_CONTEXT_ENABLED`, fail-closed).
 2. **P1 — Text grounding.** Structured directory facts in `support.chat`; no
    images yet. Build the golden evaluation set.
 3. **P2 — Flyers.** Ingestion trigger on `flyers.create/update`, OCR, embedding,
