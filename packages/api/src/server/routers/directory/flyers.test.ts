@@ -1,10 +1,13 @@
 import type { Business } from "@aqui-suena/api/domain/directory/model/business";
 import type { Flyer } from "@aqui-suena/api/domain/directory/model/flyer";
+import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { Media } from "@aqui-suena/api/domain/media/media";
+import type { IngestMediaInsightResult } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
 import { InMemoryBusinessRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-repository";
 import { InMemoryFlyerRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-flyer-repository";
 import { InMemoryMediaRepository } from "@aqui-suena/api/infrastructure/memory/media/in-memory-media-repository";
 import { InMemoryObjectStorage } from "@aqui-suena/api/infrastructure/memory/media/in-memory-object-storage";
+import type { BackgroundTasks } from "@aqui-suena/api/server/background";
 import { createFlyersRouter } from "@aqui-suena/api/server/routers/directory/flyers";
 import { describe, expect, it } from "vitest";
 
@@ -50,7 +53,15 @@ function makeMedia(id: string, kind: Media["kind"] = "flyer"): Media {
   };
 }
 
-function setup(flyers: Flyer[] = [sample], businesses: Business[] = [business]) {
+function setup(
+  flyers: Flyer[] = [sample],
+  businesses: Business[] = [business],
+  options: {
+    flags?: FeatureFlags;
+    ingest?: { execute(input: { mediaId: string }): Promise<IngestMediaInsightResult> };
+    background?: BackgroundTasks;
+  } = {},
+) {
   const repository = new InMemoryFlyerRepository(flyers);
   const media = new InMemoryMediaRepository([makeMedia("med-1"), makeMedia("med-2")]);
   const storage = new InMemoryObjectStorage();
@@ -60,11 +71,37 @@ function setup(flyers: Flyer[] = [sample], businesses: Business[] = [business]) 
     business: new InMemoryBusinessRepository(businesses),
     media,
     storage,
+    ...options,
   });
 
   const caller = router.createCaller({ user: { id: "u1", accountId: "acc-1" } });
 
   return { repository, media, storage, caller };
+}
+
+class FakeFlags implements FeatureFlags {
+  constructor(private readonly enabled: boolean) {}
+
+  async isEnabled(): Promise<boolean> {
+    return this.enabled;
+  }
+}
+
+class FakeBackground implements BackgroundTasks {
+  readonly tasks: Promise<unknown>[] = [];
+
+  run(task: Promise<unknown>): void {
+    this.tasks.push(task);
+  }
+}
+
+class FakeIngest {
+  readonly mediaIds: string[] = [];
+
+  async execute(input: { mediaId: string }): Promise<IngestMediaInsightResult> {
+    this.mediaIds.push(input.mediaId);
+    return { status: "unchanged", mediaId: input.mediaId, insightId: "ins-1" };
+  }
 }
 
 describe("flyers router", () => {
@@ -178,5 +215,53 @@ describe("flyers router", () => {
     expect(await caller.delete({ id: "fly-1" })).toBe(true);
     expect(await media.getById("med-1")).toBeNull();
     expect(await storage.head(key)).toBeNull();
+  });
+
+  it("schedules an ingest after creating a flyer when the flag is enabled", async () => {
+    const ingest = new FakeIngest();
+    const background = new FakeBackground();
+
+    const { caller } = setup([], undefined, {
+      flags: new FakeFlags(true),
+      ingest,
+      background,
+    });
+
+    await caller.create({ businessId: "biz-1", mediaId: "med-2" });
+    await Promise.all(background.tasks);
+
+    expect(ingest.mediaIds).toEqual(["med-2"]);
+  });
+
+  it("does not schedule an ingest when the flag is disabled", async () => {
+    const ingest = new FakeIngest();
+    const background = new FakeBackground();
+
+    const { caller } = setup([], undefined, {
+      flags: new FakeFlags(false),
+      ingest,
+      background,
+    });
+
+    await caller.create({ businessId: "biz-1", mediaId: "med-2" });
+    await Promise.all(background.tasks);
+
+    expect(ingest.mediaIds).toEqual([]);
+  });
+
+  it("schedules an ingest after updating a flyer", async () => {
+    const ingest = new FakeIngest();
+    const background = new FakeBackground();
+
+    const { caller } = setup([sample], [business], {
+      flags: new FakeFlags(true),
+      ingest,
+      background,
+    });
+
+    await caller.update({ id: "fly-1", mediaId: "med-2" });
+    await Promise.all(background.tasks);
+
+    expect(ingest.mediaIds).toEqual(["med-2"]);
   });
 });

@@ -1,15 +1,21 @@
 import { CheckoutService } from "@aqui-suena/api/domain/billing/payments/use-cases/checkout-service";
+import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
 import {
   FullCatalogRetriever,
   VectorPlanCatalogRetriever,
 } from "@aqui-suena/api/domain/support/plan-catalog";
+import { IngestMediaInsight } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
 import { D1PaymentEventRepository } from "@aqui-suena/api/infrastructure/billing/payments/d1-payment-event-repository";
 import type { R2ObjectStorage } from "@aqui-suena/api/infrastructure/media/r2-object-storage";
 import { D1PlanRepository } from "@aqui-suena/api/infrastructure/plans/d1-plan-repository";
 import { D1StationRepository } from "@aqui-suena/api/infrastructure/radio/d1-station-repository";
+import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1-media-insights-repository";
 import { VectorizePlanVectorIndex } from "@aqui-suena/api/infrastructure/support/vectorize-plan-index";
 import { WorkersAiEmbeddingModel } from "@aqui-suena/api/infrastructure/support/workers-ai-embedding-model";
+import { WorkersAiMediaEmbeddingModel } from "@aqui-suena/api/infrastructure/support/workers-ai-media-embedding-model";
+import { WorkersAiMediaVisionModel } from "@aqui-suena/api/infrastructure/support/workers-ai-media-vision-model";
+import { type BackgroundTasks, noopBackgroundTasks } from "@aqui-suena/api/server/background";
 import {
   createCfdiNotifier,
   createPaymentNotifier,
@@ -21,6 +27,7 @@ import {
   mediaStorageFromEnv,
   r2Env,
 } from "@aqui-suena/api/server/composition/env-mappers";
+import { createFeatureFlags } from "@aqui-suena/api/server/composition/feature-flags";
 import {
   createCancelInvoice,
   createInvoiceHistory,
@@ -40,6 +47,9 @@ import type { WorkerEnv } from "@aqui-suena/api/server/worker-env";
 /** Embedding model for plan vectors; 1024 dimensions, multilingual (es/en). */
 const EMBEDDING_MODEL = "@cf/baai/bge-m3";
 
+const MEDIA_EMBEDDING_MODEL = "@cf/google/embeddinggemma-2";
+const MEDIA_VISION_MODEL = "@cf/moondream/moondream3.1-9B-A2B";
+
 /** How many plans to inject into the support prompt via vector search. */
 const RETRIEVAL_TOP_K = 2;
 
@@ -51,6 +61,8 @@ export interface WorkerCore {
   readonly planRepository: PlanRepository;
   readonly directoryRepositories: DirectoryRepositories;
   readonly mediaStorage: R2ObjectStorage | undefined;
+  readonly featureFlags: FeatureFlags;
+  readonly mediaIngest: IngestMediaInsight | undefined;
 }
 
 /**
@@ -61,15 +73,52 @@ export interface WorkerCore {
  */
 export function createWorkerCore(env: WorkerEnv): WorkerCore {
   const ai = env.AI as unknown as AiBinding;
+
   const gatewayId = env.AI_GATEWAY_ID;
+
   const embeddingModel =
     env.AI && env.PLAN_VECTORS
       ? new WorkersAiEmbeddingModel(env.AI as never, EMBEDDING_MODEL, gatewayId)
       : undefined;
+
   const vectorIndex = env.PLAN_VECTORS ? new VectorizePlanVectorIndex(env.PLAN_VECTORS) : undefined;
+
   const planRepository: PlanRepository = new D1PlanRepository(env.aqui_suena_db);
+
   const directoryRepositories = createD1Repositories(env.aqui_suena_db);
+
   const mediaStorage = mediaStorageFromEnv(env);
+
+  const featureFlags = createFeatureFlags(env);
+
+  const mediaInsights = new D1MediaInsightsRepository(env.aqui_suena_db);
+
+  const mediaEmbedding =
+    env.AI === undefined
+      ? undefined
+      : new WorkersAiMediaEmbeddingModel(env.AI as never, MEDIA_EMBEDDING_MODEL, gatewayId);
+
+  const mediaVision =
+    env.AI === undefined
+      ? undefined
+      : new WorkersAiMediaVisionModel(env.AI as never, MEDIA_VISION_MODEL, gatewayId);
+
+  const mediaIngest =
+    mediaStorage !== undefined && mediaEmbedding !== undefined && mediaVision !== undefined
+      ? new IngestMediaInsight({
+          insights: mediaInsights,
+          media: directoryRepositories.media,
+          businesses: directoryRepositories.business,
+          accounts: directoryRepositories.account,
+          photos: directoryRepositories.photo,
+          flyers: directoryRepositories.flyer,
+          products: directoryRepositories.product,
+          workEntries: directoryRepositories.workEntry,
+          storage: mediaStorage,
+          embedding: mediaEmbedding,
+          vision: mediaVision,
+        })
+      : undefined;
 
   return {
     ai,
@@ -79,6 +128,8 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
     planRepository,
     directoryRepositories,
     mediaStorage,
+    featureFlags,
+    mediaIngest,
   };
 }
 
@@ -87,9 +138,21 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
  * invoicing, payments and the Hono router. Called only after the admin
  * endpoints have declined the request.
  */
-export function createWorkerApp(env: WorkerEnv, core: WorkerCore) {
-  const { ai, gatewayId, embeddingModel, vectorIndex, planRepository, directoryRepositories } =
-    core;
+export function createWorkerApp(
+  env: WorkerEnv,
+  core: WorkerCore,
+  backgroundTasks: BackgroundTasks = noopBackgroundTasks,
+) {
+  const {
+    ai,
+    gatewayId,
+    embeddingModel,
+    vectorIndex,
+    planRepository,
+    directoryRepositories,
+    featureFlags,
+    mediaIngest,
+  } = core;
 
   const retriever =
     embeddingModel && vectorIndex
@@ -107,8 +170,11 @@ export function createWorkerApp(env: WorkerEnv, core: WorkerCore) {
     appUrl: env.EMAIL_APP_URL,
     supportEmail: env.EMAIL_SUPPORT_ADDRESS,
   };
+
   const subscriptionNotifier = createSubscriptionNotifier(emailSettings);
+
   const cfdiNotifier = createCfdiNotifier(emailSettings);
+
   const paymentNotifier = createPaymentNotifier(emailSettings);
 
   const issueInvoice = createIssueInvoice({
@@ -170,6 +236,7 @@ export function createWorkerApp(env: WorkerEnv, core: WorkerCore) {
     failPayment,
     expirePayment,
   } = graph;
+
   const checkout = createPayment
     ? new CheckoutService({
         create: createPayment,
@@ -180,6 +247,7 @@ export function createWorkerApp(env: WorkerEnv, core: WorkerCore) {
         returnUrl: env.EMAIL_APP_URL,
       })
     : undefined;
+
   const conektaWebhook =
     createPayment !== undefined && env.CONEKTA_WEBHOOK_PUBLIC_KEY
       ? createConektaWebhookHandler({
@@ -210,6 +278,9 @@ export function createWorkerApp(env: WorkerEnv, core: WorkerCore) {
     planCatalogRetriever: retriever,
     aiGatewayId: gatewayId,
     mediaStorage: core.mediaStorage,
+    featureFlags,
+    mediaIngest,
+    backgroundTasks,
     subscriptionNotifier,
     billing: {
       checkout,

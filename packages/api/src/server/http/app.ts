@@ -1,11 +1,14 @@
 import type { PaymentCustomerDeleter } from "@aqui-suena/api/domain/accounts/payment-customer-deleter";
 import type { SubscriptionNotifier } from "@aqui-suena/api/domain/billing/subscriptions/ports/subscription-notifier";
+import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
 import { HARNESS_STATIONS } from "@aqui-suena/api/domain/radio/harness";
 import type { StationRepository } from "@aqui-suena/api/domain/radio/station";
 import type { PlanCatalogRetriever } from "@aqui-suena/api/domain/support/plan-catalog";
+import type { IngestMediaInsight } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
 import { InMemoryStationRepository } from "@aqui-suena/api/infrastructure/memory/radio/in-memory-station-repository";
+import type { BackgroundTasks } from "@aqui-suena/api/server/background";
 import { createDeleteAccount } from "@aqui-suena/api/server/composition/accounts";
 import { defaultPlanRepository } from "@aqui-suena/api/server/composition/plans";
 import {
@@ -48,6 +51,9 @@ export interface AppOptions {
   directoryRepositories?: DirectoryRepositories;
   stationRepository?: StationRepository;
   mediaStorage?: ObjectStorage;
+  featureFlags?: FeatureFlags;
+  mediaIngest?: Pick<IngestMediaInsight, "execute">;
+  backgroundTasks?: BackgroundTasks;
   paymentCustomerDeleter?: PaymentCustomerDeleter;
   subscriptionNotifier?: SubscriptionNotifier;
   logger?: RequestLogger;
@@ -87,6 +93,9 @@ export function createApp(options: AppOptions): Hono {
     options.subscriptionNotifier,
     options.billing,
     deleteAccount,
+    options.featureFlags,
+    options.mediaIngest,
+    options.backgroundTasks,
   );
 
   const supabase = createSupabaseFromEnv(options.supabaseUrl, options.supabaseAnonKey);

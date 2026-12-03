@@ -9,10 +9,13 @@ import type { ReconcileCancellations } from "@aqui-suena/api/domain/billing/invo
 import type { PaymentRepository } from "@aqui-suena/api/domain/billing/payments/model/payment";
 import type { CheckoutService } from "@aqui-suena/api/domain/billing/payments/use-cases/checkout-service";
 import type { SubscriptionNotifier } from "@aqui-suena/api/domain/billing/subscriptions/ports/subscription-notifier";
+import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
 import type { StationRepository } from "@aqui-suena/api/domain/radio/station";
 import type { PlanCatalogRetriever } from "@aqui-suena/api/domain/support/plan-catalog";
+import type { IngestMediaInsight } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
+import type { BackgroundTasks } from "@aqui-suena/api/server/background";
 import type { DirectoryRepositories } from "@aqui-suena/api/server/composition/repositories";
 import { createAccountRouter } from "@aqui-suena/api/server/routers/account/account";
 import { createCarouselRouter } from "@aqui-suena/api/server/routers/ads/carousel";
@@ -53,6 +56,9 @@ export function createAppRouter(
   subscriptionNotifier?: SubscriptionNotifier,
   billing?: BillingSurfaces,
   deleteAccount?: Pick<DeleteAccount, "execute">,
+  featureFlags?: FeatureFlags,
+  mediaIngest?: Pick<IngestMediaInsight, "execute">,
+  backgroundTasks?: BackgroundTasks,
 ) {
   return router({
     ads: createCarouselRouter({
@@ -76,6 +82,9 @@ export function createAppRouter(
       business: directoryRepositories.business,
       media: directoryRepositories.media,
       storage: mediaStorage,
+      flags: featureFlags,
+      ingest: mediaIngest,
+      background: backgroundTasks,
     }),
     hours: createHoursRouter({
       hour: directoryRepositories.hour,
@@ -93,6 +102,9 @@ export function createAppRouter(
       business: directoryRepositories.business,
       media: directoryRepositories.media,
       storage: mediaStorage,
+      flags: featureFlags,
+      ingest: mediaIngest,
+      background: backgroundTasks,
     }),
     products: createProductsRouter({
       product: directoryRepositories.product,
