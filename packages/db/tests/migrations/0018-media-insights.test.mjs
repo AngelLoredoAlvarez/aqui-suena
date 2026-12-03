@@ -164,6 +164,21 @@ describe("migration 0018", () => {
     ).toEqual([]);
   });
 
+  it("keeps the keyword index application-managed without FTS triggers", () => {
+    const database = new DatabaseSync(":memory:");
+
+    apply(database, migrationFiles());
+
+    const triggers = database
+      .prepare(
+        `SELECT name FROM sqlite_master
+        WHERE type = 'trigger' AND sql LIKE '%media_insights%'`,
+      )
+      .all();
+
+    expect(triggers).toEqual([]);
+  });
+
   it("adds ai_usage keyed by day, scope and kind with numeric counters", () => {
     const database = new DatabaseSync(":memory:");
 
