@@ -14,6 +14,14 @@ function answerer(reply: string) {
   };
 }
 
+function availability(enabled: boolean) {
+  return {
+    async isEnabled() {
+      return enabled;
+    },
+  };
+}
+
 describe("support.chat", () => {
   it("returns the no-AI fallback when no answerer is wired", async () => {
     const router = createSupportRouter();
@@ -22,6 +30,25 @@ describe("support.chat", () => {
 
     expect(result.fallback).toBe(true);
     expect(result.reply).toContain("no está disponible");
+  });
+
+  it("reports the global assistant switch through status", async () => {
+    const enabledRouter = createSupportRouter(answerer("ok"), availability(true));
+    const disabledRouter = createSupportRouter(answerer("ok"), availability(false));
+
+    expect(await enabledRouter.createCaller({ user: null }).status()).toEqual({ enabled: true });
+    expect(await disabledRouter.createCaller({ user: null }).status()).toEqual({ enabled: false });
+  });
+
+  it("returns the disabled fallback without calling the answer use case", async () => {
+    const answer = answerer("respuesta");
+    const router = createSupportRouter(answer, availability(false));
+    const caller = router.createCaller({ user: null });
+    const result = await caller.chat({ message: "hola", locale: "es" });
+
+    expect(result.fallback).toBe(true);
+    expect(result.reply).toContain("desactivado");
+    expect(answer.calls).toEqual([]);
   });
 
   it("delegates to the injected answer use case", async () => {

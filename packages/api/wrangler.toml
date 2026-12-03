@@ -33,6 +33,10 @@ AI_GATEWAY_ID = "aqui-suena"
 # takes precedence when attached; production stays off until quality and cost
 # are measured.
 MEDIA_CONTEXT_ENABLED = "false"
+# Global kill switch for the AI support assistant. The Flagship boolean flag
+# "supportAssistant" controls it at runtime; this env value is the fallback when
+# the binding is absent or fails. Explicit "false" disables chat and the UI.
+SUPPORT_ASSISTANT_ENABLED = "true"
 
 # Production database. The default environment is still not deployed: it needs
 # the Supabase project and the Worker secrets first (see README, "Environment
@@ -81,6 +85,7 @@ EMAIL_APP_URL = "https://aqui-suena-web-staging.pages.dev"
 AI_GATEWAY_ID = "aqui-suena"
 # Staging exercises the media ingest path; production stays off until validated.
 MEDIA_CONTEXT_ENABLED = "true"
+SUPPORT_ASSISTANT_ENABLED = "true"
 # Base URL used by POST /admin/seed-stations for the owned harness files.
 # Production intentionally omits it: the harness never ships to prod.
 STREAM_BASE_URL = "https://aqui-suena-web-staging.pages.dev"

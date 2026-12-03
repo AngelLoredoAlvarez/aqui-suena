@@ -21,4 +21,18 @@ describe("EnvFeatureFlags", () => {
       expect(await flags.isEnabled("mediaContext")).toBe(false);
     }
   });
+
+  it("defaults the global assistant flag on", async () => {
+    for (const value of [undefined, "", "TRUE", "1", "yes"]) {
+      const flags = new EnvFeatureFlags({ SUPPORT_ASSISTANT_ENABLED: value });
+
+      expect(await flags.isEnabled("supportAssistant")).toBe(true);
+    }
+  });
+
+  it("reads an explicit global assistant off", async () => {
+    const flags = new EnvFeatureFlags({ SUPPORT_ASSISTANT_ENABLED: "false" });
+
+    expect(await flags.isEnabled("supportAssistant")).toBe(false);
+  });
 });

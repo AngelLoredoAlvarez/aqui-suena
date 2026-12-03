@@ -10,10 +10,15 @@ import {
 } from "@aqui-suena/api/domain/directory/contracts/search";
 import type { ListenerStatus } from "@aqui-suena/api/domain/radio/listener";
 import { listenerStatusInput, listenerStatusOutput } from "@aqui-suena/api/domain/radio/listener";
+import {
+  type SupportStatus,
+  supportStatusOutput,
+} from "@aqui-suena/api/domain/support/support-status";
 import * as v from "valibot";
 
 export type { ListenerStatus } from "@aqui-suena/api/domain/radio/listener";
 export { listenerStatusInput, listenerStatusOutput } from "@aqui-suena/api/domain/radio/listener";
+export type { SupportStatus } from "@aqui-suena/api/domain/support/support-status";
 
 // Re-exported here so Next.js route handlers can use the proxy core through
 // the client-safe entry: stream-proxy has zero imports (no @trpc/server in
@@ -79,6 +84,19 @@ export async function fetchAdsCarousel(baseUrl?: string): Promise<AdsCarouselIte
   const items = json?.result?.data;
 
   return v.parse(adsCarouselOutput, items);
+}
+
+export async function fetchSupportStatus(baseUrl?: string): Promise<SupportStatus> {
+  const base = baseUrl ?? resolveApiBaseUrl();
+  const response = await fetch(`${base}/trpc/support.status`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+
+  const json = (await response.json()) as { result?: { data?: unknown } };
+
+  return v.parse(supportStatusOutput, json?.result?.data);
 }
 
 export async function fetchBusinessSearch(

@@ -17,6 +17,7 @@ import {
   FullCatalogRetriever,
   type PlanCatalogRetriever,
 } from "@aqui-suena/api/domain/support/plan-catalog";
+import { SupportAssistantAvailability } from "@aqui-suena/api/domain/support/support-assistant-availability";
 import { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/use-cases/answer-support-question";
 import type { IngestMediaInsight } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
 import { WorkersAiSupportAnswerModel } from "@aqui-suena/api/infrastructure/support/workers-ai-support-answer-model";
@@ -78,6 +79,7 @@ export function createAppRouter(
           plans: planCatalogRetriever ?? new FullCatalogRetriever(planRepository),
           answer: new WorkersAiSupportAnswerModel(ai, undefined, aiGatewayId),
         }));
+  const supportAvailability = new SupportAssistantAvailability(featureFlags);
 
   return router({
     ads: createCarouselRouter({
@@ -152,7 +154,7 @@ export function createAppRouter(
     }),
     plans: createPlansRouter(planRepository),
     account: createAccountRouter({ account: directoryRepositories.account, deleteAccount }),
-    support: createSupportRouter(supportAnswerer),
+    support: createSupportRouter(supportAnswerer, supportAvailability),
   });
 }
 

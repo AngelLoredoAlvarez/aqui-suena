@@ -12,6 +12,7 @@ export type LandingHeaderProps = {
   variant: LandingHeaderVariant;
   onToggleTheme?: () => void;
   onOpenAssistant?: () => void;
+  assistantEnabled?: boolean;
   onOpenMenu?: () => void;
   onOpenSearch?: () => void;
   onOpenMyBusinesses?: () => void;
@@ -21,6 +22,7 @@ export function LandingHeader({
   variant,
   onToggleTheme,
   onOpenAssistant,
+  assistantEnabled = true,
   onOpenMenu,
   onOpenSearch,
   onOpenMyBusinesses,
@@ -31,7 +33,7 @@ export function LandingHeader({
     return (
       <XStack testID="landing-header" width="100%" height={48} px={12} gap={8} items="center">
         <SearchPill size="sm" onPress={onOpenSearch} />
-        <AssistantButton compact onPress={onOpenAssistant} />
+        {assistantEnabled ? <AssistantButton compact onPress={onOpenAssistant} /> : null}
         <LanguageButton />
         <IconButton
           testID="landing-menu"
@@ -61,7 +63,7 @@ export function LandingHeader({
         </H1>
       </XStack>
       <XStack gap={8} items="center">
-        <AssistantButton compact={false} onPress={onOpenAssistant} />
+        {assistantEnabled ? <AssistantButton compact={false} onPress={onOpenAssistant} /> : null}
         <LanguageButton />
         {variant === "web" ? (
           <IconButton

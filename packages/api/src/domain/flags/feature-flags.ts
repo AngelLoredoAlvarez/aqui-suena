@@ -1,5 +1,6 @@
 export const FEATURE_FLAG_DEFAULTS = {
   mediaContext: false,
+  supportAssistant: true,
 } as const;
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAG_DEFAULTS;

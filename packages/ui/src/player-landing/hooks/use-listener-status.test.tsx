@@ -7,7 +7,7 @@ import { PlayerLanding } from "@aqui-suena/ui/player-landing/components/player-l
 import { useListenerStatus } from "@aqui-suena/ui/player-landing/hooks/use-listener-status";
 import { UiProvider } from "@aqui-suena/ui/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,12 +26,22 @@ class FakeAudio {
   pause(): void {}
 }
 
+let supportEnabled = true;
+
 beforeEach(() => {
+  supportEnabled = true;
   vi.stubGlobal("Audio", FakeAudio);
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.includes("support.status")) {
+        return new Response(JSON.stringify({ result: { data: { enabled: supportEnabled } } }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+
       if (!url.includes("listener.getStatus")) {
         return new Response("not found", { status: 404 });
       }
@@ -155,5 +165,18 @@ describe("PlayerLanding listener status", () => {
     );
 
     expect(await screen.findByText("Station status unavailable.")).toBeTruthy();
+  });
+});
+
+describe("PlayerLanding assistant switch", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("hides the assistant entry point when the global switch is off", async () => {
+    supportEnabled = false;
+    renderLanding();
+
+    await waitFor(() => expect(screen.queryByTestId("landing-assistant")).toBeNull());
   });
 });

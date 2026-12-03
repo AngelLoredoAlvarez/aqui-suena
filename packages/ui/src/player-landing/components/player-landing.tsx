@@ -6,6 +6,7 @@ import { LandingHeader } from "@aqui-suena/ui/player-landing/components/landing-
 import { LandingSidebar } from "@aqui-suena/ui/player-landing/components/landing-sidebar";
 import { StationPlayer } from "@aqui-suena/ui/player-landing/components/station-player";
 import { useListenerStatus } from "@aqui-suena/ui/player-landing/hooks/use-listener-status";
+import { useSupportStatus } from "@aqui-suena/ui/player-landing/hooks/use-support-status";
 import { usePlayerInsets } from "@aqui-suena/ui/player-landing/player-insets";
 import { landingTopPadding } from "@aqui-suena/ui/player-landing/utils/player-spacing";
 import { selectListenerStatus } from "@aqui-suena/ui/player-landing/utils/select-listener-status";
@@ -53,6 +54,8 @@ export function PlayerLanding({
 
   const listenerQuery = useListenerStatus(defaultStationId);
   const adsQuery = useAdsCarousel();
+  const supportStatus = useSupportStatus();
+  const assistantEnabled = supportStatus.data?.enabled ?? true;
   const { dictionary } = useLocale();
   const media = useMedia();
   const isMobile = !media.md;
@@ -113,6 +116,7 @@ export function PlayerLanding({
           variant={headerVariant}
           onToggleTheme={toggleTheme}
           onOpenSearch={onOpenSearch}
+          assistantEnabled={assistantEnabled}
         />
         <Paragraph color="muted">{dictionary.loadingStation}</Paragraph>
         <AdsCarousel items={items} />
@@ -138,6 +142,7 @@ export function PlayerLanding({
           variant={headerVariant}
           onToggleTheme={toggleTheme}
           onOpenSearch={onOpenSearch}
+          assistantEnabled={assistantEnabled}
         />
 
         {/* Keep the player mounted; a remount would start a second audio element. */}

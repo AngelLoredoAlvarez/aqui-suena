@@ -1,3 +1,4 @@
+import type { SupportAssistantAvailability } from "@aqui-suena/api/domain/support/support-assistant-availability";
 import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/support-fallbacks";
 import {
   normalizeSupportLocale,
@@ -37,10 +38,34 @@ function parseSupportInput(value: unknown): SupportInput {
 
 export type SupportAnswerer = Pick<AnswerSupportQuestion, "execute">;
 
-export function createSupportRouter(answer?: SupportAnswerer) {
+async function assistantEnabled(
+  availability?: Pick<SupportAssistantAvailability, "isEnabled">,
+): Promise<boolean> {
+  if (availability === undefined) {
+    return true;
+  }
+
+  try {
+    return await availability.isEnabled();
+  } catch {
+    return true;
+  }
+}
+
+export function createSupportRouter(
+  answer?: SupportAnswerer,
+  availability?: Pick<SupportAssistantAvailability, "isEnabled">,
+) {
   return router({
+    status: publicProcedure.query(async () => ({
+      enabled: await assistantEnabled(availability),
+    })),
     chat: publicProcedure.input(parseSupportInput).mutation(async ({ input }) => {
       const locale: SupportLocale = normalizeSupportLocale(input.locale);
+
+      if (!(await assistantEnabled(availability))) {
+        return { reply: SUPPORT_FALLBACKS.disabled[locale], fallback: true };
+      }
 
       if (answer !== undefined) {
         return answer.execute({ message: input.message, locale });
