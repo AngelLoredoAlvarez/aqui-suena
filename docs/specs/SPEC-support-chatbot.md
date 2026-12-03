@@ -4,16 +4,18 @@
 
 Scope defined on 2026-11-04. Partially implemented: `support.chat` ships the
 read-only plan-catalog path (bilingual es/en, prompt-injection guard, optional
-Vectorize RAG seeded by `POST /admin/seed-vectors`, optional AI Gateway), and the
-router is live for unauthenticated listeners. The multimodal media-retrieval and
-listener image-query sections below are superseded by
-`docs/specs/SPEC-support-media-context.md` (recommendation A: D1 + Workers AI +
-FTS5/cosine); they are retained as historical design notes and their
-512-dimension and AI Search assumptions are not current. Still pending before it
-can cover the authenticated scope: Supabase Auth identities, per-account and
-global daily caps, and the sanitization rules for account, payment and invoice
-data. This document remains the source for the agreed scope and its architectural
-constraints.
+Vectorize RAG seeded by `POST /admin/seed-vectors`, optional AI Gateway) and the
+media-grounded path from `docs/specs/SPEC-support-media-context.md`
+(recommendation A: D1 + Workers AI + FTS5/cosine): bounded evidence pack,
+evidence-only bilingual prompt, post-generation validation and the accepted
+plan-priority highlighted block. The router is live for unauthenticated
+listeners. The multimodal media-retrieval and listener image-query sections below
+are historical design notes and their 512-dimension and AI Search assumptions are
+not current. Still pending before it can cover the authenticated scope: Supabase
+Auth identities, per-account and global daily caps, the sanitization rules for
+account, payment and invoice data, listener image queries, and the owner-facing
+assistant metrics report. This document remains the source for the agreed scope
+and its architectural constraints.
 
 ## Goal
 

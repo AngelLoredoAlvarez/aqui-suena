@@ -7,12 +7,15 @@ import {
   FullCatalogRetriever,
   VectorPlanCatalogRetriever,
 } from "@aqui-suena/api/domain/support/plan-catalog";
+import { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/use-cases/answer-support-question";
+import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/use-cases/build-support-evidence";
 import { IngestMediaInsight } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
 import { RetrieveMediaInsights } from "@aqui-suena/api/domain/support/use-cases/retrieve-media-insights";
 import { D1PaymentEventRepository } from "@aqui-suena/api/infrastructure/billing/payments/d1-payment-event-repository";
 import type { R2ObjectStorage } from "@aqui-suena/api/infrastructure/media/r2-object-storage";
 import { D1PlanRepository } from "@aqui-suena/api/infrastructure/plans/d1-plan-repository";
 import { D1StationRepository } from "@aqui-suena/api/infrastructure/radio/d1-station-repository";
+import { D1AssistantMetrics } from "@aqui-suena/api/infrastructure/support/d1-assistant-metrics";
 import { D1MediaInsightCandidates } from "@aqui-suena/api/infrastructure/support/d1-media-insight-candidates";
 import { D1MediaInsightKeywordIndex } from "@aqui-suena/api/infrastructure/support/d1-media-insight-keyword-index";
 import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1-media-insights-repository";
@@ -20,6 +23,7 @@ import { VectorizePlanVectorIndex } from "@aqui-suena/api/infrastructure/support
 import { WorkersAiEmbeddingModel } from "@aqui-suena/api/infrastructure/support/workers-ai-embedding-model";
 import { WorkersAiMediaEmbeddingModel } from "@aqui-suena/api/infrastructure/support/workers-ai-media-embedding-model";
 import { WorkersAiMediaVisionModel } from "@aqui-suena/api/infrastructure/support/workers-ai-media-vision-model";
+import { WorkersAiSupportAnswerModel } from "@aqui-suena/api/infrastructure/support/workers-ai-support-answer-model";
 import { type BackgroundTasks, noopBackgroundTasks } from "@aqui-suena/api/server/background";
 import {
   createCfdiNotifier,
@@ -57,6 +61,8 @@ const MEDIA_VISION_MODEL = "@cf/moondream/moondream3.1-9B-A2B";
 
 /** How many plans to inject into the support prompt via vector search. */
 const RETRIEVAL_TOP_K = 2;
+
+const MEDIA_RETRIEVAL_WINDOW = 12;
 
 export interface WorkerCore {
   readonly ai: AiBinding;
@@ -138,6 +144,7 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
           candidates: new D1MediaInsightCandidates(env.aqui_suena_db),
           keywordIndex: mediaInsightKeywordIndex,
           embedding: mediaEmbedding,
+          topK: MEDIA_RETRIEVAL_WINDOW,
         });
 
   return {
@@ -184,6 +191,27 @@ export function createWorkerApp(
           topK: RETRIEVAL_TOP_K,
         })
       : new FullCatalogRetriever(planRepository);
+
+  const supportAnswer =
+    ai === undefined
+      ? undefined
+      : new AnswerSupportQuestion({
+          plans: retriever,
+          media: core.mediaInsightRetriever,
+          evidence: new BuildSupportEvidence({
+            businesses: directoryRepositories.business,
+            hours: directoryRepositories.hour,
+            products: directoryRepositories.product,
+            workEntries: directoryRepositories.workEntry,
+            photos: directoryRepositories.photo,
+            flyers: directoryRepositories.flyer,
+            media: directoryRepositories.media,
+            storage: core.mediaStorage,
+          }),
+          answer: new WorkersAiSupportAnswerModel(ai, undefined, gatewayId),
+          flags: featureFlags,
+          metrics: new D1AssistantMetrics(env.aqui_suena_db),
+        });
 
   const emailSettings = {
     apiKey: env.RESEND_API_KEY,
@@ -301,6 +329,7 @@ export function createWorkerApp(
     mediaStorage: core.mediaStorage,
     featureFlags,
     mediaIngest,
+    supportAnswer,
     backgroundTasks,
     subscriptionNotifier,
     billing: {

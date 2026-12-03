@@ -1,5 +1,5 @@
 export { accountPreferences, accounts } from "@aqui-suena/db/schema/accounts";
-export { aiUsage } from "@aqui-suena/db/schema/ai";
+export { aiUsage, assistantStats } from "@aqui-suena/db/schema/ai";
 export {
   cfdiInvoices,
   paymentEvents,

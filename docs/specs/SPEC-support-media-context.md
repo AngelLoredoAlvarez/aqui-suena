@@ -1,14 +1,16 @@
 # SPEC: Support media context (flyers, work photos, product photos)
 
 > **Status: proposed (2026-12-02); P0 foundation, ingest, triggers, write
-> controls, the FTS5 keyword index and hybrid retrieval implemented (T1-T6).**
-> The migration, media insight repository/ports, ingest use case, trigger/cron
-> wiring, Flagship app binding, application-managed keyword index and the
-> public/visible hybrid retrieval service are in place. The grounded answer and
-> UI are not implemented yet. This document supersedes the multimodal
-> media-retrieval sections of `SPEC-support-chatbot.md`. Recommendation A is
-> selected: D1 + Workers AI + FTS5/cosine in the Worker. AI Search and a media
-> Vectorize index are explicitly out of scope for the first implementation.
+> controls, the FTS5 keyword index, hybrid retrieval and grounded answers
+> implemented (T1-T7).** The migration, media insight repository/ports, ingest
+> use case, trigger/cron wiring, Flagship app binding, application-managed
+> keyword index, public/visible hybrid retrieval service, evidence-only answer
+> path and plan-priority highlighted block are in place. The owner-facing
+> metrics report, click tracking and UI are not implemented yet. This document
+> supersedes the multimodal media-retrieval sections of
+> `SPEC-support-chatbot.md`. Recommendation A is selected: D1 + Workers AI +
+> FTS5/cosine in the Worker. AI Search and a media Vectorize index are explicitly
+> out of scope for the first implementation.
 
 ## Goal
 
@@ -296,6 +298,36 @@ query embedding failure degrades to keyword-only; a candidate-read failure
 propagates so the chat fallback can answer without media context. The
 composition root builds the retriever only when the AI binding exists.
 
+### Implemented grounding and plan-priority block (T7)
+
+`support.chat` keeps `{ message, locale }` and delegates to
+`AnswerSupportQuestion`. The use case retrieves plans and media in parallel and
+builds a bounded evidence pack from the top five matches: business name,
+category, address, phone, hours, media kind, product/work facts, OCR/caption,
+the canonical document and a signed image URL. The bilingual system prompt
+contains the plan catalog plus the numbered evidence, forbids invented prices,
+phones, hours, businesses and identifiers, requires a refusal with a human
+support hint when the evidence is missing, delimits the user message and treats
+retrieved text as data. The `plan:` line is removed from the prompt; the plan is
+used only for selection and metrics.
+
+Post-generation validation extracts currency amounts, phone numbers and times
+from the answer and requires them to appear in the evidence or plan catalog.
+Invalid answers are replaced by a deterministic fallback and no highlighted
+block is appended. The accepted plan-priority policy (Option F) then appends a
+deterministic `Destacado`/`Featured` block with up to two Comercios & Catálogo
+and one Oficios & Servicios in the same category as the main evidence, excluding
+businesses cited by name, ordered by plan priority. The block is omitted when
+there is no relevant paid alternative and never replaces the main answer.
+
+Assistant metrics are daily counters in `assistant_stats`, keyed by day,
+business, kind (`citation`/`impression`/`click`) and channel
+(`organic`/`highlighted`). The answer path records organic citations for the
+evidence pack and highlighted impressions for the block. Click tracking, the
+query-category counter and the owner-facing report are follow-ups because the
+assistant has no UI yet. The `mediaContext` flag gates the media path; when it is
+off, the assistant answers from plans only.
+
 ### Listener image queries (later phase)
 
 An anonymous listener may attach a photo to ask what business/product it shows.
@@ -338,6 +370,8 @@ are stable.
 | OCR fails               | `failed` + retry up to 3; the flyer is excluded from answers until ready. Never claim its content. |
 | Embedding fails         | Insight withdrawn from the keyword index until a retry succeeds; no partial content is served.     |
 | D1 error                | Plans-only fallback; no fabricated media context.                                                  |
+| Validation fails        | Deterministic safe fallback; no highlighted block and no metrics for the invalid answer.           |
+| Media retrieval fails   | Plan-only answer; the failure is logged and the chat stays available.                              |
 | CPU risk                | Candidate cap; reduce dimensions or move retrieval to a later phase if a probe exceeds budget.     |
 | Daily cap reached       | No AI call; text-only or refusal; never paid overage.                                              |
 | Business hidden/deleted | Insight removed/invalidated; retrieval join excludes it.                                           |

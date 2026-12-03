@@ -1,4 +1,5 @@
 import type { BusinessCategory } from "@aqui-suena/api/domain/directory/contracts/categories";
+import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import type { MediaInsightKind } from "@aqui-suena/api/domain/support/media-insight";
 
 export type MediaInsightCandidateFilter = {
@@ -11,6 +12,8 @@ export type MediaInsightCandidate = {
   readonly mediaId: string;
   readonly businessId: string;
   readonly kind: MediaInsightKind;
+  readonly category: BusinessCategory;
+  readonly planId: PlanId;
   readonly document: string;
   readonly ocrText: string | null;
   readonly caption: string | null;
