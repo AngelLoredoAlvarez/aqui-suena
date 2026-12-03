@@ -35,6 +35,26 @@ describe("createWorkerCore", () => {
 
     expect(core.mediaStorage).toBeInstanceOf(R2ObjectStorage);
   });
+
+  it("wires the media ingest graph when AI and R2 are configured", () => {
+    const core = createWorkerCore(
+      env({
+        AI: {} as never,
+        R2_ACCOUNT_ID: "acc",
+        R2_ACCESS_KEY_ID: "key",
+        R2_SECRET_ACCESS_KEY: "secret",
+      }),
+    );
+
+    expect(core.featureFlags).toBeDefined();
+    expect(core.mediaIngest).toBeDefined();
+  });
+
+  it("reads the media context flag from the environment fallback", async () => {
+    const core = createWorkerCore(env({ MEDIA_CONTEXT_ENABLED: "true" }));
+
+    expect(await core.featureFlags.isEnabled("mediaContext")).toBe(true);
+  });
 });
 
 describe("createWorkerApp", () => {

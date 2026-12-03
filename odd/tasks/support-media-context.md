@@ -5,9 +5,10 @@ media. A flyer is OCR'd, work and product photos are embedded with their
 structured listing facts, and `support.chat` answers only from the retrieved
 evidence. Free-tier constraint: D1 + Workers AI + FTS5/cosine, no media
 Vectorize, no AI Search. Design source: `docs/specs/SPEC-support-media-context.md`.
-Implementation branch: `feat/media-insights-ingest` (T3), based on `main` at
-96b6fbe. Pull requests: #171 (T1, merged), #172 (T2, merged), #173 (T3, open).
-Test runner: `vitest run` per package plus `node --test "scripts/*.test.mjs"`.
+Implementation branch: `feat/media-insights-triggers` (T4), based on `main` at
+e1a9b93. Pull requests: #171 (T1, merged), #172 (T2, merged), #173 (T3, merged),
+#174 (T4, open). Test runner: `vitest run` per package plus
+`node --test "scripts/*.test.mjs"`.
 
 ## Specs
 
@@ -36,7 +37,7 @@ Test runner: `vitest run` per package plus `node --test "scripts/*.test.mjs"`.
 - T1 — S1/S9 — inline — migration for `media_insights`, FTS5 and `ai_usage`; schema and indexes — DONE; RED 14/14 new tests failed (no 0018 migration, no schema exports); GREEN 14/14 passed, db suite 54 passed, no migration drift — commit d8b96bc
 - T2 — S1/S2 — inline — repository and ports (`MediaInsightsRepository`, embedding, OCR/caption) — DONE (ports/repository only; S1/S2 end to end land in T3); RED 6 test files failed (missing modules); GREEN 20/20 passed, API 187 files / 1587 tests passed — commit 741e359
 - T3 — S1/S2/S3 — inline — ingest use case with `content_hash`, status and retry — DONE (use case only; triggers in T4); RED 4 files failed (2 missing modules, 2 missing `listRetryable`); GREEN 26/26 passed, API 189 files / 1604 tests passed — commit 6517d08
-- T4 — S1/S2/S10 — inline — triggers in the photo and flyer routers plus `ctx.waitUntil`, the retry cron, and the Flagship-backed `FeatureFlags` port with fail-closed env fallback — PENDING
+- T4 — S1/S2/S10 — inline — triggers in the photo and flyer routers plus `ctx.waitUntil`, the retry cron, and the Flagship-backed `FeatureFlags` port with fail-closed env fallback — DONE: code, tests, env fallback, cron and Flagship bindings (prod default `off`, staging default `on`); RED 7 files failed; GREEN 52 focused / API 194 files 1629 tests — commit 49db963
 - T5 — S5 — inline — FTS5 sync and keyword retrieval — PENDING
 - T6 — S4/S5/S6/S10 — inline — retrieval service: public/visibility filters, candidate cap, cosine, ranking — PENDING
 - T7 — S7/S8 — inline — evidence pack, system prompt and post-generation validation in `support.chat` — PENDING
@@ -219,3 +220,46 @@ work unit; no task is marked done without observed evidence.
   clean, `pnpm exec biome check .` clean (879 files), `pnpm test` clean (2261
   tests), `pnpm -r test:coverage` clean. API coverage 93.24% statements /
   83.32% branches / 95.43% functions / 94.54% lines. Commit 6517d08 holds T3.
+- L19: T4 design decisions — `FeatureFlags` is a typed port with
+  `FEATURE_FLAG_DEFAULTS` (`mediaContext: false`); `EnvFeatureFlags` parses
+  `MEDIA_CONTEXT_ENABLED` fail-closed (`"true"` only). `FlagshipFeatureFlags`
+  uses the native binding when present and falls back to the env adapter when
+  the binding throws. `BackgroundTasks` is a server port; the Worker fetch
+  captures `ExecutionContext` and passes `ctx.waitUntil`, so photo/flyer
+  create/update schedule the ingest without blocking the response. The flag
+  check and ingest run inside the background task, with account/business
+  context for targeting; unexpected rejections are logged and swallowed. The
+  retry cron runs on the fifteen-minute schedule with a batch of 10 and is
+  flag-gated. Production sets `MEDIA_CONTEXT_ENABLED = "false"`; staging sets
+  `"true"`. Flagship is attached for both environments: production app
+  `fd523701-e8d8-444a-9437-43362bce5243`, staging app
+  `60198128-c4ee-4dda-a1f5-48e9c0ebc632`, both with a `mediaContext` boolean
+  flag (production default `off`, staging default `on`). The binding takes
+  precedence over the env fallback.
+- L20: T4 evidence — files: `domain/flags/feature-flags.ts`,
+  `infrastructure/flags/env-feature-flags.ts`,
+  `infrastructure/flags/flagship-feature-flags.ts`,
+  `server/composition/feature-flags.ts`, `server/background.ts`,
+  `server/routers/directory/media-ingest-trigger.ts`, photo/flyer router
+  triggers, `server/jobs/media-insight-retries.ts`, Worker fetch/scheduled
+  wiring and `wrangler.toml` env vars. RED: 7 test files failed (5 missing
+  modules, 2 missing router scheduling). GREEN: 52 focused tests; API 194
+  files / 1629 tests; full suite 2286 tests. `pnpm arch` clean (750 modules,
+  2126 dependencies), `pnpm -r typecheck` clean, `pnpm exec biome check .` clean
+  (891 files), `pnpm test` and `pnpm -r test:coverage` clean. API coverage
+  93.26% statements / 83.31% branches / 95.22% functions / 94.56% lines.
+  Commit 49db963 holds T4.
+- L21: Flagship provisioning — created apps `aqui-suena-api`
+  (fd523701-e8d8-444a-9437-43362bce5243) and `aqui-suena-api-staging`
+  (60198128-c4ee-4dda-a1f5-48e9c0ebc632); created the `mediaContext` boolean
+  flag in both (production default `off`, staging default `on`); attached
+  `[[flagship]]` and `[[env.staging.flagship]]` bindings in `wrangler.toml`.
+  `wrangler deploy --dry-run` validated both environments and reports the
+  expected `env.FLAGS` app ID and `MEDIA_CONTEXT_ENABLED` value.
+- L22: Retry sweep index — added `media_insights_retry_idx`, a partial index on
+  `(updated_at, id)` with `WHERE status = 'failed' AND attempts < 4`
+  (migration 0019). The migration test asserts the partial metadata and that
+  `EXPLAIN QUERY PLAN` uses the index without a `TEMP B-TREE`, so the cron reads
+  roughly the batch instead of scanning every exhausted failed row. D1 still
+  counts the table row plus affected index entries on each `media_insights`
+  write. Commit aeec58f holds the index.

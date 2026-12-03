@@ -1,3 +1,4 @@
+import { EnvFeatureFlags } from "@aqui-suena/api/infrastructure/flags/env-feature-flags";
 import { InMemoryPlanRepository } from "@aqui-suena/api/infrastructure/memory/plans/in-memory-plan-repository";
 import { createInMemoryRepositories } from "@aqui-suena/api/server/composition/repositories";
 import type { WorkerCore } from "@aqui-suena/api/server/composition/worker-app";
@@ -15,6 +16,8 @@ function fakeCore(overrides: Partial<WorkerCore> = {}): WorkerCore {
     planRepository: new InMemoryPlanRepository([]),
     directoryRepositories: createInMemoryRepositories(),
     mediaStorage: undefined,
+    featureFlags: new EnvFeatureFlags({}),
+    mediaIngest: undefined,
     ...overrides,
   };
 }

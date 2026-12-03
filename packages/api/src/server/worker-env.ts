@@ -7,6 +7,10 @@ export interface WorkerEnv {
   SUPABASE_JWKS_URL?: string;
   aqui_suena_db: D1Database;
   AI: Ai;
+  /** Flagship binding; absent when the Worker has no Flagship app attached. */
+  FLAGS?: Flagship;
+  /** Fail-closed fallback when the Flagship binding is absent or fails. */
+  MEDIA_CONTEXT_ENABLED?: string;
   /** Set when the [[vectorize]] binding is enabled in wrangler.toml. */
   PLAN_VECTORS?: VectorizeIndex;
   /** Optional AI Gateway id; when set, Workers AI calls route through it. */

@@ -9,6 +9,10 @@ import type { MediaRepository } from "@aqui-suena/api/domain/media/media";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
 import { assertBusinessOwned } from "@aqui-suena/api/server/routers/directory/access";
 import { findOwned } from "@aqui-suena/api/server/routers/directory/child-resource";
+import {
+  type MediaIngestTriggerDeps,
+  scheduleMediaIngest,
+} from "@aqui-suena/api/server/routers/directory/media-ingest-trigger";
 import { idInput, requireFound } from "@aqui-suena/api/server/trpc/errors";
 import { protectedProcedure, publicProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
 import { ConflictError, NotFoundError } from "@aqui-suena/api/shared/domain-error";
@@ -33,7 +37,7 @@ const updatePhotoInput = v.object({
   mediaId: v.optional(v.pipe(v.string(), v.minLength(1))),
 });
 
-export type PhotosRouterDeps = {
+export type PhotosRouterDeps = MediaIngestTriggerDeps & {
   readonly photo: PhotoRepository;
   readonly business: BusinessRepository;
   readonly media: MediaRepository;
@@ -84,7 +88,15 @@ export function createPhotosRouter(deps: PhotosRouterDeps) {
         throw new ConflictError("Media is already attached");
       }
 
-      return toView(await repository.create(input));
+      const created = await repository.create(input);
+
+      scheduleMediaIngest(deps, {
+        mediaId: created.mediaId,
+        businessId: created.businessId,
+        accountId: ctx.user.accountId,
+      });
+
+      return toView(created);
     }),
 
     update: protectedProcedure.input(updatePhotoInput).mutation(async ({ input, ctx }) => {
@@ -125,6 +137,12 @@ export function createPhotosRouter(deps: PhotosRouterDeps) {
       ) {
         await deleteMediaAttachment(media, storage, current.mediaId);
       }
+
+      scheduleMediaIngest(deps, {
+        mediaId: updated.mediaId,
+        businessId: updated.businessId,
+        accountId: ctx.user.accountId,
+      });
 
       return toView(updated);
     }),

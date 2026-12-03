@@ -115,5 +115,8 @@ export const mediaInsights = sqliteTable(
     uniqueIndex("media_insights_media_id_unique").on(table.mediaId),
     index("media_insights_business_kind_status_idx").on(table.businessId, table.kind, table.status),
     index("media_insights_status_idx").on(table.status),
+    index("media_insights_retry_idx")
+      .on(table.updatedAt, table.id)
+      .where(sql`${table.status} = 'failed' AND ${table.attempts} < 4`),
   ],
 );

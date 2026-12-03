@@ -1,0 +1,1 @@
+CREATE INDEX `media_insights_retry_idx` ON `media_insights` (`updated_at`,`id`) WHERE "media_insights"."status" = 'failed' AND "media_insights"."attempts" < 4;

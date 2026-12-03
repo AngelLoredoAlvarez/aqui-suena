@@ -1,0 +1,24 @@
+import { EnvFeatureFlags } from "@aqui-suena/api/infrastructure/flags/env-feature-flags";
+import { describe, expect, it } from "vitest";
+
+describe("EnvFeatureFlags", () => {
+  it("reads an enabled flag from the environment", async () => {
+    const flags = new EnvFeatureFlags({ MEDIA_CONTEXT_ENABLED: "true" });
+
+    expect(await flags.isEnabled("mediaContext")).toBe(true);
+  });
+
+  it("reads a disabled flag from the environment", async () => {
+    const flags = new EnvFeatureFlags({ MEDIA_CONTEXT_ENABLED: "false" });
+
+    expect(await flags.isEnabled("mediaContext")).toBe(false);
+  });
+
+  it("fails closed for missing, empty or malformed values", async () => {
+    for (const value of [undefined, "", "TRUE", "1", "yes"]) {
+      const flags = new EnvFeatureFlags({ MEDIA_CONTEXT_ENABLED: value });
+
+      expect(await flags.isEnabled("mediaContext")).toBe(false);
+    }
+  });
+});
