@@ -1,6 +1,7 @@
 import { CheckoutService } from "@aqui-suena/api/domain/billing/payments/use-cases/checkout-service";
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
+import { IndexedMediaInsightsRepository } from "@aqui-suena/api/domain/support/indexed-media-insights-repository";
 import {
   FullCatalogRetriever,
   VectorPlanCatalogRetriever,
@@ -10,6 +11,7 @@ import { D1PaymentEventRepository } from "@aqui-suena/api/infrastructure/billing
 import type { R2ObjectStorage } from "@aqui-suena/api/infrastructure/media/r2-object-storage";
 import { D1PlanRepository } from "@aqui-suena/api/infrastructure/plans/d1-plan-repository";
 import { D1StationRepository } from "@aqui-suena/api/infrastructure/radio/d1-station-repository";
+import { D1MediaInsightKeywordIndex } from "@aqui-suena/api/infrastructure/support/d1-media-insight-keyword-index";
 import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1-media-insights-repository";
 import { VectorizePlanVectorIndex } from "@aqui-suena/api/infrastructure/support/vectorize-plan-index";
 import { WorkersAiEmbeddingModel } from "@aqui-suena/api/infrastructure/support/workers-ai-embedding-model";
@@ -91,7 +93,12 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
 
   const featureFlags = createFeatureFlags(env);
 
-  const mediaInsights = new D1MediaInsightsRepository(env.aqui_suena_db);
+  const mediaInsightKeywordIndex = new D1MediaInsightKeywordIndex(env.aqui_suena_db);
+
+  const mediaInsights = new IndexedMediaInsightsRepository(
+    new D1MediaInsightsRepository(env.aqui_suena_db),
+    mediaInsightKeywordIndex,
+  );
 
   const mediaEmbedding =
     env.AI === undefined

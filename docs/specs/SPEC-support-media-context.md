@@ -1,13 +1,14 @@
 # SPEC: Support media context (flyers, work photos, product photos)
 
-> **Status: proposed (2026-12-02); P0 foundation, ingest, triggers and Flagship
-> binding implemented (T1-T4).** The migration, media insight repository/ports,
-> ingest use case, trigger/cron wiring and Flagship app binding are on
-> `feat/media-insights-triggers`; retrieval and UI are not implemented yet. This
-> document is the handoff for that branch and supersedes the multimodal
-> media-retrieval sections of `SPEC-support-chatbot.md`. Recommendation A is
-> selected: D1 + Workers AI + FTS5/cosine in the Worker. AI Search and a media
-> Vectorize index are explicitly out of scope for the first implementation.
+> **Status: proposed (2026-12-02); P0 foundation, ingest, triggers, write
+> controls and the FTS5 keyword index implemented (T1-T5).**
+> The migration, media insight repository/ports, ingest use case, trigger/cron
+> wiring, Flagship app binding and application-managed keyword index are in
+> place. Retrieval ranking, the grounded answer and UI are not implemented yet.
+> This document supersedes the multimodal media-retrieval sections of
+> `SPEC-support-chatbot.md`. Recommendation A is selected: D1 + Workers AI +
+> FTS5/cosine in the Worker. AI Search and a media Vectorize index are explicitly
+> out of scope for the first implementation.
 
 ## Goal
 
@@ -174,9 +175,20 @@ sweep reads only the batch instead of scanning the exhausted failed backlog.
 
 An FTS5 virtual table over `document`, `ocr_text` and `caption`, keyed by
 `media_id` (unindexed column). It is a raw-SQL migration because Drizzle does
-not model virtual tables; writes and deletes must keep it in sync with
-`media_insights`. D1 supports FTS5 virtual tables, but they are excluded from
-`d1 export`; document that operational limitation.
+not model virtual tables. Synchronization is application-managed, not trigger
+based: `MediaInsightKeywordIndex` is the write/search port, the D1 adapter
+rebuilds the FTS row from the persisted insight, and
+`IndexedMediaInsightsRepository` applies it on every save and delete of the
+insight. Only `ready` public insights are searchable; pending, failed and
+private saves withdraw the row, so partial OCR, structured facts or owner-only
+media never reach a shared answer. The FTS row
+reuses the `media_insights` rowid, so a ready save replaces the index row in
+place with one read and one write; removal by the unindexed `media_id` scans the
+FTS table and is limited to deletes and retries. Retrieval joins
+`media_insights`, so FTS rows orphaned by database cascades are inert and can be
+reconciled later. D1 supports FTS5 virtual tables, but they are excluded from
+`d1 export`; a restore must rebuild the index from `media_insights` (documented
+in `packages/db/MIGRATIONS.md`).
 
 ### `ai_usage`
 
@@ -303,7 +315,7 @@ are stable.
 | ----------------------- | -------------------------------------------------------------------------------------------------- |
 | No `AI` binding         | Existing no-AI fallback; media context is skipped.                                                 |
 | OCR fails               | `failed` + retry up to 3; the flyer is excluded from answers until ready. Never claim its content. |
-| Embedding fails         | FTS5-only retrieval for that row; no semantic match.                                               |
+| Embedding fails         | Insight withdrawn from the keyword index until a retry succeeds; no partial content is served.     |
 | D1 error                | Plans-only fallback; no fabricated media context.                                                  |
 | CPU risk                | Candidate cap; reduce dimensions or move retrieval to a later phase if a probe exceeds budget.     |
 | Daily cap reached       | No AI call; text-only or refusal; never paid overage.                                              |
@@ -359,8 +371,6 @@ are stable.
   with a probe before choosing 100 vs 200.
 - Whether the first implementation uses a derived image or the original for
   embeddings; measure token cost and quality.
-- FTS5 table shape: external-content triggers vs an application-managed table;
-  D1 export excludes virtual tables, so document the backup implications.
 - Whether to store private owner insights (for owner-scoped questions) or read
   owner media directly without an insight row; the first design indexes public
   media only.

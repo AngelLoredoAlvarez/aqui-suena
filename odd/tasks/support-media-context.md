@@ -5,10 +5,10 @@ media. A flyer is OCR'd, work and product photos are embedded with their
 structured listing facts, and `support.chat` answers only from the retrieved
 evidence. Free-tier constraint: D1 + Workers AI + FTS5/cosine, no media
 Vectorize, no AI Search. Design source: `docs/specs/SPEC-support-media-context.md`.
-Implementation branch: `fix/media-embedding-d1-blob`, based on `main` at
-275e5f4. Pull requests: #171 (T1, merged), #172 (T2, merged), #173 (T3, merged),
-#174 (T4, merged), #175 (T4b, merged), #176 (BLOB fix, open). Test runner:
-`vitest run` per package plus `node --test "scripts/*.test.mjs"`.
+Implementation branch: `feat/media-insights-fts`, based on `main` at da33294.
+Pull requests: #171 (T1), #172 (T2), #173 (T3), #174 (T4), #175 (T4b),
+#176 (BLOB fix) — all merged; #177 (T5, open). Test runner: `vitest run` per
+package plus `node --test "scripts/*.test.mjs"`.
 
 ## Specs
 
@@ -39,7 +39,7 @@ Implementation branch: `fix/media-embedding-d1-blob`, based on `main` at
 - T3 — S1/S2/S3 — inline — ingest use case with `content_hash`, status and retry — DONE (use case only; triggers in T4); RED 4 files failed (2 missing modules, 2 missing `listRetryable`); GREEN 26/26 passed, API 189 files / 1604 tests passed — commit 6517d08
 - T4 — S1/S2/S10 — inline — triggers in the photo and flyer routers plus `ctx.waitUntil`, the retry cron, and the Flagship-backed `FeatureFlags` port with fail-closed env fallback — DONE: code, tests, env fallback, cron and Flagship bindings (prod default `off`, staging default `on`); RED 7 files failed; GREEN 52 focused / API 194 files 1629 tests — commit 49db963
 - T4b — S1/S2 — inline — write controls: retry batch reduced to 5, daily purge of exhausted failed rows in batches of 100, and no-op photo/flyer updates skip ingestion — DONE; RED 7 failed; GREEN 70 focused / API 194 files 1638 tests / full 2298 tests — commit 396e922
-- T5 — S5 — inline — FTS5 sync and keyword retrieval — PENDING
+- T5 — S5 — inline — FTS5 sync and keyword retrieval — DONE: `MediaInsightKeywordIndex` port plus D1 adapter, `IndexedMediaInsightsRepository` application-managed sync (ready public indexed, pending/failed/private withdrawn), and safe FTS5 query building; RED 4 files failed (missing modules); GREEN 29 focused / API 198 files 1668 tests / full suite green — commit fe5d3c4
 - T6 — S4/S5/S6/S10 — inline — retrieval service: public/visibility filters, candidate cap, cosine, ranking — PENDING
 - T7 — S7/S8 — inline — evidence pack, system prompt and post-generation validation in `support.chat` — PENDING
 - T8 — S9 — inline — `ai_usage` caps and deterministic fallbacks — PENDING (budget policy design in L10-L12)
@@ -292,3 +292,44 @@ work unit; no task is marked done without observed evidence.
   free-tier write budget is the binding constraint at high upload volume. Test
   data remains in staging; T5 FTS and T8 usage counters will add more writes.
   Commit 84631b7 holds the BLOB decoding fix.
+- L25: T5 design decisions — the keyword index is a domain port
+  (`MediaInsightKeywordIndex`: `sync`, `remove`, `search`) implemented by
+  `D1MediaInsightKeywordIndex`. An `IndexedMediaInsightsRepository` decorator
+  wraps `MediaInsightsRepository` and keeps the index in sync on every save and
+  delete, so routers and use cases never touch FTS5; the Worker composition root
+  wires the decorator around the D1 repository. The T1 standalone-table decision
+  stands: no external triggers, and the 0018 migration test now guards that no
+  trigger references `media_insights`. Only `ready` public insights are
+  searchable; pending, failed and private saves withdraw the row so partial OCR,
+  structured facts or owner-only media never reach a shared answer. The FTS row
+  is keyed by the `media_insights` rowid:
+  `INSERT OR REPLACE ... SELECT rowid ... WHERE media_id = ?` replaces it in
+  place with one indexed read and one FTS write, avoiding a full FTS scan on the
+  hot path. `remove` deletes by the unindexed `media_id`, which scans the FTS
+  table; deletes are rare and the table is bounded by the insight count. Search
+  tokenizes with `[\p{L}\p{N}]+`, drops duplicates, quotes every term, joins
+  terms with `OR` (candidate recall; ranking and the candidate cap belong to T6),
+  caps at 16 terms, binds the MATCH value as a parameter and clamps the limit to
+  1-100 (default 20). `deleteByMediaId` removes the FTS row after the insight
+  delete; orphan FTS rows left by database cascades are inert because retrieval
+  joins `media_insights` (T6) and a reconciliation purge remains a later
+  concern. A keyword-index failure on a ready save throws, so the ingest marks
+  the insight failed and the retry cron reprocesses it; the index is derived and
+  rebuildable. Write cost: one FTS row write per successful ingest (the
+  pending-save removal matches no row on a first attempt) and two on
+  reprocessing.
+- L26: T5 evidence — files: `domain/support/media-insight-keyword-index.ts`
+  (port, expression builder, limit clamp),
+  `domain/support/indexed-media-insights-repository.ts` (sync decorator),
+  `infrastructure/support/d1-media-insight-keyword-index.ts` (D1 adapter),
+  `server/composition/worker-app.ts` (wiring), the four matching test files,
+  `server/local/media-insight-keyword-index.test.ts` (real SQLite FTS5 through
+  the D1 adapter and decorator) and the no-trigger guard in
+  `packages/db/tests/migrations/0018-media-insights.test.mjs`. RED: 4 files
+  failed on missing modules, no tests ran. GREEN: 29 focused tests; support and
+  local suites 17 files / 83 tests; migration 0018 9 tests. `pnpm arch` clean
+  (758 modules, 2151 dependencies), `pnpm -r typecheck` clean,
+  `pnpm exec biome check .` clean (900 files), `db:generate` reports no schema
+  changes, `pnpm test` clean (API 198 files / 1668 tests; all 7 tasks),
+  `pnpm -r test:coverage` clean (API 93.32% statements / 83.36% branches /
+  95.32% functions / 94.59% lines). Commit fe5d3c4 holds T5.
