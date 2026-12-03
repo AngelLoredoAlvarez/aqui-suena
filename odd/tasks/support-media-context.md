@@ -7,8 +7,8 @@ evidence. Free-tier constraint: D1 + Workers AI + FTS5/cosine, no media
 Vectorize, no AI Search. Design source: `docs/specs/SPEC-support-media-context.md`.
 Implementation branch: `fix/media-embedding-d1-blob`, based on `main` at
 275e5f4. Pull requests: #171 (T1, merged), #172 (T2, merged), #173 (T3, merged),
-#174 (T4, merged), #175 (T4b, merged). Test runner: `vitest run` per package plus
-`node --test "scripts/*.test.mjs"`.
+#174 (T4, merged), #175 (T4b, merged), #176 (BLOB fix, open). Test runner:
+`vitest run` per package plus `node --test "scripts/*.test.mjs"`.
 
 ## Specs
 
