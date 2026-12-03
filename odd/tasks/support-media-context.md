@@ -5,10 +5,10 @@ media. A flyer is OCR'd, work and product photos are embedded with their
 structured listing facts, and `support.chat` answers only from the retrieved
 evidence. Free-tier constraint: D1 + Workers AI + FTS5/cosine, no media
 Vectorize, no AI Search. Design source: `docs/specs/SPEC-support-media-context.md`.
-Implementation branch: `perf/media-insights-write-controls` (T4b), based on
-`main` at 7c8c9f7. Pull requests: #171 (T1, merged), #172 (T2, merged), #173
-(T3, merged), #174 (T4, merged), #175 (T4b, open). Test runner: `vitest run` per
-package plus `node --test "scripts/*.test.mjs"`.
+Implementation branch: `fix/media-embedding-d1-blob`, based on `main` at
+275e5f4. Pull requests: #171 (T1, merged), #172 (T2, merged), #173 (T3, merged),
+#174 (T4, merged), #175 (T4b, merged). Test runner: `vitest run` per package plus
+`node --test "scripts/*.test.mjs"`.
 
 ## Specs
 
@@ -275,3 +275,20 @@ work unit; no task is marked done without observed evidence.
   reads and reduces D1 write pressure without changing the success path or the
   partial-index read bound. Product/work-entry fact edits without a photo or
   flyer update still need a reconcile/backfill path. Commit 396e922 holds T4b.
+- L24: Staging measurement (2026-12-03) — deployed `main` to staging, activated
+  a commerce test account and created 10 businesses, 10 work entries and 7
+  products. Uploaded 10 flyers, 20 work photos and 21 product photos. The first
+  pass exposed a real bug: D1 returns BLOB columns as `number[]`, while the
+  codec expected `ArrayBuffer`, so 43 rows failed. Fixed the codec to accept
+  `ArrayBuffer`, typed-array views and `number[]`, redeployed, re-uploaded and
+  repaired the five stale pending rows; all 51 insights reached `ready`.
+  Measured with `wrangler d1 insights` over the re-upload window: the
+  `media_insights` upsert ran 146 times with 620 rows written and 201 rows read
+  while 56 successful ingests plus roughly 17 retries completed; context reads
+  are about 5-6 per attempt. Total window delta (including API, media, photo
+  writes and manual status queries) was 1,450 query runs, 1,789 reads and 751
+  writes. This confirms one successful ingest is roughly 8-9 rows written for
+  the insight upserts alone (~15 including media/photo API writes), not 2; the
+  free-tier write budget is the binding constraint at high upload volume. Test
+  data remains in staging; T5 FTS and T8 usage counters will add more writes.
+  Commit 84631b7 holds the BLOB decoding fix.
