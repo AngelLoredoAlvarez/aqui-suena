@@ -7,8 +7,8 @@ evidence. Free-tier constraint: D1 + Workers AI + FTS5/cosine, no media
 Vectorize, no AI Search. Design source: `docs/specs/SPEC-support-media-context.md`.
 Implementation branch: `docs/media-plan-priority`, based on `main` at c0d1462.
 Pull requests: #171 (T1), #172 (T2), #173 (T3), #174 (T4), #175 (T4b),
-#176 (BLOB fix), #177 (T5), #178 (T6) — all merged; plan-priority docs PR
-pending. Test runner: `vitest run` per package plus
+#176 (BLOB fix), #177 (T5), #178 (T6) — all merged; #179 (plan priority docs,
+open). Test runner: `vitest run` per package plus
 `node --test "scripts/*.test.mjs"`.
 
 ## Specs
