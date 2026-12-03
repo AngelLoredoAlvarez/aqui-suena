@@ -7,7 +7,7 @@ plans/media or write metrics, and the shared UI must hide the assistant entry
 point. Design source: `docs/specs/SPEC-support-chatbot.md`.
 
 Implementation branch: `feat/global-assistant-flag`, based on `main` at
-0994979. Pull requests: pending. Test runner: `vitest run` per package plus
+0994979. Pull requests: #181 (open). Test runner: `vitest run` per package plus
 `node --test "scripts/*.test.mjs"`.
 
 ## Specs
