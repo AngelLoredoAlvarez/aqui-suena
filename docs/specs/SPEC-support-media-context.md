@@ -1,14 +1,14 @@
 # SPEC: Support media context (flyers, work photos, product photos)
 
 > **Status: proposed (2026-12-02); P0 foundation, ingest, triggers, write
-> controls and the FTS5 keyword index implemented (T1-T5).**
+> controls, the FTS5 keyword index and hybrid retrieval implemented (T1-T6).**
 > The migration, media insight repository/ports, ingest use case, trigger/cron
-> wiring, Flagship app binding and application-managed keyword index are in
-> place. Retrieval ranking, the grounded answer and UI are not implemented yet.
-> This document supersedes the multimodal media-retrieval sections of
-> `SPEC-support-chatbot.md`. Recommendation A is selected: D1 + Workers AI +
-> FTS5/cosine in the Worker. AI Search and a media Vectorize index are explicitly
-> out of scope for the first implementation.
+> wiring, Flagship app binding, application-managed keyword index and the
+> public/visible hybrid retrieval service are in place. The grounded answer and
+> UI are not implemented yet. This document supersedes the multimodal
+> media-retrieval sections of `SPEC-support-chatbot.md`. Recommendation A is
+> selected: D1 + Workers AI + FTS5/cosine in the Worker. AI Search and a media
+> Vectorize index are explicitly out of scope for the first implementation.
 
 ## Goal
 
@@ -254,9 +254,10 @@ scope, never the client.
 3. **Keyword search.** Query FTS5 with the user's terms. Good for exact names,
    products, prices and flyer text.
 4. **Semantic search.** Embed the user text with `embeddinggemma-2` and compute
-   cosine in the Worker over a prefiltered candidate set capped at 100-200 rows
-   (Workers Free CPU is 10 ms). Take the top 3-5, merge with FTS5 results by a
-   deterministic rule, and drop matches below a configured score threshold.
+   cosine in the Worker over a prefiltered candidate set capped at 200 rows
+   (Workers Free CPU is 10 ms). Merge with FTS5 results, score each candidate as
+   `0.6 * cosine + 0.4 * keyword coverage`, drop matches below 0.3, and return at
+   most 5 with a deterministic `mediaId` tie-break.
 5. **Owner scope.** `accountId`/`businessId` come from the authenticated session;
    never from chat input. Owner data is a direct D1 read, never a vector query.
 6. **Evidence pack.** Build numbered entries with `source`, `businessId`,
@@ -274,6 +275,26 @@ scope, never the client.
 9. **Feedback.** `support.feedback` records unresolved queries (no evidence,
    validation failure, low confidence) without storing the full user message
    beyond the agreed retention.
+
+### Implemented retrieval service (T6)
+
+The retrieval service is separate from generation. `MediaInsightCandidates`
+reads the semantic pool with hard SQL filters: `status = 'ready'`,
+`visibility = 'public'`, a non-null embedding and a join to `businesses` with
+`hidden_at IS NULL`; optional business, kind and category filters narrow the same
+query. The pool is capped at 200 rows ordered by `updated_at DESC, media_id`.
+`MediaInsightKeywordIndex` provides the FTS5 candidates, capped at 100; hits
+outside the semantic pool are fetched by media id with the same filters, so an
+exact term is not lost to the cap and orphan FTS rows disappear. The query
+embedding and the candidate reads run in parallel. `cosineSimilarity` scores
+semantic similarity; keyword coverage is the fraction of capped query terms
+present in `document`, `ocr_text` or `caption`. The hybrid score is
+`0.6 * max(0, cosine) + 0.4 * coverage`, the threshold is 0.3, at most 5 matches
+are returned and ties break by `mediaId`. A query without searchable terms
+returns no results without calls; keyword failures degrade to semantic-only and a
+query embedding failure degrades to keyword-only; a candidate-read failure
+propagates so the chat fallback can answer without media context. The
+composition root builds the retriever only when the AI binding exists.
 
 ### Listener image queries (later phase)
 
@@ -367,8 +388,9 @@ are stable.
 
 ## Open questions
 
-- Exact candidate cap that stays under the 10 ms Workers Free CPU limit; measure
-  with a probe before choosing 100 vs 200.
+- Exact candidate cap that stays under the 10 ms Workers Free CPU limit. The
+  first implementation uses 200; measure the real CPU before keeping it or
+  reducing it to 100.
 - Whether the first implementation uses a derived image or the original for
   embeddings; measure token cost and quality.
 - Whether to store private owner insights (for owner-scoped questions) or read
