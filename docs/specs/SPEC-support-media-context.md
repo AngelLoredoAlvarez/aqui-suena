@@ -1,13 +1,13 @@
 # SPEC: Support media context (flyers, work photos, product photos)
 
-> **Status: proposed (2026-12-02); P0 foundation and ingest use case implemented
-> (T1-T3).** The migration, media insight repository/ports and ingest use case
-> are on `feat/media-insights-ingest`; triggers, retrieval and feature flags are
-> not implemented yet. This document is the handoff for that branch and
-> supersedes the multimodal media-retrieval sections of
-> `SPEC-support-chatbot.md`. Recommendation A is selected: D1 + Workers AI +
-> FTS5/cosine in the Worker. AI Search and a media Vectorize index are explicitly
-> out of scope for the first implementation.
+> **Status: proposed (2026-12-02); P0 foundation, ingest, triggers and Flagship
+> binding implemented (T1-T4).** The migration, media insight repository/ports,
+> ingest use case, trigger/cron wiring and Flagship app binding are on
+> `feat/media-insights-triggers`; retrieval and UI are not implemented yet. This
+> document is the handoff for that branch and supersedes the multimodal
+> media-retrieval sections of `SPEC-support-chatbot.md`. Recommendation A is
+> selected: D1 + Workers AI + FTS5/cosine in the Worker. AI Search and a media
+> Vectorize index are explicitly out of scope for the first implementation.
 
 ## Goal
 

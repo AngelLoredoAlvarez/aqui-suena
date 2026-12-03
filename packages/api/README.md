@@ -275,3 +275,21 @@ implementations:
 3. Redeploy. AI calls then flow through the gateway (free analytics,
    caching, and rate limiting; the 5% fee only applies to Unified Billing
    credits, which we do not use).
+
+### Media context feature flags (T4)
+
+Photo and flyer ingestion is gated by the `mediaContext` flag. Flagship is the
+primary backend; `MEDIA_CONTEXT_ENABLED` is the fail-closed fallback used when
+the binding is absent or fails.
+
+- The `[[flagship]]` binding is active for both environments; the app IDs live
+  in `wrangler.toml`. The binding takes precedence over the environment
+  fallback.
+- Production keeps the flag default `off`; staging keeps it `on`.
+- Production also keeps `MEDIA_CONTEXT_ENABLED = "false"` and staging `"true"`
+  as a fallback if the binding is removed.
+- The local Flagship store starts empty, so local evaluations return `false`
+  until a local flag is created or pulled with
+  `npx wrangler flagship flags pull <APP_ID>`.
+- The flag gates the photo/flyer triggers and the retry cron only; migrations
+  and repositories stay available.
