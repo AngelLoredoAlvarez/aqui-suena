@@ -5,10 +5,11 @@ media. A flyer is OCR'd, work and product photos are embedded with their
 structured listing facts, and `support.chat` answers only from the retrieved
 evidence. Free-tier constraint: D1 + Workers AI + FTS5/cosine, no media
 Vectorize, no AI Search. Design source: `docs/specs/SPEC-support-media-context.md`.
-Implementation branch: `feat/media-insights-retrieval`, based on `main` at
-a329455. Pull requests: #171 (T1), #172 (T2), #173 (T3), #174 (T4), #175 (T4b),
-#176 (BLOB fix), #177 (T5) — all merged; #178 (T6, open). Test runner:
-`vitest run` per package plus `node --test "scripts/*.test.mjs"`.
+Implementation branch: `docs/media-plan-priority`, based on `main` at c0d1462.
+Pull requests: #171 (T1), #172 (T2), #173 (T3), #174 (T4), #175 (T4b),
+#176 (BLOB fix), #177 (T5), #178 (T6) — all merged; #179 (plan priority docs,
+open). Test runner: `vitest run` per package plus
+`node --test "scripts/*.test.mjs"`.
 
 ## Specs
 
@@ -41,7 +42,7 @@ a329455. Pull requests: #171 (T1), #172 (T2), #173 (T3), #174 (T4), #175 (T4b),
 - T4b — S1/S2 — inline — write controls: retry batch reduced to 5, daily purge of exhausted failed rows in batches of 100, and no-op photo/flyer updates skip ingestion — DONE; RED 7 failed; GREEN 70 focused / API 194 files 1638 tests / full 2298 tests — commit 396e922
 - T5 — S5 — inline — FTS5 sync and keyword retrieval — DONE: `MediaInsightKeywordIndex` port plus D1 adapter, `IndexedMediaInsightsRepository` application-managed sync (ready public indexed, pending/failed/private withdrawn), and safe FTS5 query building; RED 4 files failed (missing modules); GREEN 29 focused / API 198 files 1668 tests / full suite green — commit fe5d3c4
 - T6 — S4/S5/S6/S10 — inline — retrieval service: public/visibility filters, candidate cap, cosine, ranking — DONE: `MediaInsightCandidates` port plus D1 adapter, pure cosine, hybrid keyword+semantic `RetrieveMediaInsights`, composition wiring; RED 5 files failed (missing modules and helper); GREEN 32 focused / API 202 files 1700 tests / full suite green — commit a3fa738
-- T7 — S7/S8 — inline — evidence pack, system prompt and post-generation validation in `support.chat` — PENDING
+- T7 — S7/S8 — inline — evidence pack, system prompt, post-generation validation and the accepted F highlighted-alternatives block (paid plan priority, metrics) in `support.chat` — PENDING
 - T8 — S9 — inline — `ai_usage` caps and deterministic fallbacks — PENDING (budget policy design in L10-L12)
 - T9 — S2/S3 — inline — on-demand caption/vision for a specific work/product image — PENDING (phase 3)
 - T10 — S11 — inline — listener image query without persistence — PENDING (phase 4)
@@ -371,3 +372,15 @@ work unit; no task is marked done without observed evidence.
   changes, `pnpm test` clean (API 202 files / 1700 tests; all 7 tasks),
   `pnpm -r test:coverage` clean (API 93.4% statements / 83.54% branches /
   95.43% functions / 94.63% lines). Commit a3fa738 holds T6.
+- L29: Plan-priority policy accepted (2026-12-03) — Option F. The assistant
+  answers with the most exact evidence first, then appends a labeled `Destacado`
+  block with up to two Comercios & Catálogo and one Oficios & Servicios that
+  genuinely sell the same product or category, ordered by plan. The block is
+  omitted when no relevant paid alternative exists; the main answer stays
+  relevance-only and the paid business is never claimed to be better without its
+  own evidence. T6 exposes the current account plan metadata; T7 implements the
+  block. Assistant impression, citation and click metrics extend the existing
+  tiered stats matrix: Comunidad sees organic assistant impressions and
+  citations; Oficios adds highlighted-block impressions and clicks; Comercios
+  adds product/category detail and date-range exports. Decision source:
+  `docs/specs/SPEC-assistant-plan-priority.md`.
