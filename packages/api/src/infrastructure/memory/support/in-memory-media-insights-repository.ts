@@ -3,6 +3,7 @@ import type {
   MediaInsightsRepository,
   SaveMediaInsightInput,
 } from "@aqui-suena/api/domain/support/media-insight";
+import { MAX_MEDIA_INSIGHT_ATTEMPTS } from "@aqui-suena/api/domain/support/media-insight-content";
 
 export class InMemoryMediaInsightsRepository implements MediaInsightsRepository {
   constructor(private readonly items: MediaInsight[] = []) {}
@@ -44,5 +45,11 @@ export class InMemoryMediaInsightsRepository implements MediaInsightsRepository 
     this.items.splice(index, 1);
 
     return true;
+  }
+
+  async listRetryable(limit: number): Promise<MediaInsight[]> {
+    return this.items
+      .filter((item) => item.status === "failed" && item.attempts < MAX_MEDIA_INSIGHT_ATTEMPTS)
+      .slice(0, limit);
   }
 }

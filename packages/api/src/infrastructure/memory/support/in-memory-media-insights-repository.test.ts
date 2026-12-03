@@ -84,4 +84,16 @@ describe("InMemoryMediaInsightsRepository", () => {
     expect(await repository.findByMediaId("med-1")).toBeNull();
     expect(await repository.deleteByMediaId("med-1")).toBe(false);
   });
+
+  it("lists only failed insights below the retry limit", async () => {
+    const repository = new InMemoryMediaInsightsRepository([
+      insight({ id: "retry-1", mediaId: "med-1", status: "failed", attempts: 1 }),
+      insight({ id: "exhausted", mediaId: "med-2", status: "failed", attempts: 4 }),
+      insight({ id: "ready", mediaId: "med-3", status: "ready", attempts: 1 }),
+    ]);
+
+    const rows = await repository.listRetryable(10);
+
+    expect(rows.map((row) => row.mediaId)).toEqual(["med-1"]);
+  });
 });

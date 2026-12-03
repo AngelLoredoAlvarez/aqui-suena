@@ -8,6 +8,7 @@ import {
   parseMediaInsightStatus,
   parseMediaInsightVisibility,
 } from "@aqui-suena/api/domain/support/media-insight";
+import { MAX_MEDIA_INSIGHT_ATTEMPTS } from "@aqui-suena/api/domain/support/media-insight-content";
 import { toEpoch } from "@aqui-suena/api/infrastructure/d1/d1-epoch";
 import {
   decodeMediaEmbedding,
@@ -132,6 +133,19 @@ export class D1MediaInsightsRepository implements MediaInsightsRepository {
       .run();
 
     return result.success && (result.meta?.changes ?? 0) > 0;
+  }
+
+  async listRetryable(limit: number): Promise<MediaInsight[]> {
+    const result = await this.db
+      .prepare(
+        `SELECT ${COLUMNS} FROM media_insights
+        WHERE status = 'failed' AND attempts < ${MAX_MEDIA_INSIGHT_ATTEMPTS}
+        ORDER BY updated_at, id LIMIT ?`,
+      )
+      .bind(limit)
+      .all();
+
+    return result.results.map((row) => this.mapRow(row as MediaInsightRow));
   }
 
   private mapRow(row: MediaInsightRow): MediaInsight {
