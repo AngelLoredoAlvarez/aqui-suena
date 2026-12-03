@@ -18,11 +18,19 @@ describe("media embedding codec", () => {
     expect(decodeMediaEmbedding(encoded)).toEqual(vector());
   });
 
+  it("decodes the byte array D1 returns for a blob", () => {
+    const encoded = encodeMediaEmbedding(vector());
+    const bytes = Array.from(new Uint8Array(encoded));
+
+    expect(decodeMediaEmbedding(bytes)).toEqual(vector());
+  });
+
   it("rejects an embedding with the wrong number of values", () => {
     expect(() => encodeMediaEmbedding([1, 2, 3])).toThrow(ValidationError);
   });
 
   it("rejects a persisted blob with the wrong byte length", () => {
     expect(() => decodeMediaEmbedding(new ArrayBuffer(8))).toThrow(DataIntegrityError);
+    expect(() => decodeMediaEmbedding([1, 2, 3])).toThrow(DataIntegrityError);
   });
 });
