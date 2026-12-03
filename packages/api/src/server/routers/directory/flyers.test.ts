@@ -264,4 +264,20 @@ describe("flyers router", () => {
 
     expect(ingest.mediaIds).toEqual(["med-2"]);
   });
+
+  it("does not schedule an ingest when the media does not change", async () => {
+    const ingest = new FakeIngest();
+    const background = new FakeBackground();
+
+    const { caller } = setup([sample], [business], {
+      flags: new FakeFlags(true),
+      ingest,
+      background,
+    });
+
+    await caller.update({ id: "fly-1", mediaId: "med-1" });
+
+    expect(background.tasks).toEqual([]);
+    expect(ingest.mediaIds).toEqual([]);
+  });
 });

@@ -387,6 +387,31 @@ describe("IngestMediaInsight", () => {
     expect((await fixture.insights.findByMediaId(fixture.media.id))?.attempts).toBe(2);
   });
 
+  it("purges exhausted failed rows", async () => {
+    const fixture = await flyerFixture();
+
+    await fixture.insights.save({
+      mediaId: "med-exhausted",
+      businessId: fixture.business.id,
+      photoId: null,
+      flyerId: null,
+      kind: "flyer",
+      visibility: "public",
+      ocrText: null,
+      caption: null,
+      document: "",
+      embedding: null,
+      embeddingModel: null,
+      contentHash: "exhausted-hash",
+      status: "failed",
+      error: "boom",
+      attempts: 4,
+    });
+
+    expect(await fixture.useCase.purgeExhausted(10)).toBe(1);
+    expect(await fixture.insights.findByMediaId("med-exhausted")).toBeNull();
+  });
+
   it("skips a hidden business and does not persist an insight", async () => {
     const fixture = await flyerFixture();
 

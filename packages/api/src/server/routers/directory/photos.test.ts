@@ -371,4 +371,20 @@ describe("photos router", () => {
 
     expect(ingest.mediaIds).toEqual(["med-1"]);
   });
+
+  it("does not schedule an ingest when an update has no context change", async () => {
+    const ingest = new FakeIngest();
+    const background = new FakeBackground();
+
+    const { caller } = setup([sample], [business], {
+      flags: new FakeFlags(true),
+      ingest,
+      background,
+    });
+
+    await caller.update({ id: "ph-1", kind: "product" });
+
+    expect(background.tasks).toEqual([]);
+    expect(ingest.mediaIds).toEqual([]);
+  });
 });

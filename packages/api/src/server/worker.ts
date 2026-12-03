@@ -8,7 +8,10 @@ import { handleAdminRequest } from "@aqui-suena/api/server/http/admin-routes";
 import { withRequestLogging } from "@aqui-suena/api/server/http/middleware/observability";
 import { runArchiveRecovery } from "@aqui-suena/api/server/jobs/archive-recovery";
 import { runCancellationSweep } from "@aqui-suena/api/server/jobs/cancellation-sweep";
-import { runMediaInsightRetries } from "@aqui-suena/api/server/jobs/media-insight-retries";
+import {
+  runMediaInsightPurge,
+  runMediaInsightRetries,
+} from "@aqui-suena/api/server/jobs/media-insight-retries";
 import { MEDIA_SWEEP_CRON, runMediaMaintenance } from "@aqui-suena/api/server/jobs/media-sweep";
 import { runPaymentSweeps } from "@aqui-suena/api/server/jobs/payment-sweeps";
 import { runRenewalReminders } from "@aqui-suena/api/server/jobs/renewal-reminders";
@@ -28,6 +31,14 @@ export default {
 async function handleScheduled(controller: ScheduledController, env: WorkerEnv): Promise<void> {
   if (controller.cron === MEDIA_SWEEP_CRON) {
     await runMediaMaintenance(env);
+
+    try {
+      await runMediaInsightPurge(env);
+    } catch (error) {
+      console.error(
+        `worker: media insight purge failed: ${error instanceof Error ? error.message : "unknown error"}`,
+      );
+    }
 
     return;
   }

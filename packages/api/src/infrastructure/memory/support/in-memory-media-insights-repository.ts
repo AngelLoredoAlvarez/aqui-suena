@@ -47,6 +47,22 @@ export class InMemoryMediaInsightsRepository implements MediaInsightsRepository 
     return true;
   }
 
+  async deleteExhausted(limit: number): Promise<number> {
+    const exhausted = this.items
+      .filter((item) => item.status === "failed" && item.attempts >= MAX_MEDIA_INSIGHT_ATTEMPTS)
+      .slice(0, limit);
+
+    for (const item of exhausted) {
+      const index = this.items.findIndex((candidate) => candidate.id === item.id);
+
+      if (index !== -1) {
+        this.items.splice(index, 1);
+      }
+    }
+
+    return exhausted.length;
+  }
+
   async listRetryable(limit: number): Promise<MediaInsight[]> {
     return this.items
       .filter((item) => item.status === "failed" && item.attempts < MAX_MEDIA_INSIGHT_ATTEMPTS)

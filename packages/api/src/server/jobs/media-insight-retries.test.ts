@@ -1,7 +1,9 @@
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { IngestMediaInsight } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
 import {
+  MEDIA_INSIGHT_PURGE_LIMIT,
   MEDIA_INSIGHT_RETRY_LIMIT,
+  purgeMediaInsights,
   retryMediaInsights,
 } from "@aqui-suena/api/server/jobs/media-insight-retries";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -20,6 +22,7 @@ class FakeFlags implements FeatureFlags {
 
 class FakeIngest {
   readonly limits: number[] = [];
+  readonly purgeLimits: number[] = [];
 
   async retryFailed(limit: number): Promise<{
     attempted: number;
@@ -30,13 +33,12 @@ class FakeIngest {
     this.limits.push(limit);
     return { attempted: 0, ready: 0, failed: 0, skipped: 0 };
   }
-}
 
-function deps(
-  enabled = true,
-  ingest: Pick<IngestMediaInsight, "retryFailed"> | undefined = new FakeIngest(),
-) {
-  return { flags: new FakeFlags(enabled), ingest };
+  async purgeExhausted(limit: number): Promise<number> {
+    this.purgeLimits.push(limit);
+
+    return 0;
+  }
 }
 
 describe("retryMediaInsights", () => {
@@ -57,13 +59,14 @@ describe("retryMediaInsights", () => {
   });
 
   it("does nothing when the ingest graph is unconfigured", async () => {
-    await expect(retryMediaInsights(deps(true, undefined))).resolves.toBeUndefined();
+    await expect(
+      retryMediaInsights({ flags: new FakeFlags(true), ingest: undefined }),
+    ).resolves.toBeUndefined();
   });
 
   it("logs and swallows a retry failure", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-
-    const ingest = {
+    const ingest: Pick<IngestMediaInsight, "retryFailed"> = {
       async retryFailed(): Promise<never> {
         throw new Error("database unavailable");
       },
@@ -71,6 +74,45 @@ describe("retryMediaInsights", () => {
 
     await expect(
       retryMediaInsights({ flags: new FakeFlags(true), ingest }),
+    ).resolves.toBeUndefined();
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("database unavailable"));
+  });
+});
+
+describe("purgeMediaInsights", () => {
+  it("purges a bounded batch on the daily cron when the flag is enabled", async () => {
+    const ingest = new FakeIngest();
+
+    await purgeMediaInsights({ flags: new FakeFlags(true), ingest });
+
+    expect(ingest.purgeLimits).toEqual([MEDIA_INSIGHT_PURGE_LIMIT]);
+  });
+
+  it("does nothing when the flag is disabled", async () => {
+    const ingest = new FakeIngest();
+
+    await purgeMediaInsights({ flags: new FakeFlags(false), ingest });
+
+    expect(ingest.purgeLimits).toEqual([]);
+  });
+
+  it("does nothing when the ingest graph is unconfigured", async () => {
+    await expect(
+      purgeMediaInsights({ flags: new FakeFlags(true), ingest: undefined }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("logs and swallows a purge failure", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const ingest = {
+      async purgeExhausted(): Promise<never> {
+        throw new Error("database unavailable");
+      },
+    };
+
+    await expect(
+      purgeMediaInsights({ flags: new FakeFlags(true), ingest }),
     ).resolves.toBeUndefined();
     expect(error).toHaveBeenCalledWith(expect.stringContaining("database unavailable"));
   });

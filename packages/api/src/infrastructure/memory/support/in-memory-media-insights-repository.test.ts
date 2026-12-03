@@ -96,4 +96,18 @@ describe("InMemoryMediaInsightsRepository", () => {
 
     expect(rows.map((row) => row.mediaId)).toEqual(["med-1"]);
   });
+
+  it("deletes exhausted failed rows in bounded batches", async () => {
+    const repository = new InMemoryMediaInsightsRepository([
+      insight({ id: "retry", mediaId: "med-1", status: "failed", attempts: 1 }),
+      insight({ id: "exhausted-1", mediaId: "med-2", status: "failed", attempts: 4 }),
+      insight({ id: "exhausted-2", mediaId: "med-3", status: "failed", attempts: 5 }),
+      insight({ id: "ready", mediaId: "med-4", status: "ready", attempts: 1 }),
+    ]);
+
+    expect(await repository.deleteExhausted(1)).toBe(1);
+    expect(await repository.findByMediaId("med-2")).toBeNull();
+    expect(await repository.findByMediaId("med-1")).not.toBeNull();
+    expect(await repository.findByMediaId("med-3")).not.toBeNull();
+  });
 });

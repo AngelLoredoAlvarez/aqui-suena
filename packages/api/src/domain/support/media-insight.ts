@@ -37,6 +37,7 @@ export interface MediaInsightsRepository {
   findByMediaId(mediaId: string): Promise<MediaInsight | null>;
   save(input: SaveMediaInsightInput): Promise<MediaInsight>;
   deleteByMediaId(mediaId: string): Promise<boolean>;
+  deleteExhausted(limit: number): Promise<number>;
   listRetryable(limit: number): Promise<MediaInsight[]>;
 }
 

@@ -135,6 +135,23 @@ export class D1MediaInsightsRepository implements MediaInsightsRepository {
     return result.success && (result.meta?.changes ?? 0) > 0;
   }
 
+  async deleteExhausted(limit: number): Promise<number> {
+    const result = await this.db
+      .prepare(
+        `DELETE FROM media_insights
+        WHERE id IN (
+          SELECT id FROM media_insights
+          WHERE status = 'failed' AND attempts >= ${MAX_MEDIA_INSIGHT_ATTEMPTS}
+          ORDER BY updated_at, id
+          LIMIT ?
+        )`,
+      )
+      .bind(limit)
+      .run();
+
+    return result.success ? (result.meta?.changes ?? 0) : 0;
+  }
+
   async listRetryable(limit: number): Promise<MediaInsight[]> {
     const result = await this.db
       .prepare(

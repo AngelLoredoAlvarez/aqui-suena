@@ -252,6 +252,10 @@ export class IngestMediaInsight {
     return summary;
   }
 
+  async purgeExhausted(limit: number): Promise<number> {
+    return this.deps.insights.deleteExhausted(limit);
+  }
+
   private async resolve(mediaId: string): Promise<Resolution> {
     const media = await this.deps.media.getById(mediaId);
 

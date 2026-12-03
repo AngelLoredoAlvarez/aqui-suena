@@ -144,4 +144,18 @@ describe("D1MediaInsightsRepository", () => {
     expect(sql).toMatch(/ORDER BY updated_at, id LIMIT \?/);
     expect(fake.statements[0]?.params).toEqual([5]);
   });
+
+  it("deletes exhausted failed rows in bounded batches", async () => {
+    const fake = new FakeD1Database(() => ({ run: { success: true, changes: 2 } }));
+    const repository = new D1MediaInsightsRepository(fake.db);
+
+    expect(await repository.deleteExhausted(10)).toBe(2);
+
+    const sql = normalizeSql(fake.statements[0]?.sql);
+
+    expect(sql).toMatch(/DELETE FROM media_insights/);
+    expect(sql).toMatch(/attempts >= 4/);
+    expect(sql).toMatch(/LIMIT \?/);
+    expect(fake.statements[0]?.params).toEqual([10]);
+  });
 });
