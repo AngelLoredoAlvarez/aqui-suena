@@ -5,8 +5,8 @@ media. A flyer is OCR'd, work and product photos are embedded with their
 structured listing facts, and `support.chat` answers only from the retrieved
 evidence. Free-tier constraint: D1 + Workers AI + FTS5/cosine, no media
 Vectorize, no AI Search. Design source: `docs/specs/SPEC-support-media-context.md`.
-Implementation branch: `feat/media-insights-repository` (T2), based on `main` at
-cd0fb97. Pull requests: #171 (T1, merged), #172 (T2, open). Test runner:
+Implementation branch: `feat/media-insights-ingest` (T3), based on `main` at
+96b6fbe. Pull requests: #171 (T1, merged), #172 (T2, merged). Test runner:
 `vitest run` per package plus `node --test "scripts/*.test.mjs"`.
 
 ## Specs
@@ -35,8 +35,8 @@ cd0fb97. Pull requests: #171 (T1, merged), #172 (T2, open). Test runner:
 
 - T1 — S1/S9 — inline — migration for `media_insights`, FTS5 and `ai_usage`; schema and indexes — DONE; RED 14/14 new tests failed (no 0018 migration, no schema exports); GREEN 14/14 passed, db suite 54 passed, no migration drift — commit d8b96bc
 - T2 — S1/S2 — inline — repository and ports (`MediaInsightsRepository`, embedding, OCR/caption) — DONE (ports/repository only; S1/S2 end to end land in T3); RED 6 test files failed (missing modules); GREEN 20/20 passed, API 187 files / 1587 tests passed — commit 741e359
-- T3 — S1/S2/S3 — inline — ingest use case with `content_hash`, status and retry — PENDING
-- T4 — S1/S2/S10 — inline — triggers in the photo and flyer routers plus `ctx.waitUntil`, the retry cron and the fail-closed `MEDIA_CONTEXT_ENABLED` environment flag — PENDING
+- T3 — S1/S2/S3 — inline — ingest use case with `content_hash`, status and retry — DONE (use case only; triggers in T4); RED 4 files failed (2 missing modules, 2 missing `listRetryable`); GREEN 26/26 passed, API 189 files / 1604 tests passed — commit 6517d08
+- T4 — S1/S2/S10 — inline — triggers in the photo and flyer routers plus `ctx.waitUntil`, the retry cron, and the Flagship-backed `FeatureFlags` port with fail-closed env fallback — PENDING
 - T5 — S5 — inline — FTS5 sync and keyword retrieval — PENDING
 - T6 — S4/S5/S6/S10 — inline — retrieval service: public/visibility filters, candidate cap, cosine, ranking — PENDING
 - T7 — S7/S8 — inline — evidence pack, system prompt and post-generation validation in `support.chat` — PENDING
@@ -183,10 +183,39 @@ work unit; no task is marked done without observed evidence.
   full coverage rerun failed only in an unrelated `packages/ui` test (5 s
   timeout, a different test than the T1 flake) with the host at load average
   10.06; `packages/api`, `packages/db` and `packages/player` coverage pass.
-- L16: Feature flag decision — T4 owns a single environment boolean
-  `MEDIA_CONTEXT_ENABLED`, parsed fail-closed (absent, empty or invalid means
-  off) and injected at the composition root. It gates only the runtime triggers
-  and retrieval, never the migration or the ports. Staging enables it for
-  validation; production stays off until quality and neuron cost are measured.
-  It is separate from the T8 budget cap: the flag stops the feature, the cap
-  limits spend. No generic flag service and no flags table.
+- L16: Feature flag decision — T4 adopts Cloudflare Flagship behind a typed
+  `FeatureFlags` port (`isEnabled(key, context?)`) with `EnvFeatureFlags` as the
+  fail-closed fallback for local Node, tests and environments without the
+  binding. Flagship evaluates through the native Worker binding without
+  outbound HTTP; `wrangler.toml` gets a per-environment app binding. Defaults
+  live in `FEATURE_FLAG_DEFAULTS` and are `false`. The flag gates only runtime
+  triggers and retrieval, never the migration or the ports. Flagship is
+  functional but still officially public beta and has no published pricing; the
+  port keeps the provider swappable. It is separate from the T8 budget cap: the
+  flag stops the feature, the cap limits spend. The local Flagship store starts
+  empty, so tests use fakes and integration pulls flags explicitly.
+- L17: T3 design decisions — `IngestMediaInsight` resolves the media row, its
+  photo/flyer attachment, business, account plan and product/work-entry facts
+  through ports, so routers stay thin. The canonical document contains business,
+  classification, plan, kind, public phone/address, product or work facts and
+  flyer OCR. `content_hash` is SHA-256 over the source identity, the source
+  document, the embedding model and the prompt versions, so re-attaching
+  unchanged media skips model calls while structured changes reprocess. State
+  machine: same hash + ready skips; same hash + pending skips; same hash +
+  failed retries until the first attempt plus three retries (four attempts
+  total); a changed hash resets attempts. Failures store `failed` with a
+  500-character bound; `retryFailed` uses the new `listRetryable` query. Logos,
+  hidden businesses, unsupported media and missing attachment/context are
+  skipped without model calls. Embeddings use the original R2 object for now
+  (derivative deferred); OCR uses a signed URL; captions stay null until T9. No
+  FTS sync (T5), composition or triggers (T4). A stale `pending` row from a
+  crashed invocation is not swept in T3; T4 must handle that sweep.
+- L18: T3 evidence — files: `domain/support/media-insight-content.ts`,
+  `domain/support/use-cases/ingest-media-insight.ts`, `listRetryable` in the
+  repository port plus D1/in-memory adapters, and four test files. RED: 4 files
+  failed (2 missing modules, 2 missing `listRetryable`). GREEN: 26/26.
+  `pnpm --filter @aqui-suena/api test`: 189 files / 1604 tests passed.
+  `pnpm arch` clean (734 modules, 2076 dependencies), `pnpm -r typecheck`
+  clean, `pnpm exec biome check .` clean (879 files), `pnpm test` clean (2261
+  tests), `pnpm -r test:coverage` clean. API coverage 93.24% statements /
+  83.32% branches / 95.43% functions / 94.54% lines. Commit 6517d08 holds T3.
