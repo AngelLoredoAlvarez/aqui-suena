@@ -196,7 +196,9 @@ paid plan.
 1. **Trigger.** After `photos.create`/`photos.update` and
    `flyers.create`/`flyers.update` persist a row owned by the caller. Use
    `ctx.waitUntil()` (or a cron) so the upload response does not wait for models.
-   `media.confirm` alone is not enough: it has no listing context.
+   `media.confirm` alone is not enough: it has no listing context. Updates that
+   leave the media attachment, kind, product and work entry unchanged do not
+   schedule ingestion.
 2. **Classify.** `photos.kind = "work"` -> work context; `photos.kind =
    "product"` -> product context; any `flyers` row -> flyer. Logos are not
    indexed (no useful context beyond the business, which is already structured).
@@ -213,7 +215,8 @@ paid plan.
    (`embeddinggemma-2` accepts combined text/image inputs) using its task
    prefixes. One vector per media row.
 7. **Store.** Upsert `media_insights` and the FTS row. Mark `ready`. On failure,
-   store `failed` and retry up to three times from the cron.
+   store `failed` and retry up to three times from the cron; the daily
+   maintenance purges exhausted rows in small batches.
 8. **Idempotency.** Re-attaching the same media with an unchanged `content_hash`
    skips the model calls.
 9. **Invalidation.** On photo/flyer delete, media delete, or business hide/delete,

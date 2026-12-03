@@ -124,11 +124,13 @@ export function createFlyersRouter(deps: FlyersRouterDeps) {
         await deleteMediaAttachment(media, storage, current.mediaId);
       }
 
-      scheduleMediaIngest(deps, {
-        mediaId: updated.mediaId,
-        businessId: updated.businessId,
-        accountId: ctx.user.accountId,
-      });
+      if (current.mediaId !== updated.mediaId) {
+        scheduleMediaIngest(deps, {
+          mediaId: updated.mediaId,
+          businessId: updated.businessId,
+          accountId: ctx.user.accountId,
+        });
+      }
 
       return toView(updated);
     }),

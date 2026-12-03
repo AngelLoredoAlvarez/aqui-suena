@@ -5,10 +5,10 @@ media. A flyer is OCR'd, work and product photos are embedded with their
 structured listing facts, and `support.chat` answers only from the retrieved
 evidence. Free-tier constraint: D1 + Workers AI + FTS5/cosine, no media
 Vectorize, no AI Search. Design source: `docs/specs/SPEC-support-media-context.md`.
-Implementation branch: `feat/media-insights-triggers` (T4), based on `main` at
-e1a9b93. Pull requests: #171 (T1, merged), #172 (T2, merged), #173 (T3, merged),
-#174 (T4, open). Test runner: `vitest run` per package plus
-`node --test "scripts/*.test.mjs"`.
+Implementation branch: `perf/media-insights-write-controls` (T4b), based on
+`main` at 7c8c9f7. Pull requests: #171 (T1, merged), #172 (T2, merged), #173
+(T3, merged), #174 (T4, merged), #175 (T4b, open). Test runner: `vitest run` per
+package plus `node --test "scripts/*.test.mjs"`.
 
 ## Specs
 
@@ -38,6 +38,7 @@ e1a9b93. Pull requests: #171 (T1, merged), #172 (T2, merged), #173 (T3, merged),
 - T2 — S1/S2 — inline — repository and ports (`MediaInsightsRepository`, embedding, OCR/caption) — DONE (ports/repository only; S1/S2 end to end land in T3); RED 6 test files failed (missing modules); GREEN 20/20 passed, API 187 files / 1587 tests passed — commit 741e359
 - T3 — S1/S2/S3 — inline — ingest use case with `content_hash`, status and retry — DONE (use case only; triggers in T4); RED 4 files failed (2 missing modules, 2 missing `listRetryable`); GREEN 26/26 passed, API 189 files / 1604 tests passed — commit 6517d08
 - T4 — S1/S2/S10 — inline — triggers in the photo and flyer routers plus `ctx.waitUntil`, the retry cron, and the Flagship-backed `FeatureFlags` port with fail-closed env fallback — DONE: code, tests, env fallback, cron and Flagship bindings (prod default `off`, staging default `on`); RED 7 files failed; GREEN 52 focused / API 194 files 1629 tests — commit 49db963
+- T4b — S1/S2 — inline — write controls: retry batch reduced to 5, daily purge of exhausted failed rows in batches of 100, and no-op photo/flyer updates skip ingestion — DONE; RED 7 failed; GREEN 70 focused / API 194 files 1638 tests / full 2298 tests — commit 396e922
 - T5 — S5 — inline — FTS5 sync and keyword retrieval — PENDING
 - T6 — S4/S5/S6/S10 — inline — retrieval service: public/visibility filters, candidate cap, cosine, ranking — PENDING
 - T7 — S7/S8 — inline — evidence pack, system prompt and post-generation validation in `support.chat` — PENDING
@@ -263,3 +264,14 @@ work unit; no task is marked done without observed evidence.
   roughly the batch instead of scanning every exhausted failed row. D1 still
   counts the table row plus affected index entries on each `media_insights`
   write. Commit aeec58f holds the index.
+- L23: Write controls — the retry cron now uses a batch of 5 instead of 10;
+  the daily media maintenance deletes exhausted failed rows (`attempts >= 4`)
+  in batches of 100 through `IngestMediaInsight.purgeExhausted` /
+  `deleteExhausted`. The purge runs once a day instead of every 15 minutes and
+  deliberately does not add another index: the database size is bounded by
+  D1's 500 MB, so a daily scan is cheaper than extra index writes. Photo
+  updates schedule ingestion only when media attachment, kind, product or work
+  entry changed; flyer updates only when the media changed. This removes no-op
+  reads and reduces D1 write pressure without changing the success path or the
+  partial-index read bound. Product/work-entry fact edits without a photo or
+  flyer update still need a reconcile/backfill path. Commit 396e922 holds T4b.

@@ -138,11 +138,19 @@ export function createPhotosRouter(deps: PhotosRouterDeps) {
         await deleteMediaAttachment(media, storage, current.mediaId);
       }
 
-      scheduleMediaIngest(deps, {
-        mediaId: updated.mediaId,
-        businessId: updated.businessId,
-        accountId: ctx.user.accountId,
-      });
+      const mediaContextChanged =
+        current.mediaId !== updated.mediaId ||
+        current.workEntryId !== updated.workEntryId ||
+        current.productId !== updated.productId ||
+        current.kind !== updated.kind;
+
+      if (mediaContextChanged) {
+        scheduleMediaIngest(deps, {
+          mediaId: updated.mediaId,
+          businessId: updated.businessId,
+          accountId: ctx.user.accountId,
+        });
+      }
 
       return toView(updated);
     }),
