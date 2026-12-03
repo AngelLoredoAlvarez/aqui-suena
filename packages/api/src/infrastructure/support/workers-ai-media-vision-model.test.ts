@@ -1,0 +1,69 @@
+import { WorkersAiMediaVisionModel } from "@aqui-suena/api/infrastructure/support/workers-ai-media-vision-model";
+import { describe, expect, it } from "vitest";
+
+type VisionCall = {
+  model: string;
+  inputs: { task: string; image: string; question?: string; caption_length?: string };
+  options?: { gateway?: { id: string } };
+};
+
+function fakeBinding() {
+  const calls: VisionCall[] = [];
+  const ai = {
+    async run(
+      model: string,
+      inputs: { task: string; image: string; question?: string; caption_length?: string },
+      options?: { gateway?: { id: string } },
+    ) {
+      calls.push({ model, inputs, options });
+
+      return inputs.task === "query"
+        ? { answer: "2x1 en tacos al pastor, tel. 555-1234" }
+        : { caption: "Un letrero con ofertas de tacos" };
+    },
+  };
+
+  return { ai, calls };
+}
+
+describe("WorkersAiMediaVisionModel", () => {
+  it("extracts visible flyer text with a bounded OCR prompt", async () => {
+    const { ai, calls } = fakeBinding();
+    const model = new WorkersAiMediaVisionModel(ai, "@cf/moondream/moondream3.1-9B-A2B", "gw-1");
+
+    const text = await model.extractText("https://media.example/flyer.png");
+
+    expect(text).toBe("2x1 en tacos al pastor, tel. 555-1234");
+    expect(calls[0]?.model).toBe("@cf/moondream/moondream3.1-9B-A2B");
+    expect(calls[0]?.inputs.task).toBe("query");
+    expect(calls[0]?.inputs.image).toBe("https://media.example/flyer.png");
+    expect(calls[0]?.inputs.question).toMatch(/visible text/i);
+    expect(calls[0]?.inputs.question).toMatch(/do not infer/i);
+    expect(calls[0]?.options).toEqual({ gateway: { id: "gw-1" } });
+  });
+
+  it("captions an image with the short caption task", async () => {
+    const { ai, calls } = fakeBinding();
+    const model = new WorkersAiMediaVisionModel(ai, "@cf/moondream/moondream3.1-9B-A2B");
+
+    const caption = await model.caption("https://media.example/work.png");
+
+    expect(caption).toBe("Un letrero con ofertas de tacos");
+    expect(calls[0]?.inputs.task).toBe("caption");
+    expect(calls[0]?.inputs.caption_length).toBe("short");
+    expect(calls[0]?.inputs.image).toBe("https://media.example/work.png");
+    expect(calls[0]?.options).toBeUndefined();
+  });
+
+  it("returns an empty string when the model omits the answer or caption", async () => {
+    const ai = {
+      async run() {
+        return {};
+      },
+    };
+    const model = new WorkersAiMediaVisionModel(ai, "@cf/moondream/moondream3.1-9B-A2B");
+
+    expect(await model.extractText("https://media.example/blank.png")).toBe("");
+    expect(await model.caption("https://media.example/blank.png")).toBe("");
+  });
+});
