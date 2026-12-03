@@ -1,8 +1,10 @@
 # SPEC: Assistant plan priority for business evidence
 
-> **Status: accepted (2026-12-03); Option F selected.** This document does not
-> change the merged T6 retrieval. It defines the product policy that T7 applies
-> when wiring media evidence into `support.chat`.
+> **Status: accepted (2026-12-03); Option F implemented in T7.** The assistant
+> answers with the most exact evidence first and appends the labeled highlighted
+> block; assistant citation/impression counters are live. The owner-facing report
+> and click tracking remain follow-ups because the assistant has no UI yet. This
+> document does not change T6 retrieval scoring.
 
 ## Goal
 
