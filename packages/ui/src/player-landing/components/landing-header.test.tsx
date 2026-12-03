@@ -23,6 +23,15 @@ describe("LandingHeader", () => {
     expect(screen.queryByTestId("landing-theme")).toBeNull();
   });
 
+  it("hides the assistant entry point when the global switch is off", () => {
+    renderWithProviders(<LandingHeader variant="mobile" assistantEnabled={false} />, {
+      locale: "en",
+    });
+    renderWithProviders(<LandingHeader variant="web" assistantEnabled={false} />, { locale: "en" });
+
+    expect(screen.queryByTestId("landing-assistant")).toBeNull();
+  });
+
   it("renders the web variant with the app title, theme toggle and my-businesses button", () => {
     renderWithProviders(<LandingHeader variant="web" />, { locale: "en" });
 

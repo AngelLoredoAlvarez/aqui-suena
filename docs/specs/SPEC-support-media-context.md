@@ -325,8 +325,9 @@ business, kind (`citation`/`impression`/`click`) and channel
 (`organic`/`highlighted`). The answer path records organic citations for the
 evidence pack and highlighted impressions for the block. Click tracking, the
 query-category counter and the owner-facing report are follow-ups because the
-assistant has no UI yet. The `mediaContext` flag gates the media path; when it is
-off, the assistant answers from plans only.
+assistant has no UI yet. The `mediaContext` flag gates the media path; when it is off,
+the assistant answers from plans only. The global `supportAssistant` switch
+gates the entire assistant, including this media path and the UI entry point.
 
 ### Listener image queries (later phase)
 

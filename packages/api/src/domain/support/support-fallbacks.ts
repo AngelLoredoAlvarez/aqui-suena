@@ -13,4 +13,8 @@ export const SUPPORT_FALLBACKS = {
     es: "No tengo evidencia suficiente para responder eso con seguridad. Te recomiendo contactar soporte humano.",
     en: "I don't have enough evidence to answer that safely. Please contact human support.",
   },
+  disabled: {
+    es: "El asistente está desactivado temporalmente.",
+    en: "The assistant is temporarily disabled.",
+  },
 } as const satisfies Record<string, Record<SupportLocale, string>>;

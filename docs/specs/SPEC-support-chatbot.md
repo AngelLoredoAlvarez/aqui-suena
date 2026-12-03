@@ -89,6 +89,19 @@ is a separate UI/directory feature if pursued later.
 Authorization is enforced server-side by `accountId` / `businessId` derived from
 the authenticated session, never from chat input.
 
+## Global assistant switch
+
+`supportAssistant` is a global boolean feature flag, default on. When explicitly
+false, every `support.chat` call returns the disabled fallback without an AI,
+plan or media read, and the shared UI hides the assistant entry point. The UI
+reads the public `support.status` query, which returns `{ enabled }`. The flag
+comes from Flagship (boolean key `supportAssistant`) with
+`SUPPORT_ASSISTANT_ENABLED` as the fail-safe environment fallback: missing or
+malformed values default on, so a flag-backend failure does not remove the
+shipped assistant. `mediaContext` remains a nested media-only flag; with
+`supportAssistant` on and `mediaContext` off, the assistant answers from plans
+only.
+
 ## Data access mechanism
 
 Two mechanisms, chosen by data type:

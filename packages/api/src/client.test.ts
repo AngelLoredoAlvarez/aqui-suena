@@ -1,4 +1,4 @@
-import { fetchAdsCarousel, resolveApiBaseUrl } from "@aqui-suena/api/client";
+import { fetchAdsCarousel, fetchSupportStatus, resolveApiBaseUrl } from "@aqui-suena/api/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The client entry must NEVER pull @trpc/server into its module graph:
@@ -251,5 +251,44 @@ describe("fetchBusinessSearch", () => {
     const { fetchBusinessSearch } = await import("@aqui-suena/api/client");
 
     await expect(fetchBusinessSearch({ q: "casa" }, "https://api.example.com")).rejects.toThrow();
+  });
+});
+
+describe("fetchSupportStatus", () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("returns the parsed status on success", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(makeTrpcResponse({ enabled: false })) as typeof fetch;
+
+    const result = await fetchSupportStatus("https://api.example.com");
+
+    expect(result).toEqual({ enabled: false });
+    expect(globalThis.fetch).toHaveBeenCalledWith("https://api.example.com/trpc/support.status");
+  });
+
+  it("throws on HTTP errors", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(makeTrpcResponse(null, false, 503)) as typeof fetch;
+
+    await expect(fetchSupportStatus("https://api.example.com")).rejects.toThrow("HTTP 503");
+  });
+
+  it("rejects a malformed status payload", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(makeTrpcResponse({ enabled: "yes" })) as typeof fetch;
+
+    await expect(fetchSupportStatus("https://api.example.com")).rejects.toThrow();
   });
 });

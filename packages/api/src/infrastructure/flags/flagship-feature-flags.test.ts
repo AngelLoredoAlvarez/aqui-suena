@@ -66,4 +66,16 @@ describe("FlagshipFeatureFlags", () => {
 
     expect(await flags.isEnabled("mediaContext")).toBe(false);
   });
+
+  it("uses the on default for the global assistant flag", async () => {
+    const { flagship, calls } = binding(true);
+    const flags = new FlagshipFeatureFlags(flagship, new EnvFeatureFlags({}));
+
+    expect(await flags.isEnabled("supportAssistant")).toBe(true);
+    expect(calls[0]).toEqual({
+      key: "supportAssistant",
+      defaultValue: true,
+      context: undefined,
+    });
+  });
 });
