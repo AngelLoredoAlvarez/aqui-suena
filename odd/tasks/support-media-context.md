@@ -5,9 +5,9 @@ media. A flyer is OCR'd, work and product photos are embedded with their
 structured listing facts, and `support.chat` answers only from the retrieved
 evidence. Free-tier constraint: D1 + Workers AI + FTS5/cosine, no media
 Vectorize, no AI Search. Design source: `docs/specs/SPEC-support-media-context.md`.
-Implementation branch: `feat/support-media-context`, created from `main` at
-38dacff. Pull request: #171 (draft). Test runner: `vitest run` per package plus
-`node --test "scripts/*.test.mjs"`.
+Implementation branch: `feat/media-insights-repository` (T2), based on `main` at
+cd0fb97. Pull requests: #171 (T1, merged), #172 (T2, open). Test runner:
+`vitest run` per package plus `node --test "scripts/*.test.mjs"`.
 
 ## Specs
 
