@@ -7,8 +7,8 @@ evidence. Free-tier constraint: D1 + Workers AI + FTS5/cosine, no media
 Vectorize, no AI Search. Design source: `docs/specs/SPEC-support-media-context.md`.
 Implementation branch: `feat/media-insights-retrieval`, based on `main` at
 a329455. Pull requests: #171 (T1), #172 (T2), #173 (T3), #174 (T4), #175 (T4b),
-#176 (BLOB fix), #177 (T5) — all merged. Test runner: `vitest run` per package
-plus `node --test "scripts/*.test.mjs"`.
+#176 (BLOB fix), #177 (T5) — all merged; #178 (T6, open). Test runner:
+`vitest run` per package plus `node --test "scripts/*.test.mjs"`.
 
 ## Specs
 
