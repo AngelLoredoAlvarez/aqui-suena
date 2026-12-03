@@ -6,7 +6,9 @@ import { FakeD1Database } from "@aqui-suena/api/testing/d1";
 import { normalizeSql } from "@aqui-suena/api/testing/sql";
 import { describe, expect, it } from "vitest";
 
-const embedding = encodeMediaEmbedding(Array.from({ length: 768 }, () => 0.25));
+const embedding = Array.from(
+  new Uint8Array(encodeMediaEmbedding(Array.from({ length: 768 }, () => 0.25))),
+);
 
 const sampleRow = {
   id: "ins-1",

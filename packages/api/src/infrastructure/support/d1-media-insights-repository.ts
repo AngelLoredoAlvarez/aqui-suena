@@ -27,7 +27,7 @@ type MediaInsightRow = {
   ocr_text: string | null;
   caption: string | null;
   document: string;
-  embedding: ArrayBuffer | null;
+  embedding: ArrayBuffer | number[] | null;
   embedding_model: string | null;
   content_hash: string;
   status: string;
