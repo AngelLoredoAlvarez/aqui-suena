@@ -128,4 +128,20 @@ describe("D1MediaInsightsRepository", () => {
     const missing = new FakeD1Database(() => ({ run: { success: true, changes: 0 } }));
     expect(await new D1MediaInsightsRepository(missing.db).deleteByMediaId("missing")).toBe(false);
   });
+
+  it("lists failed insights below the retry limit for the cron sweep", async () => {
+    const failedRow = { ...sampleRow, status: "failed", attempts: 1 };
+    const fake = new FakeD1Database(() => ({ all: [failedRow] }));
+    const repository = new D1MediaInsightsRepository(fake.db);
+
+    const rows = await repository.listRetryable(5);
+
+    const sql = normalizeSql(fake.statements[0]?.sql);
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.status).toBe("failed");
+    expect(sql).toMatch(/WHERE status = 'failed' AND attempts < 4/);
+    expect(sql).toMatch(/ORDER BY updated_at, id LIMIT \?/);
+    expect(fake.statements[0]?.params).toEqual([5]);
+  });
 });

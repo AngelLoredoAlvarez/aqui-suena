@@ -37,6 +37,7 @@ export interface MediaInsightsRepository {
   findByMediaId(mediaId: string): Promise<MediaInsight | null>;
   save(input: SaveMediaInsightInput): Promise<MediaInsight>;
   deleteByMediaId(mediaId: string): Promise<boolean>;
+  listRetryable(limit: number): Promise<MediaInsight[]>;
 }
 
 function parseEnum<T extends string>(field: string, allowed: readonly T[], value: unknown): T {

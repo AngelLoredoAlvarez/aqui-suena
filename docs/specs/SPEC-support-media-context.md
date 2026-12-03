@@ -1,9 +1,8 @@
 # SPEC: Support media context (flyers, work photos, product photos)
 
-> **Status: proposed (2026-12-02); P0 foundation implemented (T1-T2).** The
-> `media_insights`, `media_insights_fts` and `ai_usage` migration and the media
-> insight repository, embedding and vision ports are on
-> `feat/media-insights-repository`; ingestion, retrieval and the feature flag are
+> **Status: proposed (2026-12-02); P0 foundation and ingest use case implemented
+> (T1-T3).** The migration, media insight repository/ports and ingest use case
+> are on `feat/media-insights-ingest`; triggers, retrieval and feature flags are
 > not implemented yet. This document is the handoff for that branch and
 > supersedes the multimodal media-retrieval sections of
 > `SPEC-support-chatbot.md`. Recommendation A is selected: D1 + Workers AI +
@@ -337,8 +336,8 @@ are stable.
 ## Phases
 
 1. **P0 — Foundation.** Migration for `media_insights`, FTS5 table and
-   `ai_usage`; repository and ports; environment feature flag off
-   (`MEDIA_CONTEXT_ENABLED`, fail-closed).
+   `ai_usage`; repository and ports; T4 feature flags: Cloudflare Flagship
+   binding behind a `FeatureFlags` port with a fail-closed environment fallback.
 2. **P1 — Text grounding.** Structured directory facts in `support.chat`; no
    images yet. Build the golden evaluation set.
 3. **P2 — Flyers.** Ingestion trigger on `flyers.create/update`, OCR, embedding,
