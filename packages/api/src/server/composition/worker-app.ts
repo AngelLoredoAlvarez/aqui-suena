@@ -2,15 +2,18 @@ import { CheckoutService } from "@aqui-suena/api/domain/billing/payments/use-cas
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
 import { IndexedMediaInsightsRepository } from "@aqui-suena/api/domain/support/indexed-media-insights-repository";
+import type { MediaInsightRetriever } from "@aqui-suena/api/domain/support/media-insight-retriever";
 import {
   FullCatalogRetriever,
   VectorPlanCatalogRetriever,
 } from "@aqui-suena/api/domain/support/plan-catalog";
 import { IngestMediaInsight } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
+import { RetrieveMediaInsights } from "@aqui-suena/api/domain/support/use-cases/retrieve-media-insights";
 import { D1PaymentEventRepository } from "@aqui-suena/api/infrastructure/billing/payments/d1-payment-event-repository";
 import type { R2ObjectStorage } from "@aqui-suena/api/infrastructure/media/r2-object-storage";
 import { D1PlanRepository } from "@aqui-suena/api/infrastructure/plans/d1-plan-repository";
 import { D1StationRepository } from "@aqui-suena/api/infrastructure/radio/d1-station-repository";
+import { D1MediaInsightCandidates } from "@aqui-suena/api/infrastructure/support/d1-media-insight-candidates";
 import { D1MediaInsightKeywordIndex } from "@aqui-suena/api/infrastructure/support/d1-media-insight-keyword-index";
 import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1-media-insights-repository";
 import { VectorizePlanVectorIndex } from "@aqui-suena/api/infrastructure/support/vectorize-plan-index";
@@ -65,6 +68,7 @@ export interface WorkerCore {
   readonly mediaStorage: R2ObjectStorage | undefined;
   readonly featureFlags: FeatureFlags;
   readonly mediaIngest: IngestMediaInsight | undefined;
+  readonly mediaInsightRetriever: MediaInsightRetriever | undefined;
 }
 
 /**
@@ -127,6 +131,15 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
         })
       : undefined;
 
+  const mediaInsightRetriever =
+    mediaEmbedding === undefined
+      ? undefined
+      : new RetrieveMediaInsights({
+          candidates: new D1MediaInsightCandidates(env.aqui_suena_db),
+          keywordIndex: mediaInsightKeywordIndex,
+          embedding: mediaEmbedding,
+        });
+
   return {
     ai,
     gatewayId,
@@ -137,6 +150,7 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
     mediaStorage,
     featureFlags,
     mediaIngest,
+    mediaInsightRetriever,
   };
 }
 

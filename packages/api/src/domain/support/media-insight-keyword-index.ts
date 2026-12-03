@@ -17,19 +17,24 @@ export interface MediaInsightKeywordIndex {
   search(query: MediaInsightKeywordQuery): Promise<MediaInsightKeywordMatch[]>;
 }
 
-export function mediaInsightKeywordExpression(text: string): string | null {
+export function mediaInsightSearchTerms(text: string): string[] {
   const terms =
     text
       .normalize("NFKC")
       .toLowerCase()
       .match(/[\p{L}\p{N}]+/gu) ?? [];
-  const unique = [...new Set(terms)].slice(0, MAX_MEDIA_INSIGHT_KEYWORD_TERMS);
 
-  if (unique.length === 0) {
+  return [...new Set(terms)];
+}
+
+export function mediaInsightKeywordExpression(text: string): string | null {
+  const terms = mediaInsightSearchTerms(text).slice(0, MAX_MEDIA_INSIGHT_KEYWORD_TERMS);
+
+  if (terms.length === 0) {
     return null;
   }
 
-  return unique.map((term) => `"${term}"`).join(" OR ");
+  return terms.map((term) => `"${term}"`).join(" OR ");
 }
 
 export function mediaInsightKeywordLimit(limit: number | undefined): number {

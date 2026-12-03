@@ -4,8 +4,15 @@ import {
   MAX_MEDIA_INSIGHT_KEYWORD_TERMS,
   mediaInsightKeywordExpression,
   mediaInsightKeywordLimit,
+  mediaInsightSearchTerms,
 } from "@aqui-suena/api/domain/support/media-insight-keyword-index";
 import { describe, expect, it } from "vitest";
+
+describe("mediaInsightSearchTerms", () => {
+  it("normalizes and deduplicates terms without capping the vocabulary", () => {
+    expect(mediaInsightSearchTerms("Tacos TACOS al pastor")).toEqual(["tacos", "al", "pastor"]);
+  });
+});
 
 describe("mediaInsightKeywordExpression", () => {
   it("quotes every token and joins candidates with OR", () => {

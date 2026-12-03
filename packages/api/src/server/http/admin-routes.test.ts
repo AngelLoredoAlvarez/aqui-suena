@@ -18,6 +18,7 @@ function fakeCore(overrides: Partial<WorkerCore> = {}): WorkerCore {
     mediaStorage: undefined,
     featureFlags: new EnvFeatureFlags({}),
     mediaIngest: undefined,
+    mediaInsightRetriever: undefined,
     ...overrides,
   };
 }

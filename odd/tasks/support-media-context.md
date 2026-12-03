@@ -5,10 +5,10 @@ media. A flyer is OCR'd, work and product photos are embedded with their
 structured listing facts, and `support.chat` answers only from the retrieved
 evidence. Free-tier constraint: D1 + Workers AI + FTS5/cosine, no media
 Vectorize, no AI Search. Design source: `docs/specs/SPEC-support-media-context.md`.
-Implementation branch: `feat/media-insights-fts`, based on `main` at da33294.
-Pull requests: #171 (T1), #172 (T2), #173 (T3), #174 (T4), #175 (T4b),
-#176 (BLOB fix) — all merged; #177 (T5, open). Test runner: `vitest run` per
-package plus `node --test "scripts/*.test.mjs"`.
+Implementation branch: `feat/media-insights-retrieval`, based on `main` at
+a329455. Pull requests: #171 (T1), #172 (T2), #173 (T3), #174 (T4), #175 (T4b),
+#176 (BLOB fix), #177 (T5) — all merged; #178 (T6, open). Test runner:
+`vitest run` per package plus `node --test "scripts/*.test.mjs"`.
 
 ## Specs
 
@@ -40,7 +40,7 @@ package plus `node --test "scripts/*.test.mjs"`.
 - T4 — S1/S2/S10 — inline — triggers in the photo and flyer routers plus `ctx.waitUntil`, the retry cron, and the Flagship-backed `FeatureFlags` port with fail-closed env fallback — DONE: code, tests, env fallback, cron and Flagship bindings (prod default `off`, staging default `on`); RED 7 files failed; GREEN 52 focused / API 194 files 1629 tests — commit 49db963
 - T4b — S1/S2 — inline — write controls: retry batch reduced to 5, daily purge of exhausted failed rows in batches of 100, and no-op photo/flyer updates skip ingestion — DONE; RED 7 failed; GREEN 70 focused / API 194 files 1638 tests / full 2298 tests — commit 396e922
 - T5 — S5 — inline — FTS5 sync and keyword retrieval — DONE: `MediaInsightKeywordIndex` port plus D1 adapter, `IndexedMediaInsightsRepository` application-managed sync (ready public indexed, pending/failed/private withdrawn), and safe FTS5 query building; RED 4 files failed (missing modules); GREEN 29 focused / API 198 files 1668 tests / full suite green — commit fe5d3c4
-- T6 — S4/S5/S6/S10 — inline — retrieval service: public/visibility filters, candidate cap, cosine, ranking — PENDING
+- T6 — S4/S5/S6/S10 — inline — retrieval service: public/visibility filters, candidate cap, cosine, ranking — DONE: `MediaInsightCandidates` port plus D1 adapter, pure cosine, hybrid keyword+semantic `RetrieveMediaInsights`, composition wiring; RED 5 files failed (missing modules and helper); GREEN 32 focused / API 202 files 1700 tests / full suite green — commit a3fa738
 - T7 — S7/S8 — inline — evidence pack, system prompt and post-generation validation in `support.chat` — PENDING
 - T8 — S9 — inline — `ai_usage` caps and deterministic fallbacks — PENDING (budget policy design in L10-L12)
 - T9 — S2/S3 — inline — on-demand caption/vision for a specific work/product image — PENDING (phase 3)
@@ -333,3 +333,41 @@ work unit; no task is marked done without observed evidence.
   changes, `pnpm test` clean (API 198 files / 1668 tests; all 7 tasks),
   `pnpm -r test:coverage` clean (API 93.32% statements / 83.36% branches /
   95.32% functions / 94.59% lines). Commit fe5d3c4 holds T5.
+- L27: T6 design decisions — retrieval is split into a
+  `MediaInsightCandidates` read port (`list` and `listByMediaIds`) with a D1
+  adapter, a pure `cosineSimilarity` helper and the `RetrieveMediaInsights`
+  use case behind the `MediaInsightRetriever` port. The D1 adapter enforces the
+  hard filters in SQL before any similarity work: `status = 'ready'`,
+  `visibility = 'public'`, `embedding IS NOT NULL` and a join to `businesses`
+  with `hidden_at IS NULL`; optional business, kind and category filters narrow
+  the same query. The semantic pool is capped at 200 rows ordered by
+  `updated_at DESC, media_id`; keyword search is capped at 100. Keyword hits
+  outside the capped pool are fetched by media id with the same filters, so an
+  exact term is not lost when the semantic cap would have excluded it, and FTS
+  rows orphaned by cascades resolve to no candidate and disappear. The query
+  embedding and the candidate reads run in parallel. Score is
+  `0.6 * max(0, cosine) + 0.4 * keywordCoverage`, where coverage is the fraction
+  of the capped query terms present in `document`, `ocr_text` or `caption`;
+  results below 0.3 are dropped, at most 5 are returned and ties break by
+  `mediaId`. A query without searchable terms returns no results without any
+  call. Keyword or keyword-candidate failures degrade to semantic-only; a query
+  embedding failure degrades to keyword-only; a candidate-list failure
+  propagates so T7 can fall back to plans-only. The composition root builds the
+  retriever only when the AI binding exists. No migration or new index: the
+  proof relies on the existing status index and the current data volume; measure
+  before adding retrieval indexes that would raise write cost.
+- L28: T6 evidence — files:
+  `domain/support/cosine-similarity.ts`, `media-insight-candidates.ts`,
+  `media-insight-retriever.ts`,
+  `domain/support/use-cases/retrieve-media-insights.ts`,
+  `infrastructure/support/d1-media-insight-candidates.ts`,
+  `server/composition/worker-app.ts`, the `mediaInsightSearchTerms` export in
+  `media-insight-keyword-index.ts`, and four new test files plus a real-SQLite
+  integration test (`server/local/media-insight-retrieval.test.ts`). RED: 5
+  files failed (four missing modules and the missing term helper). GREEN: 32
+  focused tests; support, infrastructure and local suites 21 files / 115 tests.
+  `pnpm arch` clean (767 modules, 2190 dependencies), `pnpm -r typecheck` clean,
+  `pnpm exec biome check .` clean (909 files), `db:generate` reports no schema
+  changes, `pnpm test` clean (API 202 files / 1700 tests; all 7 tasks),
+  `pnpm -r test:coverage` clean (API 93.4% statements / 83.54% branches /
+  95.43% functions / 94.63% lines). Commit a3fa738 holds T6.
