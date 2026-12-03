@@ -33,6 +33,8 @@ function candidate(
     mediaId,
     businessId: "biz-1",
     kind: "flyer",
+    category: "food",
+    planId: "community",
     document: "",
     ocrText: null,
     caption: null,

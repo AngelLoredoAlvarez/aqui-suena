@@ -1,0 +1,124 @@
+import { ENTITLEMENTS } from "@aqui-suena/api/domain/plans/entitlements";
+import type { Plan } from "@aqui-suena/api/domain/plans/plans";
+import { validateSupportAnswer } from "@aqui-suena/api/domain/support/support-answer-validation";
+import type { SupportEvidenceEntry } from "@aqui-suena/api/domain/support/support-evidence";
+import { describe, expect, it } from "vitest";
+
+const plans: Plan[] = [
+  {
+    id: "commerce",
+    name: "Comercios & Catálogo",
+    audience: "Catálogo completo.",
+    description: "Vende tus productos.",
+    benefits: ["Catálogo", "Productos"],
+    priceMonthly: 14900,
+    priceAnnual: 149000,
+    currency: "MXN",
+    active: true,
+    entitlements: ENTITLEMENTS.commerce,
+  },
+];
+
+function entry(overrides: Partial<SupportEvidenceEntry> = {}): SupportEvidenceEntry {
+  return {
+    mediaId: "med-1",
+    businessId: "biz-1",
+    businessName: "Taqueria Casa Rosa",
+    businessCategory: "food",
+    businessAddress: "Calle Reforma 10",
+    businessPhone: "+525512345678",
+    planId: "commerce",
+    kind: "flyer",
+    document: "Taqueria Casa Rosa | flyer | tacos al pastor",
+    ocrText: "2x1 los viernes",
+    caption: null,
+    productName: "Tacos al pastor",
+    productPrice: 12000,
+    workTitle: null,
+    hours: [{ id: "hour-1", businessId: "biz-1", day: 1, openMinute: 540, closeMinute: 1080 }],
+    imageUrl: null,
+    score: 0.9,
+    ...overrides,
+  };
+}
+
+function validate(reply: string, entries: SupportEvidenceEntry[] = [entry()]) {
+  return validateSupportAnswer(reply, { evidence: { entries }, plans });
+}
+
+describe("validateSupportAnswer", () => {
+  it("accepts prices, phones and times present in the evidence", () => {
+    const result = validate(
+      "En Taqueria Casa Rosa hay tacos al pastor a $120.00 MXN. Llama al +52 55 1234 5678. Abre de 9:00 a 18:00.",
+    );
+
+    expect(result.valid).toBe(true);
+    expect(result.violations).toEqual([]);
+  });
+
+  it("accepts plan prices from the plan catalog", () => {
+    const result = validate("El plan Comercios & Catálogo cuesta $149.00 MXN.", []);
+
+    expect(result.valid).toBe(true);
+  });
+
+  it("accepts a price present only in the OCR text", () => {
+    const result = validate("La promo es $99.00 MXN.", [
+      entry({ ocrText: "2x1 los viernes $99.00" }),
+    ]);
+
+    expect(result.valid).toBe(true);
+  });
+
+  it("accepts a phone without the country code", () => {
+    const result = validate("Llama al 55 1234 5678.", [entry()]);
+
+    expect(result.valid).toBe(true);
+  });
+
+  it("rejects an invented price", () => {
+    const result = validate("Cuesta $99.00 MXN.", [entry()]);
+
+    expect(result.valid).toBe(false);
+    expect(result.violations).toContain("price:99");
+  });
+
+  it("rejects an invented phone", () => {
+    const result = validate("Llama al +52 55 9999 9999.", [entry()]);
+
+    expect(result.valid).toBe(false);
+    expect(result.violations).toContain("phone:525599999999");
+  });
+
+  it("rejects an invented time", () => {
+    const result = validate("Abre a las 20:00.", [entry()]);
+
+    expect(result.valid).toBe(false);
+    expect(result.violations).toContain("time:20:00");
+  });
+
+  it("rejects a plan price that is not in the catalog", () => {
+    const result = validate("Cuesta $99.00 MXN.", []);
+
+    expect(result.valid).toBe(false);
+    expect(result.violations).toContain("price:99");
+  });
+
+  it("accepts an answer with no numeric facts", () => {
+    const result = validate("No tengo datos de ese negocio. Contacta soporte humano.", []);
+
+    expect(result.valid).toBe(true);
+  });
+
+  it("ignores numbers without a currency marker", () => {
+    const result = validate("Hay 2x1 los viernes y atención en 2026.", [entry()]);
+
+    expect(result.valid).toBe(true);
+  });
+
+  it("does not mistake a date for a phone number", () => {
+    const result = validate("Disponible desde 2026-12-03 a las 9:00.", [entry()]);
+
+    expect(result.valid).toBe(true);
+  });
+});

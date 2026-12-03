@@ -2,6 +2,7 @@ import {
   accountPreferences,
   accounts,
   aiUsage,
+  assistantStats,
   businesses,
   cfdiInvoices,
   flyers,
@@ -479,5 +480,26 @@ describe("aiUsage", () => {
   it("starts both counters at zero", () => {
     expect(columnByName(aiUsage, "count")?.default).toBe(0);
     expect(columnByName(aiUsage, "neuron_estimate")?.default).toBe(0);
+  });
+});
+
+describe("assistantStats", () => {
+  it("keys the daily counter by day, business, kind and channel", () => {
+    const [primaryKey] = getTableConfig(assistantStats).primaryKeys;
+
+    expect(primaryKey?.columns.map((column) => column.name)).toEqual([
+      "day",
+      "business_id",
+      "kind",
+      "channel",
+    ]);
+    expect(columnByName(assistantStats, "count")?.default).toBe(0);
+  });
+
+  it("indexes the owner report by business and day", () => {
+    expect(indexColumns(assistantStats, "assistant_stats_business_day_idx")).toEqual([
+      "business_id",
+      "day",
+    ]);
   });
 });

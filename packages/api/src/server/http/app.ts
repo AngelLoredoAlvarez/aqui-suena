@@ -28,7 +28,7 @@ import {
 } from "@aqui-suena/api/server/http/middleware/observability";
 import { rateLimitingMiddleware } from "@aqui-suena/api/server/http/middleware/rate-limit";
 import { createPublicImageHandler } from "@aqui-suena/api/server/http/public-images";
-import type { AiBinding } from "@aqui-suena/api/server/routers/support";
+import type { AiBinding, SupportAnswerer } from "@aqui-suena/api/server/routers/support";
 import { createContext, createSupabaseFromEnv } from "@aqui-suena/api/server/trpc/context";
 import type { BillingSurfaces } from "@aqui-suena/api/server/trpc/router";
 import { createAppRouter } from "@aqui-suena/api/server/trpc/router";
@@ -53,6 +53,7 @@ export interface AppOptions {
   mediaStorage?: ObjectStorage;
   featureFlags?: FeatureFlags;
   mediaIngest?: Pick<IngestMediaInsight, "execute">;
+  supportAnswer?: SupportAnswerer;
   backgroundTasks?: BackgroundTasks;
   paymentCustomerDeleter?: PaymentCustomerDeleter;
   subscriptionNotifier?: SubscriptionNotifier;
@@ -96,6 +97,7 @@ export function createApp(options: AppOptions): Hono {
     options.featureFlags,
     options.mediaIngest,
     options.backgroundTasks,
+    options.supportAnswer,
   );
 
   const supabase = createSupabaseFromEnv(options.supabaseUrl, options.supabaseAnonKey);

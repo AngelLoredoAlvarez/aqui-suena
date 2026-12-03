@@ -13,6 +13,8 @@ const sampleRow = {
   media_id: "med-1",
   business_id: "biz-1",
   kind: "flyer",
+  category: "food",
+  plan_id: "commerce",
   document: "Taqueria Casa Rosa | flyer | tacos al pastor",
   ocr_text: "2x1 los viernes",
   caption: null,
@@ -27,13 +29,15 @@ describe("D1MediaInsightCandidates", () => {
     const rows = await candidates.list({ limit: 200 });
 
     expect(normalizeSql(fake.statements[0]?.sql)).toBe(
-      "SELECT i.media_id, i.business_id, i.kind, i.document, i.ocr_text, i.caption, i.embedding FROM media_insights i JOIN businesses b ON b.id = i.business_id WHERE i.status = 'ready' AND i.visibility = 'public' AND i.embedding IS NOT NULL AND b.hidden_at IS NULL ORDER BY i.updated_at DESC, i.media_id LIMIT ?",
+      "SELECT i.media_id, i.business_id, i.kind, b.category, a.plan_id, i.document, i.ocr_text, i.caption, i.embedding FROM media_insights i JOIN businesses b ON b.id = i.business_id JOIN accounts a ON a.id = b.account_id WHERE i.status = 'ready' AND i.visibility = 'public' AND i.embedding IS NOT NULL AND b.hidden_at IS NULL ORDER BY i.updated_at DESC, i.media_id LIMIT ?",
     );
     expect(fake.statements[0]?.params).toEqual([200]);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.mediaId).toBe("med-1");
     expect(rows[0]?.businessId).toBe("biz-1");
     expect(rows[0]?.kind).toBe("flyer");
+    expect(rows[0]?.category).toBe("food");
+    expect(rows[0]?.planId).toBe("commerce");
     expect(rows[0]?.ocrText).toBe("2x1 los viernes");
     expect(rows[0]?.caption).toBeNull();
     expect(rows[0]?.embedding).toHaveLength(768);
@@ -83,6 +87,13 @@ describe("D1MediaInsightCandidates", () => {
 
   it("rejects an unknown persisted kind instead of casting it", async () => {
     const fake = new FakeD1Database(() => ({ all: [{ ...sampleRow, kind: "logo" }] }));
+    const candidates = new D1MediaInsightCandidates(fake.db);
+
+    await expect(candidates.list({ limit: 10 })).rejects.toBeInstanceOf(DataIntegrityError);
+  });
+
+  it("rejects an unknown persisted plan instead of casting it", async () => {
+    const fake = new FakeD1Database(() => ({ all: [{ ...sampleRow, plan_id: "premium" }] }));
     const candidates = new D1MediaInsightCandidates(fake.db);
 
     await expect(candidates.list({ limit: 10 })).rejects.toBeInstanceOf(DataIntegrityError);
