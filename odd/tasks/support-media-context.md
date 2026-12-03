@@ -256,3 +256,10 @@ work unit; no task is marked done without observed evidence.
   `[[flagship]]` and `[[env.staging.flagship]]` bindings in `wrangler.toml`.
   `wrangler deploy --dry-run` validated both environments and reports the
   expected `env.FLAGS` app ID and `MEDIA_CONTEXT_ENABLED` value.
+- L22: Retry sweep index — added `media_insights_retry_idx`, a partial index on
+  `(updated_at, id)` with `WHERE status = 'failed' AND attempts < 4`
+  (migration 0019). The migration test asserts the partial metadata and that
+  `EXPLAIN QUERY PLAN` uses the index without a `TEMP B-TREE`, so the cron reads
+  roughly the batch instead of scanning every exhausted failed row. D1 still
+  counts the table row plus affected index entries on each `media_insights`
+  write. Commit aeec58f holds the index.

@@ -166,8 +166,9 @@ context is not known yet).
 | `attempts`                 | integer                 | Retry counter, default 0.                                                                        |
 | `created_at`, `updated_at` | integer timestamp       | Existing repository convention.                                                                  |
 
-Indexes: unique `(media_id)`, `(business_id, kind, status)`, `(status)` for the
-retry sweep.
+Indexes: unique `(media_id)`, `(business_id, kind, status)`, `(status)`, and a
+partial `(updated_at, id) WHERE status = 'failed' AND attempts < 4` so the retry
+sweep reads only the batch instead of scanning the exhausted failed backlog.
 
 ### `media_insights_fts`
 
