@@ -456,6 +456,17 @@ describe("mediaInsights", () => {
     ]);
     expect(indexColumns(mediaInsights, "media_insights_status_idx")).toEqual(["status"]);
   });
+
+  it("adds a partial retry index for the failed sweep", () => {
+    const retryIndex = getTableConfig(mediaInsights).indexes.find(
+      (entry) => entry.config.name === "media_insights_retry_idx",
+    )?.config;
+
+    expect(
+      (retryIndex?.columns ?? []).map((column) => ("name" in column ? column.name : "sql")),
+    ).toEqual(["updated_at", "id"]);
+    expect(retryIndex?.where).toBeDefined();
+  });
 });
 
 describe("aiUsage", () => {
