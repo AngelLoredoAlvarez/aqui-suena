@@ -124,3 +124,10 @@ in the spec.
   failures fail closed. CSAM remains the manual Cloudflare Scanning Tool step
   documented in `packages/api/README.md`; no CSAM fixtures or real content are
   used. Focused tests pass with fakes.
+- L9 (2026-12-04): Privacy and staging — the approved notice states that text
+  and listener/owner images are processed with OpenAI for moderation and that
+  listener images are not stored on our servers. The exact es-MX copy lives in
+  the spec; the local §10.1 design references (gitignored) carry the same text.
+  OpenAI Moderation is accepted. `OPENAI_API_KEY` is configured in Infisical
+  staging and the staging Worker; provider-backed staging validation remains
+  pending the deploy.
