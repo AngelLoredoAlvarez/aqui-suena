@@ -104,3 +104,8 @@ in the spec.
   voseo/Spain forms and replaces the app name with "la app" unless the user
   explicitly asks for it; `outOfScope` and `blocked` fallbacks added; focused
   tests pass.
+- L6 (2026-12-04): T2 implemented — `RulesScopeGate` (zero neurons) and
+  `EmbeddingScopeGate` (Workers AI text embedding, ambiguous passes) behind a
+  layered gate; the answer use case refuses off-topic input before plan/media
+  retrieval and before the model, counts refusals in `ai_usage` kind `scope`
+  (`rejection:<gate>`) and returns `outOfScope`; focused tests pass.

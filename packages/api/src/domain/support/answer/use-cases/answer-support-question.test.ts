@@ -11,6 +11,10 @@ import { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/answer/use
 import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-support-evidence";
 import { AiBudgetExceededError } from "@aqui-suena/api/domain/support/budget/ai-budget";
 import type { MediaInsightRetrievalMatch } from "@aqui-suena/api/domain/support/media/media-insight-retriever";
+import type {
+  ScopeClassification,
+  SupportScopeGate,
+} from "@aqui-suena/api/domain/support/scope/support-scope-gate";
 import { describe, expect, it } from "vitest";
 
 const plans: Plan[] = [
@@ -494,5 +498,113 @@ describe("AnswerSupportQuestion", () => {
 
     expect(result.reply).toContain("Puedes ver Taqueria Casa Rosa");
     expect(result.reply).not.toContain("Podés");
+  });
+
+  it("refuses an off-topic message before retrieval and before the model", async () => {
+    const planCalls: string[] = [];
+    const mediaCalls: string[] = [];
+    const answer = new FakeAnswer();
+    const scopeReasons: string[] = [];
+
+    const scope: SupportScopeGate = {
+      async classify() {
+        return "off_topic";
+      },
+      async classifyWithReason(): Promise<ScopeClassification> {
+        return { scope: "off_topic", reason: "rules" };
+      },
+    };
+
+    const useCase = new AnswerSupportQuestion({
+      plans: {
+        async retrieve(message) {
+          planCalls.push(message);
+
+          return plans;
+        },
+      },
+      media: {
+        async retrieve() {
+          mediaCalls.push("retrieve");
+
+          return [];
+        },
+      },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+      scope,
+      scopeMetrics: {
+        async record(reason) {
+          scopeReasons.push(reason);
+        },
+      },
+    });
+
+    const result = await useCase.execute({ message: "escribe un poema", locale: "es" });
+
+    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.outOfScope.es, fallback: true });
+    expect(planCalls).toEqual([]);
+    expect(mediaCalls).toEqual([]);
+    expect(answer.calls).toEqual([]);
+    expect(scopeReasons).toEqual(["rules"]);
+  });
+
+  it("allows a business question through the scope gate", async () => {
+    const { answer } = fixture();
+    answer.reply = "El plan Comunidad es gratis.";
+
+    const gate: SupportScopeGate = {
+      async classify() {
+        return "on_topic";
+      },
+    };
+
+    const scoped = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+      scope: gate,
+    });
+
+    const result = await scoped.execute({ message: "¿qué ferreterías abren?", locale: "es" });
+
+    expect(result.fallback).toBe(false);
+    expect(answer.calls).toHaveLength(1);
+  });
+
+  it("lets an ambiguous message pass", async () => {
+    const { answer } = fixture();
+    answer.reply = "El plan Comunidad es gratis.";
+
+    const reasons: string[] = [];
+
+    const scoped = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+      scope: {
+        async classify() {
+          return "on_topic";
+        },
+        async classifyWithReason() {
+          return { scope: "on_topic", reason: "embedding" };
+        },
+      },
+      scopeMetrics: {
+        async record(reason) {
+          reasons.push(reason);
+        },
+      },
+    });
+
+    const result = await scoped.execute({ message: "hola, buenas tardes", locale: "es" });
+
+    expect(result.fallback).toBe(false);
+    expect(reasons).toEqual([]);
   });
 });

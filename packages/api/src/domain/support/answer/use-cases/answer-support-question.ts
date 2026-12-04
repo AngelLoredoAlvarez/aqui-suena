@@ -23,6 +23,12 @@ import type {
   MediaInsightRetrievalMatch,
   MediaInsightRetriever,
 } from "@aqui-suena/api/domain/support/media/media-insight-retriever";
+import type {
+  ScopeClassification,
+  ScopeReason,
+  SupportScopeGate,
+} from "@aqui-suena/api/domain/support/scope/support-scope-gate";
+import type { SupportScopeMetrics } from "@aqui-suena/api/domain/support/scope/support-scope-metrics";
 
 const MAIN_EVIDENCE_LIMIT = 5;
 const HIGHLIGHTED_EVIDENCE_LIMIT = 3;
@@ -46,6 +52,8 @@ export type AnswerSupportQuestionDeps = {
   readonly plan?: Pick<AccountPlanResolver, "resolve">;
   readonly flags?: Pick<FeatureFlags, "isEnabled">;
   readonly metrics?: Pick<AssistantMetrics, "record">;
+  readonly scope?: SupportScopeGate;
+  readonly scopeMetrics?: SupportScopeMetrics;
   readonly onError?: (message: string, error: unknown) => void;
 };
 
@@ -55,6 +63,14 @@ export class AnswerSupportQuestion {
   async execute(input: AnswerSupportQuestionInput): Promise<SupportAnswer> {
     if (this.deps.answer === undefined) {
       return { reply: SUPPORT_FALLBACKS.noAi[input.locale], fallback: true };
+    }
+
+    const scope = await this.classifyScope(input.message);
+
+    if (scope.scope === "off_topic") {
+      await this.recordScopeRejection(scope.reason);
+
+      return { reply: SUPPORT_FALLBACKS.outOfScope[input.locale], fallback: true };
     }
 
     const mediaEnabled = await this.mediaEnabled();
@@ -108,6 +124,39 @@ export class AnswerSupportQuestion {
     await this.recordMetrics(evidence, highlighted);
 
     return { reply: `${reply}${block}`, fallback: false };
+  }
+
+  private async classifyScope(message: string): Promise<ScopeClassification> {
+    if (this.deps.scope === undefined) {
+      return { scope: "on_topic", reason: "rules" };
+    }
+
+    try {
+      if (this.deps.scope.classifyWithReason !== undefined) {
+        return await this.deps.scope.classifyWithReason(message);
+      }
+
+      return {
+        scope: await this.deps.scope.classify(message),
+        reason: "rules",
+      };
+    } catch (error) {
+      this.report("support-answer: scope classification failed", error);
+
+      return { scope: "on_topic", reason: "rules" };
+    }
+  }
+
+  private async recordScopeRejection(reason: ScopeReason): Promise<void> {
+    if (this.deps.scopeMetrics === undefined) {
+      return;
+    }
+
+    try {
+      await this.deps.scopeMetrics.record(reason);
+    } catch (error) {
+      this.report("support-answer: scope metrics failed", error);
+    }
   }
 
   private async withAccountPlans(
