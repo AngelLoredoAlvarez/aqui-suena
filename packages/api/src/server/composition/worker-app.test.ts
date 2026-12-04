@@ -66,6 +66,26 @@ describe("createWorkerCore", () => {
     expect(core.aiBudget).toBeDefined();
   });
 
+  it("wires the on-demand image describer when AI, budget and R2 are configured", () => {
+    const core = createWorkerCore(
+      env({
+        AI: {} as never,
+        R2_ACCOUNT_ID: "acc",
+        R2_ACCESS_KEY_ID: "key",
+        R2_SECRET_ACCESS_KEY: "secret",
+        ...AI_BUDGET_VARS,
+      }),
+    );
+
+    expect(core.describeMediaImage).toBeDefined();
+  });
+
+  it("omits the image describer without media storage", () => {
+    const core = createWorkerCore(env({ AI: {} as never, ...AI_BUDGET_VARS }));
+
+    expect(core.describeMediaImage).toBeUndefined();
+  });
+
   it("fails closed by omitting AI when the budget configuration is missing", () => {
     const core = createWorkerCore(
       env({

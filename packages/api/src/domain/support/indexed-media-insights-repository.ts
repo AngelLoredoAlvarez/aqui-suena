@@ -15,14 +15,22 @@ export class IndexedMediaInsightsRepository implements MediaInsightsRepository {
     return this.insights.findByMediaId(mediaId);
   }
 
+  async updateCaption(mediaId: string, caption: string): Promise<MediaInsight | null> {
+    const insight = await this.insights.updateCaption(mediaId, caption);
+
+    if (insight === null) {
+      return null;
+    }
+
+    await this.syncIndex(insight);
+
+    return insight;
+  }
+
   async save(input: SaveMediaInsightInput): Promise<MediaInsight> {
     const insight = await this.insights.save(input);
 
-    if (insight.status === "ready" && insight.visibility === "public") {
-      await this.index.sync(insight.mediaId);
-    } else {
-      await this.index.remove(insight.mediaId);
-    }
+    await this.syncIndex(insight);
 
     return insight;
   }
@@ -41,5 +49,13 @@ export class IndexedMediaInsightsRepository implements MediaInsightsRepository {
 
   async listRetryable(limit: number): Promise<MediaInsight[]> {
     return this.insights.listRetryable(limit);
+  }
+
+  private async syncIndex(insight: MediaInsight): Promise<void> {
+    if (insight.status === "ready" && insight.visibility === "public") {
+      await this.index.sync(insight.mediaId);
+    } else {
+      await this.index.remove(insight.mediaId);
+    }
   }
 }

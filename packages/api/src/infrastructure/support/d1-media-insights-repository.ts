@@ -90,6 +90,17 @@ export class D1MediaInsightsRepository implements MediaInsightsRepository {
     return row ? this.mapRow(row as MediaInsightRow) : null;
   }
 
+  async updateCaption(mediaId: string, caption: string): Promise<MediaInsight | null> {
+    const row = await this.db
+      .prepare(
+        "UPDATE media_insights SET caption = ?, updated_at = ? WHERE media_id = ? RETURNING *",
+      )
+      .bind(caption, toEpoch(new Date()), mediaId)
+      .first();
+
+    return row ? this.mapRow(row as MediaInsightRow) : null;
+  }
+
   async save(input: SaveMediaInsightInput): Promise<MediaInsight> {
     const id = crypto.randomUUID();
     const now = toEpoch(new Date());

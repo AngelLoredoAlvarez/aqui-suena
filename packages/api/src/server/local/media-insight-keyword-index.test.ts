@@ -105,6 +105,17 @@ describe("media insight keyword index over SQLite FTS5", () => {
     expect(ftsRows(database, "med-1")).toBe(0);
   });
 
+  it("indexes a caption generated after the insight was already ready", async () => {
+    const { insights, keywordIndex } = fixture();
+
+    await insights.save(input());
+    expect(await keywordIndex.search({ text: "parrilla" })).toEqual([]);
+
+    await insights.updateCaption("med-1", "Un asador con una parrilla de carbón");
+
+    expect(await keywordIndex.search({ text: "parrilla" })).toEqual([{ mediaId: "med-1" }]);
+  });
+
   it("keeps a private ready insight out of the shared index", async () => {
     const { database, insights, keywordIndex } = fixture();
 

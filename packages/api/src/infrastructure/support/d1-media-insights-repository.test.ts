@@ -112,6 +112,32 @@ describe("D1MediaInsightsRepository", () => {
     await expect(repository.save(input())).rejects.toBeInstanceOf(DataIntegrityError);
   });
 
+  it("updates only the caption and returns the mapped row", async () => {
+    const fake = new FakeD1Database(() => ({
+      first: { ...sampleRow, caption: "Un plomero reparando una fuga" },
+    }));
+
+    const repository = new D1MediaInsightsRepository(fake.db);
+
+    const insight = await repository.updateCaption("med-1", "Un plomero reparando una fuga");
+
+    expect(normalizeSql(fake.statements[0]?.sql)).toBe(
+      "UPDATE media_insights SET caption = ?, updated_at = ? WHERE media_id = ? RETURNING *",
+    );
+    expect(fake.statements[0]?.params[0]).toBe("Un plomero reparando una fuga");
+    expect(typeof fake.statements[0]?.params[1]).toBe("number");
+    expect(fake.statements[0]?.params[2]).toBe("med-1");
+    expect(insight?.caption).toBe("Un plomero reparando una fuga");
+    expect(insight?.embedding).toHaveLength(768);
+  });
+
+  it("returns null when the caption target does not exist", async () => {
+    const fake = new FakeD1Database(() => ({ first: null }));
+    const repository = new D1MediaInsightsRepository(fake.db);
+
+    expect(await repository.updateCaption("missing", "caption")).toBeNull();
+  });
+
   it("rejects an unknown persisted kind instead of casting it", async () => {
     const fake = new FakeD1Database(() => ({ first: { ...sampleRow, kind: "logo" } }));
     const repository = new D1MediaInsightsRepository(fake.db);
