@@ -142,5 +142,15 @@ app_id = "60198128-c4ee-4dda-a1f5-48e9c0ebc632"
 binding = "PLAN_VECTORS"
 index_name = "aqui-suena-plan-catalog"
 
+# Rate limit bindings are not inherited by environments, so staging needs its
+# own block. A distinct namespace keeps staging counters separate from production.
+[[env.staging.ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1002"
+
+  [env.staging.ratelimits.simple]
+  limit = 100
+  period = 60
+
 [env.staging.triggers]
 crons = ["*/15 * * * *", "0 3 * * *"]
