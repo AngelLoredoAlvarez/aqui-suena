@@ -99,3 +99,8 @@ in the spec.
 - L4: Language — `es` means es-MX with tuteo; no voseo or Spain forms; the
   application name is allowed only when the user explicitly asks. The static
   chat greeting is UI copy, not model output.
+- L5 (2026-12-04): T1 implemented — the `es` prompt states es-MX, tuteo, the
+  configured-locale rule and the app-name policy; `sanitizeSupportReply` rewrites
+  voseo/Spain forms and replaces the app name with "la app" unless the user
+  explicitly asks for it; `outOfScope` and `blocked` fallbacks added; focused
+  tests pass.

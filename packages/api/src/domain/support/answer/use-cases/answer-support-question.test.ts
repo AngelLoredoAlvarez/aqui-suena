@@ -467,4 +467,32 @@ describe("AnswerSupportQuestion", () => {
     expect(result.reply).toContain("Other highlighted options");
     expect(answer.calls[0]?.user).toBe("<user_message>where can I eat?</user_message>");
   });
+
+  it("removes the application name from a routine answer", async () => {
+    const { useCase, answer } = fixture({ flag: false });
+    answer.reply = "En Aquí Suena puedes encontrar el plan Comunidad.";
+
+    const result = await useCase.execute({ message: "¿qué planes hay?", locale: "es" });
+
+    expect(result.reply).toBe("En la app puedes encontrar el plan Comunidad.");
+  });
+
+  it("keeps the application name when the user asks for it explicitly", async () => {
+    const { useCase, answer } = fixture({ flag: false });
+    answer.reply = "Esta app se llama Aquí Suena.";
+
+    const result = await useCase.execute({ message: "¿cómo se llama la app?", locale: "es" });
+
+    expect(result.reply).toContain("Aquí Suena");
+  });
+
+  it("rewrites voseo before appending the highlighted block", async () => {
+    const { useCase, answer } = fixture();
+    answer.reply = "Podés ver Taqueria Casa Rosa y sus tacos al pastor a $120.00 MXN.";
+
+    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+
+    expect(result.reply).toContain("Puedes ver Taqueria Casa Rosa");
+    expect(result.reply).not.toContain("Podés");
+  });
 });
