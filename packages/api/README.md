@@ -246,7 +246,7 @@ for a public build, no matter how convenient it looks.
 ## Support chatbot retrieval (Vectorize) and AI Gateway
 
 The `support.chat` router builds its plan-catalog context through the
-`PlanCatalogRetriever` port (`src/domain/support/plan-catalog.ts`). Two
+`PlanCatalogRetriever` port (`src/domain/support/answer/plan-catalog.ts`). Two
 implementations:
 
 - `FullCatalogRetriever` (default): injects every plan into the prompt. Used

@@ -1,5 +1,5 @@
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
-import type { IngestMediaInsight } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
+import type { IngestMediaInsight } from "@aqui-suena/api/domain/support/media/use-cases/ingest-media-insight";
 import { createWorkerCore } from "@aqui-suena/api/server/composition/worker-app";
 import type { WorkerEnv } from "@aqui-suena/api/server/worker-env";
 

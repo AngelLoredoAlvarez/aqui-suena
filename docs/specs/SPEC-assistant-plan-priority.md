@@ -265,7 +265,7 @@ plan.
 ### T7 policy and answer block
 
 Create a pure policy module, for example
-`domain/support/plan-priority.ts`, with functions for Option F:
+`domain/support/answer/plan-priority.ts`, with functions for Option F:
 
 ```text
 selectHighlightedAlternatives(matches, { topK, maxPerPlan, minScore }) -> matches
@@ -350,9 +350,9 @@ dashboard. No user content or PII is stored; only aggregate business events.
 - `packages/api/src/domain/plans/catalog.ts` — plan prices and names.
 - `packages/api/src/domain/ads/ranking.ts` — existing paid priority on the ads
   carousel.
-- `packages/api/src/domain/support/use-cases/retrieve-media-insights.ts` — T6
+- `packages/api/src/domain/support/media/use-cases/retrieve-media-insights.ts` — T6
   relevance ranking.
-- `packages/api/src/infrastructure/support/d1-media-insight-candidates.ts` — T6
+- `packages/api/src/infrastructure/support/d1/d1-media-insight-candidates.ts` — T6
   visibility filters and candidate query.
 - `packages/api/src/server/routers/support/index.ts` — current `support.chat`.
 - `docs/specs/SPEC-support-media-context.md` — retrieval and T7 evidence pack.

@@ -13,12 +13,12 @@ import { listenerStatusInput, listenerStatusOutput } from "@aqui-suena/api/domai
 import {
   type SupportStatus,
   supportStatusOutput,
-} from "@aqui-suena/api/domain/support/support-status";
+} from "@aqui-suena/api/domain/support/answer/support-status";
 import * as v from "valibot";
 
 export type { ListenerStatus } from "@aqui-suena/api/domain/radio/listener";
 export { listenerStatusInput, listenerStatusOutput } from "@aqui-suena/api/domain/radio/listener";
-export type { SupportStatus } from "@aqui-suena/api/domain/support/support-status";
+export type { SupportStatus } from "@aqui-suena/api/domain/support/answer/support-status";
 
 // Re-exported here so Next.js route handlers can use the proxy core through
 // the client-safe entry: stream-proxy has zero imports (no @trpc/server in

@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { DatabaseSync as Sqlite } from "node:sqlite";
-import type { AiUsageReserveInput } from "@aqui-suena/api/domain/support/ai-usage";
-import { D1AiUsageLedger } from "@aqui-suena/api/infrastructure/support/d1-ai-usage-ledger";
+import type { AiUsageReserveInput } from "@aqui-suena/api/domain/support/budget/ai-usage";
+import { D1AiUsageLedger } from "@aqui-suena/api/infrastructure/support/d1/d1-ai-usage-ledger";
 import { applyLocalMigrations } from "@aqui-suena/api/server/local/local-database";
 import { createNodeSqliteD1 } from "@aqui-suena/api/server/local/node-sqlite-d1";
 import { describe, expect, it } from "vitest";

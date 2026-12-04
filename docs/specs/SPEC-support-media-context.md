@@ -450,23 +450,23 @@ images.
 
 ## Failure modes and fallbacks
 
-| Failure                 | Behavior                                                                                                                          |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| No `AI` binding         | Existing no-AI fallback; media context is skipped.                                                                                |
-| OCR fails               | `failed` + retry up to 3; the flyer is excluded from answers until ready. Never claim its content.                                |
-| Embedding fails         | Insight withdrawn from the keyword index until a retry succeeds; no partial content is served.                                    |
-| D1 error                | Plans-only fallback; no fabricated media context.                                                                                 |
-| Validation fails        | Deterministic safe fallback; no highlighted block and no metrics for the invalid answer.                                          |
-| Media retrieval fails   | Plan-only answer; the failure is logged and the chat stays available.                                                             |
-| CPU risk                | Candidate cap; reduce dimensions or move retrieval to a later phase if a probe exceeds budget.                                    |
-| Daily cap reached       | No AI call; deterministic budget fallback; never paid overage unless configured.                                                  |
-| Business hidden/deleted | Insight removed/invalidated; retrieval join excludes it.                                                                          |
-| Photo becomes logo / product detached | Existing insight withdrawn on the terminal skip; retrieval stops returning it.                                        |
-| Caption request         | Foreign/missing/unknown image answers `NOT_FOUND`; flyer answers `BAD_REQUEST`; non-ready insight answers `CONFLICT`; no AI call. |
-| Caption model fails     | `BAD_GATEWAY`; the row keeps no caption and can be requested again.                                                               |
-| Listener image query    | The image stays in memory only; a per-IP cap and the global budget bound it; no image bytes reach logs or storage.                |
-| Image query cap         | No AI call; deterministic daily-limit or analysis-unavailable reply.                                                              |
-| Weak visual match       | At most one budgeted vision describe call, then hybrid text retrieval; no match asks for the business name or city.               |
+| Failure                               | Behavior                                                                                                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| No `AI` binding                       | Existing no-AI fallback; media context is skipped.                                                                                |
+| OCR fails                             | `failed` + retry up to 3; the flyer is excluded from answers until ready. Never claim its content.                                |
+| Embedding fails                       | Insight withdrawn from the keyword index until a retry succeeds; no partial content is served.                                    |
+| D1 error                              | Plans-only fallback; no fabricated media context.                                                                                 |
+| Validation fails                      | Deterministic safe fallback; no highlighted block and no metrics for the invalid answer.                                          |
+| Media retrieval fails                 | Plan-only answer; the failure is logged and the chat stays available.                                                             |
+| CPU risk                              | Candidate cap; reduce dimensions or move retrieval to a later phase if a probe exceeds budget.                                    |
+| Daily cap reached                     | No AI call; deterministic budget fallback; never paid overage unless configured.                                                  |
+| Business hidden/deleted               | Insight removed/invalidated; retrieval join excludes it.                                                                          |
+| Photo becomes logo / product detached | Existing insight withdrawn on the terminal skip; retrieval stops returning it.                                                    |
+| Caption request                       | Foreign/missing/unknown image answers `NOT_FOUND`; flyer answers `BAD_REQUEST`; non-ready insight answers `CONFLICT`; no AI call. |
+| Caption model fails                   | `BAD_GATEWAY`; the row keeps no caption and can be requested again.                                                               |
+| Listener image query                  | The image stays in memory only; a per-IP cap and the global budget bound it; no image bytes reach logs or storage.                |
+| Image query cap                       | No AI call; deterministic daily-limit or analysis-unavailable reply.                                                              |
+| Weak visual match                     | At most one budgeted vision describe call, then hybrid text retrieval; no match asks for the business name or city.               |
 
 ## Acceptance criteria
 
@@ -552,22 +552,22 @@ images.
   constraints.
 - `packages/api/src/server/routers/support/index.ts` — current `support.chat`
   and `support.describeImage`.
-- `packages/api/src/domain/support/plan-catalog.ts` — retriever port and the
+- `packages/api/src/domain/support/answer/plan-catalog.ts` — retriever port and the
   existing Vectorize plan path.
-- `packages/api/src/domain/support/use-cases/ingest-media-insight.ts` — ingest,
+- `packages/api/src/domain/support/media/use-cases/ingest-media-insight.ts` — ingest,
   OCR, embedding and retry state machine.
-- `packages/api/src/domain/support/use-cases/retrieve-media-insights.ts` —
+- `packages/api/src/domain/support/media/use-cases/retrieve-media-insights.ts` —
   hybrid keyword + cosine retrieval.
-- `packages/api/src/domain/support/use-cases/build-support-evidence.ts` — bounded
+- `packages/api/src/domain/support/answer/use-cases/build-support-evidence.ts` — bounded
   evidence pack.
-- `packages/api/src/domain/support/use-cases/answer-support-question.ts` —
+- `packages/api/src/domain/support/answer/use-cases/answer-support-question.ts` —
   evidence-only text answer with validation and the highlighted block.
-- `packages/api/src/domain/support/use-cases/describe-media-image.ts` — owner
+- `packages/api/src/domain/support/media/use-cases/describe-media-image.ts` — owner
   on-demand caption.
-- `packages/api/src/domain/support/use-cases/answer-image-query.ts` — transient
+- `packages/api/src/domain/support/media/use-cases/answer-image-query.ts` — transient
   listener image query.
-- `packages/api/src/domain/support/ai-budget.ts` and
-  `packages/api/src/infrastructure/support/d1-ai-usage-ledger.ts` — neuron
+- `packages/api/src/domain/support/budget/ai-budget.ts` and
+  `packages/api/src/infrastructure/support/d1/d1-ai-usage-ledger.ts` — neuron
   reservation, reconciliation and count caps.
 - `packages/api/src/server/routers/media/media.ts` — presign/confirm flow.
 - `packages/api/src/server/routers/directory/photos.ts` and `flyers.ts` — attach

@@ -1,7 +1,7 @@
 import type {
   AssistantMetricEvent,
   AssistantMetrics,
-} from "@aqui-suena/api/domain/support/assistant-metrics";
+} from "@aqui-suena/api/domain/support/answer/assistant-metrics";
 
 export class InMemoryAssistantMetrics implements AssistantMetrics {
   readonly events: AssistantMetricEvent[] = [];
