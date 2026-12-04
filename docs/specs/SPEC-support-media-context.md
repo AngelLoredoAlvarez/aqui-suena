@@ -1,16 +1,14 @@
 # SPEC: Support media context (flyers, work photos, product photos)
 
-> **Status: proposed (2026-12-02); P0 foundation, ingest, triggers, write
-> controls, the FTS5 keyword index, hybrid retrieval, grounded answers, the AI
-> budget caps, owner on-demand image descriptions and listener image queries
-> implemented (T1-T10).** The migration, media insight repository/ports, ingest
-> use case, trigger/cron wiring, Flagship app binding, application-managed
-> keyword index, public/visible hybrid retrieval service, evidence-only answer
-> path, plan-priority highlighted block, daily/monthly neuron budget,
-> `support.describeImage` owner endpoint and the transient listener image query
-> are in place. The owner-facing metrics report, click tracking and UI are not
-> implemented yet. This document
-> supersedes the multimodal media-retrieval sections of
+> **Status: implemented (2026-12-02; T1-T10, documentation closure T11);
+> independent verification T12 pending.** The migration, media insight
+> repository/ports, ingest use case, trigger/cron wiring, Flagship app binding,
+> application-managed keyword index, public/visible hybrid retrieval service,
+> evidence-only answer path, plan-priority highlighted block, daily/monthly
+> neuron budget, `support.describeImage` owner endpoint and the transient
+> listener image query are in place. The golden evaluation set, feedback loop,
+> owner-facing metrics report, click tracking and UI are not implemented yet.
+> This document supersedes the multimodal media-retrieval sections of
 > `SPEC-support-chatbot.md`. Recommendation A is selected: D1 + Workers AI +
 > FTS5/cosine in the Worker. AI Search and a media Vectorize index are explicitly
 > out of scope for the first implementation.
@@ -280,9 +278,9 @@ the shared index; owner-scoped questions read D1/R2 directly.
 
 ## Retrieval and generation
 
-`support.chat` keeps its current interface and gains an internal media context
-builder. The public input remains `{ message, locale }`; the server derives
-scope, never the client.
+`support.chat` keeps its text input `{ message, locale }` and gains an internal
+media context builder; T10 adds an optional `image` for listener queries. The
+server derives scope, never the client.
 
 1. **Intent and filters.** Detect business, category, product, work, plan or
    general intent; apply `businessId`, `category`, `kind` and public visibility
@@ -336,8 +334,9 @@ composition root builds the retriever only when the AI binding exists.
 
 ### Implemented grounding and plan-priority block (T7)
 
-`support.chat` keeps `{ message, locale }` and delegates to
-`AnswerSupportQuestion`. The use case retrieves plans and media in parallel and
+`support.chat` keeps its text input `{ message, locale }` and delegates to
+`AnswerSupportQuestion`; when an `image` is present it delegates to
+`AnswerImageQuery` (T10). The text use case retrieves plans and media in parallel and
 builds a bounded evidence pack from the top five matches: business name,
 category, address, phone, hours, media kind, product/work facts, OCR/caption,
 the canonical document and a signed image URL. The bilingual system prompt
@@ -505,9 +504,10 @@ images.
 4. **P3 — Work/product photos.** Image embeddings plus structured context;
    on-demand caption/vision only for a specific image, with caps.
 5. **P4 — Listener image queries.** Multimodal query image, no persistence,
-   dedicated cap.
-6. **P5 — Hardening.** Caps, feedback, reconciliation of hidden/deleted media,
-   metrics and docs.
+   dedicated cap. Implemented in T10.
+6. **P5 — Hardening.** Remaining: golden evaluation set, feedback, aggregate
+   outcome metrics, image-hash result cache, reconciliation of hidden/deleted
+   media and the owner-facing report.
 
 ## Open questions
 
@@ -541,9 +541,25 @@ images.
 
 - `docs/specs/SPEC-support-chatbot.md` — chatbot scope, current router and
   constraints.
-- `packages/api/src/server/routers/support/index.ts` — current `support.chat`.
+- `packages/api/src/server/routers/support/index.ts` — current `support.chat`
+  and `support.describeImage`.
 - `packages/api/src/domain/support/plan-catalog.ts` — retriever port and the
   existing Vectorize plan path.
+- `packages/api/src/domain/support/use-cases/ingest-media-insight.ts` — ingest,
+  OCR, embedding and retry state machine.
+- `packages/api/src/domain/support/use-cases/retrieve-media-insights.ts` —
+  hybrid keyword + cosine retrieval.
+- `packages/api/src/domain/support/use-cases/build-support-evidence.ts` — bounded
+  evidence pack.
+- `packages/api/src/domain/support/use-cases/answer-support-question.ts` —
+  evidence-only text answer with validation and the highlighted block.
+- `packages/api/src/domain/support/use-cases/describe-media-image.ts` — owner
+  on-demand caption.
+- `packages/api/src/domain/support/use-cases/answer-image-query.ts` — transient
+  listener image query.
+- `packages/api/src/domain/support/ai-budget.ts` and
+  `packages/api/src/infrastructure/support/d1-ai-usage-ledger.ts` — neuron
+  reservation, reconciliation and count caps.
 - `packages/api/src/server/routers/media/media.ts` — presign/confirm flow.
 - `packages/api/src/server/routers/directory/photos.ts` and `flyers.ts` — attach
   points (read these filenames in the tree; the photo/flyer routers are the

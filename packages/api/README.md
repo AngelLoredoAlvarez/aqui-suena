@@ -291,7 +291,8 @@ the binding is absent or fails.
 - The local Flagship store starts empty, so local evaluations return `false`
   until a local flag is created or pulled with
   `npx wrangler flagship flags pull <APP_ID>`.
-- The flag gates the photo/flyer triggers and the retry cron only; migrations
+- The flag gates the photo/flyer triggers, the retry cron, the media context in
+  `support.chat`, `support.describeImage` and listener image queries; migrations
   and repositories stay available.
 
 ### AI budget caps (T8)
