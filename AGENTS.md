@@ -10,6 +10,15 @@ This project uses the globally installed OpenCode skills. The local index is `.a
 - Never skip required steps such as spec, plan, or test when a skill demands them.
 - **Documentation maintenance is part of the work, not a follow-up:** whenever any update, improvement, fix, or feature is made, update the project's SPECs (`docs/specs/SPEC-*.md`) and `README.md` to reflect the change. Never leave specs or the README stale after a change.
 
+## Workflow and Review Gates (MANDATORY)
+
+These rules override any workflow default, including ODD task tracking, automatic work-unit commits and per-task PR automation.
+
+1. **Decompose large or complex features.** Split a large or complex feature into tasks before implementation. Each task must have a clear scope, acceptance criteria and verification.
+2. **One PR per task.** Deliver each task in its own pull request. Do not bundle multiple tasks into one PR. Stacked PRs are allowed only when each task still has its own PR and the user authorizes the stack.
+3. **No commits or PRs without explicit authorization.** Do not commit, amend, rebase, push or open a pull request unless the user explicitly authorizes that action for that change. A general feature request, a plan approval or an implementation instruction is not commit or PR authorization. Commit authorization and PR authorization are separate; approving one does not approve the other. Implement and verify changes in the working tree, show the diff, and wait for authorization. This applies to every change, including documentation, tests, fixes and workflow files.
+4. **Never commit on main.** `main` is protected and only receives merged pull requests. Every change, including documentation, tests, fixes and workflow files, is committed on a `feature/*`, `fix/*`, `docs/*` or `chore/*` branch and lands through a pull request. Never commit, amend, rebase or push directly to `main`.
+
 ## Intent → Skill Mapping
 
 Map the user's intent to the matching skill automatically:
