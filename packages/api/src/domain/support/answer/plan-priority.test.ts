@@ -17,6 +17,7 @@ function match(
   return {
     mediaId,
     businessId: `biz-${mediaId}`,
+    accountId: `acc-${mediaId}`,
     kind: "flyer",
     category: "food" as BusinessCategory,
     planId,

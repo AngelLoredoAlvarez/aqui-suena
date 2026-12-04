@@ -1,3 +1,7 @@
+import {
+  type MediaEmbeddingImage,
+  mediaImageDataUri,
+} from "@aqui-suena/api/domain/support/media/media-embedding";
 import type { MediaVisionModel } from "@aqui-suena/api/domain/support/media/media-vision";
 import { aiGatewayOptions } from "@aqui-suena/api/infrastructure/support/workers-ai/ai-gateway-options";
 
@@ -6,7 +10,11 @@ export interface AiMediaVisionBinding {
     model: string,
     inputs: unknown,
     options?: { gateway?: { id: string } },
-  ): Promise<{ answer?: string; caption?: string }>;
+  ): Promise<{
+    answer?: string;
+    caption?: string;
+    result?: { answer?: string; caption?: string };
+  }>;
 }
 
 const OCR_QUESTION =
@@ -15,6 +23,14 @@ const OCR_QUESTION =
 const DESCRIBE_QUESTION =
   "Describe the product, service or business shown in this image in one short sentence and transcribe any visible business text such as the name, offers or products. Do not identify people, faces, plates or private addresses. Do not infer names, prices or locations that are not visible.";
 
+function answerOf(result: { answer?: string; result?: { answer?: string } }): string {
+  return result.answer ?? result.result?.answer ?? "";
+}
+
+function captionOf(result: { caption?: string; result?: { caption?: string } }): string {
+  return result.caption ?? result.result?.caption ?? "";
+}
+
 export class WorkersAiMediaVisionModel implements MediaVisionModel {
   constructor(
     private readonly ai: AiMediaVisionBinding,
@@ -22,49 +38,52 @@ export class WorkersAiMediaVisionModel implements MediaVisionModel {
     private readonly gatewayId?: string,
   ) {}
 
-  async extractText(imageUrl: string): Promise<string> {
+  async extractText(image: MediaEmbeddingImage): Promise<string> {
     const result = await this.ai.run(
       this.model,
       {
         task: "query",
-        image: imageUrl,
+        image: mediaImageDataUri(image),
         question: OCR_QUESTION,
         temperature: 0.1,
         max_tokens: 1024,
+        stream: false,
       },
       aiGatewayOptions(this.gatewayId),
     );
 
-    return result.answer ?? "";
+    return answerOf(result);
   }
 
-  async caption(imageUrl: string): Promise<string> {
+  async caption(image: MediaEmbeddingImage): Promise<string> {
     const result = await this.ai.run(
       this.model,
       {
         task: "caption",
-        image: imageUrl,
+        image: mediaImageDataUri(image),
         caption_length: "short",
+        stream: false,
       },
       aiGatewayOptions(this.gatewayId),
     );
 
-    return result.caption ?? "";
+    return captionOf(result);
   }
 
-  async describe(imageUrl: string): Promise<string> {
+  async describe(image: MediaEmbeddingImage): Promise<string> {
     const result = await this.ai.run(
       this.model,
       {
         task: "query",
-        image: imageUrl,
+        image: mediaImageDataUri(image),
         question: DESCRIBE_QUESTION,
         temperature: 0.1,
         max_tokens: 200,
+        stream: false,
       },
       aiGatewayOptions(this.gatewayId),
     );
 
-    return result.answer ?? "";
+    return answerOf(result);
   }
 }

@@ -65,6 +65,14 @@ pnpm --filter @aqui-suena/api exec wrangler r2 bucket cors list aqui-suena-media
 
 Repeat with the production bucket when it exists.
 
+### HTTP rate limiting
+
+The Worker applies a coarse per-IP limit through the `RATE_LIMITER` binding. The
+top-level `[[ratelimits]]` block covers the default environment; Wrangler does
+not inherit it into environments, so `[env.staging]` declares its own block with
+namespace `1002` (100 requests per 60 seconds). Keep the namespace distinct so
+staging and production counters do not mix.
+
 ## Email (transactional)
 
 The email stack is implemented and wired through the composition root. What exists:
@@ -295,6 +303,15 @@ the binding is absent or fails.
   `support.chat`, `support.describeImage` and listener image queries; migrations
   and repositories stay available.
 
+### Media plan priority and highlighted block
+
+The highlighted `Destacado` block in `support.chat` resolves each candidate
+account's plan from its active subscription (`AccountPlanResolver`), not from the
+denormalized `accounts.plan_id`. Media ingestion writes the same
+subscription-derived plan into the insight document. The block is omitted when
+the answer cites no evidence business (for example, a plan-only answer) or when
+no relevant paid alternative exists.
+
 ### AI budget caps (T8)
 
 Every Workers AI call on the support paths reserves its estimated cost in
@@ -328,7 +345,9 @@ resets.
 work or product image on demand, stores it in `media_insights` and re-indexes the
 FTS row; a second request returns the stored caption without a model call. It is
 gated by `supportAssistant` and `mediaContext`, consumes the `caption` neuron
-budget and never re-embeds the image.
+budget and never re-embeds the image. The vision adapter sends the stored image
+bytes as a base64 data URI; remote image URLs are not reliable for the current
+Moondream deployment, so OCR and captions do not depend on signed URLs.
 
 ### Listener image queries (T10)
 

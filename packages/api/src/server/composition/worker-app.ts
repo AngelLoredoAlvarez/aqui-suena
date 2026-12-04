@@ -23,6 +23,7 @@ import { DescribeMediaImage } from "@aqui-suena/api/domain/support/media/use-cas
 import { IngestMediaInsight } from "@aqui-suena/api/domain/support/media/use-cases/ingest-media-insight";
 import { RetrieveMediaInsights } from "@aqui-suena/api/domain/support/media/use-cases/retrieve-media-insights";
 import { D1PaymentEventRepository } from "@aqui-suena/api/infrastructure/billing/payments/d1-payment-event-repository";
+import { SubscriptionAccountPlanResolver } from "@aqui-suena/api/infrastructure/billing/subscription-account-plan-resolver";
 import type { R2ObjectStorage } from "@aqui-suena/api/infrastructure/media/r2-object-storage";
 import { D1PlanRepository } from "@aqui-suena/api/infrastructure/plans/d1-plan-repository";
 import { D1StationRepository } from "@aqui-suena/api/infrastructure/radio/d1-station-repository";
@@ -165,7 +166,7 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
           insights: mediaInsights,
           media: directoryRepositories.media,
           businesses: directoryRepositories.business,
-          accounts: directoryRepositories.account,
+          plan: new SubscriptionAccountPlanResolver(directoryRepositories.subscription),
           photos: directoryRepositories.photo,
           flyers: directoryRepositories.flyer,
           products: directoryRepositories.product,
@@ -272,6 +273,7 @@ export function createWorkerApp(
             core.aiBudget,
           ),
           flags: featureFlags,
+          plan: new SubscriptionAccountPlanResolver(directoryRepositories.subscription),
           metrics: new D1AssistantMetrics(env.aqui_suena_db),
         });
 

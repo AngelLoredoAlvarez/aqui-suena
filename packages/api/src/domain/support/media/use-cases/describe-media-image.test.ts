@@ -1,6 +1,8 @@
 import type { Business } from "@aqui-suena/api/domain/directory/model/business";
 import type { Media } from "@aqui-suena/api/domain/media/media";
+import type { StoredObjectContent } from "@aqui-suena/api/domain/media/storage";
 import { AiBudgetExceededError } from "@aqui-suena/api/domain/support/budget/ai-budget";
+import type { MediaEmbeddingImage } from "@aqui-suena/api/domain/support/media/media-embedding";
 import type { MediaInsight } from "@aqui-suena/api/domain/support/media/media-insight";
 import {
   DescribeMediaImage,
@@ -84,13 +86,20 @@ class FakeInsights {
   }
 }
 
+const OBJECT: StoredObjectContent = {
+  key: "media/v1/med-1.jpg",
+  size: 3,
+  contentType: "image/jpeg",
+  bytes: new Uint8Array([7, 8, 9]),
+};
+
 class FakeVision {
-  readonly calls: string[] = [];
+  readonly calls: MediaEmbeddingImage[] = [];
   text = "Un plomero reparando una tubería.";
   error: Error | null = null;
 
-  async caption(imageUrl: string): Promise<string> {
-    this.calls.push(imageUrl);
+  async caption(image: MediaEmbeddingImage): Promise<string> {
+    this.calls.push(image);
 
     if (this.error !== null) {
       throw this.error;
@@ -101,7 +110,12 @@ class FakeVision {
 }
 
 function fixture(
-  options: { insight?: MediaInsight | null; business?: Business | null; media?: Media | null } = {},
+  options: {
+    insight?: MediaInsight | null;
+    business?: Business | null;
+    media?: Media | null;
+    object?: StoredObjectContent | null;
+  } = {},
 ) {
   const insights = new FakeInsights(options.insight === undefined ? insight() : options.insight);
   const vision = new FakeVision();
@@ -113,7 +127,9 @@ function fixture(
     businesses: {
       getById: async () => (options.business === undefined ? business : options.business),
     },
-    storage: { signedUrl: async (key) => `https://fake.r2/${key}?signed=1` },
+    storage: {
+      readObject: async () => (options.object === undefined ? OBJECT : options.object),
+    },
     vision,
     onError: (message) => {
       errors.push(message);
@@ -133,7 +149,7 @@ describe("DescribeMediaImage", () => {
       status: "ready",
       caption: "Un plomero reparando una tubería.",
     });
-    expect(vision.calls).toEqual(["https://fake.r2/media/v1/med-1.jpg?signed=1"]);
+    expect(vision.calls).toEqual([{ bytes: new Uint8Array([7, 8, 9]), mime: "image/jpeg" }]);
     expect(insights.updates).toEqual([
       { mediaId: media.id, caption: "Un plomero reparando una tubería." },
     ]);
@@ -176,6 +192,16 @@ describe("DescribeMediaImage", () => {
     const result = await useCase.execute({ accountId: "acc-other", mediaId: media.id });
 
     expect(result).toEqual({ status: "not_found" });
+    expect(vision.calls).toEqual([]);
+  });
+
+  it("returns not_found when the stored object is missing", async () => {
+    const { useCase, insights, vision } = fixture({ object: null });
+
+    const result = await useCase.execute({ accountId: business.accountId, mediaId: media.id });
+
+    expect(result).toEqual({ status: "not_found" });
+    expect(insights.updates).toEqual([]);
     expect(vision.calls).toEqual([]);
   });
 

@@ -9,10 +9,9 @@ import {
   imageCandidatesReply,
   imageMatchReply,
 } from "@aqui-suena/api/domain/support/media/image-query-replies";
-import {
-  type MediaEmbeddingImage,
-  type MediaEmbeddingModel,
-  mediaImageDataUri,
+import type {
+  MediaEmbeddingImage,
+  MediaEmbeddingModel,
 } from "@aqui-suena/api/domain/support/media/media-embedding";
 import type {
   MediaInsightCandidate,
@@ -58,6 +57,7 @@ function toRetrievalMatch({ candidate, score }: VisualMatch): MediaInsightRetrie
   return {
     mediaId: candidate.mediaId,
     businessId: candidate.businessId,
+    accountId: candidate.accountId,
     kind: candidate.kind,
     category: candidate.category,
     planId: candidate.planId,
@@ -209,7 +209,7 @@ export class AnswerImageQuery {
 
   private async description(image: MediaEmbeddingImage): Promise<string | null> {
     try {
-      return (await this.deps.vision.describe(mediaImageDataUri(image))).trim();
+      return (await this.deps.vision.describe(image)).trim();
     } catch (error) {
       if (!(error instanceof AiBudgetExceededError)) {
         this.report("image-query: vision description failed", error);

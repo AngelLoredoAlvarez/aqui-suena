@@ -1,4 +1,3 @@
-import type { AccountRepository } from "@aqui-suena/api/domain/accounts/account-repository";
 import type { Business, BusinessRepository } from "@aqui-suena/api/domain/directory/model/business";
 import type { FlyerRepository } from "@aqui-suena/api/domain/directory/model/flyer";
 import type { PhotoRepository } from "@aqui-suena/api/domain/directory/model/photo";
@@ -9,8 +8,13 @@ import type {
 } from "@aqui-suena/api/domain/directory/model/work-entry";
 import type { Media, MediaRepository } from "@aqui-suena/api/domain/media/media";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
+import type { AccountPlanResolver } from "@aqui-suena/api/domain/plans/account-plan";
+import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import { AiBudgetExceededError } from "@aqui-suena/api/domain/support/budget/ai-budget";
-import type { MediaEmbeddingModel } from "@aqui-suena/api/domain/support/media/media-embedding";
+import type {
+  MediaEmbeddingImage,
+  MediaEmbeddingModel,
+} from "@aqui-suena/api/domain/support/media/media-embedding";
 import type {
   MediaInsight,
   MediaInsightKind,
@@ -29,12 +33,12 @@ export type IngestMediaInsightDeps = {
   readonly insights: MediaInsightsRepository;
   readonly media: Pick<MediaRepository, "getById">;
   readonly businesses: Pick<BusinessRepository, "getById">;
-  readonly accounts: Pick<AccountRepository, "getById">;
+  readonly plan: Pick<AccountPlanResolver, "resolve">;
   readonly photos: Pick<PhotoRepository, "findByMediaId">;
   readonly flyers: Pick<FlyerRepository, "findByMediaId">;
   readonly products: Pick<ProductRepository, "getById">;
   readonly workEntries: Pick<WorkEntryRepository, "getById">;
-  readonly storage: Pick<ObjectStorage, "readObject" | "signedUrl">;
+  readonly storage: Pick<ObjectStorage, "readObject">;
   readonly embedding: MediaEmbeddingModel;
   readonly vision: MediaVisionModel;
 };
@@ -90,7 +94,7 @@ type AttachmentContext = {
 type ResolvedContext = AttachmentContext & {
   readonly media: Media;
   readonly business: Business;
-  readonly planId: string | null;
+  readonly planId: PlanId;
 };
 
 type Resolution =
@@ -188,7 +192,8 @@ export class IngestMediaInsight {
         throw new Error("Media object is missing or empty");
       }
 
-      const ocrText = await this.readOcrText(context);
+      const mediaImage = { bytes: object.bytes, mime: object.contentType };
+      const ocrText = await this.readOcrText(context, mediaImage);
 
       const document = mediaInsightDocument({
         business: context.business,
@@ -202,7 +207,7 @@ export class IngestMediaInsight {
       const embedding = await this.deps.embedding.embedDocument({
         title: context.business.name,
         text: document,
-        image: { bytes: object.bytes, mime: object.contentType },
+        image: mediaImage,
       });
 
       const saved = await this.deps.insights.save({
@@ -386,26 +391,26 @@ export class IngestMediaInsight {
       return { ok: false, result: skipped(media.id, "business_unavailable") };
     }
 
-    const account = await this.deps.accounts.getById(business.accountId);
-
     return {
       ok: true,
       context: {
         ...attachment,
         media,
         business,
-        planId: account?.planId ?? null,
+        planId: await this.deps.plan.resolve(business.accountId),
       },
     };
   }
 
-  private async readOcrText(context: ResolvedContext): Promise<string | null> {
+  private async readOcrText(
+    context: ResolvedContext,
+    image: MediaEmbeddingImage,
+  ): Promise<string | null> {
     if (context.kind !== "flyer") {
       return null;
     }
 
-    const imageUrl = await this.deps.storage.signedUrl(context.media.r2Key);
-    const text = await this.deps.vision.extractText(imageUrl);
+    const text = await this.deps.vision.extractText(image);
     const trimmed = text.trim();
 
     return trimmed.length === 0 ? null : trimmed;

@@ -124,8 +124,11 @@ Models:
   business.
 - `@cf/moondream/moondream3.1-9B-A2B`: image-to-text with `query`, `caption`,
   `point` and `detect` tasks; accepts a public HTTPS URL or a base64 data URI.
-  Used only for flyer OCR and on-demand image descriptions (27,273 neurons per
-  million input tokens, 90,909 per million output tokens).
+  The adapter sends the stored bytes as a base64 data URI with streaming disabled
+  because remote URLs returned empty results or an upstream error in staging and
+  the streamed payload is empty. Used only for flyer OCR
+  and on-demand image descriptions (27,273 neurons per million input tokens,
+  90,909 per million output tokens).
 - `@cf/meta/llama-3.1-8b-instruct-fast`: current `support.chat` generation model.
 - `@cf/meta/llama-3.2-11b-vision-instruct`: optional on-demand vision for one
   selected image (4,410 neurons per million input tokens, 61,493 per million
@@ -152,25 +155,25 @@ One row per attached image. Created after the image is attached to a listing,
 product or work entry, never at raw `media.confirm` time (the business/product
 context is not known yet).
 
-| Column                     | Type                    | Rules                                                                                            |
-| -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------ |
-| `id`                       | text PK                 | UUID.                                                                                            |
-| `media_id`                 | text FK `media.id`      | Unique; `ON DELETE CASCADE`.                                                                     |
-| `business_id`              | text FK `businesses.id` | `ON DELETE CASCADE`; indexed.                                                                    |
-| `photo_id`                 | text FK `photos.id`     | Nullable; `ON DELETE CASCADE`.                                                                   |
-| `flyer_id`                 | text FK `flyers.id`     | Nullable; `ON DELETE CASCADE`.                                                                   |
-| `kind`                     | text                    | `flyer`, `work`, `product`.                                                                      |
-| `visibility`               | text                    | `public` or `private`; only `public` rows are indexed for shared retrieval.                      |
-| `ocr_text`                 | text                    | Flyer OCR output; null for work/product photos.                                                  |
-| `caption`                  | text                    | Generated on demand through `support.describeImage`; null until requested.                       |
-| `document`                 | text                    | Canonical searchable text: business + category + plan + kind + OCR/caption + product/work facts. |
-| `embedding`                | blob                    | 768 float32 values (3,072 bytes).                                                                |
-| `embedding_model`          | text                    | Model ID and version used.                                                                       |
-| `content_hash`             | text                    | SHA-256 of the source identity + model + prompt version; prevents duplicate work.                |
-| `status`                   | text                    | `pending`, `ready`, `failed`.                                                                    |
-| `error`                    | text                    | Last failure, bounded length.                                                                    |
-| `attempts`                 | integer                 | Retry counter, default 0.                                                                        |
-| `created_at`, `updated_at` | integer timestamp       | Existing repository convention.                                                                  |
+| Column                     | Type                    | Rules                                                                                                   |
+| -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------- |
+| `id`                       | text PK                 | UUID.                                                                                                   |
+| `media_id`                 | text FK `media.id`      | Unique; `ON DELETE CASCADE`.                                                                            |
+| `business_id`              | text FK `businesses.id` | `ON DELETE CASCADE`; indexed.                                                                           |
+| `photo_id`                 | text FK `photos.id`     | Nullable; `ON DELETE CASCADE`.                                                                          |
+| `flyer_id`                 | text FK `flyers.id`     | Nullable; `ON DELETE CASCADE`.                                                                          |
+| `kind`                     | text                    | `flyer`, `work`, `product`.                                                                             |
+| `visibility`               | text                    | `public` or `private`; only `public` rows are indexed for shared retrieval.                             |
+| `ocr_text`                 | text                    | Flyer OCR output; null for work/product photos.                                                         |
+| `caption`                  | text                    | Generated on demand through `support.describeImage`; null until requested.                              |
+| `document`                 | text                    | Canonical searchable text: business + category + active plan + kind + OCR/caption + product/work facts. |
+| `embedding`                | blob                    | 768 float32 values (3,072 bytes).                                                                       |
+| `embedding_model`          | text                    | Model ID and version used.                                                                              |
+| `content_hash`             | text                    | SHA-256 of the source identity + model + prompt version; prevents duplicate work.                       |
+| `status`                   | text                    | `pending`, `ready`, `failed`.                                                                           |
+| `error`                    | text                    | Last failure, bounded length.                                                                           |
+| `attempts`                 | integer                 | Retry counter, default 0.                                                                               |
+| `created_at`, `updated_at` | integer timestamp       | Existing repository convention.                                                                         |
 
 Indexes: unique `(media_id)`, `(business_id, kind, status)`, `(status)`, and a
 partial `(updated_at, id) WHERE status = 'failed' AND attempts < 4` so the retry
@@ -256,9 +259,11 @@ keyword-only retrieval when the media embedding is blocked, and a retryable
    client can produce it before the presigned PUT; for existing media a throttled
    backfill may use the original while it stays within the model limits. The
    original remains the source for display.
-4. **Flyer OCR.** Call Moondream with a bounded extraction prompt: visible text,
-   offers, prices, phone, address, schedule. Store `ocr_text`; optionally a short
-   caption. Do not let the model invent missing fields.
+4. **Flyer OCR.** Send the stored image bytes to Moondream as a base64 data URI
+   (remote URLs are not reliable for this model) with a bounded extraction
+   prompt: visible text, offers, prices, phone, address, schedule. Store
+   `ocr_text`; optionally a short caption. Do not let the model invent missing
+   fields.
 5. **Work/product context.** Read the attached `work_entries`/`products` row and
    the business row. Compose the canonical document. Do not caption every photo.
 6. **Embed.** Embed the canonical document together with the image
@@ -355,8 +360,12 @@ Invalid answers are replaced by a deterministic fallback and no highlighted
 block is appended. The accepted plan-priority policy (Option F) then appends a
 deterministic `Destacado`/`Featured` block with up to two Comercios & Catálogo
 and one Oficios & Servicios in the same category as the main evidence, excluding
-businesses cited by name, ordered by plan priority. The block is omitted when
-there is no relevant paid alternative and never replaces the main answer.
+businesses cited by name, ordered by plan priority. Plan priority resolves each
+candidate account's active subscription (`AccountPlanResolver`) instead of the
+denormalized `accounts.plan_id`. The block is omitted when the answer cites no
+evidence business (for example, a plan-only answer), because "other options"
+only make sense relative to a cited business, and when there is no relevant paid
+alternative; it never replaces the main answer.
 
 Assistant metrics are daily counters in `assistant_stats`, keyed by day,
 business, kind (`citation`/`impression`/`click`) and channel
@@ -374,9 +383,10 @@ the `caption` of one work or product image on demand. It never captions in bulk:
 it resolves the media insight, verifies that the business belongs to the caller
 (foreign, missing and unknown images answer `NOT_FOUND`), rejects flyers and
 non-ready insights, and returns the stored caption without a model call when one
-already exists. Otherwise it signs the media URL, calls the caption task through
-the budgeted media-vision adapter (`caption` usage kind), bounds the text to 500
-characters and updates only the caption through `updateCaption`, which re-syncs
+already exists. Otherwise it reads the stored object bytes and calls the caption
+task through the budgeted media-vision adapter with a base64 data URI (`caption`
+usage kind), bounds the text to 500 characters and updates only the caption
+through `updateCaption`, which re-syncs
 the FTS row. The stored embedding is not recomputed: the caption improves keyword
 retrieval and the answer evidence, while semantic retrieval keeps the ingest
 vector. An exhausted budget answers `TOO_MANY_REQUESTS` and stores nothing. The

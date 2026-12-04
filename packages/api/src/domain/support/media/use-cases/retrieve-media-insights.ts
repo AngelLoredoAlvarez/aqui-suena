@@ -148,6 +148,7 @@ export class RetrieveMediaInsights implements MediaInsightRetriever {
     return {
       mediaId: candidate.mediaId,
       businessId: candidate.businessId,
+      accountId: candidate.accountId,
       kind: candidate.kind,
       category: candidate.category,
       planId: candidate.planId,
