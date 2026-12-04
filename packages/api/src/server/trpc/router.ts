@@ -13,6 +13,7 @@ import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
 import type { StationRepository } from "@aqui-suena/api/domain/radio/station";
+import type { AssistantMetrics } from "@aqui-suena/api/domain/support/answer/assistant-metrics";
 import { SupportAssistantAvailability } from "@aqui-suena/api/domain/support/answer/support-assistant-availability";
 import type { AnswerImageQuery } from "@aqui-suena/api/domain/support/media/use-cases/answer-image-query";
 import type { DescribeMediaImage } from "@aqui-suena/api/domain/support/media/use-cases/describe-media-image";
@@ -67,6 +68,7 @@ export function createAppRouter(
   answerImage?: Pick<AnswerImageQuery, "execute">,
   imageModeration?: Pick<ImageModeration, "check">,
   imageModerationAbuse?: Pick<ModerationAbuseCounter, "record">,
+  supportMetrics?: Pick<AssistantMetrics, "record">,
 ) {
   const supportAvailability = new SupportAssistantAvailability(featureFlags);
 
@@ -151,6 +153,7 @@ export function createAppRouter(
       describeMediaImage,
       featureFlags,
       answerImage,
+      supportMetrics,
     ),
   });
 }

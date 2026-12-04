@@ -66,6 +66,9 @@ export class BuildSupportEvidence {
         document: this.text(match.document) ?? "",
         ocrText: this.text(match.ocrText),
         caption: this.text(match.caption),
+        productId: attachment.productId,
+        flyerId: attachment.flyerId,
+        photoId: attachment.photoId,
         productName: attachment.productName,
         productPrice: attachment.productPrice,
         workTitle: attachment.workTitle,
@@ -106,24 +109,46 @@ export class BuildSupportEvidence {
   }
 
   private async attachment(match: MediaInsightRetrievalMatch): Promise<{
+    productId: string | null;
+    flyerId: string | null;
+    photoId: string | null;
     productName: string | null;
     productPrice: number | null;
     workTitle: string | null;
   }> {
     if (match.kind === "flyer") {
-      return { productName: null, productPrice: null, workTitle: null };
+      const flyer = await this.deps.flyers.findByMediaId(match.mediaId);
+
+      return {
+        productId: null,
+        flyerId: flyer?.id ?? null,
+        photoId: null,
+        productName: null,
+        productPrice: null,
+        workTitle: null,
+      };
     }
 
     const photo = await this.deps.photos.findByMediaId(match.mediaId);
 
     if (photo === null) {
-      return { productName: null, productPrice: null, workTitle: null };
+      return {
+        productId: null,
+        flyerId: null,
+        photoId: null,
+        productName: null,
+        productPrice: null,
+        workTitle: null,
+      };
     }
 
     if (photo.productId !== null) {
       const product = await this.deps.products.getById(photo.productId);
 
       return {
+        productId: photo.productId,
+        flyerId: null,
+        photoId: photo.id,
         productName: product?.name ?? null,
         productPrice: product?.price ?? null,
         workTitle: null,
@@ -134,13 +159,23 @@ export class BuildSupportEvidence {
       const workEntry = await this.deps.workEntries.getById(photo.workEntryId);
 
       return {
+        productId: null,
+        flyerId: null,
+        photoId: photo.id,
         productName: null,
         productPrice: null,
         workTitle: workEntry?.title ?? null,
       };
     }
 
-    return { productName: null, productPrice: null, workTitle: null };
+    return {
+      productId: null,
+      flyerId: null,
+      photoId: photo.id,
+      productName: null,
+      productPrice: null,
+      workTitle: null,
+    };
   }
 
   private async imageUrl(media: Media | null): Promise<string | null> {

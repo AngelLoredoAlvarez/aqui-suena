@@ -86,6 +86,9 @@ function entry(
     document: "evidence",
     ocrText: null,
     caption: null,
+    productId: null,
+    flyerId: null,
+    photoId: null,
     productName: null,
     productPrice: null,
     workTitle: null,
@@ -186,6 +189,7 @@ function fixture(options: { flag?: boolean; withMedia?: boolean } = {}) {
         "med-community",
         entry("med-community", "biz-community", "community", {
           businessName: "Taqueria Casa Rosa",
+          flyerId: "flyer-community",
           productName: "Tacos al pastor",
           productPrice: 12000,
           document: "Taqueria Casa Rosa | flyer | tacos al pastor",
@@ -195,6 +199,7 @@ function fixture(options: { flag?: boolean; withMedia?: boolean } = {}) {
         "med-commerce",
         entry("med-commerce", "biz-commerce", "commerce", {
           businessName: "Pizzeria Napoli",
+          flyerId: "flyer-commerce",
           productName: "Pizza napolitana",
           productPrice: 15000,
         }),
@@ -203,6 +208,7 @@ function fixture(options: { flag?: boolean; withMedia?: boolean } = {}) {
         "med-trades",
         entry("med-trades", "biz-trades", "trades", {
           businessName: "Plomeria Ruiz",
+          flyerId: "flyer-trades",
           workTitle: "Reparación de fuga",
         }),
       ],
@@ -241,6 +247,7 @@ describe("AnswerSupportQuestion", () => {
 
     expect(result.fallback).toBe(false);
     expect(result.reply).toBe("El plan Comunidad es gratis.");
+    expect(result.links).toEqual([]);
     expect(evidence.calls).toEqual([]);
     expect(metrics.events).toEqual([]);
   });
@@ -259,6 +266,32 @@ describe("AnswerSupportQuestion", () => {
     expect(result.reply.indexOf("Pizzeria Napoli")).toBeLessThan(
       result.reply.indexOf("Plomeria Ruiz"),
     );
+    expect(result.links).toEqual([
+      {
+        kind: "flyer",
+        businessId: "biz-community",
+        flyerId: "flyer-community",
+        mediaId: "med-community",
+        label: "Taqueria Casa Rosa",
+        channel: "organic",
+      },
+      {
+        kind: "flyer",
+        businessId: "biz-commerce",
+        flyerId: "flyer-commerce",
+        mediaId: "med-commerce",
+        label: "Pizzeria Napoli",
+        channel: "highlighted",
+      },
+      {
+        kind: "flyer",
+        businessId: "biz-trades",
+        flyerId: "flyer-trades",
+        mediaId: "med-trades",
+        label: "Plomeria Ruiz",
+        channel: "highlighted",
+      },
+    ]);
     expect(metrics.events).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ businessId: "biz-community", kind: "citation" }),
@@ -266,6 +299,59 @@ describe("AnswerSupportQuestion", () => {
         expect.objectContaining({ businessId: "biz-trades", kind: "impression" }),
       ]),
     );
+  });
+
+  it("links a cited product and ignores uncited candidates", async () => {
+    const productMatch = match("med-product", "biz-product", "commerce", 0.9);
+    const uncitedMatch = match("med-uncited", "biz-uncited", "community", 0.6);
+
+    const answer = new FakeAnswer();
+    answer.reply = "En Taqueria Casa Rosa hay tacos al pastor a $120.00 MXN.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [productMatch, uncitedMatch] },
+      evidence: new FakeEvidence(
+        new Map([
+          [
+            "med-product",
+            entry("med-product", "biz-product", "commerce", {
+              businessName: "Taqueria Casa Rosa",
+              kind: "product",
+              productId: "prod-1",
+              productName: "Tacos al pastor",
+              productPrice: 12000,
+            }),
+          ],
+          [
+            "med-uncited",
+            entry("med-uncited", "biz-uncited", "commerce", {
+              businessName: "Otra Cocina",
+              kind: "product",
+              productId: "prod-2",
+              productName: "Pizza",
+            }),
+          ],
+        ]),
+      ),
+      answer,
+      flags: { isEnabled: async () => true },
+      metrics: new FakeMetrics(),
+    });
+
+    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+
+    expect(result.links).toEqual([
+      {
+        kind: "product",
+        businessId: "biz-product",
+        productId: "prod-1",
+        mediaId: "med-product",
+        label: "Tacos al pastor",
+        channel: "organic",
+      },
+    ]);
+    expect(result.links.some((link) => link.businessId === "biz-uncited")).toBe(false);
   });
 
   it("resolves the highlighted priority from the active subscription plan", async () => {
@@ -422,7 +508,7 @@ describe("AnswerSupportQuestion", () => {
 
     const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
 
-    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.budget.es, fallback: true });
+    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.budget.es, fallback: true, links: [] });
     expect(result.reply).not.toContain("Otras opciones destacadas");
     expect(metrics.events).toEqual([]);
     expect(errors).toContain("support-answer: AI budget exhausted");
@@ -434,7 +520,7 @@ describe("AnswerSupportQuestion", () => {
 
     const result = await useCase.execute({ message: "where can I eat?", locale: "en" });
 
-    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.budget.en, fallback: true });
+    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.budget.en, fallback: true, links: [] });
   });
 
   it("continues with plans when media retrieval fails", async () => {
@@ -579,7 +665,7 @@ describe("AnswerSupportQuestion", () => {
 
     const result = await useCase.execute({ message: "escribe un poema", locale: "es" });
 
-    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.outOfScope.es, fallback: true });
+    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.outOfScope.es, fallback: true, links: [] });
     expect(planCalls).toEqual([]);
     expect(mediaCalls).toEqual([]);
     expect(answer.calls).toEqual([]);
@@ -701,7 +787,7 @@ describe("AnswerSupportQuestion", () => {
       actor: { ipHash: "hash" },
     });
 
-    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.blocked.es, fallback: true });
+    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.blocked.es, fallback: true, links: [] });
     expect(moderation.calls).toEqual([]);
     expect(abuse.recorded).toEqual([["ip:hash"]]);
     expect(planCalls).toEqual([]);
@@ -732,7 +818,7 @@ describe("AnswerSupportQuestion", () => {
       actor: { ipHash: "hash" },
     });
 
-    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.blocked.es, fallback: true });
+    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.blocked.es, fallback: true, links: [] });
     expect(moderation.calls).toEqual(["contenido explícito"]);
     expect(abuse.recorded).toEqual([["ip:hash"]]);
     expect(answer.calls).toEqual([]);
@@ -761,7 +847,7 @@ describe("AnswerSupportQuestion", () => {
       actor: { ipHash: "hash" },
     });
 
-    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.blocked.es, fallback: true });
+    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.blocked.es, fallback: true, links: [] });
     expect(moderation.calls).toEqual([]);
     expect(answer.calls).toEqual([]);
   });

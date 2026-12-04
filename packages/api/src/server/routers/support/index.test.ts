@@ -1,3 +1,4 @@
+import type { AssistantMetricEvent } from "@aqui-suena/api/domain/support/answer/assistant-metrics";
 import { IMAGE_QUERY_REPLIES } from "@aqui-suena/api/domain/support/media/image-query-replies";
 import type { DescribeMediaImageResult } from "@aqui-suena/api/domain/support/media/use-cases/describe-media-image";
 import {
@@ -18,7 +19,7 @@ function imageAnswerer(reply = "Coincidencia visual: Taquería Casa Rosa") {
     async execute(input: { image: ListenerImage; locale: string; ipHash?: string }) {
       calls.push(input);
 
-      return { reply, fallback: false };
+      return { reply, fallback: false, links: [] };
     },
   };
 }
@@ -60,7 +61,18 @@ function answerer(reply: string) {
     }) {
       calls.push(input);
 
-      return { reply, fallback: false };
+      return { reply, fallback: false, links: [] };
+    },
+  };
+}
+
+function clickMetrics() {
+  const events: AssistantMetricEvent[] = [];
+
+  return {
+    events,
+    async record(input: readonly AssistantMetricEvent[]) {
+      events.push(...input);
     },
   };
 }
@@ -108,7 +120,7 @@ describe("support.chat", () => {
     const caller = router.createCaller({ user: null });
     const result = await caller.chat({ message: "hola", locale: "es" });
 
-    expect(result).toEqual({ reply: "respuesta", fallback: false });
+    expect(result).toEqual({ reply: "respuesta", fallback: false, links: [] });
     expect(answer.calls).toEqual([{ message: "hola", locale: "es" }]);
   });
 
@@ -276,6 +288,7 @@ describe("support.chat with a listener image", () => {
     expect(result).toEqual({
       reply: "Coincidencia visual: Taquería Casa Rosa",
       fallback: false,
+      links: [],
     });
     expect(answerImage.calls).toHaveLength(1);
     expect(answerImage.calls[0]?.image.bytes).toEqual(new Uint8Array([1, 2, 3]));
@@ -357,7 +370,11 @@ describe("support.chat with a listener image", () => {
       image,
     });
 
-    expect(result).toEqual({ reply: IMAGE_QUERY_REPLIES.unavailable.es, fallback: true });
+    expect(result).toEqual({
+      reply: IMAGE_QUERY_REPLIES.unavailable.es,
+      fallback: true,
+      links: [],
+    });
     expect(answerImage.calls).toEqual([]);
   });
 
@@ -370,7 +387,11 @@ describe("support.chat with a listener image", () => {
       image,
     });
 
-    expect(result).toEqual({ reply: IMAGE_QUERY_REPLIES.unavailable.en, fallback: true });
+    expect(result).toEqual({
+      reply: IMAGE_QUERY_REPLIES.unavailable.en,
+      fallback: true,
+      links: [],
+    });
   });
 
   it("keeps the global assistant switch in front of the image path", async () => {
@@ -412,7 +433,105 @@ describe("support.chat with a listener image", () => {
       locale: "es",
     });
 
-    expect(result).toEqual({ reply: "respuesta de texto", fallback: false });
+    expect(result).toEqual({ reply: "respuesta de texto", fallback: false, links: [] });
     expect(answerImage.calls).toEqual([]);
+  });
+});
+
+describe("support.recordLinkClick", () => {
+  it("records a click with the channel and media id", async () => {
+    const metrics = clickMetrics();
+    const router = createSupportRouter(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      metrics,
+    );
+
+    const result = await router.createCaller({ user: null }).recordLinkClick({
+      businessId: "biz-1",
+      channel: "highlighted",
+      mediaId: "med-1",
+    });
+
+    expect(result).toEqual({ recorded: true });
+    expect(metrics.events).toEqual([
+      {
+        businessId: "biz-1",
+        mediaId: "med-1",
+        kind: "click",
+        channel: "highlighted",
+      },
+    ]);
+  });
+
+  it("records an organic business click without a media id", async () => {
+    const metrics = clickMetrics();
+    const router = createSupportRouter(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      metrics,
+    );
+
+    await router.createCaller({ user: null }).recordLinkClick({
+      businessId: "biz-1",
+      channel: "organic",
+    });
+
+    expect(metrics.events).toEqual([
+      { businessId: "biz-1", mediaId: null, kind: "click", channel: "organic" },
+    ]);
+  });
+
+  it("rejects an unknown channel", async () => {
+    const router = createSupportRouter(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      clickMetrics(),
+    );
+
+    await expect(
+      router.createCaller({ user: null }).recordLinkClick({
+        businessId: "biz-1",
+        channel: "sponsored" as "organic",
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("rejects an empty business id", async () => {
+    const router = createSupportRouter(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      clickMetrics(),
+    );
+
+    await expect(
+      router.createCaller({ user: null }).recordLinkClick({
+        businessId: "",
+        channel: "organic",
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("reports a click as not recorded when analytics are not wired", async () => {
+    const router = createSupportRouter();
+
+    const result = await router.createCaller({ user: null }).recordLinkClick({
+      businessId: "biz-1",
+      channel: "organic",
+    });
+
+    expect(result).toEqual({ recorded: false });
   });
 });

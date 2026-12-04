@@ -11,6 +11,11 @@ import type { SupportAnswerModel } from "@aqui-suena/api/domain/support/answer/s
 import { validateSupportAnswer } from "@aqui-suena/api/domain/support/answer/support-answer-validation";
 import type { SupportEvidencePack } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/answer/support-fallbacks";
+import type { SupportLink } from "@aqui-suena/api/domain/support/answer/support-links";
+import {
+  buildSupportLinks,
+  citedEntries,
+} from "@aqui-suena/api/domain/support/answer/support-links";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
 import { buildSupportPrompt } from "@aqui-suena/api/domain/support/answer/support-prompt";
 import {
@@ -53,6 +58,7 @@ export type AnswerSupportQuestionInput = {
 export type SupportAnswer = {
   readonly reply: string;
   readonly fallback: boolean;
+  readonly links: readonly SupportLink[];
 };
 
 export type AnswerSupportQuestionDeps = {
@@ -75,11 +81,11 @@ export class AnswerSupportQuestion {
 
   async execute(input: AnswerSupportQuestionInput): Promise<SupportAnswer> {
     if (this.deps.answer === undefined) {
-      return { reply: SUPPORT_FALLBACKS.noAi[input.locale], fallback: true };
+      return { reply: SUPPORT_FALLBACKS.noAi[input.locale], fallback: true, links: [] };
     }
 
     if (await this.isModerationBlocked(input.message, input.actor)) {
-      return { reply: SUPPORT_FALLBACKS.blocked[input.locale], fallback: true };
+      return { reply: SUPPORT_FALLBACKS.blocked[input.locale], fallback: true, links: [] };
     }
 
     const scope = await this.classifyScope(input.message);
@@ -87,7 +93,7 @@ export class AnswerSupportQuestion {
     if (scope.scope === "off_topic") {
       await this.recordScopeRejection(scope.reason);
 
-      return { reply: SUPPORT_FALLBACKS.outOfScope[input.locale], fallback: true };
+      return { reply: SUPPORT_FALLBACKS.outOfScope[input.locale], fallback: true, links: [] };
     }
 
     const mediaEnabled = await this.mediaEnabled();
@@ -110,16 +116,16 @@ export class AnswerSupportQuestion {
       if (error instanceof AiBudgetExceededError) {
         this.report("support-answer: AI budget exhausted", error);
 
-        return { reply: SUPPORT_FALLBACKS.budget[input.locale], fallback: true };
+        return { reply: SUPPORT_FALLBACKS.budget[input.locale], fallback: true, links: [] };
       }
 
       this.report("support-answer: AI call failed", error);
 
-      return { reply: SUPPORT_FALLBACKS.error[input.locale], fallback: true };
+      return { reply: SUPPORT_FALLBACKS.error[input.locale], fallback: true, links: [] };
     }
 
     if (reply.length === 0) {
-      return { reply: SUPPORT_FALLBACKS.validation[input.locale], fallback: true };
+      return { reply: SUPPORT_FALLBACKS.validation[input.locale], fallback: true, links: [] };
     }
 
     const validation = validateSupportAnswer(reply, { evidence, plans });
@@ -127,7 +133,7 @@ export class AnswerSupportQuestion {
     if (!validation.valid) {
       this.report("support-answer: validation failed", new Error(validation.violations.join(", ")));
 
-      return { reply: SUPPORT_FALLBACKS.validation[input.locale], fallback: true };
+      return { reply: SUPPORT_FALLBACKS.validation[input.locale], fallback: true, links: [] };
     }
 
     reply = sanitizeSupportReply(reply, {
@@ -138,9 +144,14 @@ export class AnswerSupportQuestion {
     const highlighted = await this.highlighted(plannedMatches, evidence, reply);
     const block = this.highlightedBlock(highlighted, input.locale);
 
+    const links = buildSupportLinks({
+      cited: citedEntries(evidence, reply),
+      highlighted: highlighted.entries,
+    });
+
     await this.recordMetrics(evidence, highlighted);
 
-    return { reply: `${reply}${block}`, fallback: false };
+    return { reply: `${reply}${block}`, fallback: false, links };
   }
 
   private moderationScopes(actor: AnswerSupportQuestionActor | undefined): string[] {

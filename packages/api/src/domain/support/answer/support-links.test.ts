@@ -1,0 +1,162 @@
+import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
+import type {
+  SupportEvidenceEntry,
+  SupportEvidencePack,
+} from "@aqui-suena/api/domain/support/answer/support-evidence";
+import {
+  buildSupportLinks,
+  citedEntries,
+  type SupportLink,
+} from "@aqui-suena/api/domain/support/answer/support-links";
+import { describe, expect, it } from "vitest";
+
+function entry(
+  businessId: string,
+  overrides: Partial<SupportEvidenceEntry> = {},
+): SupportEvidenceEntry {
+  return {
+    mediaId: `med-${businessId}`,
+    businessId,
+    businessName: businessId,
+    businessCategory: "food",
+    businessAddress: null,
+    businessPhone: null,
+    planId: "community" as PlanId,
+    kind: "flyer",
+    document: "evidence",
+    ocrText: null,
+    caption: null,
+    productId: null,
+    flyerId: null,
+    photoId: null,
+    productName: null,
+    productPrice: null,
+    workTitle: null,
+    hours: [],
+    imageUrl: null,
+    score: 0.9,
+    ...overrides,
+  };
+}
+
+function pack(entries: readonly SupportEvidenceEntry[]): SupportEvidencePack {
+  return { entries };
+}
+
+describe("citedEntries", () => {
+  it("keeps only the evidence whose business name appears in the reply", () => {
+    const cited = entry("biz-1", { businessName: "Taqueria Casa Rosa" });
+    const other = entry("biz-2", { businessName: "Pizzeria Napoli" });
+    const evidence = pack([cited, other]);
+
+    expect(citedEntries(evidence, "En Taqueria Casa Rosa hay tacos.")).toEqual([cited]);
+  });
+
+  it("returns nothing when the reply cites no evidence business", () => {
+    const evidence = pack([entry("biz-1", { businessName: "Taqueria Casa Rosa" })]);
+
+    expect(citedEntries(evidence, "El plan Comunidad es gratis.")).toEqual([]);
+  });
+});
+
+describe("buildSupportLinks", () => {
+  it("links a cited business to the business detail", () => {
+    const links = buildSupportLinks({
+      cited: [entry("biz-1", { businessName: "Taqueria Casa Rosa" })],
+      highlighted: [],
+    });
+
+    expect(links).toEqual<SupportLink[]>([
+      {
+        kind: "business",
+        businessId: "biz-1",
+        mediaId: "med-biz-1",
+        label: "Taqueria Casa Rosa",
+        channel: "organic",
+      },
+    ]);
+  });
+
+  it("links a cited product with its product id", () => {
+    const links = buildSupportLinks({
+      cited: [
+        entry("biz-1", {
+          businessName: "Taqueria Casa Rosa",
+          kind: "product",
+          productId: "prod-1",
+          productName: "Tacos al pastor",
+        }),
+      ],
+      highlighted: [],
+    });
+
+    expect(links).toEqual([
+      {
+        kind: "product",
+        businessId: "biz-1",
+        productId: "prod-1",
+        mediaId: "med-biz-1",
+        label: "Tacos al pastor",
+        channel: "organic",
+      },
+    ]);
+  });
+
+  it("links a cited flyer with its flyer id", () => {
+    const links = buildSupportLinks({
+      cited: [
+        entry("biz-1", {
+          businessName: "Taqueria Casa Rosa",
+          kind: "flyer",
+          flyerId: "flyer-1",
+        }),
+      ],
+      highlighted: [],
+    });
+
+    expect(links).toEqual([
+      {
+        kind: "flyer",
+        businessId: "biz-1",
+        flyerId: "flyer-1",
+        mediaId: "med-biz-1",
+        label: "Taqueria Casa Rosa",
+        channel: "organic",
+      },
+    ]);
+  });
+
+  it("links highlighted alternatives with the highlighted channel", () => {
+    const links = buildSupportLinks({
+      cited: [entry("biz-1", { businessName: "Taqueria Casa Rosa" })],
+      highlighted: [entry("biz-2", { businessName: "Pizzeria Napoli" })],
+    });
+
+    expect(links.map((link) => [link.businessId, link.channel])).toEqual([
+      ["biz-1", "organic"],
+      ["biz-2", "highlighted"],
+    ]);
+  });
+
+  it("does not link a candidate outside the cited or highlighted evidence", () => {
+    const links = buildSupportLinks({
+      cited: [entry("biz-1", { businessName: "Taqueria Casa Rosa" })],
+      highlighted: [],
+    });
+
+    expect(links.map((link) => link.businessId)).toEqual(["biz-1"]);
+  });
+
+  it("keeps one link per target when the same business repeats", () => {
+    const links = buildSupportLinks({
+      cited: [
+        entry("biz-1", { businessName: "Taqueria Casa Rosa" }),
+        entry("biz-1", { businessName: "Taqueria Casa Rosa", mediaId: "med-2" }),
+      ],
+      highlighted: [entry("biz-1", { businessName: "Taqueria Casa Rosa" })],
+    });
+
+    expect(links).toHaveLength(1);
+    expect(links[0]?.channel).toBe("organic");
+  });
+});

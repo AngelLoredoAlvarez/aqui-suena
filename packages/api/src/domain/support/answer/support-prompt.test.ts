@@ -44,6 +44,9 @@ function evidenceEntry(overrides: Partial<SupportEvidenceEntry> = {}): SupportEv
     document: "Taqueria Casa Rosa | flyer | tacos al pastor",
     ocrText: "2x1 los viernes",
     caption: null,
+    productId: null,
+    flyerId: null,
+    photoId: null,
     productName: null,
     productPrice: null,
     workTitle: null,
@@ -63,7 +66,7 @@ describe("buildSupportPrompt", () => {
     expect(prompt).toContain("$149.00 MXN");
   });
 
-  it("includes the media evidence, hours, product price and signed image", () => {
+  it("includes the media evidence, hours and product price without image URLs", () => {
     const prompt = buildSupportPrompt({
       locale: "es",
       plans,
@@ -83,7 +86,8 @@ describe("buildSupportPrompt", () => {
     expect(prompt).toContain("lun 9:00–18:00");
     expect(prompt).toContain("$120.00 MXN");
     expect(prompt).toContain("Reparación de fuga");
-    expect(prompt).toContain("https://fake.r2/flyer.png?signed=1");
+    expect(prompt).not.toContain("https://fake.r2/flyer.png?signed=1");
+    expect(prompt).not.toMatch(/https?:\/\//u);
     expect(prompt).not.toContain("plan: commerce");
   });
 
