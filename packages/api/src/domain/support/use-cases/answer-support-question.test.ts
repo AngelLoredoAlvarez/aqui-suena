@@ -1,9 +1,14 @@
 import { ENTITLEMENTS } from "@aqui-suena/api/domain/plans/entitlements";
 import type { Plan } from "@aqui-suena/api/domain/plans/plans";
+import { AiBudgetExceededError } from "@aqui-suena/api/domain/support/ai-budget";
 import type { AssistantMetricEvent } from "@aqui-suena/api/domain/support/assistant-metrics";
 import type { MediaInsightRetrievalMatch } from "@aqui-suena/api/domain/support/media-insight-retriever";
-import type { SupportAnswerModel } from "@aqui-suena/api/domain/support/support-answer-model";
+import type {
+  SupportAnswerModel,
+  SupportAnswerModelResult,
+} from "@aqui-suena/api/domain/support/support-answer-model";
 import type { SupportEvidenceEntry } from "@aqui-suena/api/domain/support/support-evidence";
+import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/support-fallbacks";
 import { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/use-cases/answer-support-question";
 import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/use-cases/build-support-evidence";
 import { describe, expect, it } from "vitest";
@@ -104,14 +109,14 @@ class FakeAnswer implements SupportAnswerModel {
   reply = "No tengo datos de ese negocio; contacta soporte humano.";
   error: Error | null = null;
 
-  async answer(input: { system: string; user: string }): Promise<string> {
+  async answer(input: { system: string; user: string }): Promise<SupportAnswerModelResult> {
     this.calls.push(input);
 
     if (this.error !== null) {
       throw this.error;
     }
 
-    return this.reply;
+    return { text: this.reply };
   }
 }
 
@@ -305,6 +310,27 @@ describe("AnswerSupportQuestion", () => {
 
     expect(result.fallback).toBe(true);
     expect(result.reply).toContain("No pude responder ahora");
+  });
+
+  it("returns the deterministic budget fallback without metrics when the AI budget is exhausted", async () => {
+    const { useCase, answer, metrics, errors } = fixture();
+    answer.error = new AiBudgetExceededError("chat");
+
+    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+
+    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.budget.es, fallback: true });
+    expect(result.reply).not.toContain("Otras opciones destacadas");
+    expect(metrics.events).toEqual([]);
+    expect(errors).toContain("support-answer: AI budget exhausted");
+  });
+
+  it("returns the English budget fallback for an English request", async () => {
+    const { useCase, answer } = fixture();
+    answer.error = new AiBudgetExceededError("chat");
+
+    const result = await useCase.execute({ message: "where can I eat?", locale: "en" });
+
+    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.budget.en, fallback: true });
   });
 
   it("continues with plans when media retrieval fails", async () => {

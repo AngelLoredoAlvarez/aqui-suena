@@ -5,7 +5,6 @@ import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
 import { HARNESS_STATIONS } from "@aqui-suena/api/domain/radio/harness";
 import type { StationRepository } from "@aqui-suena/api/domain/radio/station";
-import type { PlanCatalogRetriever } from "@aqui-suena/api/domain/support/plan-catalog";
 import type { IngestMediaInsight } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
 import { InMemoryStationRepository } from "@aqui-suena/api/infrastructure/memory/radio/in-memory-station-repository";
 import type { BackgroundTasks } from "@aqui-suena/api/server/background";
@@ -28,7 +27,7 @@ import {
 } from "@aqui-suena/api/server/http/middleware/observability";
 import { rateLimitingMiddleware } from "@aqui-suena/api/server/http/middleware/rate-limit";
 import { createPublicImageHandler } from "@aqui-suena/api/server/http/public-images";
-import type { AiBinding, SupportAnswerer } from "@aqui-suena/api/server/routers/support";
+import type { SupportAnswerer } from "@aqui-suena/api/server/routers/support";
 import { createContext, createSupabaseFromEnv } from "@aqui-suena/api/server/trpc/context";
 import type { BillingSurfaces } from "@aqui-suena/api/server/trpc/router";
 import { createAppRouter } from "@aqui-suena/api/server/trpc/router";
@@ -44,9 +43,6 @@ export interface AppOptions {
   allowedOrigins: readonly string[];
   // Injected for tests: the stream route must never reach the network there.
   upstreamFetch?: typeof fetch;
-  ai?: AiBinding;
-  planCatalogRetriever?: PlanCatalogRetriever;
-  aiGatewayId?: string;
   planRepository?: PlanRepository;
   directoryRepositories?: DirectoryRepositories;
   stationRepository?: StationRepository;
@@ -87,9 +83,6 @@ export function createApp(options: AppOptions): Hono {
     planRepository,
     directoryRepositories,
     stationRepository,
-    options.ai,
-    options.planCatalogRetriever,
-    options.aiGatewayId,
     options.mediaStorage,
     options.subscriptionNotifier,
     options.billing,

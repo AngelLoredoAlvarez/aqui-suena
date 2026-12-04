@@ -17,6 +17,7 @@ function fakeCore(overrides: Partial<WorkerCore> = {}): WorkerCore {
     directoryRepositories: createInMemoryRepositories(),
     mediaStorage: undefined,
     featureFlags: new EnvFeatureFlags({}),
+    aiBudget: undefined,
     mediaIngest: undefined,
     mediaInsightRetriever: undefined,
     ...overrides,

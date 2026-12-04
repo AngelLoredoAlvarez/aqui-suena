@@ -11,6 +11,17 @@ export interface WorkerEnv {
   FLAGS?: Flagship;
   /** Fail-closed fallback when the Flagship binding is absent or fails. */
   MEDIA_CONTEXT_ENABLED?: string;
+  /**
+   * AI budget switch. Missing or anything other than "true" disables every AI
+   * call (fail-closed), independent of the product feature flags.
+   */
+  AI_ENABLED?: string;
+  /** Hard daily neuron budget; required when `AI_ENABLED` is true. */
+  AI_DAILY_NEURON_BUDGET?: string;
+  /** Hard monthly neuron budget; required when `AI_ENABLED` is true. */
+  AI_MONTHLY_NEURON_BUDGET?: string;
+  /** `block` (default) stops at the daily budget; `allow` bills paid overage. */
+  AI_OVERAGE_MODE?: string;
   /** Set when the [[vectorize]] binding is enabled in wrangler.toml. */
   PLAN_VECTORS?: VectorizeIndex;
   /** Optional AI Gateway id; when set, Workers AI calls route through it. */

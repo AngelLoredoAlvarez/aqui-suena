@@ -3,6 +3,16 @@ export type SupportAnswerModelInput = {
   readonly user: string;
 };
 
+export type SupportAnswerUsage = {
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+};
+
+export type SupportAnswerModelResult = {
+  readonly text: string;
+  readonly usage?: SupportAnswerUsage;
+};
+
 export interface SupportAnswerModel {
-  answer(input: SupportAnswerModelInput): Promise<string>;
+  answer(input: SupportAnswerModelInput): Promise<SupportAnswerModelResult>;
 }

@@ -8,6 +8,13 @@ function env(overrides: Partial<WorkerEnv> = {}): WorkerEnv {
   return { aqui_suena_db: new FakeD1Database().db, ...overrides } as unknown as WorkerEnv;
 }
 
+const AI_BUDGET_VARS = {
+  AI_ENABLED: "true",
+  AI_DAILY_NEURON_BUDGET: "10000",
+  AI_MONTHLY_NEURON_BUDGET: "310000",
+  AI_OVERAGE_MODE: "block",
+} as const;
+
 describe("createWorkerCore", () => {
   it("omits the embedding model, vector index and media storage without bindings", () => {
     const core = createWorkerCore(env());
@@ -43,11 +50,40 @@ describe("createWorkerCore", () => {
         R2_ACCOUNT_ID: "acc",
         R2_ACCESS_KEY_ID: "key",
         R2_SECRET_ACCESS_KEY: "secret",
+        ...AI_BUDGET_VARS,
       }),
     );
 
     expect(core.featureFlags).toBeDefined();
     expect(core.mediaIngest).toBeDefined();
+  });
+
+  it("wires the AI budget policy only when the AI binding is present", () => {
+    expect(createWorkerCore(env()).aiBudget).toBeUndefined();
+
+    const core = createWorkerCore(env({ AI: {} as never, ...AI_BUDGET_VARS }));
+
+    expect(core.aiBudget).toBeDefined();
+  });
+
+  it("fails closed by omitting AI when the budget configuration is missing", () => {
+    const core = createWorkerCore(
+      env({
+        AI: {} as never,
+        R2_ACCOUNT_ID: "acc",
+        R2_ACCESS_KEY_ID: "key",
+        R2_SECRET_ACCESS_KEY: "secret",
+      }),
+    );
+
+    expect(core.aiBudget).toBeUndefined();
+    expect(core.mediaIngest).toBeUndefined();
+  });
+
+  it("omits AI when the master switch is off", () => {
+    const core = createWorkerCore(env({ AI: {} as never, ...AI_BUDGET_VARS, AI_ENABLED: "false" }));
+
+    expect(core.aiBudget).toBeUndefined();
   });
 
   it("reads the media context flag from the environment fallback", async () => {

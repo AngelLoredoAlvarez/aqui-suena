@@ -1,9 +1,17 @@
 import { CheckoutService } from "@aqui-suena/api/domain/billing/payments/use-cases/checkout-service";
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
+import type { AiBudgetPolicy } from "@aqui-suena/api/domain/support/ai-budget";
+import {
+  BudgetedEmbeddingModel,
+  BudgetedMediaEmbeddingModel,
+  BudgetedMediaVisionModel,
+  BudgetedSupportAnswerModel,
+} from "@aqui-suena/api/domain/support/budgeted-ai-models";
 import { IndexedMediaInsightsRepository } from "@aqui-suena/api/domain/support/indexed-media-insights-repository";
 import type { MediaInsightRetriever } from "@aqui-suena/api/domain/support/media-insight-retriever";
 import {
+  type EmbeddingModel,
   FullCatalogRetriever,
   VectorPlanCatalogRetriever,
 } from "@aqui-suena/api/domain/support/plan-catalog";
@@ -25,6 +33,7 @@ import { WorkersAiMediaEmbeddingModel } from "@aqui-suena/api/infrastructure/sup
 import { WorkersAiMediaVisionModel } from "@aqui-suena/api/infrastructure/support/workers-ai-media-vision-model";
 import { WorkersAiSupportAnswerModel } from "@aqui-suena/api/infrastructure/support/workers-ai-support-answer-model";
 import { type BackgroundTasks, noopBackgroundTasks } from "@aqui-suena/api/server/background";
+import { createAiBudget } from "@aqui-suena/api/server/composition/ai-budget";
 import {
   createCfdiNotifier,
   createPaymentNotifier,
@@ -67,12 +76,13 @@ const MEDIA_RETRIEVAL_WINDOW = 12;
 export interface WorkerCore {
   readonly ai: AiBinding;
   readonly gatewayId: string | undefined;
-  readonly embeddingModel: WorkersAiEmbeddingModel | undefined;
+  readonly embeddingModel: EmbeddingModel | undefined;
   readonly vectorIndex: VectorizePlanVectorIndex | undefined;
   readonly planRepository: PlanRepository;
   readonly directoryRepositories: DirectoryRepositories;
   readonly mediaStorage: R2ObjectStorage | undefined;
   readonly featureFlags: FeatureFlags;
+  readonly aiBudget: AiBudgetPolicy | undefined;
   readonly mediaIngest: IngestMediaInsight | undefined;
   readonly mediaInsightRetriever: MediaInsightRetriever | undefined;
 }
@@ -88,9 +98,14 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
 
   const gatewayId = env.AI_GATEWAY_ID;
 
+  const aiBudget = env.AI === undefined ? undefined : createAiBudget(env);
+
   const embeddingModel =
-    env.AI && env.PLAN_VECTORS
-      ? new WorkersAiEmbeddingModel(env.AI as never, EMBEDDING_MODEL, gatewayId)
+    env.AI && env.PLAN_VECTORS && aiBudget !== undefined
+      ? new BudgetedEmbeddingModel(
+          new WorkersAiEmbeddingModel(env.AI as never, EMBEDDING_MODEL, gatewayId),
+          aiBudget,
+        )
       : undefined;
 
   const vectorIndex = env.PLAN_VECTORS ? new VectorizePlanVectorIndex(env.PLAN_VECTORS) : undefined;
@@ -111,14 +126,20 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
   );
 
   const mediaEmbedding =
-    env.AI === undefined
+    env.AI === undefined || aiBudget === undefined
       ? undefined
-      : new WorkersAiMediaEmbeddingModel(env.AI as never, MEDIA_EMBEDDING_MODEL, gatewayId);
+      : new BudgetedMediaEmbeddingModel(
+          new WorkersAiMediaEmbeddingModel(env.AI as never, MEDIA_EMBEDDING_MODEL, gatewayId),
+          aiBudget,
+        );
 
   const mediaVision =
-    env.AI === undefined
+    env.AI === undefined || aiBudget === undefined
       ? undefined
-      : new WorkersAiMediaVisionModel(env.AI as never, MEDIA_VISION_MODEL, gatewayId);
+      : new BudgetedMediaVisionModel(
+          new WorkersAiMediaVisionModel(env.AI as never, MEDIA_VISION_MODEL, gatewayId),
+          aiBudget,
+        );
 
   const mediaIngest =
     mediaStorage !== undefined && mediaEmbedding !== undefined && mediaVision !== undefined
@@ -156,6 +177,7 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
     directoryRepositories,
     mediaStorage,
     featureFlags,
+    aiBudget,
     mediaIngest,
     mediaInsightRetriever,
   };
@@ -193,7 +215,7 @@ export function createWorkerApp(
       : new FullCatalogRetriever(planRepository);
 
   const supportAnswer =
-    ai === undefined
+    ai === undefined || core.aiBudget === undefined
       ? undefined
       : new AnswerSupportQuestion({
           plans: retriever,
@@ -208,7 +230,10 @@ export function createWorkerApp(
             media: directoryRepositories.media,
             storage: core.mediaStorage,
           }),
-          answer: new WorkersAiSupportAnswerModel(ai, undefined, gatewayId),
+          answer: new BudgetedSupportAnswerModel(
+            new WorkersAiSupportAnswerModel(ai, undefined, gatewayId),
+            core.aiBudget,
+          ),
           flags: featureFlags,
           metrics: new D1AssistantMetrics(env.aqui_suena_db),
         });
@@ -323,9 +348,6 @@ export function createWorkerApp(
     supabaseJwksUrl: env.SUPABASE_JWKS_URL,
     planRepository,
     directoryRepositories,
-    ai,
-    planCatalogRetriever: retriever,
-    aiGatewayId: gatewayId,
     mediaStorage: core.mediaStorage,
     featureFlags,
     mediaIngest,
