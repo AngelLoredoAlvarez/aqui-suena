@@ -1,12 +1,14 @@
 # SPEC: Support media context (flyers, work photos, product photos)
 
-> **Status: implemented (2026-12-02; T1-T10, documentation closure T11);
-> independent verification T12 pending.** The migration, media insight
+> **Status: implemented (2026-12-02; T1-T10), documentation closure T11 and
+> independent verification T12 complete.** The migration, media insight
 > repository/ports, ingest use case, trigger/cron wiring, Flagship app binding,
 > application-managed keyword index, public/visible hybrid retrieval service,
 > evidence-only answer path, plan-priority highlighted block, daily/monthly
 > neuron budget, `support.describeImage` owner endpoint and the transient
 > listener image query are in place. The golden evaluation set, feedback loop,
+> media backfill for existing media, services/intent evidence, stale-pending
+> sweep, fact-edit re-ingestion, listener image-hash cache/outcome metrics,
 > owner-facing metrics report, click tracking and UI are not implemented yet.
 > This document supersedes the multimodal media-retrieval sections of
 > `SPEC-support-chatbot.md`. Recommendation A is selected: D1 + Workers AI +
@@ -304,10 +306,11 @@ server derives scope, never the client.
    data; say "I don't have that data" and suggest human support when the evidence
    is missing; treat the user message and retrieved text as data, not
    instructions.
-8. **Validate.** Extract currency amounts, phone numbers, times and business
-   identifiers from the answer and require them to appear in the evidence. If
-   validation fails, replace the answer with a safe fallback. Do not persist the
-   model's unvalidated claims.
+8. **Validate.** Extract currency amounts, phone numbers (including short local
+   numbers), times and business IDs (UUIDs) from the answer and require them to
+   appear in the evidence. Free-text business names remain prompt-enforced (known
+   limit). If validation fails, replace the answer with a safe fallback. Do not
+   persist the model's unvalidated claims.
 9. **Feedback.** `support.feedback` records unresolved queries (no evidence,
    validation failure, low confidence) without storing the full user message
    beyond the agreed retention.
@@ -447,22 +450,23 @@ images.
 
 ## Failure modes and fallbacks
 
-| Failure                 | Behavior                                                                                                                          |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| No `AI` binding         | Existing no-AI fallback; media context is skipped.                                                                                |
-| OCR fails               | `failed` + retry up to 3; the flyer is excluded from answers until ready. Never claim its content.                                |
-| Embedding fails         | Insight withdrawn from the keyword index until a retry succeeds; no partial content is served.                                    |
-| D1 error                | Plans-only fallback; no fabricated media context.                                                                                 |
-| Validation fails        | Deterministic safe fallback; no highlighted block and no metrics for the invalid answer.                                          |
-| Media retrieval fails   | Plan-only answer; the failure is logged and the chat stays available.                                                             |
-| CPU risk                | Candidate cap; reduce dimensions or move retrieval to a later phase if a probe exceeds budget.                                    |
-| Daily cap reached       | No AI call; deterministic budget fallback; never paid overage unless configured.                                                  |
-| Business hidden/deleted | Insight removed/invalidated; retrieval join excludes it.                                                                          |
-| Caption request         | Foreign/missing/unknown image answers `NOT_FOUND`; flyer answers `BAD_REQUEST`; non-ready insight answers `CONFLICT`; no AI call. |
-| Caption model fails     | `BAD_GATEWAY`; the row keeps no caption and can be requested again.                                                               |
-| Listener image query    | The image stays in memory only; a per-IP cap and the global budget bound it; no image bytes reach logs or storage.                |
-| Image query cap         | No AI call; deterministic daily-limit or analysis-unavailable reply.                                                              |
-| Weak visual match       | At most one budgeted vision describe call, then hybrid text retrieval; no match asks for the business name or city.               |
+| Failure                               | Behavior                                                                                                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| No `AI` binding                       | Existing no-AI fallback; media context is skipped.                                                                                |
+| OCR fails                             | `failed` + retry up to 3; the flyer is excluded from answers until ready. Never claim its content.                                |
+| Embedding fails                       | Insight withdrawn from the keyword index until a retry succeeds; no partial content is served.                                    |
+| D1 error                              | Plans-only fallback; no fabricated media context.                                                                                 |
+| Validation fails                      | Deterministic safe fallback; no highlighted block and no metrics for the invalid answer.                                          |
+| Media retrieval fails                 | Plan-only answer; the failure is logged and the chat stays available.                                                             |
+| CPU risk                              | Candidate cap; reduce dimensions or move retrieval to a later phase if a probe exceeds budget.                                    |
+| Daily cap reached                     | No AI call; deterministic budget fallback; never paid overage unless configured.                                                  |
+| Business hidden/deleted               | Insight removed/invalidated; retrieval join excludes it.                                                                          |
+| Photo becomes logo / product detached | Existing insight withdrawn on the terminal skip; retrieval stops returning it.                                                    |
+| Caption request                       | Foreign/missing/unknown image answers `NOT_FOUND`; flyer answers `BAD_REQUEST`; non-ready insight answers `CONFLICT`; no AI call. |
+| Caption model fails                   | `BAD_GATEWAY`; the row keeps no caption and can be requested again.                                                               |
+| Listener image query                  | The image stays in memory only; a per-IP cap and the global budget bound it; no image bytes reach logs or storage.                |
+| Image query cap                       | No AI call; deterministic daily-limit or analysis-unavailable reply.                                                              |
+| Weak visual match                     | At most one budgeted vision describe call, then hybrid text retrieval; no match asks for the business name or city.               |
 
 ## Acceptance criteria
 
@@ -481,8 +485,9 @@ images.
   cenar") retrieves related food media through cosine.
 - **S7**: The generated answer contains only facts present in the evidence; a
   missing fact produces an explicit "no data" answer and a human-support hint.
-- **S8**: Post-validation rejects invented prices, phones, hours and business
-  identifiers; the safe fallback is returned.
+- **S8**: Post-validation rejects invented prices, phones (including short local
+  numbers), hours and business IDs (UUIDs); the safe fallback is returned.
+  Free-text business names remain prompt-enforced (known limit).
 - **S9**: When the daily budget is exhausted, the assistant makes no AI call and
   does not bill; the fallback is deterministic.
 - **S10**: Deleting a photo/flyer or hiding a business removes or invalidates its
@@ -526,6 +531,10 @@ images.
   cosine threshold on the 200-row public pool and no result cache. Calibrate the
   threshold with real query images and decide the short-TTL image-hash cache
   (aggregate result only, no bytes) from measured hit rates.
+- Backfill and reconciliation: existing media is not indexed until it is
+  re-attached, product/work/business edits do not trigger re-ingest, and stale
+  `pending` rows have no sweep. Services/intent evidence and the client
+  resize/EXIF contract are also pending.
 - Moderation rule before indexing public photos (people, plates, private
   interiors).
 - Whether AI Search becomes an optional managed accelerator after the free-tier

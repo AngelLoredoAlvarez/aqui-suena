@@ -17,7 +17,13 @@ export type SupportAnswerValidation = {
 const CURRENCY_PATTERN =
   /(?:\$\s*(\d[\d,]*(?:\.\d{1,2})?)|(\d[\d,]*(?:\.\d{1,2})?)\s*(?:MXN|mxn|pesos))/g;
 
-const PHONE_PATTERN = /(?:\+?52[\s.-]?)?(?:1[\s.-]?)?\d{2,3}[\s.-]?\d{3,4}[\s.-]?\d{4}/g;
+const BUSINESS_ID_PATTERN = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+
+const PHONE_CANDIDATE_PATTERN = /(?:\+?\d[\d\s().-]{5,}\d)/g;
+
+const DATE_PATTERN = /^(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})$/;
+
+const YEAR_RANGE_PATTERN = /^\d{4}\s*[-–]\s*\d{4}$/;
 
 const TIME_PATTERN = /\b([01]?\d|2[0-3]):([0-5]\d)\b/g;
 
@@ -37,16 +43,28 @@ function amounts(text: string): number[] {
 
 function phoneDigits(text: string): string[] {
   const result: string[] = [];
+  const withoutIds = text.replace(BUSINESS_ID_PATTERN, " ");
 
-  for (const match of text.matchAll(PHONE_PATTERN)) {
-    const digits = match[0].replace(/\D/g, "");
+  for (const match of withoutIds.matchAll(PHONE_CANDIDATE_PATTERN)) {
+    const raw = match[0].trim();
+    const digits = raw.replace(/\D/g, "");
 
-    if (digits.length >= 10) {
-      result.push(digits);
+    if (digits.length < 7 || digits.length > 15) {
+      continue;
     }
+
+    if (DATE_PATTERN.test(raw) || YEAR_RANGE_PATTERN.test(raw)) {
+      continue;
+    }
+
+    result.push(digits);
   }
 
   return result;
+}
+
+function businessIds(text: string): string[] {
+  return [...text.matchAll(BUSINESS_ID_PATTERN)].map((match) => match[0].toLowerCase());
 }
 
 function times(text: string): string[] {
@@ -138,6 +156,17 @@ function evidenceTimes(entries: readonly SupportEvidenceEntry[]): Set<string> {
   return result;
 }
 
+function evidenceBusinessIds(entries: readonly SupportEvidenceEntry[]): Set<string> {
+  const result = new Set<string>();
+
+  for (const entry of entries) {
+    result.add(entry.businessId.toLowerCase());
+    result.add(entry.mediaId.toLowerCase());
+  }
+
+  return result;
+}
+
 export function validateSupportAnswer(
   reply: string,
   input: SupportAnswerValidationInput,
@@ -146,6 +175,7 @@ export function validateSupportAnswer(
   const allowedAmounts = evidenceAmounts(input.evidence.entries, input.plans);
   const allowedPhones = evidencePhones(input.evidence.entries);
   const allowedTimes = evidenceTimes(input.evidence.entries);
+  const allowedBusinessIds = evidenceBusinessIds(input.evidence.entries);
 
   for (const amount of amounts(reply)) {
     if (!allowedAmounts.has(amount)) {
@@ -160,6 +190,12 @@ export function validateSupportAnswer(
 
     if (!known) {
       violations.push(`phone:${phone}`);
+    }
+  }
+
+  for (const id of businessIds(reply)) {
+    if (!allowedBusinessIds.has(id)) {
+      violations.push(`business-id:${id}`);
     }
   }
 
