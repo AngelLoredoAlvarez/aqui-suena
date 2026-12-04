@@ -9,12 +9,14 @@ import {
   BudgetedSupportAnswerModel,
 } from "@aqui-suena/api/domain/support/budgeted-ai-models";
 import { IndexedMediaInsightsRepository } from "@aqui-suena/api/domain/support/indexed-media-insights-repository";
+import { ListenerImageQuota } from "@aqui-suena/api/domain/support/listener-image-quota";
 import type { MediaInsightRetriever } from "@aqui-suena/api/domain/support/media-insight-retriever";
 import {
   type EmbeddingModel,
   FullCatalogRetriever,
   VectorPlanCatalogRetriever,
 } from "@aqui-suena/api/domain/support/plan-catalog";
+import { AnswerImageQuery } from "@aqui-suena/api/domain/support/use-cases/answer-image-query";
 import { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/use-cases/answer-support-question";
 import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/use-cases/build-support-evidence";
 import { DescribeMediaImage } from "@aqui-suena/api/domain/support/use-cases/describe-media-image";
@@ -24,6 +26,7 @@ import { D1PaymentEventRepository } from "@aqui-suena/api/infrastructure/billing
 import type { R2ObjectStorage } from "@aqui-suena/api/infrastructure/media/r2-object-storage";
 import { D1PlanRepository } from "@aqui-suena/api/infrastructure/plans/d1-plan-repository";
 import { D1StationRepository } from "@aqui-suena/api/infrastructure/radio/d1-station-repository";
+import { D1AiUsageLedger } from "@aqui-suena/api/infrastructure/support/d1-ai-usage-ledger";
 import { D1AssistantMetrics } from "@aqui-suena/api/infrastructure/support/d1-assistant-metrics";
 import { D1MediaInsightCandidates } from "@aqui-suena/api/infrastructure/support/d1-media-insight-candidates";
 import { D1MediaInsightKeywordIndex } from "@aqui-suena/api/infrastructure/support/d1-media-insight-keyword-index";
@@ -84,9 +87,11 @@ export interface WorkerCore {
   readonly mediaStorage: R2ObjectStorage | undefined;
   readonly featureFlags: FeatureFlags;
   readonly aiBudget: AiBudgetPolicy | undefined;
+  readonly supportEvidence: BuildSupportEvidence;
   readonly mediaIngest: IngestMediaInsight | undefined;
   readonly mediaInsightRetriever: MediaInsightRetriever | undefined;
   readonly describeMediaImage: DescribeMediaImage | undefined;
+  readonly answerImage: AnswerImageQuery | undefined;
 }
 
 /**
@@ -117,6 +122,17 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
   const directoryRepositories = createD1Repositories(env.aqui_suena_db);
 
   const mediaStorage = mediaStorageFromEnv(env);
+
+  const supportEvidence = new BuildSupportEvidence({
+    businesses: directoryRepositories.business,
+    hours: directoryRepositories.hour,
+    products: directoryRepositories.product,
+    workEntries: directoryRepositories.workEntry,
+    photos: directoryRepositories.photo,
+    flyers: directoryRepositories.flyer,
+    media: directoryRepositories.media,
+    storage: mediaStorage,
+  });
 
   const featureFlags = createFeatureFlags(env);
 
@@ -181,6 +197,20 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
         })
       : undefined;
 
+  const answerImage =
+    mediaInsightRetriever === undefined || mediaEmbedding === undefined || mediaVision === undefined
+      ? undefined
+      : new AnswerImageQuery({
+          quota: new ListenerImageQuota({
+            ledger: new D1AiUsageLedger(env.aqui_suena_db),
+          }),
+          candidates: new D1MediaInsightCandidates(env.aqui_suena_db),
+          embedding: mediaEmbedding,
+          vision: mediaVision,
+          retriever: mediaInsightRetriever,
+          evidence: supportEvidence,
+        });
+
   return {
     ai,
     gatewayId,
@@ -191,9 +221,11 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
     mediaStorage,
     featureFlags,
     aiBudget,
+    supportEvidence,
     mediaIngest,
     mediaInsightRetriever,
     describeMediaImage,
+    answerImage,
   };
 }
 
@@ -234,16 +266,7 @@ export function createWorkerApp(
       : new AnswerSupportQuestion({
           plans: retriever,
           media: core.mediaInsightRetriever,
-          evidence: new BuildSupportEvidence({
-            businesses: directoryRepositories.business,
-            hours: directoryRepositories.hour,
-            products: directoryRepositories.product,
-            workEntries: directoryRepositories.workEntry,
-            photos: directoryRepositories.photo,
-            flyers: directoryRepositories.flyer,
-            media: directoryRepositories.media,
-            storage: core.mediaStorage,
-          }),
+          evidence: core.supportEvidence,
           answer: new BudgetedSupportAnswerModel(
             new WorkersAiSupportAnswerModel(ai, undefined, gatewayId),
             core.aiBudget,
@@ -367,6 +390,7 @@ export function createWorkerApp(
     mediaIngest,
     supportAnswer,
     describeMediaImage: core.describeMediaImage,
+    answerImage: core.answerImage,
     backgroundTasks,
     subscriptionNotifier,
     billing: {

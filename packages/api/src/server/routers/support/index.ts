@@ -1,10 +1,12 @@
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
+import { IMAGE_QUERY_REPLIES } from "@aqui-suena/api/domain/support/image-query-replies";
 import type { SupportAssistantAvailability } from "@aqui-suena/api/domain/support/support-assistant-availability";
 import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/support-fallbacks";
 import {
   normalizeSupportLocale,
   type SupportLocale,
 } from "@aqui-suena/api/domain/support/support-locale";
+import type { AnswerImageQuery } from "@aqui-suena/api/domain/support/use-cases/answer-image-query";
 import type { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/use-cases/answer-support-question";
 import type {
   DescribeMediaImage,
@@ -22,31 +24,94 @@ export interface AiBinding {
   ): Promise<{ response: string }>;
 }
 
-type SupportInput = { message: string; locale: string };
+export const MAX_LISTENER_IMAGE_BYTES = 2_000_000;
+
+const LISTENER_IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+export type SupportImage = {
+  readonly mime: string;
+  readonly data: string;
+};
+
+type SupportInput = { message: string; locale: string; image?: SupportImage };
 
 const describeImageInput = v.object({
   mediaId: v.pipe(v.string(), v.minLength(1)),
 });
 
+function decodeBase64(data: string): Uint8Array {
+  try {
+    const binary = atob(data);
+    const bytes = new Uint8Array(binary.length);
+
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+
+    return bytes;
+  } catch {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "image is invalid" });
+  }
+}
+
+function parseImage(value: unknown): SupportImage | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+
+  if (typeof value !== "object") {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "image is invalid" });
+  }
+
+  const image = value as { mime?: unknown; data?: unknown };
+
+  if (
+    typeof image.mime !== "string" ||
+    !(LISTENER_IMAGE_MIME_TYPES as readonly string[]).includes(image.mime)
+  ) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "image type is not supported" });
+  }
+
+  if (typeof image.data !== "string" || image.data.length === 0) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "image data is required" });
+  }
+
+  const bytes = decodeBase64(image.data);
+
+  if (bytes.length === 0) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "image is invalid" });
+  }
+
+  if (bytes.length > MAX_LISTENER_IMAGE_BYTES) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "image is too large" });
+  }
+
+  return { mime: image.mime, data: image.data };
+}
+
 function parseSupportInput(value: unknown): SupportInput {
   if (typeof value !== "object" || value === null) {
     throw new TRPCError({ code: "BAD_REQUEST", message: "input is required" });
   }
-  const v = value as { message?: unknown; locale?: unknown };
-  if (typeof v.message !== "string" || v.message.trim().length === 0) {
+  const raw = value as { message?: unknown; locale?: unknown; image?: unknown };
+  if (typeof raw.message !== "string" || raw.message.trim().length === 0) {
     throw new TRPCError({ code: "BAD_REQUEST", message: "message is required" });
   }
-  if (v.message.length > 500) {
+  if (raw.message.length > 500) {
     throw new TRPCError({ code: "BAD_REQUEST", message: "message is too long" });
   }
 
+  const image = parseImage(raw.image);
+
   return {
-    message: v.message.trim(),
-    locale: typeof v.locale === "string" && v.locale.length > 0 ? v.locale : "es",
+    message: raw.message.trim(),
+    locale: typeof raw.locale === "string" && raw.locale.length > 0 ? raw.locale : "es",
+    ...(image === undefined ? {} : { image }),
   };
 }
 
 export type SupportAnswerer = Pick<AnswerSupportQuestion, "execute">;
+export type SupportImageAnswerer = Pick<AnswerImageQuery, "execute">;
 
 async function assistantEnabled(
   availability?: Pick<SupportAssistantAvailability, "isEnabled">,
@@ -99,16 +164,29 @@ export function createSupportRouter(
   availability?: Pick<SupportAssistantAvailability, "isEnabled">,
   describeImage?: Pick<DescribeMediaImage, "execute">,
   flags?: Pick<FeatureFlags, "isEnabled">,
+  answerImage?: SupportImageAnswerer,
 ) {
   return router({
     status: publicProcedure.query(async () => ({
       enabled: await assistantEnabled(availability),
     })),
-    chat: publicProcedure.input(parseSupportInput).mutation(async ({ input }) => {
+    chat: publicProcedure.input(parseSupportInput).mutation(async ({ input, ctx }) => {
       const locale: SupportLocale = normalizeSupportLocale(input.locale);
 
       if (!(await assistantEnabled(availability))) {
         return { reply: SUPPORT_FALLBACKS.disabled[locale], fallback: true };
+      }
+
+      if (input.image !== undefined) {
+        if (answerImage === undefined || !(await mediaContextEnabled(flags))) {
+          return { reply: IMAGE_QUERY_REPLIES.unavailable[locale], fallback: true };
+        }
+
+        return answerImage.execute({
+          image: { mime: input.image.mime, bytes: decodeBase64(input.image.data) },
+          locale,
+          ipHash: ctx.clientIpHash,
+        });
       }
 
       if (answer !== undefined) {

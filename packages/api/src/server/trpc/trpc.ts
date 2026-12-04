@@ -15,6 +15,7 @@ export type User = {
 export type Context = {
   user: User | null;
   origin?: string;
+  clientIpHash?: string;
 };
 
 const t = initTRPC.context<Context>().create();

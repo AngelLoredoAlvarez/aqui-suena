@@ -9,6 +9,7 @@ import {
 import type { AiUsageKind } from "@aqui-suena/api/domain/support/ai-usage";
 import type {
   MediaDocumentEmbeddingInput,
+  MediaEmbeddingImage,
   MediaEmbeddingModel,
 } from "@aqui-suena/api/domain/support/media-embedding";
 import type { MediaVisionModel } from "@aqui-suena/api/domain/support/media-vision";
@@ -95,6 +96,10 @@ export class BudgetedMediaEmbeddingModel implements MediaEmbeddingModel {
   async embedQuery(text: string): Promise<number[]> {
     return withinBudget(this.budget, "embedding", () => this.inner.embedQuery(text));
   }
+
+  async embedImage(image: MediaEmbeddingImage): Promise<number[]> {
+    return withinBudget(this.budget, "embedding", () => this.inner.embedImage(image));
+  }
 }
 
 export class BudgetedMediaVisionModel implements MediaVisionModel {
@@ -113,5 +118,9 @@ export class BudgetedMediaVisionModel implements MediaVisionModel {
 
   async caption(imageUrl: string): Promise<string> {
     return withinBudget(this.budget, "caption", () => this.inner.caption(imageUrl));
+  }
+
+  async describe(imageUrl: string): Promise<string> {
+    return withinBudget(this.budget, "vision", () => this.inner.describe(imageUrl));
   }
 }

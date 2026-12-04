@@ -18,7 +18,15 @@ export type AiUsageReserveInput = AiUsageReservation & {
   readonly limits: AiUsageLimits;
 };
 
+export type AiUsageCountReserveInput = {
+  readonly day: string;
+  readonly scope: string;
+  readonly kind: AiUsageKind;
+  readonly limit: number;
+};
+
 export interface AiUsageLedger {
   reserve(input: AiUsageReserveInput): Promise<AiUsageReservation | null>;
+  reserveCount(input: AiUsageCountReserveInput): Promise<boolean>;
   settle(reservation: AiUsageReservation, actualNeurons: number): Promise<void>;
 }

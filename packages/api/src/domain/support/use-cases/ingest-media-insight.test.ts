@@ -50,6 +50,10 @@ class FakeEmbedding implements MediaEmbeddingModel {
   async embedQuery(): Promise<number[]> {
     throw new Error("not used in ingestion");
   }
+
+  async embedImage(): Promise<number[]> {
+    throw new Error("not used in ingestion");
+  }
 }
 
 class FakeVision implements MediaVisionModel {
@@ -64,6 +68,10 @@ class FakeVision implements MediaVisionModel {
   }
 
   async caption(): Promise<string> {
+    throw new Error("not used in ingestion");
+  }
+
+  async describe(): Promise<string> {
     throw new Error("not used in ingestion");
   }
 }

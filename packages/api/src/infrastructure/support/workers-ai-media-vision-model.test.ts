@@ -3,18 +3,21 @@ import { describe, expect, it } from "vitest";
 
 type VisionCall = {
   model: string;
-  inputs: { task: string; image: string; question?: string; caption_length?: string };
+  inputs: {
+    task: string;
+    image: string;
+    question?: string;
+    caption_length?: string;
+    temperature?: number;
+    max_tokens?: number;
+  };
   options?: { gateway?: { id: string } };
 };
 
 function fakeBinding() {
   const calls: VisionCall[] = [];
   const ai = {
-    async run(
-      model: string,
-      inputs: { task: string; image: string; question?: string; caption_length?: string },
-      options?: { gateway?: { id: string } },
-    ) {
+    async run(model: string, inputs: VisionCall["inputs"], options?: { gateway?: { id: string } }) {
       calls.push({ model, inputs, options });
 
       return inputs.task === "query"
@@ -65,5 +68,21 @@ describe("WorkersAiMediaVisionModel", () => {
 
     expect(await model.extractText("https://media.example/blank.png")).toBe("");
     expect(await model.caption("https://media.example/blank.png")).toBe("");
+    expect(await model.describe("data:image/jpeg;base64,AQID")).toBe("");
+  });
+
+  it("describes a transient listener image for text retrieval", async () => {
+    const { ai, calls } = fakeBinding();
+    const model = new WorkersAiMediaVisionModel(ai, "@cf/moondream/moondream3.1-9B-A2B");
+
+    const text = await model.describe("data:image/jpeg;base64,AQID");
+
+    expect(text).toBe("2x1 en tacos al pastor, tel. 555-1234");
+    expect(calls[0]?.inputs.task).toBe("query");
+    expect(calls[0]?.inputs.image).toBe("data:image/jpeg;base64,AQID");
+    expect(calls[0]?.inputs.question).toMatch(/describe/i);
+    expect(calls[0]?.inputs.question).toMatch(/do not identify people/i);
+    expect(calls[0]?.inputs.temperature).toBe(0.1);
+    expect(calls[0]?.inputs.max_tokens).toBe(200);
   });
 });

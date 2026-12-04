@@ -5,6 +5,7 @@ import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
 import { HARNESS_STATIONS } from "@aqui-suena/api/domain/radio/harness";
 import type { StationRepository } from "@aqui-suena/api/domain/radio/station";
+import type { AnswerImageQuery } from "@aqui-suena/api/domain/support/use-cases/answer-image-query";
 import type { DescribeMediaImage } from "@aqui-suena/api/domain/support/use-cases/describe-media-image";
 import type { IngestMediaInsight } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
 import { InMemoryStationRepository } from "@aqui-suena/api/infrastructure/memory/radio/in-memory-station-repository";
@@ -52,6 +53,7 @@ export interface AppOptions {
   mediaIngest?: Pick<IngestMediaInsight, "execute">;
   supportAnswer?: SupportAnswerer;
   describeMediaImage?: Pick<DescribeMediaImage, "execute">;
+  answerImage?: Pick<AnswerImageQuery, "execute">;
   backgroundTasks?: BackgroundTasks;
   paymentCustomerDeleter?: PaymentCustomerDeleter;
   subscriptionNotifier?: SubscriptionNotifier;
@@ -94,6 +96,7 @@ export function createApp(options: AppOptions): Hono {
     options.backgroundTasks,
     options.supportAnswer,
     options.describeMediaImage,
+    options.answerImage,
   );
 
   const supabase = createSupabaseFromEnv(options.supabaseUrl, options.supabaseAnonKey);

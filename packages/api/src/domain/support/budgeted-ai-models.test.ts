@@ -11,6 +11,7 @@ import {
 } from "@aqui-suena/api/domain/support/budgeted-ai-models";
 import type {
   MediaDocumentEmbeddingInput,
+  MediaEmbeddingImage,
   MediaEmbeddingModel,
 } from "@aqui-suena/api/domain/support/media-embedding";
 import type { MediaInsightCandidate } from "@aqui-suena/api/domain/support/media-insight-candidates";
@@ -76,6 +77,7 @@ class FakeMediaEmbedding implements MediaEmbeddingModel {
   readonly model = "@cf/google/embeddinggemma-2";
   readonly documents: MediaDocumentEmbeddingInput[] = [];
   readonly queries: string[] = [];
+  readonly images: MediaEmbeddingImage[] = [];
 
   async embedDocument(input: MediaDocumentEmbeddingInput): Promise<number[]> {
     this.documents.push(input);
@@ -88,12 +90,19 @@ class FakeMediaEmbedding implements MediaEmbeddingModel {
 
     return [1, 0, 0];
   }
+
+  async embedImage(image: MediaEmbeddingImage): Promise<number[]> {
+    this.images.push(image);
+
+    return [1, 0, 0];
+  }
 }
 
 class FakeVision implements MediaVisionModel {
   readonly model = "@cf/moondream/moondream3.1-9B-A2B";
   readonly texts: string[] = [];
   readonly captions: string[] = [];
+  readonly descriptions: string[] = [];
 
   async extractText(imageUrl: string): Promise<string> {
     this.texts.push(imageUrl);
@@ -105,6 +114,12 @@ class FakeVision implements MediaVisionModel {
     this.captions.push(imageUrl);
 
     return "caption";
+  }
+
+  async describe(imageUrl: string): Promise<string> {
+    this.descriptions.push(imageUrl);
+
+    return "description";
   }
 }
 
@@ -213,6 +228,18 @@ describe("BudgetedMediaEmbeddingModel", () => {
     expect(inner.documents).toHaveLength(1);
     expect(inner.queries).toEqual(["tacos"]);
   });
+
+  it("gates a transient listener image with the embedding kind", async () => {
+    const budget = new FakeBudget();
+    const inner = new FakeMediaEmbedding();
+    const model = new BudgetedMediaEmbeddingModel(inner, budget);
+    const image = { bytes: new Uint8Array([1, 2, 3]), mime: "image/jpeg" };
+
+    await model.embedImage(image);
+
+    expect(budget.reserves).toEqual([{ kind: "embedding", estimate: 1 }]);
+    expect(inner.images).toEqual([image]);
+  });
 });
 
 describe("BudgetedMediaVisionModel", () => {
@@ -242,6 +269,16 @@ describe("BudgetedMediaVisionModel", () => {
       new BudgetedMediaVisionModel(inner, budget).extractText("https://img/1.png"),
     ).rejects.toBeInstanceOf(AiBudgetExceededError);
     expect(inner.texts).toEqual([]);
+  });
+
+  it("gates a listener image description with the vision kind", async () => {
+    const budget = new FakeBudget();
+    const inner = new FakeVision();
+
+    await new BudgetedMediaVisionModel(inner, budget).describe("data:image/jpeg;base64,AQID");
+
+    expect(budget.reserves).toEqual([{ kind: "vision", estimate: 30 }]);
+    expect(inner.descriptions).toEqual(["data:image/jpeg;base64,AQID"]);
   });
 });
 

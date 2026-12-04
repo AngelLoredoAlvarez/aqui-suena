@@ -14,6 +14,7 @@ import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
 import type { StationRepository } from "@aqui-suena/api/domain/radio/station";
 import { SupportAssistantAvailability } from "@aqui-suena/api/domain/support/support-assistant-availability";
+import type { AnswerImageQuery } from "@aqui-suena/api/domain/support/use-cases/answer-image-query";
 import type { DescribeMediaImage } from "@aqui-suena/api/domain/support/use-cases/describe-media-image";
 import type { IngestMediaInsight } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
 import type { BackgroundTasks } from "@aqui-suena/api/server/background";
@@ -59,6 +60,7 @@ export function createAppRouter(
   backgroundTasks?: BackgroundTasks,
   supportAnswer?: SupportAnswerer,
   describeMediaImage?: Pick<DescribeMediaImage, "execute">,
+  answerImage?: Pick<AnswerImageQuery, "execute">,
 ) {
   const supportAvailability = new SupportAssistantAvailability(featureFlags);
 
@@ -140,6 +142,7 @@ export function createAppRouter(
       supportAvailability,
       describeMediaImage,
       featureFlags,
+      answerImage,
     ),
   });
 }
