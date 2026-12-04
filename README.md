@@ -104,25 +104,26 @@ land.
 
 ## Docs and planning
 
-| Doc                                        | Purpose                                                         |
-| ------------------------------------------ | --------------------------------------------------------------- |
-| `docs/specs/SPEC-ads-display.md`           | Sponsor carousel during listening                               |
-| `docs/specs/SPEC-business-directory.md`    | Listings: products, services, photos, hours, flyers             |
-| `docs/specs/SPEC-landing.md`               | Responsive landing shell: directory, carousel, dock, theme      |
-| `docs/specs/SPEC-live-listener-count.md`   | Superseded decision record for the heartbeat                    |
-| `docs/specs/SPEC-media-storage.md`         | Media storage: R2 upload + image optimization (free tier)       |
-| `docs/specs/SPEC-memberships.md`           | Three business plans, entitlements, and carousel priority       |
-| `docs/specs/SPEC-notifications.md`         | Push notifications: campaigns and owner triggers Comercios-only |
-| `docs/specs/SPEC-offline.md`               | Offline/no-connection handling                                  |
-| `docs/specs/SPEC-owner-portal.md`          | Owner portal: listings, billing, media/PDF viewer, spot preview |
-| `docs/specs/SPEC-radio-playback.md`        | MVP spec: autoplay, fallback, status, test-stations harness     |
-| `docs/specs/SPEC-radio-spots.md`           | Audio spots: Comercios & Catálogo only, flag off until launch   |
-| `docs/specs/SPEC-splash-screens.md`        | Splash animations, platform behavior and timing policy          |
-| `docs/specs/SPEC-support-chatbot.md`       | Support chatbot scope and constraints                           |
-| `docs/specs/SPEC-support-media-context.md` | Chatbot media context: flyers, work photos, product photos      |
-| `CAPABILITY-MAP.md`                        | Module map                                                      |
-| `odd/tasks/`                               | Per-task execution trackers                                     |
-| `odd/tasks/backlog.md`                     | Cross-feature TODO list                                         |
+| Doc                                          | Purpose                                                         |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| `docs/specs/SPEC-ads-display.md`             | Sponsor carousel during listening                               |
+| `docs/specs/SPEC-business-directory.md`      | Listings: products, services, photos, hours, flyers             |
+| `docs/specs/SPEC-landing.md`                 | Responsive landing shell: directory, carousel, dock, theme      |
+| `docs/specs/SPEC-live-listener-count.md`     | Superseded decision record for the heartbeat                    |
+| `docs/specs/SPEC-media-storage.md`           | Media storage: R2 upload + image optimization (free tier)       |
+| `docs/specs/SPEC-memberships.md`             | Three business plans, entitlements, and carousel priority       |
+| `docs/specs/SPEC-notifications.md`           | Push notifications: campaigns and owner triggers Comercios-only |
+| `docs/specs/SPEC-offline.md`                 | Offline/no-connection handling                                  |
+| `docs/specs/SPEC-owner-portal.md`            | Owner portal: listings, billing, media/PDF viewer, spot preview |
+| `docs/specs/SPEC-radio-playback.md`          | MVP spec: autoplay, fallback, status, test-stations harness     |
+| `docs/specs/SPEC-radio-spots.md`             | Audio spots: Comercios & Catálogo only, flag off until launch   |
+| `docs/specs/SPEC-splash-screens.md`          | Splash animations, platform behavior and timing policy          |
+| `docs/specs/SPEC-support-chatbot.md`         | Support chatbot scope and constraints                           |
+| `docs/specs/SPEC-support-chat-guardrails.md` | Chat scope, es-MX language, moderation and conversation links   |
+| `docs/specs/SPEC-support-media-context.md`   | Chatbot media context: flyers, work photos, product photos      |
+| `CAPABILITY-MAP.md`                          | Module map                                                      |
+| `odd/tasks/`                                 | Per-task execution trackers                                     |
+| `odd/tasks/backlog.md`                       | Cross-feature TODO list                                         |
 
 ## Status
 
@@ -143,6 +144,7 @@ The radio-playback MVP is done and published to main (scaffold, UI foundation, s
 - Offline/no-connection handling (docs/specs/SPEC-offline.md): player retry, TanStack Query offline cache, service worker — pending.
 - Cloudflare media storage (docs/specs/SPEC-media-storage.md): R2 upload, D1 media repository, `media` tRPC router — DONE.
 - Chatbot with Cloudflare Workers AI: support domain, Vectorize index, AI Gateway wiring and global `supportAssistant` kill switch — DONE.
+- Support chat guardrails and conversation links (docs/specs/SPEC-support-chat-guardrails.md): scope gate, es-MX language and application-name policy, text/image moderation, CSAM/report content, and deterministic business/product/flyer cards rendered with the existing `docs/designs` chat and detail screens — planned; task plan in `odd/tasks/support-chat-guardrails.md`.
 - Support media context (docs/specs/SPEC-support-media-context.md): index flyer OCR and multimodal embeddings for work and product photos in D1, retrieve with FTS5/cosine, and ground support answers in the evidence; plan in `odd/tasks/support-media-context.md` — P0 foundation, ingestion, triggers, write controls, the FTS5 keyword index, hybrid retrieval, grounded answers, post-validation, the plan-priority highlighted block, the fail-closed daily/monthly AI neuron budget, owner on-demand image descriptions and transient listener image queries are DONE; the owner-facing metrics report, click tracking and remaining phases are pending.
 - Image pipeline: `OptimizedImage` (lazy loading + blur placeholder) ships and is used by the ads carousel; native renders through expo-image with a stable cache key, landing flyers use a stable public API image URL so the web and desktop caches survive carousel refetches, and adjacent flyer images are prefetched while the current one is visible. A `priority` image also reads the element on mount (`complete` + `naturalWidth`), so one that finishes loading before hydration attaches `onLoad` still becomes visible instead of staying transparent. Responsive size variants, WebP/AVIF generation and the offline service-worker cache are still pending.
 

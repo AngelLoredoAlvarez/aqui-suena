@@ -17,8 +17,10 @@ listener image-query section is implemented (T10) and keeps its original design
 intent. Still pending before it can cover the authenticated scope: Supabase
 Auth identities, per-account neuron caps, the sanitization rules for
 account, payment and invoice data, and the owner-facing assistant metrics
-report. This document remains the source for the agreed scope and its
-architectural constraints.
+report. Chat scope, language, input/image moderation and conversation links are
+specified in `docs/specs/SPEC-support-chat-guardrails.md` (planned). This
+document remains the source for the agreed scope and its architectural
+constraints.
 
 ## Goal
 
