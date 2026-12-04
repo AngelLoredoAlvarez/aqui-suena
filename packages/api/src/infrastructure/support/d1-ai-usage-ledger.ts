@@ -1,4 +1,5 @@
 import type {
+  AiUsageCountReserveInput,
   AiUsageLedger,
   AiUsageReservation,
   AiUsageReserveInput,
@@ -24,6 +25,14 @@ RETURNING neuron_estimate`;
 const SETTLE = `UPDATE ai_usage
 SET neuron_estimate = MAX(0, neuron_estimate - ? + ?)
 WHERE day = ? AND scope = ? AND kind = ?`;
+
+const RESERVE_COUNT = `INSERT INTO ai_usage (day, scope, kind, count, neuron_estimate)
+SELECT ?, ?, ?, 1, 0
+WHERE ? >= 1
+ON CONFLICT(day, scope, kind) DO UPDATE SET
+  count = count + 1
+WHERE count + 1 <= ?
+RETURNING count`;
 
 export class D1AiUsageLedger implements AiUsageLedger {
   constructor(private readonly db: D1Database) {}
@@ -78,5 +87,14 @@ export class D1AiUsageLedger implements AiUsageLedger {
         reservation.kind,
       )
       .run();
+  }
+
+  async reserveCount(input: AiUsageCountReserveInput): Promise<boolean> {
+    const row = await this.db
+      .prepare(RESERVE_COUNT)
+      .bind(input.day, input.scope, input.kind, input.limit, input.limit)
+      .first<{ count: number }>();
+
+    return row !== null;
   }
 }

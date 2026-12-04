@@ -104,4 +104,36 @@ describe("D1AiUsageLedger", () => {
 
     await expect(ledger.reserve(input())).rejects.toThrow("d1 unavailable");
   });
+
+  it("counts a scoped event without touching neuron totals", async () => {
+    const fake = new FakeD1Database(() => ({ first: { count: 3 } }));
+    const ledger = new D1AiUsageLedger(fake.db);
+
+    const granted = await ledger.reserveCount({
+      day: "2026-12-03",
+      scope: "ip:hash",
+      kind: "vision",
+      limit: 10,
+    });
+
+    expect(granted).toBe(true);
+
+    const sql = normalizeSql(fake.statements[0]?.sql);
+
+    expect(sql).toContain("INSERT INTO ai_usage (day, scope, kind, count, neuron_estimate)");
+    expect(sql).toContain("SELECT ?, ?, ?, 1, 0");
+    expect(sql).toContain("DO UPDATE SET count = count + 1");
+    expect(sql).toContain("WHERE count + 1 <= ?");
+    expect(sql).toContain("RETURNING count");
+    expect(fake.statements[0]?.params).toEqual(["2026-12-03", "ip:hash", "vision", 10, 10]);
+  });
+
+  it("returns false when the count cap is reached", async () => {
+    const fake = new FakeD1Database(() => ({ first: null }));
+    const ledger = new D1AiUsageLedger(fake.db);
+
+    await expect(
+      ledger.reserveCount({ day: "2026-12-03", scope: "ip:hash", kind: "vision", limit: 1 }),
+    ).resolves.toBe(false);
+  });
 });

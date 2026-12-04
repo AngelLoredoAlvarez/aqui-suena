@@ -1,7 +1,9 @@
 import type {
   MediaDocumentEmbeddingInput,
+  MediaEmbeddingImage,
   MediaEmbeddingModel,
 } from "@aqui-suena/api/domain/support/media-embedding";
+import { mediaImageDataUri } from "@aqui-suena/api/domain/support/media-embedding";
 import { aiGatewayOptions } from "@aqui-suena/api/infrastructure/support/ai-gateway-options";
 import { DataIntegrityError } from "@aqui-suena/api/shared/domain-error";
 
@@ -22,24 +24,14 @@ function documentContent(input: MediaDocumentEmbeddingInput): (TextContent | Ima
   ];
 
   if (input.image !== undefined) {
-    content.push({
-      type: "image_url",
-      image_url: { url: `data:${input.image.mime};base64,${toBase64(input.image.bytes)}` },
-    });
+    content.push({ type: "image_url", image_url: { url: mediaImageDataUri(input.image) } });
   }
 
   return content;
 }
 
-function toBase64(bytes: Uint8Array): string {
-  let binary = "";
-  const chunkSize = 0x8000;
-
-  for (let index = 0; index < bytes.length; index += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(index, index + chunkSize));
-  }
-
-  return btoa(binary);
+function imageContent(image: MediaEmbeddingImage): (TextContent | ImageContent)[] {
+  return [{ type: "image_url", image_url: { url: mediaImageDataUri(image) } }];
 }
 
 export class WorkersAiMediaEmbeddingModel implements MediaEmbeddingModel {
@@ -65,6 +57,18 @@ export class WorkersAiMediaEmbeddingModel implements MediaEmbeddingModel {
     const result = await this.ai.run(
       this.model,
       { input: [`task: search result | query: ${text}`] },
+      aiGatewayOptions(this.gatewayId),
+    );
+
+    return this.embedding(result);
+  }
+
+  async embedImage(image: MediaEmbeddingImage): Promise<number[]> {
+    const result = await this.ai.run(
+      this.model,
+      {
+        messages: [[{ role: "user", content: imageContent(image) }]],
+      },
       aiGatewayOptions(this.gatewayId),
     );
 

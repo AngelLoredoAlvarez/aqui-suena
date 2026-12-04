@@ -37,6 +37,26 @@ describe("createContext", () => {
     expect(await accounts.getById("u1")).toBeNull();
   });
 
+  it("hashes the edge client IP without exposing the raw value", async () => {
+    const accounts = new InMemoryAccountRepository([]);
+    const request = new Request("http://localhost/trpc", {
+      headers: { "cf-connecting-ip": "203.0.113.9" },
+    });
+
+    const ctx = await createContext(request, null, accounts);
+
+    expect(ctx.clientIpHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(ctx.clientIpHash).not.toContain("203.0.113.9");
+  });
+
+  it("omits the client hash when the edge header is absent", async () => {
+    const accounts = new InMemoryAccountRepository([]);
+
+    const ctx = await createContext(requestWith(), null, accounts);
+
+    expect(ctx.clientIpHash).toBeUndefined();
+  });
+
   it("returns null user without provisioning when the token is invalid", async () => {
     const accounts = new InMemoryAccountRepository([]);
 

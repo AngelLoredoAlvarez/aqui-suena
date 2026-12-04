@@ -31,6 +31,10 @@ class FakeLedger implements AiUsageLedger {
     return { day: input.day, scope: input.scope, kind: input.kind, neurons: input.neurons };
   }
 
+  async reserveCount(): Promise<boolean> {
+    return true;
+  }
+
   async settle(reservation: AiUsageReservation, actual: number): Promise<void> {
     this.settles.push({ reservation, actual });
 

@@ -328,3 +328,13 @@ work or product image on demand, stores it in `media_insights` and re-indexes th
 FTS row; a second request returns the stored caption without a model call. It is
 gated by `supportAssistant` and `mediaContext`, consumes the `caption` neuron
 budget and never re-embeds the image.
+
+### Listener image queries (T10)
+
+`support.chat` accepts an optional `image: { mime, data }` (raw base64, JPEG/PNG/
+WebP, max 2 MB decoded); the client resizes and strips EXIF/GPS. A confident
+visual match answers deterministically from the public candidate pool; a weak
+match spends at most one budgeted `vision` describe call before the hybrid text
+retrieval. The image is never persisted, the client IP is hashed for a 10/day
+per-IP cap in `ai_usage`, and the global neuron budget still applies. The
+endpoint requires `supportAssistant` and `mediaContext`.

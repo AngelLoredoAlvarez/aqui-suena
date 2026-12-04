@@ -86,6 +86,17 @@ describe("createWorkerCore", () => {
     expect(core.describeMediaImage).toBeUndefined();
   });
 
+  it("wires the listener image query when AI and budget are configured", () => {
+    const core = createWorkerCore(env({ AI: {} as never, ...AI_BUDGET_VARS }));
+
+    expect(core.answerImage).toBeDefined();
+    expect(core.supportEvidence).toBeDefined();
+  });
+
+  it("omits the listener image query without AI", () => {
+    expect(createWorkerCore(env()).answerImage).toBeUndefined();
+  });
+
   it("fails closed by omitting AI when the budget configuration is missing", () => {
     const core = createWorkerCore(
       env({

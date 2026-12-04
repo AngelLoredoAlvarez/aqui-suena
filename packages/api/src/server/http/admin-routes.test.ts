@@ -1,3 +1,4 @@
+import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/use-cases/build-support-evidence";
 import { EnvFeatureFlags } from "@aqui-suena/api/infrastructure/flags/env-feature-flags";
 import { InMemoryPlanRepository } from "@aqui-suena/api/infrastructure/memory/plans/in-memory-plan-repository";
 import { createInMemoryRepositories } from "@aqui-suena/api/server/composition/repositories";
@@ -8,19 +9,31 @@ import type { WorkerEnv } from "@aqui-suena/api/server/worker-env";
 import { describe, expect, it } from "vitest";
 
 function fakeCore(overrides: Partial<WorkerCore> = {}): WorkerCore {
+  const directoryRepositories = createInMemoryRepositories();
+
   return {
     ai: {} as AiBinding,
     gatewayId: undefined,
     embeddingModel: undefined,
     vectorIndex: undefined,
     planRepository: new InMemoryPlanRepository([]),
-    directoryRepositories: createInMemoryRepositories(),
+    directoryRepositories,
     mediaStorage: undefined,
     featureFlags: new EnvFeatureFlags({}),
     aiBudget: undefined,
+    supportEvidence: new BuildSupportEvidence({
+      businesses: directoryRepositories.business,
+      hours: directoryRepositories.hour,
+      products: directoryRepositories.product,
+      workEntries: directoryRepositories.workEntry,
+      photos: directoryRepositories.photo,
+      flyers: directoryRepositories.flyer,
+      media: directoryRepositories.media,
+    }),
     mediaIngest: undefined,
     mediaInsightRetriever: undefined,
     describeMediaImage: undefined,
+    answerImage: undefined,
     ...overrides,
   };
 }

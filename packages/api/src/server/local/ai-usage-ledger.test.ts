@@ -154,4 +154,34 @@ describe("D1AiUsageLedger over SQLite", () => {
       neuron_estimate: 0,
     });
   });
+
+  it("caps the per-IP image query count without spending neuron budget", async () => {
+    const { database, ledger } = fixture();
+    const countInput = {
+      day: "2026-12-03",
+      scope: "ip:hash",
+      kind: "vision" as const,
+      limit: 2,
+    };
+
+    expect(await ledger.reserveCount(countInput)).toBe(true);
+    expect(await ledger.reserveCount(countInput)).toBe(true);
+    expect(await ledger.reserveCount(countInput)).toBe(false);
+
+    expect(
+      database
+        .prepare("SELECT count, neuron_estimate FROM ai_usage WHERE scope = ? AND kind = ?")
+        .get("ip:hash", "vision"),
+    ).toEqual({ count: 2, neuron_estimate: 0 });
+  });
+
+  it("keeps count caps independent per scope and day", async () => {
+    const { ledger } = fixture();
+    const scope = { kind: "vision" as const, limit: 1 };
+
+    expect(await ledger.reserveCount({ ...scope, day: "2026-12-03", scope: "ip:a" })).toBe(true);
+    expect(await ledger.reserveCount({ ...scope, day: "2026-12-03", scope: "ip:a" })).toBe(false);
+    expect(await ledger.reserveCount({ ...scope, day: "2026-12-03", scope: "ip:b" })).toBe(true);
+    expect(await ledger.reserveCount({ ...scope, day: "2026-12-04", scope: "ip:a" })).toBe(true);
+  });
 });

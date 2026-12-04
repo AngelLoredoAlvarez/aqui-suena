@@ -1,8 +1,27 @@
+import { IMAGE_QUERY_REPLIES } from "@aqui-suena/api/domain/support/image-query-replies";
 import type { DescribeMediaImageResult } from "@aqui-suena/api/domain/support/use-cases/describe-media-image";
-import { createSupportRouter } from "@aqui-suena/api/server/routers/support";
+import {
+  createSupportRouter,
+  MAX_LISTENER_IMAGE_BYTES,
+} from "@aqui-suena/api/server/routers/support";
 import { describe, expect, it } from "vitest";
 
 const OWNER = { user: { id: "u1", accountId: "acc-1" } };
+
+type ListenerImage = { readonly bytes: Uint8Array; readonly mime: string };
+
+function imageAnswerer(reply = "Coincidencia visual: Taquería Casa Rosa") {
+  const calls: { image: ListenerImage; locale: string; ipHash?: string }[] = [];
+
+  return {
+    calls,
+    async execute(input: { image: ListenerImage; locale: string; ipHash?: string }) {
+      calls.push(input);
+
+      return { reply, fallback: false };
+    },
+  };
+}
 
 function describer(result: DescribeMediaImageResult) {
   const calls: { accountId: string; mediaId: string }[] = [];
@@ -211,5 +230,167 @@ describe("support.describeImage", () => {
     await expect(router.createCaller(OWNER).describeImage({ mediaId: "" })).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
+  });
+});
+
+describe("support.chat with a listener image", () => {
+  const image = { mime: "image/jpeg", data: "AQID" };
+
+  it("delegates the decoded image, locale and hashed IP to the image answerer", async () => {
+    const answerImage = imageAnswerer("Coincidencia visual: Taquería Casa Rosa");
+
+    const router = createSupportRouter(
+      undefined,
+      availability(true),
+      undefined,
+      flags(true),
+      answerImage,
+    );
+
+    const caller = router.createCaller({ user: null, clientIpHash: "ip-hash" });
+
+    const result = await caller.chat({ message: "¿qué negocio es?", locale: "es", image });
+
+    expect(result).toEqual({
+      reply: "Coincidencia visual: Taquería Casa Rosa",
+      fallback: false,
+    });
+    expect(answerImage.calls).toHaveLength(1);
+    expect(answerImage.calls[0]?.image.bytes).toEqual(new Uint8Array([1, 2, 3]));
+    expect(answerImage.calls[0]?.image.mime).toBe("image/jpeg");
+    expect(answerImage.calls[0]?.locale).toBe("es");
+    expect(answerImage.calls[0]?.ipHash).toBe("ip-hash");
+  });
+
+  it("rejects an unsupported image type", async () => {
+    const router = createSupportRouter(
+      undefined,
+      availability(true),
+      undefined,
+      flags(true),
+      imageAnswerer(),
+    );
+
+    await expect(
+      router.createCaller({ user: null }).chat({
+        message: "¿qué es?",
+        locale: "es",
+        image: { mime: "image/gif", data: "AQID" },
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("rejects malformed base64", async () => {
+    const router = createSupportRouter(
+      undefined,
+      availability(true),
+      undefined,
+      flags(true),
+      imageAnswerer(),
+    );
+
+    await expect(
+      router.createCaller({ user: null }).chat({
+        message: "¿qué es?",
+        locale: "es",
+        image: { mime: "image/jpeg", data: "not base64 !!!" },
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("rejects an oversized image", async () => {
+    const router = createSupportRouter(
+      undefined,
+      availability(true),
+      undefined,
+      flags(true),
+      imageAnswerer(),
+    );
+
+    const data = Buffer.from(new Uint8Array(MAX_LISTENER_IMAGE_BYTES + 1)).toString("base64");
+
+    await expect(
+      router.createCaller({ user: null }).chat({
+        message: "¿qué es?",
+        locale: "es",
+        image: { mime: "image/jpeg", data },
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("returns the image fallback without media context", async () => {
+    const answerImage = imageAnswerer();
+
+    const router = createSupportRouter(
+      undefined,
+      availability(true),
+      undefined,
+      flags(false),
+      answerImage,
+    );
+
+    const result = await router.createCaller({ user: null }).chat({
+      message: "¿qué es?",
+      locale: "es",
+      image,
+    });
+
+    expect(result).toEqual({ reply: IMAGE_QUERY_REPLIES.unavailable.es, fallback: true });
+    expect(answerImage.calls).toEqual([]);
+  });
+
+  it("returns the image fallback without an image answerer", async () => {
+    const router = createSupportRouter(undefined, availability(true), undefined, flags(true));
+
+    const result = await router.createCaller({ user: null }).chat({
+      message: "¿qué es?",
+      locale: "en",
+      image,
+    });
+
+    expect(result).toEqual({ reply: IMAGE_QUERY_REPLIES.unavailable.en, fallback: true });
+  });
+
+  it("keeps the global assistant switch in front of the image path", async () => {
+    const answerImage = imageAnswerer();
+
+    const router = createSupportRouter(
+      undefined,
+      availability(false),
+      undefined,
+      flags(true),
+      answerImage,
+    );
+
+    const result = await router.createCaller({ user: null }).chat({
+      message: "¿qué es?",
+      locale: "es",
+      image,
+    });
+
+    expect(result.fallback).toBe(true);
+    expect(result.reply).toContain("desactivado");
+    expect(answerImage.calls).toEqual([]);
+  });
+
+  it("keeps the text path when the message has no image", async () => {
+    const answer = answerer("respuesta de texto");
+    const answerImage = imageAnswerer();
+
+    const router = createSupportRouter(
+      answer,
+      availability(true),
+      undefined,
+      flags(true),
+      answerImage,
+    );
+
+    const result = await router.createCaller({ user: null }).chat({
+      message: "¿qué planes hay?",
+      locale: "es",
+    });
+
+    expect(result).toEqual({ reply: "respuesta de texto", fallback: false });
+    expect(answerImage.calls).toEqual([]);
   });
 });

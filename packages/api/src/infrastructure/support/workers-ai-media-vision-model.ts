@@ -12,6 +12,9 @@ export interface AiMediaVisionBinding {
 const OCR_QUESTION =
   "Read and transcribe all visible text in this image. Include the business name, offers, prices, phone, address and schedule exactly as shown. Do not infer, translate or invent missing fields. Return only the text.";
 
+const DESCRIBE_QUESTION =
+  "Describe the product, service or business shown in this image in one short sentence and transcribe any visible business text such as the name, offers or products. Do not identify people, faces, plates or private addresses. Do not infer names, prices or locations that are not visible.";
+
 export class WorkersAiMediaVisionModel implements MediaVisionModel {
   constructor(
     private readonly ai: AiMediaVisionBinding,
@@ -47,5 +50,21 @@ export class WorkersAiMediaVisionModel implements MediaVisionModel {
     );
 
     return result.caption ?? "";
+  }
+
+  async describe(imageUrl: string): Promise<string> {
+    const result = await this.ai.run(
+      this.model,
+      {
+        task: "query",
+        image: imageUrl,
+        question: DESCRIBE_QUESTION,
+        temperature: 0.1,
+        max_tokens: 200,
+      },
+      aiGatewayOptions(this.gatewayId),
+    );
+
+    return result.answer ?? "";
   }
 }

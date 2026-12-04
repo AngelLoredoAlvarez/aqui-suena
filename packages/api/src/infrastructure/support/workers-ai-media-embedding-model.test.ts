@@ -82,4 +82,24 @@ describe("WorkersAiMediaEmbeddingModel", () => {
     });
     expect(result).toHaveLength(768);
   });
+
+  it("embeds a transient listener image without a text prefix", async () => {
+    const { ai, calls } = fakeBinding();
+    const model = new WorkersAiMediaEmbeddingModel(ai, "@cf/google/embeddinggemma-2", "gw-2");
+
+    const result = await model.embedImage({
+      bytes: new Uint8Array([1, 2, 3]),
+      mime: "image/jpeg",
+    });
+
+    const input = calls[0]?.inputs as MessagesInput;
+    const content = input.messages[0]?.[0]?.content ?? [];
+
+    expect(calls[0]?.model).toBe("@cf/google/embeddinggemma-2");
+    expect(calls[0]?.options).toEqual({ gateway: { id: "gw-2" } });
+    expect(content).toEqual([
+      { type: "image_url", image_url: { url: "data:image/jpeg;base64,AQID" } },
+    ]);
+    expect(result).toHaveLength(768);
+  });
 });
