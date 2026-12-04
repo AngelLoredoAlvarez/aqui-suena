@@ -1,0 +1,101 @@
+# Support chat guardrails and conversation links
+
+Objective: make the support assistant product-specific by keeping it on topic,
+answering in the configured locale with Mexican Spanish for `es`, refusing
+abusive or sexual input before any AI call, and returning deterministic
+business/product/flyer links rendered with the existing product designs.
+Design source: `docs/specs/SPEC-support-chat-guardrails.md`.
+Branch: `docs/support-chat-guardrails` (this documentation PR); implementation
+branch to be created from `main` after the docs merge.
+Delivery: docs-only in this branch; implementation commits, pushes and PRs in the
+next session follow the user's explicit authorization.
+Test runner: `pnpm --filter @aqui-suena/api test` (focused files with
+`vitest run <path>`), `pnpm -r typecheck`, `pnpm exec biome check .`, `pnpm arch`
+and `pnpm test`.
+
+## Specs
+
+- S1: Off-topic messages are refused before retrieval and before the answer
+  model; ambiguous messages pass; allowed topics keep the current behavior.
+- S2: Responses use the configured locale; `es` is Mexican Spanish with tuteo,
+  no voseo or Spain forms; the application name appears only when the user
+  explicitly asks for it.
+- S3: Profanity, sexual, hateful, harassing, self-harm or graphic-violence text
+  is refused before any AI call, with a deterministic localized refusal and
+  reincidence counters.
+- S4: Flagged owner uploads are rejected and removed from R2; flagged listener
+  images are refused before quota, embedding or vision; provider failures fail
+  closed for images; suspected CSAM never goes to the moderation provider.
+- S5: `support.chat` returns structured links only for cited or highlighted
+  evidence; the model never authors URLs; the UI renders the design cards and
+  navigates to business, product or flyer views.
+- S6: The existing `WebAsistente`, `ChatAsistente`, `WebNegocio`, `Business`,
+  `WebProducto`, `ProductoComida`, `WReportar` and `MReportar` designs are
+  implemented and wired.
+- S7: The report content screens submit a report with one of the designed
+  reasons; the Cloudflare CSAM Scanning Tool is enabled; reports are reviewable
+  and repeat offenders can be blocked.
+- S8: Focused tests, full checks and the staging validation pass; the spec, both
+  READMEs and this document stay current.
+
+## Tasks
+
+- T1 — S2 — inline — language and application-name policy: es-MX prompt rules,
+  configured-locale rule, explicit-app-name exception, voseo/Spain
+  post-processor, branded fallbacks, tests.
+- T2 — S1 — inline — scope gate: deterministic rules, embedding classifier,
+  ambiguous-pass policy, `outOfScope` fallback, metrics, tests.
+- T3 — S3 — inline — text moderation: OpenAI `omni-moderation-latest` adapter,
+  es-MX profanity lexicon, block-before-AI flow, per-IP/account counters,
+  `blocked` fallback, tests.
+- T4 — S4 — inline — image moderation: owner `media.confirm` rejection with R2
+  deletion, listener pre-quota rejection, fail-closed behavior, abuse counter,
+  Cloudflare CSAM tool enablement, tests.
+- T5 — S5 — inline — conversation links: `SupportLink` contract, evidence
+  product/flyer IDs, cited/highlighted-only link builder, `support.chat`
+  response, tests.
+- T6 — S6 — inline — UI per designs: `WebAsistente`/`ChatAsistente`,
+  `WebNegocio`/`Business`, `WebProducto`/`ProductoComida`, card navigation,
+  assistant-button and sidebar-card wiring, link-click analytics, UI tests.
+- T7 — S7 — inline — report content: public rate-limited endpoint with the
+  designed reasons, `WReportar`/`MReportar` wiring, review queue and
+  repeat-offender block, tests.
+- T8 — S8 — inline — docs, full checks and staging validation: off-topic,
+  es-MX/voseo, profanity, sexual text, adult images, owner upload rejection,
+  links and report submissions.
+
+Route notes: the implementation is expected to stay inline unless a delegation
+trigger fires (parallel units with disjoint edit surfaces, or the context
+backstop). T6 is the only task that touches visible UI; it follows the existing
+designs, so no new design approval is needed beyond the approved screens listed
+in the spec.
+
+## Verification
+
+- Focused tests for the prompt, scope gate, moderation, links and UI.
+- `pnpm -r typecheck`, `pnpm exec biome check .`, `pnpm arch`, `pnpm test`.
+- Manual staging: off-topic refusal without AI cost; Spanish responses with
+  tuteo and no voseo; profanity and sexual text blocked before the model; adult
+  image blocked on both owner and listener paths; business/product/flyer cards
+  navigate to the designed screens; report content submits and is reviewable.
+- Design check at 1440 px (web) and 390 px (mobile) against the referenced
+  designs.
+
+## Log
+
+- L1: Objective — define the next implementation slice for the support chat:
+  scope, es-MX language, application-name policy, input/image moderation,
+  conversation links and report content.
+- L2: Current gap — the API already answers from plans and media, but it has no
+  scope gate, no input moderation, no es-MX rule and no links. The chat and
+  business/product designs exist under `docs/designs`; the UI implementation is
+  missing, the assistant button is not wired, the business cards have no
+  navigation and the report content link is inert.
+- L3: Decisions — OpenAI `omni-moderation-latest` is the free-tier choice for
+  text and images, with a local es-MX profanity lexicon; Workers AI rules plus
+  embeddings handle scope; links are deterministic backend data rendered as the
+  design cards, never model-authored URLs; CSAM uses the free Cloudflare
+  Scanning Tool and is never sent to the moderation provider.
+- L4: Language — `es` means es-MX with tuteo; no voseo or Spain forms; the
+  application name is allowed only when the user explicitly asks. The static
+  chat greeting is UI copy, not model output.
