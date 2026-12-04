@@ -20,6 +20,7 @@ function fakeCore(overrides: Partial<WorkerCore> = {}): WorkerCore {
     aiBudget: undefined,
     mediaIngest: undefined,
     mediaInsightRetriever: undefined,
+    describeMediaImage: undefined,
     ...overrides,
   };
 }

@@ -12,6 +12,21 @@ export class InMemoryMediaInsightsRepository implements MediaInsightsRepository 
     return this.items.find((item) => item.mediaId === mediaId) ?? null;
   }
 
+  async updateCaption(mediaId: string, caption: string): Promise<MediaInsight | null> {
+    const index = this.items.findIndex((item) => item.mediaId === mediaId);
+    const current = index === -1 ? undefined : this.items[index];
+
+    if (current === undefined) {
+      return null;
+    }
+
+    const updated: MediaInsight = { ...current, caption, updatedAt: new Date() };
+
+    this.items[index] = updated;
+
+    return updated;
+  }
+
   async save(input: SaveMediaInsightInput): Promise<MediaInsight> {
     const now = new Date();
     const index = this.items.findIndex((item) => item.mediaId === input.mediaId);

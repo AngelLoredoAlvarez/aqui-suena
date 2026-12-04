@@ -35,6 +35,7 @@ export type SaveMediaInsightInput = Omit<MediaInsight, "id" | "createdAt" | "upd
 
 export interface MediaInsightsRepository {
   findByMediaId(mediaId: string): Promise<MediaInsight | null>;
+  updateCaption(mediaId: string, caption: string): Promise<MediaInsight | null>;
   save(input: SaveMediaInsightInput): Promise<MediaInsight>;
   deleteByMediaId(mediaId: string): Promise<boolean>;
   deleteExhausted(limit: number): Promise<number>;

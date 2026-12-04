@@ -17,6 +17,7 @@ import {
 } from "@aqui-suena/api/domain/support/plan-catalog";
 import { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/use-cases/answer-support-question";
 import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/use-cases/build-support-evidence";
+import { DescribeMediaImage } from "@aqui-suena/api/domain/support/use-cases/describe-media-image";
 import { IngestMediaInsight } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
 import { RetrieveMediaInsights } from "@aqui-suena/api/domain/support/use-cases/retrieve-media-insights";
 import { D1PaymentEventRepository } from "@aqui-suena/api/infrastructure/billing/payments/d1-payment-event-repository";
@@ -85,6 +86,7 @@ export interface WorkerCore {
   readonly aiBudget: AiBudgetPolicy | undefined;
   readonly mediaIngest: IngestMediaInsight | undefined;
   readonly mediaInsightRetriever: MediaInsightRetriever | undefined;
+  readonly describeMediaImage: DescribeMediaImage | undefined;
 }
 
 /**
@@ -168,6 +170,17 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
           topK: MEDIA_RETRIEVAL_WINDOW,
         });
 
+  const describeMediaImage =
+    mediaStorage !== undefined && mediaVision !== undefined
+      ? new DescribeMediaImage({
+          insights: mediaInsights,
+          media: directoryRepositories.media,
+          businesses: directoryRepositories.business,
+          storage: mediaStorage,
+          vision: mediaVision,
+        })
+      : undefined;
+
   return {
     ai,
     gatewayId,
@@ -180,6 +193,7 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
     aiBudget,
     mediaIngest,
     mediaInsightRetriever,
+    describeMediaImage,
   };
 }
 
@@ -352,6 +366,7 @@ export function createWorkerApp(
     featureFlags,
     mediaIngest,
     supportAnswer,
+    describeMediaImage: core.describeMediaImage,
     backgroundTasks,
     subscriptionNotifier,
     billing: {

@@ -68,6 +68,24 @@ describe("IndexedMediaInsightsRepository", () => {
     expect(index.synced).toEqual(["med-1", "med-1"]);
   });
 
+  it("reindexes the keyword row after an on-demand caption", async () => {
+    const { index, repository } = fixture();
+
+    await repository.save(input());
+    const updated = await repository.updateCaption("med-1", "Un puesto de tacos al pastor");
+
+    expect(updated?.caption).toBe("Un puesto de tacos al pastor");
+    expect(index.synced).toEqual(["med-1", "med-1"]);
+  });
+
+  it("does not touch the index when the caption target is missing", async () => {
+    const { index, repository } = fixture();
+
+    expect(await repository.updateCaption("med-missing", "caption")).toBeNull();
+    expect(index.synced).toEqual([]);
+    expect(index.removed).toEqual([]);
+  });
+
   it("clears the keyword row while an insight is pending or failed", async () => {
     const { index, repository } = fixture();
 

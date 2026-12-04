@@ -1,5 +1,29 @@
+import type { DescribeMediaImageResult } from "@aqui-suena/api/domain/support/use-cases/describe-media-image";
 import { createSupportRouter } from "@aqui-suena/api/server/routers/support";
 import { describe, expect, it } from "vitest";
+
+const OWNER = { user: { id: "u1", accountId: "acc-1" } };
+
+function describer(result: DescribeMediaImageResult) {
+  const calls: { accountId: string; mediaId: string }[] = [];
+
+  return {
+    calls,
+    async execute(input: { accountId: string; mediaId: string }) {
+      calls.push(input);
+
+      return result;
+    },
+  };
+}
+
+function flags(mediaContext: boolean, supportAssistant = true) {
+  return {
+    async isEnabled(key: string) {
+      return key === "mediaContext" ? mediaContext : supportAssistant;
+    },
+  };
+}
 
 function answerer(reply: string) {
   const calls: { message: string; locale: string }[] = [];
@@ -87,5 +111,105 @@ describe("support.chat", () => {
     await expect(caller.chat({ message: "   ", locale: "es" })).rejects.toThrow(
       "message is required",
     );
+  });
+});
+
+describe("support.describeImage", () => {
+  it("returns the caption for the authenticated owner", async () => {
+    const describe = describer({ status: "ready", caption: "Un plomero reparando una fuga" });
+    const router = createSupportRouter(undefined, availability(true), describe, flags(true));
+
+    const result = await router.createCaller(OWNER).describeImage({ mediaId: "med-1" });
+
+    expect(result).toEqual({ caption: "Un plomero reparando una fuga" });
+    expect(describe.calls).toEqual([{ accountId: "acc-1", mediaId: "med-1" }]);
+  });
+
+  it("requires an authenticated user", async () => {
+    const describe = describer({ status: "ready", caption: "x" });
+    const router = createSupportRouter(undefined, availability(true), describe, flags(true));
+
+    await expect(
+      router.createCaller({ user: null }).describeImage({ mediaId: "med-1" }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    expect(describe.calls).toEqual([]);
+  });
+
+  it("unavailable without the media context flag", async () => {
+    const describe = describer({ status: "ready", caption: "x" });
+    const router = createSupportRouter(undefined, availability(true), describe, flags(false));
+
+    await expect(
+      router.createCaller(OWNER).describeImage({ mediaId: "med-1" }),
+    ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+    expect(describe.calls).toEqual([]);
+  });
+
+  it("unavailable while the global assistant switch is off", async () => {
+    const describe = describer({ status: "ready", caption: "x" });
+    const router = createSupportRouter(undefined, availability(false), describe, flags(true));
+
+    await expect(
+      router.createCaller(OWNER).describeImage({ mediaId: "med-1" }),
+    ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+    expect(describe.calls).toEqual([]);
+  });
+
+  it("unavailable without a describe use case", async () => {
+    const router = createSupportRouter(undefined, availability(true), undefined, flags(true));
+
+    await expect(
+      router.createCaller(OWNER).describeImage({ mediaId: "med-1" }),
+    ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+  });
+
+  it("unavailable when the media flag evaluation fails", async () => {
+    const describe = describer({ status: "ready", caption: "x" });
+    const router = createSupportRouter(undefined, availability(true), describe, {
+      async isEnabled() {
+        throw new Error("flagship unavailable");
+      },
+    });
+
+    await expect(
+      router.createCaller(OWNER).describeImage({ mediaId: "med-1" }),
+    ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+    expect(describe.calls).toEqual([]);
+  });
+
+  it("maps use case outcomes to transport errors", async () => {
+    const cases: { status: DescribeMediaImageResult["status"]; code: string }[] = [
+      { status: "not_found", code: "NOT_FOUND" },
+      { status: "not_supported", code: "BAD_REQUEST" },
+      { status: "not_ready", code: "CONFLICT" },
+      { status: "budget_exhausted", code: "TOO_MANY_REQUESTS" },
+      { status: "failed", code: "BAD_GATEWAY" },
+    ];
+
+    for (const { status, code } of cases) {
+      const router = createSupportRouter(
+        undefined,
+        availability(true),
+        describer({ status } as DescribeMediaImageResult),
+        flags(true),
+      );
+
+      await expect(
+        router.createCaller(OWNER).describeImage({ mediaId: "med-1" }),
+      ).rejects.toMatchObject({ code });
+    }
+  });
+
+  it("rejects an empty media id", async () => {
+    const router = createSupportRouter(
+      undefined,
+      availability(true),
+      describer({ status: "ready", caption: "x" }),
+      flags(true),
+    );
+
+    await expect(router.createCaller(OWNER).describeImage({ mediaId: "" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
   });
 });
