@@ -1,13 +1,14 @@
 # SPEC: Support media context (flyers, work photos, product photos)
 
 > **Status: proposed (2026-12-02); P0 foundation, ingest, triggers, write
-> controls, the FTS5 keyword index, hybrid retrieval, grounded answers and the
-> AI budget caps implemented (T1-T8).** The migration, media insight
-> repository/ports, ingest use case, trigger/cron wiring, Flagship app binding,
-> application-managed keyword index, public/visible hybrid retrieval service,
-> evidence-only answer path, plan-priority highlighted block and the
-> daily/monthly neuron budget with deterministic fallbacks are in place. The
-> owner-facing metrics report, click tracking and UI are not implemented yet. This document
+> controls, the FTS5 keyword index, hybrid retrieval, grounded answers, the AI
+> budget caps and owner on-demand image descriptions implemented (T1-T9).** The
+> migration, media insight repository/ports, ingest use case, trigger/cron
+> wiring, Flagship app binding, application-managed keyword index,
+> public/visible hybrid retrieval service, evidence-only answer path,
+> plan-priority highlighted block, daily/monthly neuron budget and the
+> `support.describeImage` owner endpoint are in place. The owner-facing metrics
+> report, click tracking and UI are not implemented yet. This document
 > supersedes the multimodal media-retrieval sections of
 > `SPEC-support-chatbot.md`. Recommendation A is selected: D1 + Workers AI +
 > FTS5/cosine in the Worker. AI Search and a media Vectorize index are explicitly
@@ -160,7 +161,7 @@ context is not known yet).
 | `kind`                     | text                    | `flyer`, `work`, `product`.                                                                      |
 | `visibility`               | text                    | `public` or `private`; only `public` rows are indexed for shared retrieval.                      |
 | `ocr_text`                 | text                    | Flyer OCR output; null for work/product photos.                                                  |
-| `caption`                  | text                    | Generated on demand; null until requested.                                                       |
+| `caption`                  | text                    | Generated on demand through `support.describeImage`; null until requested.                       |
 | `document`                 | text                    | Canonical searchable text: business + category + plan + kind + OCR/caption + product/work facts. |
 | `embedding`                | blob                    | 768 float32 values (3,072 bytes).                                                                |
 | `embedding_model`          | text                    | Model ID and version used.                                                                       |
@@ -363,6 +364,22 @@ assistant has no UI yet. The `mediaContext` flag gates the media path; when it i
 the assistant answers from plans only. The global `supportAssistant` switch
 gates the entire assistant, including this media path and the UI entry point.
 
+### Implemented owner image descriptions (T9)
+
+`support.describeImage({ mediaId })` is an authenticated owner endpoint that fills
+the `caption` of one work or product image on demand. It never captions in bulk:
+it resolves the media insight, verifies that the business belongs to the caller
+(foreign, missing and unknown images answer `NOT_FOUND`), rejects flyers and
+non-ready insights, and returns the stored caption without a model call when one
+already exists. Otherwise it signs the media URL, calls the caption task through
+the budgeted media-vision adapter (`caption` usage kind), bounds the text to 500
+characters and updates only the caption through `updateCaption`, which re-syncs
+the FTS row. The stored embedding is not recomputed: the caption improves keyword
+retrieval and the answer evidence, while semantic retrieval keeps the ingest
+vector. An exhausted budget answers `TOO_MANY_REQUESTS` and stores nothing. The
+endpoint requires `supportAssistant` and `mediaContext`; when either is off, or
+the AI/storage graph is absent, it answers `SERVICE_UNAVAILABLE`.
+
 ### Listener image queries (later phase)
 
 An anonymous listener may attach a photo to ask what business/product it shows.
@@ -399,17 +416,19 @@ are stable.
 
 ## Failure modes and fallbacks
 
-| Failure                 | Behavior                                                                                           |
-| ----------------------- | -------------------------------------------------------------------------------------------------- |
-| No `AI` binding         | Existing no-AI fallback; media context is skipped.                                                 |
-| OCR fails               | `failed` + retry up to 3; the flyer is excluded from answers until ready. Never claim its content. |
-| Embedding fails         | Insight withdrawn from the keyword index until a retry succeeds; no partial content is served.     |
-| D1 error                | Plans-only fallback; no fabricated media context.                                                  |
-| Validation fails        | Deterministic safe fallback; no highlighted block and no metrics for the invalid answer.           |
-| Media retrieval fails   | Plan-only answer; the failure is logged and the chat stays available.                              |
-| CPU risk                | Candidate cap; reduce dimensions or move retrieval to a later phase if a probe exceeds budget.     |
-| Daily cap reached       | No AI call; deterministic budget fallback; never paid overage unless configured.                   |
-| Business hidden/deleted | Insight removed/invalidated; retrieval join excludes it.                                           |
+| Failure                 | Behavior                                                                                                                          |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| No `AI` binding         | Existing no-AI fallback; media context is skipped.                                                                                |
+| OCR fails               | `failed` + retry up to 3; the flyer is excluded from answers until ready. Never claim its content.                                |
+| Embedding fails         | Insight withdrawn from the keyword index until a retry succeeds; no partial content is served.                                    |
+| D1 error                | Plans-only fallback; no fabricated media context.                                                                                 |
+| Validation fails        | Deterministic safe fallback; no highlighted block and no metrics for the invalid answer.                                          |
+| Media retrieval fails   | Plan-only answer; the failure is logged and the chat stays available.                                                             |
+| CPU risk                | Candidate cap; reduce dimensions or move retrieval to a later phase if a probe exceeds budget.                                    |
+| Daily cap reached       | No AI call; deterministic budget fallback; never paid overage unless configured.                                                  |
+| Business hidden/deleted | Insight removed/invalidated; retrieval join excludes it.                                                                          |
+| Caption request         | Foreign/missing/unknown image answers `NOT_FOUND`; flyer answers `BAD_REQUEST`; non-ready insight answers `CONFLICT`; no AI call. |
+| Caption model fails     | `BAD_GATEWAY`; the row keeps no caption and can be requested again.                                                               |
 
 ## Acceptance criteria
 
@@ -466,7 +485,8 @@ are stable.
   owner media directly without an insight row; the first design indexes public
   media only.
 - Plan-specific caption budgets for `trades`/`commerce`; product photos may need
-  a sample instead of all images.
+  a sample instead of all images. The first implementation uses the global
+  `caption` budget on one explicit owner request per image.
 - Moderation rule before indexing public photos (people, plates, private
   interiors).
 - Whether AI Search becomes an optional managed accelerator after the free-tier

@@ -320,3 +320,11 @@ deterministic budget fallback; media retrieval degrades to keyword-only and the
 plan path to the full catalog. Blocked ingest calls keep the insight `failed`
 with its attempt counter restored, so the retry cron resumes when the budget
 resets.
+
+### Owner image descriptions (T9)
+
+`support.describeImage({ mediaId })` (authenticated) generates the caption of one
+work or product image on demand, stores it in `media_insights` and re-indexes the
+FTS row; a second request returns the stored caption without a model call. It is
+gated by `supportAssistant` and `mediaContext`, consumes the `caption` neuron
+budget and never re-embeds the image.
