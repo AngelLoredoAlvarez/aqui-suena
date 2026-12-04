@@ -1,5 +1,5 @@
 import type { FeatureFlagContext, FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
-import type { IngestMediaInsightResult } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
+import type { IngestMediaInsightResult } from "@aqui-suena/api/domain/support/media/use-cases/ingest-media-insight";
 import type { BackgroundTasks } from "@aqui-suena/api/server/background";
 import { scheduleMediaIngest } from "@aqui-suena/api/server/routers/directory/media-ingest-trigger";
 import { afterEach, describe, expect, it, vi } from "vitest";

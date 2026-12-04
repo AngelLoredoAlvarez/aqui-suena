@@ -2,7 +2,7 @@ import type { Business } from "@aqui-suena/api/domain/directory/model/business";
 import type { Photo } from "@aqui-suena/api/domain/directory/model/photo";
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { Media } from "@aqui-suena/api/domain/media/media";
-import type { IngestMediaInsightResult } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
+import type { IngestMediaInsightResult } from "@aqui-suena/api/domain/support/media/use-cases/ingest-media-insight";
 import { InMemoryBusinessRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-repository";
 import { InMemoryPhotoRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-photo-repository";
 import { InMemoryMediaRepository } from "@aqui-suena/api/infrastructure/memory/media/in-memory-media-repository";

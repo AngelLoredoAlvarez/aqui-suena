@@ -1,11 +1,11 @@
 import type { DatabaseSync } from "node:sqlite";
 import { DatabaseSync as Sqlite } from "node:sqlite";
-import { IndexedMediaInsightsRepository } from "@aqui-suena/api/domain/support/indexed-media-insights-repository";
-import type { SaveMediaInsightInput } from "@aqui-suena/api/domain/support/media-insight";
-import { RetrieveMediaInsights } from "@aqui-suena/api/domain/support/use-cases/retrieve-media-insights";
-import { D1MediaInsightCandidates } from "@aqui-suena/api/infrastructure/support/d1-media-insight-candidates";
-import { D1MediaInsightKeywordIndex } from "@aqui-suena/api/infrastructure/support/d1-media-insight-keyword-index";
-import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1-media-insights-repository";
+import { IndexedMediaInsightsRepository } from "@aqui-suena/api/domain/support/media/indexed-media-insights-repository";
+import type { SaveMediaInsightInput } from "@aqui-suena/api/domain/support/media/media-insight";
+import { RetrieveMediaInsights } from "@aqui-suena/api/domain/support/media/use-cases/retrieve-media-insights";
+import { D1MediaInsightCandidates } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insight-candidates";
+import { D1MediaInsightKeywordIndex } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insight-keyword-index";
+import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insights-repository";
 import { applyLocalMigrations } from "@aqui-suena/api/server/local/local-database";
 import { createNodeSqliteD1 } from "@aqui-suena/api/server/local/node-sqlite-d1";
 import { describe, expect, it } from "vitest";

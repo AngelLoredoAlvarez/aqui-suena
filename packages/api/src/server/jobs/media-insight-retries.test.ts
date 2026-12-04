@@ -1,5 +1,5 @@
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
-import type { IngestMediaInsight } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
+import type { IngestMediaInsight } from "@aqui-suena/api/domain/support/media/use-cases/ingest-media-insight";
 import {
   MEDIA_INSIGHT_PURGE_LIMIT,
   MEDIA_INSIGHT_RETRY_LIMIT,

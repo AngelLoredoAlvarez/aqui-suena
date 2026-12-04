@@ -1,4 +1,4 @@
-import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/use-cases/build-support-evidence";
+import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-support-evidence";
 import { EnvFeatureFlags } from "@aqui-suena/api/infrastructure/flags/env-feature-flags";
 import { InMemoryPlanRepository } from "@aqui-suena/api/infrastructure/memory/plans/in-memory-plan-repository";
 import { createInMemoryRepositories } from "@aqui-suena/api/server/composition/repositories";

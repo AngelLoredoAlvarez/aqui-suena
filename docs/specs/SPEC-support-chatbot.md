@@ -346,7 +346,7 @@ accepts listener photos without it.
 
 - `SPEC-owner-portal.md` — "Future: owner support chatbot" (prototype and
   Level 0/Level 1 strategy).
-- `packages/api/src/domain/support/plan-catalog.ts` — `PlanCatalogRetriever`
+- `packages/api/src/domain/support/answer/plan-catalog.ts` — `PlanCatalogRetriever`
   port, `FullCatalogRetriever`, `VectorPlanCatalogRetriever`, `planDocument`,
   `seedPlanVectors`.
 - `packages/api/src/server/routers/support/index.ts` — `support.chat` router,

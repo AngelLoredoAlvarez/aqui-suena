@@ -552,22 +552,22 @@ images.
   constraints.
 - `packages/api/src/server/routers/support/index.ts` — current `support.chat`
   and `support.describeImage`.
-- `packages/api/src/domain/support/plan-catalog.ts` — retriever port and the
+- `packages/api/src/domain/support/answer/plan-catalog.ts` — retriever port and the
   existing Vectorize plan path.
-- `packages/api/src/domain/support/use-cases/ingest-media-insight.ts` — ingest,
+- `packages/api/src/domain/support/media/use-cases/ingest-media-insight.ts` — ingest,
   OCR, embedding and retry state machine.
-- `packages/api/src/domain/support/use-cases/retrieve-media-insights.ts` —
+- `packages/api/src/domain/support/media/use-cases/retrieve-media-insights.ts` —
   hybrid keyword + cosine retrieval.
-- `packages/api/src/domain/support/use-cases/build-support-evidence.ts` — bounded
+- `packages/api/src/domain/support/answer/use-cases/build-support-evidence.ts` — bounded
   evidence pack.
-- `packages/api/src/domain/support/use-cases/answer-support-question.ts` —
+- `packages/api/src/domain/support/answer/use-cases/answer-support-question.ts` —
   evidence-only text answer with validation and the highlighted block.
-- `packages/api/src/domain/support/use-cases/describe-media-image.ts` — owner
+- `packages/api/src/domain/support/media/use-cases/describe-media-image.ts` — owner
   on-demand caption.
-- `packages/api/src/domain/support/use-cases/answer-image-query.ts` — transient
+- `packages/api/src/domain/support/media/use-cases/answer-image-query.ts` — transient
   listener image query.
-- `packages/api/src/domain/support/ai-budget.ts` and
-  `packages/api/src/infrastructure/support/d1-ai-usage-ledger.ts` — neuron
+- `packages/api/src/domain/support/budget/ai-budget.ts` and
+  `packages/api/src/infrastructure/support/d1/d1-ai-usage-ledger.ts` — neuron
   reservation, reconciliation and count caps.
 - `packages/api/src/server/routers/media/media.ts` — presign/confirm flow.
 - `packages/api/src/server/routers/directory/photos.ts` and `flyers.ts` — attach

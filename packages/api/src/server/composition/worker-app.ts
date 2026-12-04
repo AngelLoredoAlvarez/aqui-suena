@@ -1,41 +1,41 @@
 import { CheckoutService } from "@aqui-suena/api/domain/billing/payments/use-cases/checkout-service";
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
-import type { AiBudgetPolicy } from "@aqui-suena/api/domain/support/ai-budget";
+import {
+  type EmbeddingModel,
+  FullCatalogRetriever,
+  VectorPlanCatalogRetriever,
+} from "@aqui-suena/api/domain/support/answer/plan-catalog";
+import { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/answer/use-cases/answer-support-question";
+import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-support-evidence";
+import type { AiBudgetPolicy } from "@aqui-suena/api/domain/support/budget/ai-budget";
 import {
   BudgetedEmbeddingModel,
   BudgetedMediaEmbeddingModel,
   BudgetedMediaVisionModel,
   BudgetedSupportAnswerModel,
-} from "@aqui-suena/api/domain/support/budgeted-ai-models";
-import { IndexedMediaInsightsRepository } from "@aqui-suena/api/domain/support/indexed-media-insights-repository";
-import { ListenerImageQuota } from "@aqui-suena/api/domain/support/listener-image-quota";
-import type { MediaInsightRetriever } from "@aqui-suena/api/domain/support/media-insight-retriever";
-import {
-  type EmbeddingModel,
-  FullCatalogRetriever,
-  VectorPlanCatalogRetriever,
-} from "@aqui-suena/api/domain/support/plan-catalog";
-import { AnswerImageQuery } from "@aqui-suena/api/domain/support/use-cases/answer-image-query";
-import { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/use-cases/answer-support-question";
-import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/use-cases/build-support-evidence";
-import { DescribeMediaImage } from "@aqui-suena/api/domain/support/use-cases/describe-media-image";
-import { IngestMediaInsight } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
-import { RetrieveMediaInsights } from "@aqui-suena/api/domain/support/use-cases/retrieve-media-insights";
+} from "@aqui-suena/api/domain/support/budget/budgeted-ai-models";
+import { ListenerImageQuota } from "@aqui-suena/api/domain/support/budget/listener-image-quota";
+import { IndexedMediaInsightsRepository } from "@aqui-suena/api/domain/support/media/indexed-media-insights-repository";
+import type { MediaInsightRetriever } from "@aqui-suena/api/domain/support/media/media-insight-retriever";
+import { AnswerImageQuery } from "@aqui-suena/api/domain/support/media/use-cases/answer-image-query";
+import { DescribeMediaImage } from "@aqui-suena/api/domain/support/media/use-cases/describe-media-image";
+import { IngestMediaInsight } from "@aqui-suena/api/domain/support/media/use-cases/ingest-media-insight";
+import { RetrieveMediaInsights } from "@aqui-suena/api/domain/support/media/use-cases/retrieve-media-insights";
 import { D1PaymentEventRepository } from "@aqui-suena/api/infrastructure/billing/payments/d1-payment-event-repository";
 import type { R2ObjectStorage } from "@aqui-suena/api/infrastructure/media/r2-object-storage";
 import { D1PlanRepository } from "@aqui-suena/api/infrastructure/plans/d1-plan-repository";
 import { D1StationRepository } from "@aqui-suena/api/infrastructure/radio/d1-station-repository";
-import { D1AiUsageLedger } from "@aqui-suena/api/infrastructure/support/d1-ai-usage-ledger";
-import { D1AssistantMetrics } from "@aqui-suena/api/infrastructure/support/d1-assistant-metrics";
-import { D1MediaInsightCandidates } from "@aqui-suena/api/infrastructure/support/d1-media-insight-candidates";
-import { D1MediaInsightKeywordIndex } from "@aqui-suena/api/infrastructure/support/d1-media-insight-keyword-index";
-import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1-media-insights-repository";
-import { VectorizePlanVectorIndex } from "@aqui-suena/api/infrastructure/support/vectorize-plan-index";
-import { WorkersAiEmbeddingModel } from "@aqui-suena/api/infrastructure/support/workers-ai-embedding-model";
-import { WorkersAiMediaEmbeddingModel } from "@aqui-suena/api/infrastructure/support/workers-ai-media-embedding-model";
-import { WorkersAiMediaVisionModel } from "@aqui-suena/api/infrastructure/support/workers-ai-media-vision-model";
-import { WorkersAiSupportAnswerModel } from "@aqui-suena/api/infrastructure/support/workers-ai-support-answer-model";
+import { D1AiUsageLedger } from "@aqui-suena/api/infrastructure/support/d1/d1-ai-usage-ledger";
+import { D1AssistantMetrics } from "@aqui-suena/api/infrastructure/support/d1/d1-assistant-metrics";
+import { D1MediaInsightCandidates } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insight-candidates";
+import { D1MediaInsightKeywordIndex } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insight-keyword-index";
+import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insights-repository";
+import { VectorizePlanVectorIndex } from "@aqui-suena/api/infrastructure/support/vectorize/vectorize-plan-index";
+import { WorkersAiEmbeddingModel } from "@aqui-suena/api/infrastructure/support/workers-ai/workers-ai-embedding-model";
+import { WorkersAiMediaEmbeddingModel } from "@aqui-suena/api/infrastructure/support/workers-ai/workers-ai-media-embedding-model";
+import { WorkersAiMediaVisionModel } from "@aqui-suena/api/infrastructure/support/workers-ai/workers-ai-media-vision-model";
+import { WorkersAiSupportAnswerModel } from "@aqui-suena/api/infrastructure/support/workers-ai/workers-ai-support-answer-model";
 import { type BackgroundTasks, noopBackgroundTasks } from "@aqui-suena/api/server/background";
 import { createAiBudget } from "@aqui-suena/api/server/composition/ai-budget";
 import {

@@ -2,8 +2,8 @@ import {
   type AiBudgetConfig,
   type AiBudgetPolicy,
   ConfiguredBudgetPolicy,
-} from "@aqui-suena/api/domain/support/ai-budget";
-import { D1AiUsageLedger } from "@aqui-suena/api/infrastructure/support/d1-ai-usage-ledger";
+} from "@aqui-suena/api/domain/support/budget/ai-budget";
+import { D1AiUsageLedger } from "@aqui-suena/api/infrastructure/support/d1/d1-ai-usage-ledger";
 import type { WorkerEnv } from "@aqui-suena/api/server/worker-env";
 
 export const DISABLED_AI_BUDGET: AiBudgetConfig = {

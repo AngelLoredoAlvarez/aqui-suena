@@ -2,8 +2,8 @@ import type {
   MediaInsight,
   MediaInsightsRepository,
   SaveMediaInsightInput,
-} from "@aqui-suena/api/domain/support/media-insight";
-import { MAX_MEDIA_INSIGHT_ATTEMPTS } from "@aqui-suena/api/domain/support/media-insight-content";
+} from "@aqui-suena/api/domain/support/media/media-insight";
+import { MAX_MEDIA_INSIGHT_ATTEMPTS } from "@aqui-suena/api/domain/support/media/media-insight-content";
 
 export class InMemoryMediaInsightsRepository implements MediaInsightsRepository {
   constructor(private readonly items: MediaInsight[] = []) {}

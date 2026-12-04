@@ -1,7 +1,7 @@
 import type {
   MediaInsight,
   SaveMediaInsightInput,
-} from "@aqui-suena/api/domain/support/media-insight";
+} from "@aqui-suena/api/domain/support/media/media-insight";
 import { InMemoryMediaInsightsRepository } from "@aqui-suena/api/infrastructure/memory/support/in-memory-media-insights-repository";
 import { describe, expect, it } from "vitest";
 

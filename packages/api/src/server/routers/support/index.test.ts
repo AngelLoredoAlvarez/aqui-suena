@@ -1,5 +1,5 @@
-import { IMAGE_QUERY_REPLIES } from "@aqui-suena/api/domain/support/image-query-replies";
-import type { DescribeMediaImageResult } from "@aqui-suena/api/domain/support/use-cases/describe-media-image";
+import { IMAGE_QUERY_REPLIES } from "@aqui-suena/api/domain/support/media/image-query-replies";
+import type { DescribeMediaImageResult } from "@aqui-suena/api/domain/support/media/use-cases/describe-media-image";
 import {
   createSupportRouter,
   MAX_LISTENER_IMAGE_BYTES,

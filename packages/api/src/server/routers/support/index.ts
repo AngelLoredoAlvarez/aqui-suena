@@ -1,17 +1,17 @@
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
-import { IMAGE_QUERY_REPLIES } from "@aqui-suena/api/domain/support/image-query-replies";
-import type { SupportAssistantAvailability } from "@aqui-suena/api/domain/support/support-assistant-availability";
-import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/support-fallbacks";
+import type { SupportAssistantAvailability } from "@aqui-suena/api/domain/support/answer/support-assistant-availability";
+import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/answer/support-fallbacks";
 import {
   normalizeSupportLocale,
   type SupportLocale,
-} from "@aqui-suena/api/domain/support/support-locale";
-import type { AnswerImageQuery } from "@aqui-suena/api/domain/support/use-cases/answer-image-query";
-import type { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/use-cases/answer-support-question";
+} from "@aqui-suena/api/domain/support/answer/support-locale";
+import type { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/answer/use-cases/answer-support-question";
+import { IMAGE_QUERY_REPLIES } from "@aqui-suena/api/domain/support/media/image-query-replies";
+import type { AnswerImageQuery } from "@aqui-suena/api/domain/support/media/use-cases/answer-image-query";
 import type {
   DescribeMediaImage,
   DescribeMediaImageResult,
-} from "@aqui-suena/api/domain/support/use-cases/describe-media-image";
+} from "@aqui-suena/api/domain/support/media/use-cases/describe-media-image";
 import { protectedProcedure, publicProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
 import { TRPCError } from "@trpc/server";
 import * as v from "valibot";

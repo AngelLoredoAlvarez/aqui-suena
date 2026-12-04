@@ -1,7 +1,7 @@
 import { PurgeExpiredBusinesses } from "@aqui-suena/api/domain/directory/use-cases/purge-expired-businesses";
 import { DEFAULT_PLAN_CATALOG, seedPlans } from "@aqui-suena/api/domain/plans/catalog";
 import { harnessStations } from "@aqui-suena/api/domain/radio/harness";
-import { seedPlanVectors } from "@aqui-suena/api/domain/support/plan-catalog";
+import { seedPlanVectors } from "@aqui-suena/api/domain/support/answer/plan-catalog";
 import { D1PlanCatalogWriter } from "@aqui-suena/api/infrastructure/plans/d1-plan-catalog-writer";
 import { D1StationCatalogWriter } from "@aqui-suena/api/infrastructure/radio/d1-station-catalog-writer";
 import type { WorkerCore } from "@aqui-suena/api/server/composition/worker-app";
