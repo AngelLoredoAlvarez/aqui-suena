@@ -47,6 +47,13 @@ export default function Index() {
     void savePersistedPlayerCardPositionAsync(deviceStore, next);
   }, []);
 
+  const handleSelectBusiness = useCallback(
+    (businessId: string) => {
+      router.push(`/business/${encodeURIComponent(businessId)}`);
+    },
+    [router],
+  );
+
   return (
     <View style={styles.root}>
       <PlayerLanding
@@ -54,6 +61,8 @@ export default function Index() {
         initialPosition={initialPosition}
         recentSearchStore={deviceStore}
         onOpenSearch={() => router.push("/search")}
+        onOpenAssistant={() => router.push("/assistant")}
+        onSelectBusiness={handleSelectBusiness}
       />
       {!booted ? (
         <View style={styles.splash}>
