@@ -1,0 +1,156 @@
+// @vitest-environment jsdom
+
+import BusinessScreen from "@aqui-suena/mobile/app/business/[id]";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import React from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const router = vi.hoisted(() => ({
+  back: vi.fn(),
+  push: vi.fn(),
+  replace: vi.fn(),
+}));
+const navigation = vi.hoisted(() => ({
+  params: {} as Record<string, unknown>,
+}));
+const query = vi.hoisted(() => ({
+  last: null as null | {
+    queryKey: unknown;
+    enabled: boolean;
+    queryFn: () => Promise<unknown>;
+  },
+  state: { data: undefined as unknown },
+}));
+const flyers = vi.hoisted(() => ({
+  fetch: vi.fn(async () => ({ id: "f1", url: "http://img" })),
+}));
+
+vi.mock("expo-router", () => ({
+  useRouter: () => router,
+  useLocalSearchParams: () => navigation.params,
+}));
+
+vi.mock("@tanstack/react-query", () => ({
+  useQuery: (options: { queryKey: unknown; enabled: boolean; queryFn: () => Promise<unknown> }) => {
+    query.last = options;
+    return query.state;
+  },
+}));
+
+vi.mock("@aqui-suena/api/client", () => ({ fetchFlyer: flyers.fetch }));
+
+vi.mock("tamagui", () => ({
+  YStack: ({ children }: { children?: React.ReactNode }) =>
+    React.createElement("div", null, children),
+}));
+
+vi.mock("@aqui-suena/ui", () => ({
+  useLocale: () => ({ dictionary: { linkKindFlyer: "Flyer" } }),
+  BusinessDetailScreen: ({
+    onBack,
+    onOpenProduct,
+    onOpenProducts,
+  }: {
+    onBack?: () => void;
+    onOpenProduct?: (id: string) => void;
+    onOpenProducts?: () => void;
+  }) =>
+    React.createElement(
+      "div",
+      { "data-testid": "business-detail" },
+      React.createElement("button", { type: "button", onClick: onBack }, "back"),
+      React.createElement(
+        "button",
+        { type: "button", onClick: () => onOpenProduct?.("p1") },
+        "product",
+      ),
+      React.createElement("button", { type: "button", onClick: onOpenProducts }, "products"),
+    ),
+  FlyerLightbox: ({ item, onClose }: { item: unknown; onClose?: () => void }) =>
+    item === null
+      ? null
+      : React.createElement(
+          "button",
+          { "data-testid": "flyer", type: "button", onClick: onClose },
+          "flyer",
+        ),
+}));
+
+afterEach(cleanup);
+
+beforeEach(() => {
+  router.back.mockClear();
+  router.push.mockClear();
+  router.replace.mockClear();
+  flyers.fetch.mockClear();
+  query.last = null;
+  navigation.params = {};
+  query.state = { data: undefined };
+});
+
+describe("BusinessScreen", () => {
+  it("loads the flyer and opens the detail actions", async () => {
+    navigation.params = { id: ["abc"], flyer: ["f1"] };
+    query.state = { data: { id: "f1", url: "http://img" } };
+
+    render(<BusinessScreen />);
+
+    expect(query.last?.queryKey).toEqual(["flyer", "f1"]);
+    expect(query.last?.enabled).toBe(true);
+    await expect(query.last?.queryFn()).resolves.toEqual({
+      id: "f1",
+      url: "http://img",
+    });
+    expect(flyers.fetch).toHaveBeenCalledWith("f1");
+
+    fireEvent.click(screen.getByText("back"));
+    expect(router.back).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText("product"));
+    expect(router.push).toHaveBeenCalledWith("/product/p1");
+
+    fireEvent.click(screen.getByText("products"));
+    expect(router.push).toHaveBeenCalledWith("/business/abc/products");
+
+    fireEvent.click(screen.getByTestId("flyer"));
+    expect(router.replace).toHaveBeenCalledWith("/business/abc");
+  });
+
+  it("skips the flyer query without a flyer param", () => {
+    navigation.params = { id: "abc" };
+
+    render(<BusinessScreen />);
+
+    expect(query.last?.enabled).toBe(false);
+    expect(screen.queryByTestId("flyer")).toBeNull();
+  });
+
+  it("hides the lightbox when the flyer has no url", () => {
+    navigation.params = { id: "abc", flyer: "f1" };
+    query.state = { data: { id: "f1", url: null } };
+
+    render(<BusinessScreen />);
+
+    expect(query.last?.enabled).toBe(true);
+    expect(screen.queryByTestId("flyer")).toBeNull();
+  });
+
+  it("treats empty route params as missing", () => {
+    navigation.params = { id: [], flyer: [] };
+
+    render(<BusinessScreen />);
+
+    expect(query.last?.queryKey).toEqual(["flyer", ""]);
+    expect(query.last?.enabled).toBe(false);
+    expect(screen.queryByTestId("flyer")).toBeNull();
+  });
+
+  it("treats absent route params as missing", () => {
+    navigation.params = {};
+
+    render(<BusinessScreen />);
+
+    expect(query.last?.queryKey).toEqual(["flyer", ""]);
+    expect(query.last?.enabled).toBe(false);
+  });
+});

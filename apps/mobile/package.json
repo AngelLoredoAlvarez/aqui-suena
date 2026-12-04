@@ -12,6 +12,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@aqui-suena/api": "workspace:*",
     "@aqui-suena/config": "workspace:*",
     "@aqui-suena/ui": "workspace:*",
     "@expo-google-fonts/plus-jakarta-sans": "0.4.2",

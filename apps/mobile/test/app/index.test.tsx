@@ -19,10 +19,14 @@ vi.mock("@aqui-suena/ui", () => ({
     initialPosition,
     onPositionChange,
     onOpenSearch,
+    onOpenAssistant,
+    onSelectBusiness,
   }: {
     initialPosition?: string;
     onPositionChange?: (next: string) => void;
     onOpenSearch?: () => void;
+    onOpenAssistant?: () => void;
+    onSelectBusiness?: (id: string) => void;
   }) =>
     React.createElement(
       "div",
@@ -35,6 +39,24 @@ vi.mock("@aqui-suena/ui", () => ({
         "button",
         { type: "button", "data-testid": "open-search", onClick: onOpenSearch },
         "search",
+      ),
+      React.createElement(
+        "button",
+        {
+          type: "button",
+          "data-testid": "open-assistant",
+          onClick: onOpenAssistant,
+        },
+        "assistant",
+      ),
+      React.createElement(
+        "button",
+        {
+          type: "button",
+          "data-testid": "open-business",
+          onClick: () => onSelectBusiness?.("abc"),
+        },
+        "business",
       ),
     ),
 }));
@@ -101,5 +123,21 @@ describe("Index", () => {
     fireEvent.click(screen.getByTestId("open-search"));
 
     expect(router.push).toHaveBeenCalledWith("/search");
+  });
+
+  it("opens the assistant screen from the landing", () => {
+    render(<Index />);
+
+    fireEvent.click(screen.getByTestId("open-assistant"));
+
+    expect(router.push).toHaveBeenCalledWith("/assistant");
+  });
+
+  it("opens a selected business from the landing", () => {
+    render(<Index />);
+
+    fireEvent.click(screen.getByTestId("open-business"));
+
+    expect(router.push).toHaveBeenCalledWith("/business/abc");
   });
 });
