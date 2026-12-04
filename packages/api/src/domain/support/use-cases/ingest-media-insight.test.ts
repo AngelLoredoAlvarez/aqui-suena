@@ -86,6 +86,8 @@ type Fixture = {
   mediaRepository: InMemoryMediaRepository;
   business: Business;
   businesses: InMemoryBusinessRepository;
+  photos: InMemoryPhotoRepository;
+  flyers: InMemoryFlyerRepository;
   products: InMemoryProductRepository;
   workEntries: InMemoryWorkEntryRepository;
   photo?: Photo;
@@ -537,5 +539,45 @@ describe("IngestMediaInsight", () => {
       mediaId: "missing",
       reason: "media_missing",
     });
+  });
+});
+
+describe("IngestMediaInsight stale insight withdrawal", () => {
+  it("withdraws a ready insight when the photo becomes a logo", async () => {
+    const fixture = await photoFixture("product");
+
+    expect((await fixture.useCase.execute({ mediaId: fixture.media.id })).status).toBe("ready");
+
+    if (fixture.photo === undefined) {
+      throw new Error("expected a photo");
+    }
+
+    await fixture.photos.update(fixture.photo.id, { kind: "logo" });
+
+    expect(await fixture.useCase.execute({ mediaId: fixture.media.id })).toEqual({
+      status: "skipped",
+      mediaId: fixture.media.id,
+      reason: "logo",
+    });
+    expect(await fixture.insights.findByMediaId(fixture.media.id)).toBeNull();
+  });
+
+  it("withdraws a ready insight when the product is detached", async () => {
+    const fixture = await photoFixture("product");
+
+    expect((await fixture.useCase.execute({ mediaId: fixture.media.id })).status).toBe("ready");
+
+    if (fixture.photo === undefined) {
+      throw new Error("expected a photo");
+    }
+
+    await fixture.photos.update(fixture.photo.id, { productId: null });
+
+    expect(await fixture.useCase.execute({ mediaId: fixture.media.id })).toEqual({
+      status: "skipped",
+      mediaId: fixture.media.id,
+      reason: "missing_context",
+    });
+    expect(await fixture.insights.findByMediaId(fixture.media.id)).toBeNull();
   });
 });

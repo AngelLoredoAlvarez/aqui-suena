@@ -121,4 +121,41 @@ describe("validateSupportAnswer", () => {
 
     expect(result.valid).toBe(true);
   });
+
+  it("rejects an invented business identifier", () => {
+    const result = validate(
+      "Te recomiendo Negocio Fantasma, id a1b2c3d4-e5f6-4789-8abc-def012345678.",
+      [entry()],
+    );
+
+    expect(result.valid).toBe(false);
+    expect(result.violations).toContain("business-id:a1b2c3d4-e5f6-4789-8abc-def012345678");
+  });
+
+  it("accepts a business identifier present in the evidence without treating it as a phone", () => {
+    const id = "a1b2c3d4-e5f6-4789-8abc-def012345678";
+    const result = validate(`El negocio id ${id}.`, [entry({ businessId: id })]);
+
+    expect(result.valid).toBe(true);
+    expect(result.violations).toEqual([]);
+  });
+
+  it("rejects an invented short phone", () => {
+    const result = validate("Llama al 999 8888.", [entry()]);
+
+    expect(result.valid).toBe(false);
+    expect(result.violations).toContain("phone:9998888");
+  });
+
+  it("accepts a short phone present in the evidence", () => {
+    const result = validate("Llama al 555 1234.", [entry({ businessPhone: "555-1234" })]);
+
+    expect(result.valid).toBe(true);
+  });
+
+  it("does not mistake a year range for a phone number", () => {
+    const result = validate("Trabaja desde 2024-2026.", [entry()]);
+
+    expect(result.valid).toBe(true);
+  });
 });

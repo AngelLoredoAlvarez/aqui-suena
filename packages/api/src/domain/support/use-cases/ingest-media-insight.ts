@@ -68,6 +68,14 @@ export type RetryMediaInsightsResult = {
   readonly skipped: number;
 };
 
+const WITHDRAW_ON_SKIP: ReadonlySet<IngestSkipReason> = new Set([
+  "media_missing",
+  "unsupported_media_kind",
+  "attachment_missing",
+  "logo",
+  "missing_context",
+]);
+
 type AttachmentContext = {
   readonly businessId: string;
   readonly kind: MediaInsightKind;
@@ -107,7 +115,7 @@ export class IngestMediaInsight {
     const resolution = await this.resolve(input.mediaId);
 
     if (!resolution.ok) {
-      return resolution.result;
+      return this.withdraw(resolution.result);
     }
 
     const context = resolution.context;
@@ -270,6 +278,20 @@ export class IngestMediaInsight {
 
   async purgeExhausted(limit: number): Promise<number> {
     return this.deps.insights.deleteExhausted(limit);
+  }
+
+  private async withdraw(result: IngestMediaInsightResult): Promise<IngestMediaInsightResult> {
+    if (result.status !== "skipped" || !WITHDRAW_ON_SKIP.has(result.reason)) {
+      return result;
+    }
+
+    const existing = await this.deps.insights.findByMediaId(result.mediaId);
+
+    if (existing !== null) {
+      await this.deps.insights.deleteByMediaId(result.mediaId);
+    }
+
+    return result;
   }
 
   private async resolve(mediaId: string): Promise<Resolution> {
