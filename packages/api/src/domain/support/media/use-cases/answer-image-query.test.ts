@@ -1,6 +1,7 @@
 import type { BusinessCategory } from "@aqui-suena/api/domain/directory/contracts/categories";
 import type { SupportEvidenceEntry } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import { AiBudgetExceededError } from "@aqui-suena/api/domain/support/budget/ai-budget";
+import { IMAGE_QUERY_REPLIES } from "@aqui-suena/api/domain/support/media/image-query-replies";
 import type { MediaEmbeddingImage } from "@aqui-suena/api/domain/support/media/media-embedding";
 import type { MediaInsightCandidate } from "@aqui-suena/api/domain/support/media/media-insight-candidates";
 import type { MediaInsightRetrievalMatch } from "@aqui-suena/api/domain/support/media/media-insight-retriever";
@@ -10,6 +11,7 @@ import {
   LISTENER_IMAGE_MATCH_THRESHOLD,
   LISTENER_IMAGE_TEXT_LIMIT,
 } from "@aqui-suena/api/domain/support/media/use-cases/answer-image-query";
+import type { ModerationDecision } from "@aqui-suena/api/domain/support/moderation/support-moderation";
 import { describe, expect, it } from "vitest";
 
 const DIMENSIONS = 768;
@@ -159,7 +161,45 @@ class FakeEvidence {
   }
 }
 
-function fixture(options: { candidates?: MediaInsightCandidate[] } = {}) {
+class FakeImageModeration {
+  readonly images: { bytes: Uint8Array; mime: string }[] = [];
+  decision: ModerationDecision = { allowed: true };
+  error: Error | null = null;
+
+  async check(image: { bytes: Uint8Array; mime: string }): Promise<ModerationDecision> {
+    this.images.push(image);
+
+    if (this.error !== null) {
+      throw this.error;
+    }
+
+    return this.decision;
+  }
+}
+
+class FakeImageAbuse {
+  readonly checks: string[][] = [];
+  readonly recorded: string[][] = [];
+  blocked = false;
+
+  async isBlocked(scopes: readonly string[]): Promise<boolean> {
+    this.checks.push([...scopes]);
+
+    return this.blocked;
+  }
+
+  async record(scopes: readonly string[]): Promise<void> {
+    this.recorded.push([...scopes]);
+  }
+}
+
+function fixture(
+  options: {
+    candidates?: MediaInsightCandidate[];
+    moderation?: FakeImageModeration;
+    abuse?: FakeImageAbuse;
+  } = {},
+) {
   const quota = new FakeQuota();
   const candidates = new FakeCandidates(
     options.candidates ?? [candidate("med-1", "biz-1", vector(0))],
@@ -168,6 +208,8 @@ function fixture(options: { candidates?: MediaInsightCandidate[] } = {}) {
   const vision = new FakeVision();
   const retriever = new FakeRetriever();
   const evidence = new FakeEvidence();
+  const moderation = options.moderation;
+  const abuse = options.abuse;
   const errors: string[] = [];
 
   const useCase = new AnswerImageQuery({
@@ -177,12 +219,25 @@ function fixture(options: { candidates?: MediaInsightCandidate[] } = {}) {
     vision,
     retriever,
     evidence,
+    ...(moderation === undefined ? {} : { moderation }),
+    ...(abuse === undefined ? {} : { moderationAbuse: abuse }),
     onError: (message) => {
       errors.push(message);
     },
   });
 
-  return { useCase, quota, candidates, embedding, vision, retriever, evidence, errors };
+  return {
+    useCase,
+    quota,
+    candidates,
+    embedding,
+    vision,
+    retriever,
+    evidence,
+    moderation,
+    abuse,
+    errors,
+  };
 }
 
 function match(
@@ -373,5 +428,66 @@ describe("AnswerImageQuery", () => {
   it("keeps the match threshold at a conservative value", () => {
     expect(LISTENER_IMAGE_MATCH_THRESHOLD).toBeGreaterThanOrEqual(0.6);
     expect(LISTENER_IMAGE_MATCH_THRESHOLD).toBeLessThan(1);
+  });
+
+  it("moderates the image before the quota, embedding and vision", async () => {
+    const moderation = new FakeImageModeration();
+    const abuse = new FakeImageAbuse();
+    const { useCase, quota, embedding, vision, evidence } = fixture({ moderation, abuse });
+    evidence.entries = [entry("biz-1", "Taquería Casa Rosa")];
+
+    const result = await useCase.execute({ image: IMAGE, locale: "es", ipHash: "ip-hash" });
+
+    expect(result.fallback).toBe(false);
+    expect(moderation.images).toEqual([IMAGE]);
+    expect(quota.calls).toEqual(["ip-hash"]);
+    expect(embedding.images).toHaveLength(1);
+    expect(vision.images).toEqual([]);
+  });
+
+  it("refuses a flagged image before the quota and AI calls", async () => {
+    const moderation = new FakeImageModeration();
+    moderation.decision = { allowed: false, categories: ["sexual"] };
+    const abuse = new FakeImageAbuse();
+    const { useCase, quota, embedding, vision, errors } = fixture({ moderation, abuse });
+
+    const result = await useCase.execute({ image: IMAGE, locale: "es", ipHash: "ip-hash" });
+
+    expect(result).toEqual({ reply: IMAGE_QUERY_REPLIES.blocked.es, fallback: true });
+    expect(quota.calls).toEqual([]);
+    expect(embedding.images).toEqual([]);
+    expect(vision.images).toEqual([]);
+    expect(abuse.recorded).toEqual([["ip:ip-hash"]]);
+    expect(errors).toEqual([]);
+  });
+
+  it("fails closed when the image moderation provider throws", async () => {
+    const moderation = new FakeImageModeration();
+    moderation.error = new Error("openai down");
+    const abuse = new FakeImageAbuse();
+    const { useCase, quota, embedding, vision, errors } = fixture({ moderation, abuse });
+
+    const result = await useCase.execute({ image: IMAGE, locale: "es", ipHash: "ip-hash" });
+
+    expect(result).toEqual({ reply: IMAGE_QUERY_REPLIES.blocked.es, fallback: true });
+    expect(quota.calls).toEqual([]);
+    expect(embedding.images).toEqual([]);
+    expect(vision.images).toEqual([]);
+    expect(abuse.recorded).toEqual([["ip:ip-hash"]]);
+    expect(errors).toEqual(["image-query: image moderation failed"]);
+  });
+
+  it("blocks a scope that already reached the image moderation limit", async () => {
+    const moderation = new FakeImageModeration();
+    const abuse = new FakeImageAbuse();
+    abuse.blocked = true;
+    const { useCase, quota, embedding } = fixture({ moderation, abuse });
+
+    const result = await useCase.execute({ image: IMAGE, locale: "es", ipHash: "ip-hash" });
+
+    expect(result).toEqual({ reply: IMAGE_QUERY_REPLIES.blocked.es, fallback: true });
+    expect(moderation.images).toEqual([]);
+    expect(quota.calls).toEqual([]);
+    expect(embedding.images).toEqual([]);
   });
 });

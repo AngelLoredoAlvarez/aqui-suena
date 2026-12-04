@@ -17,6 +17,10 @@ import { SupportAssistantAvailability } from "@aqui-suena/api/domain/support/ans
 import type { AnswerImageQuery } from "@aqui-suena/api/domain/support/media/use-cases/answer-image-query";
 import type { DescribeMediaImage } from "@aqui-suena/api/domain/support/media/use-cases/describe-media-image";
 import type { IngestMediaInsight } from "@aqui-suena/api/domain/support/media/use-cases/ingest-media-insight";
+import type {
+  ImageModeration,
+  ModerationAbuseCounter,
+} from "@aqui-suena/api/domain/support/moderation/support-moderation";
 import type { BackgroundTasks } from "@aqui-suena/api/server/background";
 import type { DirectoryRepositories } from "@aqui-suena/api/server/composition/repositories";
 import { createAccountRouter } from "@aqui-suena/api/server/routers/account/account";
@@ -61,6 +65,8 @@ export function createAppRouter(
   supportAnswer?: SupportAnswerer,
   describeMediaImage?: Pick<DescribeMediaImage, "execute">,
   answerImage?: Pick<AnswerImageQuery, "execute">,
+  imageModeration?: Pick<ImageModeration, "check">,
+  imageModerationAbuse?: Pick<ModerationAbuseCounter, "record">,
 ) {
   const supportAvailability = new SupportAssistantAvailability(featureFlags);
 
@@ -100,6 +106,8 @@ export function createAppRouter(
       business: directoryRepositories.business,
       subscription: directoryRepositories.subscription,
       storage: mediaStorage,
+      ...(imageModeration === undefined ? {} : { imageModeration }),
+      ...(imageModerationAbuse === undefined ? {} : { moderationAbuse: imageModerationAbuse }),
     }),
     photos: createPhotosRouter({
       photo: directoryRepositories.photo,

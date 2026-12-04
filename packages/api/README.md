@@ -23,15 +23,16 @@ gate that proves the types, exactly like the other packages.
 
 ## Environment
 
-| Variable                | Default                 | Purpose                                                                                                                                                                                    |
-| ----------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PORT`                  | `3001`                  | TCP port. Must be an integer between 1 and 65535.                                                                                                                                          |
-| `HOST`                  | `0.0.0.0`               | Bind address. Container platforms need every interface.                                                                                                                                    |
-| `ALLOWED_ORIGINS`       | see below               | Comma-separated extra origins for CORS.                                                                                                                                                    |
-| `RESEND_API_KEY`        | (optional)              | Enables transactional email. When unset, `createSubscriptionNotifier` and `createCfdiNotifier` return `undefined`, so the composition wires no notifier and no message leaves the process. |
-| `RESEND_FROM`           | `onboarding@resend.dev` | Sender address. Until a domain is verified, Resend only accepts this address and only delivers to the account owner's inbox.                                                               |
-| `EMAIL_APP_URL`         | `http://localhost:3000` | Origin every email link points at. It must be a deployment we actually serve: pointing it at a domain we do not own turns every CTA into a dead link.                                      |
-| `EMAIL_SUPPORT_ADDRESS` | the sender address      | Support address in the email footer.                                                                                                                                                       |
+| Variable                | Default                 | Purpose                                                                                                                                                                                                             |
+| ----------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                  | `3001`                  | TCP port. Must be an integer between 1 and 65535.                                                                                                                                                                   |
+| `HOST`                  | `0.0.0.0`               | Bind address. Container platforms need every interface.                                                                                                                                                             |
+| `ALLOWED_ORIGINS`       | see below               | Comma-separated extra origins for CORS.                                                                                                                                                                             |
+| `RESEND_API_KEY`        | (optional)              | Enables transactional email. When unset, `createSubscriptionNotifier` and `createCfdiNotifier` return `undefined`, so the composition wires no notifier and no message leaves the process.                          |
+| `RESEND_FROM`           | `onboarding@resend.dev` | Sender address. Until a domain is verified, Resend only accepts this address and only delivers to the account owner's inbox.                                                                                        |
+| `EMAIL_APP_URL`         | `http://localhost:3000` | Origin every email link points at. It must be a deployment we actually serve: pointing it at a domain we do not own turns every CTA into a dead link.                                                               |
+| `EMAIL_SUPPORT_ADDRESS` | the sender address      | Support address in the email footer.                                                                                                                                                                                |
+| `OPENAI_API_KEY`        | (optional)              | Enables `omni-moderation-latest` for support text and images. When unset, text moderation falls back to the local es-MX lexicon and image moderation is not enforced; staging reports this as a validation blocker. |
 
 ## Routes
 
@@ -358,3 +359,22 @@ match spends at most one budgeted `vision` describe call before the hybrid text
 retrieval. The image is never persisted, the client IP is hashed for a 10/day
 per-IP cap in `ai_usage`, and the global neuron budget still applies. The
 endpoint requires `supportAssistant` and `mediaContext`.
+
+### Support chat moderation and CSAM handling
+
+`support.chat` runs text moderation before the scope gate, retrieval and the
+answer model. The local es-MX profanity lexicon always runs; when
+`OPENAI_API_KEY` is present, `omni-moderation-latest` also checks the text (it
+fails open) and listener images (fail closed). Flagged attempts are counted per
+IP/account in `ai_usage` kind `moderation`; three attempts in a UTC day block the
+scope. Owner image uploads are moderated in `media.confirm` after the R2 object
+and magic bytes are read and before the `media` row is created; a rejected image
+is deleted from R2 and counted in `ai_usage` kind `image_moderation`.
+
+The CSAM Scanning Tool has no public API in the current Cloudflare docs. Enable
+it manually per zone: dashboard → **Caching** → **Configuration** → **CSAM
+Scanning Tool** → **Configure**, and provide the notification email. Cloudflare
+then compares cached content with known CSAM lists and emails detections. The
+tool is a legal backstop for cached content, not a general adult-content
+classifier; suspected CSAM is never sent to the moderation provider as a test or
+fixture.

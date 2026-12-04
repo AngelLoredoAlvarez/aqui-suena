@@ -176,6 +176,16 @@ permiso", "Contenido sexual o violento", "Suplanta a otro negocio o persona" and
 target, reason and an IP hash; it must not store the reported content. Add a
 review queue and block repeat offenders.
 
+> **T4 implementation note (2026-12-04).** `ImageModeration` is implemented with
+> the OpenAI `omni-moderation-latest` adapter. Owner uploads are checked in
+> `media.confirm` after magic-byte validation and before the `media` row; a
+> rejected object is deleted from R2 and counted per account. Listener images are
+> checked before the per-IP quota, embedding and vision; a provider failure
+> rejects the image. `OPENAI_API_KEY` is absent from staging, so the flag-gated
+> enforcement and the CSAM tool are reported as staging blockers. The CSAM
+> Scanning Tool remains a manual dashboard step (Caching → Configuration → CSAM
+> Scanning Tool); the documented procedure lives in `packages/api/README.md`.
+
 ### D6. Conversation links: deterministic cards, not model URLs
 
 The model must not write URLs or IDs. The backend builds links from the evidence

@@ -116,3 +116,11 @@ in the spec.
   kind `moderation` and three daily attempts block the scope; focused tests
   pass with fakes. `OPENAI_API_KEY` is absent from Infisical staging and the
   staging Worker, so provider-backed staging validation remains blocked.
+- L8 (2026-12-04): T4 implemented — `ImageModeration` uses the same OpenAI
+  adapter. Owner uploads are rejected in `media.confirm` after magic-byte
+  validation and before the `media` row, the R2 object is deleted and the
+  attempt is counted per account; listener images are refused before quota,
+  embedding and vision, with a separate `image_moderation` counter. Provider
+  failures fail closed. CSAM remains the manual Cloudflare Scanning Tool step
+  documented in `packages/api/README.md`; no CSAM fixtures or real content are
+  used. Focused tests pass with fakes.
