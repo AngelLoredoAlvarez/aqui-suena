@@ -9,6 +9,7 @@ import type {
 } from "@aqui-suena/api/domain/directory/model/work-entry";
 import type { Media, MediaRepository } from "@aqui-suena/api/domain/media/media";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
+import { AiBudgetExceededError } from "@aqui-suena/api/domain/support/ai-budget";
 import type { MediaEmbeddingModel } from "@aqui-suena/api/domain/support/media-embedding";
 import type {
   MediaInsight,
@@ -46,7 +47,8 @@ export type IngestSkipReason =
   | "business_unavailable"
   | "missing_context"
   | "pending"
-  | "attempts_exhausted";
+  | "attempts_exhausted"
+  | "budget_exhausted";
 
 export type IngestMediaInsightResult =
   | { readonly status: "ready"; readonly mediaId: string; readonly insightId: string }
@@ -207,6 +209,20 @@ export class IngestMediaInsight {
 
       return { status: "ready", mediaId: context.media.id, insightId: saved.id };
     } catch (error) {
+      if (error instanceof AiBudgetExceededError) {
+        await this.deps.insights.save({
+          ...pending,
+          attempts: Math.max(0, pending.attempts - 1),
+          status: "failed",
+          error: "AI budget exhausted",
+          embedding: null,
+          embeddingModel: null,
+          ocrText: null,
+        });
+
+        return skipped(context.media.id, "budget_exhausted");
+      }
+
       const message = errorMessage(error);
 
       const saved = await this.deps.insights.save({

@@ -5,6 +5,12 @@ import type { Photo, PhotoKind } from "@aqui-suena/api/domain/directory/model/ph
 import type { Product } from "@aqui-suena/api/domain/directory/model/product";
 import type { WorkEntry } from "@aqui-suena/api/domain/directory/model/work-entry";
 import type { Media } from "@aqui-suena/api/domain/media/media";
+import type { AiBudgetPolicy } from "@aqui-suena/api/domain/support/ai-budget";
+import type { AiUsageKind, AiUsageReservation } from "@aqui-suena/api/domain/support/ai-usage";
+import {
+  BudgetedMediaEmbeddingModel,
+  BudgetedMediaVisionModel,
+} from "@aqui-suena/api/domain/support/budgeted-ai-models";
 import type {
   MediaDocumentEmbeddingInput,
   MediaEmbeddingModel,
@@ -80,6 +86,25 @@ type Fixture = {
   workEntry?: WorkEntry;
 };
 
+class FakeBudget implements AiBudgetPolicy {
+  readonly reserved: AiUsageKind[] = [];
+  allowedReservations = Number.POSITIVE_INFINITY;
+
+  async reserve(kind: AiUsageKind): Promise<AiUsageReservation | null> {
+    this.reserved.push(kind);
+
+    if (this.allowedReservations <= 0) {
+      return null;
+    }
+
+    this.allowedReservations -= 1;
+
+    return { day: "2026-12-03", scope: "global", kind, neurons: 1 };
+  }
+
+  async settle(): Promise<void> {}
+}
+
 async function base() {
   const account: Account = {
     id: "acc-1",
@@ -128,7 +153,16 @@ async function base() {
   };
 }
 
-function useCase(deps: Awaited<ReturnType<typeof base>>): IngestMediaInsight {
+function useCase(
+  deps: Awaited<ReturnType<typeof base>>,
+  budget?: AiBudgetPolicy,
+): IngestMediaInsight {
+  const embedding =
+    budget === undefined ? deps.embedding : new BudgetedMediaEmbeddingModel(deps.embedding, budget);
+
+  const vision =
+    budget === undefined ? deps.vision : new BudgetedMediaVisionModel(deps.vision, budget);
+
   return new IngestMediaInsight({
     insights: deps.insights,
     media: deps.mediaRepository,
@@ -139,8 +173,8 @@ function useCase(deps: Awaited<ReturnType<typeof base>>): IngestMediaInsight {
     products: deps.products,
     workEntries: deps.workEntries,
     storage: deps.storage,
-    embedding: deps.embedding,
-    vision: deps.vision,
+    embedding,
+    vision,
   });
 }
 
@@ -162,20 +196,20 @@ async function mediaFor(
   return media;
 }
 
-async function flyerFixture(): Promise<Fixture> {
+async function flyerFixture(budget?: AiBudgetPolicy): Promise<Fixture> {
   const deps = await base();
   const media = await mediaFor(deps, "flyer");
   const flyer = await deps.flyers.create({ businessId: deps.business.id, mediaId: media.id });
 
   return {
     ...deps,
-    useCase: useCase(deps),
+    useCase: useCase(deps, budget),
     media,
     flyer,
   };
 }
 
-async function photoFixture(kind: PhotoKind): Promise<Fixture> {
+async function photoFixture(kind: PhotoKind, budget?: AiBudgetPolicy): Promise<Fixture> {
   const deps = await base();
 
   const product =
@@ -209,7 +243,7 @@ async function photoFixture(kind: PhotoKind): Promise<Fixture> {
 
   return {
     ...deps,
-    useCase: useCase(deps),
+    useCase: useCase(deps, budget),
     media,
     photo,
     product,
@@ -373,6 +407,66 @@ describe("IngestMediaInsight", () => {
       reason: "attempts_exhausted",
     });
     expect(fixture.embedding.calls).toHaveLength(4);
+  });
+
+  it("skips before OCR and restores the attempt when the AI budget is exhausted", async () => {
+    const budget = new FakeBudget();
+    budget.allowedReservations = 0;
+
+    const fixture = await flyerFixture(budget);
+
+    const result = await fixture.useCase.execute({ mediaId: fixture.media.id });
+
+    expect(result).toEqual({
+      status: "skipped",
+      mediaId: fixture.media.id,
+      reason: "budget_exhausted",
+    });
+    expect(budget.reserved).toEqual(["ocr"]);
+    expect(fixture.vision.calls).toEqual([]);
+    expect(fixture.embedding.calls).toEqual([]);
+
+    const insight = await fixture.insights.findByMediaId(fixture.media.id);
+
+    expect(insight?.status).toBe("failed");
+    expect(insight?.attempts).toBe(0);
+    expect(insight?.error).toBe("AI budget exhausted");
+  });
+
+  it("stops before the embedding when OCR consumes the last reservation", async () => {
+    const budget = new FakeBudget();
+    budget.allowedReservations = 1;
+
+    const fixture = await flyerFixture(budget);
+
+    const result = await fixture.useCase.execute({ mediaId: fixture.media.id });
+
+    expect(result).toEqual({
+      status: "skipped",
+      mediaId: fixture.media.id,
+      reason: "budget_exhausted",
+    });
+    expect(budget.reserved).toEqual(["ocr", "embedding"]);
+    expect(fixture.vision.calls).toHaveLength(1);
+    expect(fixture.embedding.calls).toEqual([]);
+    expect((await fixture.insights.findByMediaId(fixture.media.id))?.attempts).toBe(0);
+  });
+
+  it("keeps a failed row retryable across a budget block", async () => {
+    const budget = new FakeBudget();
+    const fixture = await flyerFixture(budget);
+
+    fixture.embedding.failures = 1;
+    expect((await fixture.useCase.execute({ mediaId: fixture.media.id })).status).toBe("failed");
+    expect((await fixture.insights.findByMediaId(fixture.media.id))?.attempts).toBe(1);
+
+    budget.allowedReservations = 0;
+    expect((await fixture.useCase.execute({ mediaId: fixture.media.id })).status).toBe("skipped");
+    expect((await fixture.insights.findByMediaId(fixture.media.id))?.attempts).toBe(1);
+
+    budget.allowedReservations = Number.POSITIVE_INFINITY;
+    expect((await fixture.useCase.execute({ mediaId: fixture.media.id })).status).toBe("ready");
+    expect((await fixture.insights.findByMediaId(fixture.media.id))?.attempts).toBe(2);
   });
 
   it("retries failed insights in a sweep", async () => {

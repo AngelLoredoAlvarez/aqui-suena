@@ -22,12 +22,12 @@ describe("WorkersAiSupportAnswerModel", () => {
 
     const model = new WorkersAiSupportAnswerModel(ai, undefined, "gateway-1");
 
-    const reply = await model.answer({
+    const result = await model.answer({
       system: "system prompt",
       user: "<user_message>hola</user_message>",
     });
 
-    expect(reply).toBe("ok");
+    expect(result).toEqual({ text: "ok" });
     expect(calls[0]).toEqual({
       model: SUPPORT_ANSWER_MODEL,
       inputs: {
@@ -60,5 +60,37 @@ describe("WorkersAiSupportAnswerModel", () => {
     await model.answer({ system: "system", user: "user" });
 
     expect(options).toEqual([undefined]);
+  });
+
+  it("reports the token usage the model exposes", async () => {
+    const ai = {
+      run: async () => ({
+        response: "ok",
+        usage: { prompt_tokens: 1_000, completion_tokens: 200, total_tokens: 1_200 },
+      }),
+    };
+
+    const result = await new WorkersAiSupportAnswerModel(ai).answer({
+      system: "system",
+      user: "user",
+    });
+
+    expect(result).toEqual({
+      text: "ok",
+      usage: { inputTokens: 1_000, outputTokens: 200 },
+    });
+  });
+
+  it("omits usage when the model does not report token counts", async () => {
+    const ai = {
+      run: async () => ({ response: "ok", usage: { prompt_tokens: 1_000 } }),
+    };
+
+    const result = await new WorkersAiSupportAnswerModel(ai).answer({
+      system: "system",
+      user: "user",
+    });
+
+    expect(result).toEqual({ text: "ok" });
   });
 });

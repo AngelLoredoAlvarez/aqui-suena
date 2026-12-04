@@ -1,17 +1,24 @@
 import type {
   SupportAnswerModel,
   SupportAnswerModelInput,
+  SupportAnswerModelResult,
 } from "@aqui-suena/api/domain/support/support-answer-model";
 import { aiGatewayOptions } from "@aqui-suena/api/infrastructure/support/ai-gateway-options";
 
 export const SUPPORT_ANSWER_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
+
+type AiTokenUsage = {
+  readonly prompt_tokens?: number;
+  readonly completion_tokens?: number;
+  readonly total_tokens?: number;
+};
 
 export interface AiSupportBinding {
   run(
     model: string,
     inputs: { messages: { role: string; content: string }[] },
     options?: { gateway?: { id: string } },
-  ): Promise<{ response: string }>;
+  ): Promise<{ response: string; usage?: AiTokenUsage }>;
 }
 
 export class WorkersAiSupportAnswerModel implements SupportAnswerModel {
@@ -21,7 +28,7 @@ export class WorkersAiSupportAnswerModel implements SupportAnswerModel {
     private readonly gatewayId?: string,
   ) {}
 
-  async answer(input: SupportAnswerModelInput): Promise<string> {
+  async answer(input: SupportAnswerModelInput): Promise<SupportAnswerModelResult> {
     const result = await this.ai.run(
       this.model,
       {
@@ -33,6 +40,15 @@ export class WorkersAiSupportAnswerModel implements SupportAnswerModel {
       aiGatewayOptions(this.gatewayId),
     );
 
-    return result.response;
+    const usage =
+      typeof result.usage?.prompt_tokens === "number" &&
+      typeof result.usage.completion_tokens === "number"
+        ? {
+            inputTokens: result.usage.prompt_tokens,
+            outputTokens: result.usage.completion_tokens,
+          }
+        : undefined;
+
+    return usage === undefined ? { text: result.response } : { text: result.response, usage };
   }
 }

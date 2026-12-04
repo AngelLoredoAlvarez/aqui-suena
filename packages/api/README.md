@@ -293,3 +293,30 @@ the binding is absent or fails.
   `npx wrangler flagship flags pull <APP_ID>`.
 - The flag gates the photo/flyer triggers and the retry cron only; migrations
   and repositories stay available.
+
+### AI budget caps (T8)
+
+Every Workers AI call on the support paths reserves its estimated cost in
+`ai_usage` before the request and, when the model reports tokens, reconciles the
+reservation to the actual usage. One conditional D1 upsert enforces the daily
+and monthly neuron budgets atomically, so concurrent requests cannot overshoot.
+
+`wrangler.toml` sets the same values for production and staging:
+
+| Variable                   | Value    | Meaning                                                     |
+| -------------------------- | -------- | ----------------------------------------------------------- |
+| `AI_ENABLED`               | `true`   | Master switch; anything but `true` blocks every AI call.    |
+| `AI_DAILY_NEURON_BUDGET`   | `10000`  | Workers Free daily allowance; enforced in `block` mode.     |
+| `AI_MONTHLY_NEURON_BUDGET` | `310000` | Cumulative cap across days; always enforced.                |
+| `AI_OVERAGE_MODE`          | `block`  | `block` stops at the daily cap; `allow` bills paid overage. |
+
+Parsing is fail-closed: a missing switch or an invalid limit disables AI instead
+of leaving it unlimited, and an unknown overage mode falls back to `block`. The
+Workers AI neuron quota is per Cloudflare account, so staging and production
+share the daily pool; `ai_usage` counts only this application's calls. Paid
+overage stays disabled until a Workers Paid deployment is approved. When a cap
+is reached the assistant makes no AI call, bills nothing and returns the
+deterministic budget fallback; media retrieval degrades to keyword-only and the
+plan path to the full catalog. Blocked ingest calls keep the insight `failed`
+with its attempt counter restored, so the retry cron resumes when the budget
+resets.

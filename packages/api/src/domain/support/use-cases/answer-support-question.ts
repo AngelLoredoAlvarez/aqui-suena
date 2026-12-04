@@ -1,4 +1,5 @@
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
+import { AiBudgetExceededError } from "@aqui-suena/api/domain/support/ai-budget";
 import type {
   AssistantMetricEvent,
   AssistantMetrics,
@@ -63,8 +64,14 @@ export class AnswerSupportQuestion {
     let reply: string;
 
     try {
-      reply = (await this.deps.answer.answer({ system, user })).trim();
+      reply = (await this.deps.answer.answer({ system, user })).text.trim();
     } catch (error) {
+      if (error instanceof AiBudgetExceededError) {
+        this.report("support-answer: AI budget exhausted", error);
+
+        return { reply: SUPPORT_FALLBACKS.budget[input.locale], fallback: true };
+      }
+
       this.report("support-answer: AI call failed", error);
 
       return { reply: SUPPORT_FALLBACKS.error[input.locale], fallback: true };

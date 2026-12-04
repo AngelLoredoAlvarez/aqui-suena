@@ -7,12 +7,13 @@ read-only plan-catalog path (bilingual es/en, prompt-injection guard, optional
 Vectorize RAG seeded by `POST /admin/seed-vectors`, optional AI Gateway) and the
 media-grounded path from `docs/specs/SPEC-support-media-context.md`
 (recommendation A: D1 + Workers AI + FTS5/cosine): bounded evidence pack,
-evidence-only bilingual prompt, post-generation validation and the accepted
-plan-priority highlighted block. The router is live for unauthenticated
+evidence-only bilingual prompt, post-generation validation, the accepted
+plan-priority highlighted block and a fail-closed global daily/monthly neuron
+budget with deterministic fallbacks. The router is live for unauthenticated
 listeners. The multimodal media-retrieval and listener image-query sections below
 are historical design notes and their 512-dimension and AI Search assumptions are
 not current. Still pending before it can cover the authenticated scope: Supabase
-Auth identities, per-account and global daily caps, the sanitization rules for
+Auth identities, per-account neuron caps, the sanitization rules for
 account, payment and invoice data, listener image queries, and the owner-facing
 assistant metrics report. This document remains the source for the agreed scope
 and its architectural constraints.
@@ -191,9 +192,12 @@ the Cloudflare free tier and to keep private media out of the shared index.
 Guardrails: a D1 daily neuron counter with a hard cutoff (for example 8,000/day,
 leaving room for chat), batch/backfill throttling, skip unchanged hashes, no
 indexing of avatars/audio, and a circuit breaker that falls back to D1/text
-answers when Vectorize or Workers AI is unavailable. Benchmarks for the image
-derivative and OCR must run before enabling the feature; if the free allowance is
-exceeded, the feature pauses rather than bills.
+answers when Vectorize or Workers AI is unavailable. Implemented by the T8
+`AiBudgetPolicy`: the `ai_usage` ledger admits each call atomically against a
+daily and monthly neuron budget, fail-closed configuration blocks AI when
+incomplete, and an exhausted budget makes no AI call and bills nothing.
+Benchmarks for the image derivative and OCR must run before enabling the feature;
+if the free allowance is exceeded, the feature pauses rather than bills.
 
 #### Rejected alternatives
 

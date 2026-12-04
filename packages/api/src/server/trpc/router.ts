@@ -13,14 +13,8 @@ import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
 import type { StationRepository } from "@aqui-suena/api/domain/radio/station";
-import {
-  FullCatalogRetriever,
-  type PlanCatalogRetriever,
-} from "@aqui-suena/api/domain/support/plan-catalog";
 import { SupportAssistantAvailability } from "@aqui-suena/api/domain/support/support-assistant-availability";
-import { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/use-cases/answer-support-question";
 import type { IngestMediaInsight } from "@aqui-suena/api/domain/support/use-cases/ingest-media-insight";
-import { WorkersAiSupportAnswerModel } from "@aqui-suena/api/infrastructure/support/workers-ai-support-answer-model";
 import type { BackgroundTasks } from "@aqui-suena/api/server/background";
 import type { DirectoryRepositories } from "@aqui-suena/api/server/composition/repositories";
 import { createAccountRouter } from "@aqui-suena/api/server/routers/account/account";
@@ -38,11 +32,7 @@ import { createMediaRouter } from "@aqui-suena/api/server/routers/media/media";
 import { createPlansRouter } from "@aqui-suena/api/server/routers/plans/plans";
 import { createListenerRouter } from "@aqui-suena/api/server/routers/radio/listener";
 import { createSubscriptionsRouter } from "@aqui-suena/api/server/routers/subscriptions/subscriptions";
-import {
-  type AiBinding,
-  createSupportRouter,
-  type SupportAnswerer,
-} from "@aqui-suena/api/server/routers/support";
+import { createSupportRouter, type SupportAnswerer } from "@aqui-suena/api/server/routers/support";
 import { router } from "@aqui-suena/api/server/trpc/trpc";
 
 export type BillingSurfaces = {
@@ -59,9 +49,6 @@ export function createAppRouter(
   planRepository: PlanRepository,
   directoryRepositories: DirectoryRepositories,
   stationRepository: StationRepository,
-  ai: AiBinding | undefined,
-  planCatalogRetriever: PlanCatalogRetriever | undefined,
-  aiGatewayId: string | undefined,
   mediaStorage: ObjectStorage | undefined,
   subscriptionNotifier?: SubscriptionNotifier,
   billing?: BillingSurfaces,
@@ -71,14 +58,6 @@ export function createAppRouter(
   backgroundTasks?: BackgroundTasks,
   supportAnswer?: SupportAnswerer,
 ) {
-  const supportAnswerer =
-    supportAnswer ??
-    (ai === undefined
-      ? undefined
-      : new AnswerSupportQuestion({
-          plans: planCatalogRetriever ?? new FullCatalogRetriever(planRepository),
-          answer: new WorkersAiSupportAnswerModel(ai, undefined, aiGatewayId),
-        }));
   const supportAvailability = new SupportAssistantAvailability(featureFlags);
 
   return router({
@@ -154,7 +133,7 @@ export function createAppRouter(
     }),
     plans: createPlansRouter(planRepository),
     account: createAccountRouter({ account: directoryRepositories.account, deleteAccount }),
-    support: createSupportRouter(supportAnswerer, supportAvailability),
+    support: createSupportRouter(supportAnswer, supportAvailability),
   });
 }
 

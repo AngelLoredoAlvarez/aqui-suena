@@ -1,12 +1,13 @@
 # SPEC: Support media context (flyers, work photos, product photos)
 
 > **Status: proposed (2026-12-02); P0 foundation, ingest, triggers, write
-> controls, the FTS5 keyword index, hybrid retrieval and grounded answers
-> implemented (T1-T7).** The migration, media insight repository/ports, ingest
-> use case, trigger/cron wiring, Flagship app binding, application-managed
-> keyword index, public/visible hybrid retrieval service, evidence-only answer
-> path and plan-priority highlighted block are in place. The owner-facing
-> metrics report, click tracking and UI are not implemented yet. This document
+> controls, the FTS5 keyword index, hybrid retrieval, grounded answers and the
+> AI budget caps implemented (T1-T8).** The migration, media insight
+> repository/ports, ingest use case, trigger/cron wiring, Flagship app binding,
+> application-managed keyword index, public/visible hybrid retrieval service,
+> evidence-only answer path, plan-priority highlighted block and the
+> daily/monthly neuron budget with deterministic fallbacks are in place. The
+> owner-facing metrics report, click tracking and UI are not implemented yet. This document
 > supersedes the multimodal media-retrieval sections of
 > `SPEC-support-chatbot.md`. Recommendation A is selected: D1 + Workers AI +
 > FTS5/cosine in the Worker. AI Search and a media Vectorize index are explicitly
@@ -205,6 +206,39 @@ Caps are enforced before the AI call. When a cap is reached, the assistant falls
 back to text-only answers or the existing no-AI fallback; it never upgrades to a
 paid plan.
 
+#### Implemented AI budget (T8)
+
+Measurement, policy and enforcement are separate. The `AiUsageLedger` port owns
+the atomic counter statement; `AiBudgetPolicy` owns the configured limits; small
+decorators around the Workers AI adapters enforce the reservation before each
+call. The ledger is `D1AiUsageLedger`: one conditional
+`INSERT ... ON CONFLICT DO UPDATE ... RETURNING` admits the estimated cost only
+while the day's `SUM(neuron_estimate)` and the month's sum over `ai_usage.day`
+stay inside the configured limits, so concurrent reservations cannot overshoot.
+The monthly budget needs no extra table or column. When the model reports token
+usage, the answer adapter returns it and the reservation is reconciled to the
+converted cost; otherwise the estimate stands. Degraded settlement is reported
+and never breaks the answer.
+
+Configuration comes from `WorkerEnv` (`AI_ENABLED`,
+`AI_DAILY_NEURON_BUDGET`, `AI_MONTHLY_NEURON_BUDGET`, `AI_OVERAGE_MODE`) and
+`wrangler.toml` per environment. Parsing is fail-closed: a missing switch or an
+invalid limit blocks AI instead of leaving it unlimited, and an unknown overage
+mode falls back to `block`. When the switch is off or the configuration is
+invalid, the composition root builds no AI adapter, so the router returns the
+no-AI fallback and media ingest does not run. `block` stops at the daily budget;
+`allow` skips the daily limit and still enforces the monthly one. Production and
+staging ship `block` at 10,000 neurons/day and 310,000/month. Per-plan AI
+quotas, if needed, extend `ENTITLEMENTS`; they never change the ledger shape.
+
+Enforcement covers every AI call on the support paths: chat answers
+(`chat`), plan-query and media-query embeddings and ingest embeddings
+(`embedding`), flyer OCR (`ocr`) and on-demand captions (`caption`). A blocked
+call makes no request and bills nothing. The deterministic fallbacks are the
+budget reply for chat, the full plan catalog when the plan embedding is blocked,
+keyword-only retrieval when the media embedding is blocked, and a retryable
+`failed` insight with its attempt restored when an ingest call is blocked.
+
 ## Ingest pipeline
 
 1. **Trigger.** After `photos.create`/`photos.update` and
@@ -374,7 +408,7 @@ are stable.
 | Validation fails        | Deterministic safe fallback; no highlighted block and no metrics for the invalid answer.           |
 | Media retrieval fails   | Plan-only answer; the failure is logged and the chat stays available.                              |
 | CPU risk                | Candidate cap; reduce dimensions or move retrieval to a later phase if a probe exceeds budget.     |
-| Daily cap reached       | No AI call; text-only or refusal; never paid overage.                                              |
+| Daily cap reached       | No AI call; deterministic budget fallback; never paid overage unless configured.                   |
 | Business hidden/deleted | Insight removed/invalidated; retrieval join excludes it.                                           |
 
 ## Acceptance criteria
@@ -437,11 +471,12 @@ are stable.
   interiors).
 - Whether AI Search becomes an optional managed accelerator after the free-tier
   implementation, and what query cap makes it safe.
-- Deployment budget policy for T8: the first implementation blocks at the Free
-  daily allowance; a Workers Paid deployment needs a configurable daily/monthly
-  neuron budget and a fail-closed policy. Design detail lives in
-  `odd/tasks/support-media-context.md` (L10-L12); paid overage stays disabled
-  until that policy is confirmed.
+- Deployment budget policy for T8: implemented as `overage: block` at the Free
+  daily allowance (10,000 neurons/day) plus a 310,000 monthly cap, with both
+  limits and the switch configured per environment. A Workers Paid deployment
+  keeps `block` until a monthly neuron budget and paid overage are explicitly
+  approved; enabling `AI_OVERAGE_MODE = "allow"` is the only change needed, and
+  no code path upgrades a plan or bills on its own.
 
 ## References
 
