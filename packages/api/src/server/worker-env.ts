@@ -26,6 +26,7 @@ export interface WorkerEnv {
   PLAN_VECTORS?: VectorizeIndex;
   /** Optional AI Gateway id; when set, Workers AI calls route through it. */
   AI_GATEWAY_ID?: string;
+  OPENAI_API_KEY?: string;
   /** Required to call POST /admin/seed-vectors. */
   ADMIN_TOKEN?: string;
   /** Cloudflare [[ratelimits]] binding; caps requests per client IP. */

@@ -38,7 +38,12 @@ import { D1AssistantMetrics } from "@aqui-suena/api/infrastructure/support/d1/d1
 import { D1MediaInsightCandidates } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insight-candidates";
 import { D1MediaInsightKeywordIndex } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insight-keyword-index";
 import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insights-repository";
+import { D1ModerationAbuseCounter } from "@aqui-suena/api/infrastructure/support/d1/d1-moderation-abuse-counter";
 import { D1SupportScopeMetrics } from "@aqui-suena/api/infrastructure/support/d1/d1-support-scope-metrics";
+import {
+  OpenAiModeration,
+  OpenAiTextModeration,
+} from "@aqui-suena/api/infrastructure/support/openai/openai-moderation";
 import { VectorizePlanVectorIndex } from "@aqui-suena/api/infrastructure/support/vectorize/vectorize-plan-index";
 import { WorkersAiEmbeddingModel } from "@aqui-suena/api/infrastructure/support/workers-ai/workers-ai-embedding-model";
 import { WorkersAiMediaEmbeddingModel } from "@aqui-suena/api/infrastructure/support/workers-ai/workers-ai-media-embedding-model";
@@ -288,6 +293,17 @@ export function createWorkerApp(
           }),
         });
 
+  const openAiModeration =
+    env.OPENAI_API_KEY === undefined || env.OPENAI_API_KEY.length === 0
+      ? undefined
+      : new OpenAiModeration({
+          apiKey: env.OPENAI_API_KEY,
+          onError: (message) => console.error(message),
+        });
+
+  const textModeration =
+    openAiModeration === undefined ? undefined : new OpenAiTextModeration(openAiModeration);
+
   const supportAnswer =
     ai === undefined || core.aiBudget === undefined
       ? undefined
@@ -304,6 +320,11 @@ export function createWorkerApp(
           metrics: new D1AssistantMetrics(env.aqui_suena_db),
           scope,
           scopeMetrics: new D1SupportScopeMetrics({ db: env.aqui_suena_db }),
+          textModeration,
+          moderationAbuse: new D1ModerationAbuseCounter({
+            db: env.aqui_suena_db,
+            onError: (message) => console.error(message),
+          }),
         });
 
   const emailSettings = {

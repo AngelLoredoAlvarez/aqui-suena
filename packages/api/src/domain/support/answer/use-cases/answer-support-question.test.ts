@@ -12,6 +12,10 @@ import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-
 import { AiBudgetExceededError } from "@aqui-suena/api/domain/support/budget/ai-budget";
 import type { MediaInsightRetrievalMatch } from "@aqui-suena/api/domain/support/media/media-insight-retriever";
 import type {
+  ModerationDecision,
+  TextModeration,
+} from "@aqui-suena/api/domain/support/moderation/support-moderation";
+import type {
   ScopeClassification,
   SupportScopeGate,
 } from "@aqui-suena/api/domain/support/scope/support-scope-gate";
@@ -122,6 +126,38 @@ class FakeAnswer implements SupportAnswerModel {
     }
 
     return { text: this.reply };
+  }
+}
+
+class FakeTextModeration implements TextModeration {
+  readonly calls: string[] = [];
+  decision: ModerationDecision = { allowed: true };
+  error: Error | null = null;
+
+  async check(text: string): Promise<ModerationDecision> {
+    this.calls.push(text);
+
+    if (this.error !== null) {
+      throw this.error;
+    }
+
+    return this.decision;
+  }
+}
+
+class FakeAbuseCounter {
+  readonly checks: string[][] = [];
+  readonly recorded: string[][] = [];
+  blocked = false;
+
+  async isBlocked(scopes: readonly string[]): Promise<boolean> {
+    this.checks.push([...scopes]);
+
+    return this.blocked;
+  }
+
+  async record(scopes: readonly string[]): Promise<void> {
+    this.recorded.push([...scopes]);
   }
 }
 
@@ -606,5 +642,153 @@ describe("AnswerSupportQuestion", () => {
 
     expect(result.fallback).toBe(false);
     expect(reasons).toEqual([]);
+  });
+
+  it("moderates clean text and then answers", async () => {
+    const answer = new FakeAnswer();
+    answer.reply = "El plan Comunidad es gratis.";
+
+    const moderation = new FakeTextModeration();
+    const abuse = new FakeAbuseCounter();
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+      textModeration: moderation,
+      moderationAbuse: abuse,
+    });
+
+    const result = await useCase.execute({
+      message: "¿qué ferreterías abren?",
+      locale: "es",
+      actor: { ipHash: "hash", accountId: "acc-1" },
+    });
+
+    expect(result.fallback).toBe(false);
+    expect(moderation.calls).toEqual(["¿qué ferreterías abren?"]);
+    expect(abuse.checks).toEqual([["ip:hash", "account:acc-1"]]);
+    expect(answer.calls).toHaveLength(1);
+  });
+
+  it("blocks local es-MX profanity without the provider or the model", async () => {
+    const answer = new FakeAnswer();
+    const moderation = new FakeTextModeration();
+    const abuse = new FakeAbuseCounter();
+    const planCalls: string[] = [];
+
+    const useCase = new AnswerSupportQuestion({
+      plans: {
+        async retrieve(message) {
+          planCalls.push(message);
+
+          return plans;
+        },
+      },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+      textModeration: moderation,
+      moderationAbuse: abuse,
+    });
+
+    const result = await useCase.execute({
+      message: "eres un pendejo",
+      locale: "es",
+      actor: { ipHash: "hash" },
+    });
+
+    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.blocked.es, fallback: true });
+    expect(moderation.calls).toEqual([]);
+    expect(abuse.recorded).toEqual([["ip:hash"]]);
+    expect(planCalls).toEqual([]);
+    expect(answer.calls).toEqual([]);
+  });
+
+  it("blocks provider-flagged sexual text without the model", async () => {
+    const answer = new FakeAnswer();
+
+    const moderation = new FakeTextModeration();
+    moderation.decision = { allowed: false, categories: ["sexual"] };
+
+    const abuse = new FakeAbuseCounter();
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+      textModeration: moderation,
+      moderationAbuse: abuse,
+    });
+
+    const result = await useCase.execute({
+      message: "contenido explícito",
+      locale: "es",
+      actor: { ipHash: "hash" },
+    });
+
+    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.blocked.es, fallback: true });
+    expect(moderation.calls).toEqual(["contenido explícito"]);
+    expect(abuse.recorded).toEqual([["ip:hash"]]);
+    expect(answer.calls).toEqual([]);
+  });
+
+  it("blocks a scope that already reached the reincidence limit without the provider", async () => {
+    const answer = new FakeAnswer();
+    const moderation = new FakeTextModeration();
+
+    const abuse = new FakeAbuseCounter();
+    abuse.blocked = true;
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+      textModeration: moderation,
+      moderationAbuse: abuse,
+    });
+
+    const result = await useCase.execute({
+      message: "hola",
+      locale: "es",
+      actor: { ipHash: "hash" },
+    });
+
+    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.blocked.es, fallback: true });
+    expect(moderation.calls).toEqual([]);
+    expect(answer.calls).toEqual([]);
+  });
+
+  it("fails open when the moderation provider throws", async () => {
+    const answer = new FakeAnswer();
+    answer.reply = "El plan Comunidad es gratis.";
+
+    const moderation = new FakeTextModeration();
+    moderation.error = new Error("openai down");
+
+    const errors: string[] = [];
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+      textModeration: moderation,
+      onError: (message) => errors.push(message),
+    });
+
+    const result = await useCase.execute({ message: "¿qué planes hay?", locale: "es" });
+
+    expect(result.fallback).toBe(false);
+    expect(answer.calls).toHaveLength(1);
+    expect(errors).toContain("support-answer: moderation failed");
   });
 });
