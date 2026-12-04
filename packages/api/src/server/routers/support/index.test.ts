@@ -45,11 +45,19 @@ function flags(mediaContext: boolean, supportAssistant = true) {
 }
 
 function answerer(reply: string) {
-  const calls: { message: string; locale: string }[] = [];
+  const calls: {
+    message: string;
+    locale: string;
+    actor?: { ipHash?: string; accountId?: string };
+  }[] = [];
 
   return {
     calls,
-    async execute(input: { message: string; locale: string }) {
+    async execute(input: {
+      message: string;
+      locale: string;
+      actor?: { ipHash?: string; accountId?: string };
+    }) {
       calls.push(input);
 
       return { reply, fallback: false };
@@ -112,6 +120,20 @@ describe("support.chat", () => {
     await caller.chat({ message: "hola", locale: "fr" });
 
     expect(answer.calls[0]?.locale).toBe("en");
+  });
+
+  it("passes the hashed IP and authenticated account to the answer use case", async () => {
+    const answer = answerer("ok");
+    const router = createSupportRouter(answer);
+
+    const caller = router.createCaller({
+      user: { id: "u1", accountId: "acc-1" },
+      clientIpHash: "ip-hash",
+    });
+
+    await caller.chat({ message: "hola", locale: "es" });
+
+    expect(answer.calls[0]?.actor).toEqual({ ipHash: "ip-hash", accountId: "acc-1" });
   });
 
   it("rejects message longer than 500 chars", async () => {

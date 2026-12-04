@@ -109,3 +109,10 @@ in the spec.
   layered gate; the answer use case refuses off-topic input before plan/media
   retrieval and before the model, counts refusals in `ai_usage` kind `scope`
   (`rejection:<gate>`) and returns `outOfScope`; focused tests pass.
+- L7 (2026-12-04): T3 implemented — `TextModeration` port with the OpenAI
+  `omni-moderation-latest` adapter (text fails open, no request/body logging)
+  plus the local es-MX profanity lexicon; moderation runs before the scope gate,
+  retrieval and model; flagged attempts are counted per IP/account in `ai_usage`
+  kind `moderation` and three daily attempts block the scope; focused tests
+  pass with fakes. `OPENAI_API_KEY` is absent from Infisical staging and the
+  staging Worker, so provider-backed staging validation remains blocked.

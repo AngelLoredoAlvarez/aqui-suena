@@ -23,6 +23,11 @@ import type {
   MediaInsightRetrievalMatch,
   MediaInsightRetriever,
 } from "@aqui-suena/api/domain/support/media/media-insight-retriever";
+import { detectSpanishProfanity } from "@aqui-suena/api/domain/support/moderation/spanish-profanity";
+import type {
+  ModerationAbuseCounter,
+  TextModeration,
+} from "@aqui-suena/api/domain/support/moderation/support-moderation";
 import type {
   ScopeClassification,
   ScopeReason,
@@ -34,9 +39,15 @@ const MAIN_EVIDENCE_LIMIT = 5;
 const HIGHLIGHTED_EVIDENCE_LIMIT = 3;
 const BLOCK_SUMMARY_LIMIT = 80;
 
+export type AnswerSupportQuestionActor = {
+  readonly ipHash?: string;
+  readonly accountId?: string;
+};
+
 export type AnswerSupportQuestionInput = {
   readonly message: string;
   readonly locale: SupportLocale;
+  readonly actor?: AnswerSupportQuestionActor;
 };
 
 export type SupportAnswer = {
@@ -54,6 +65,8 @@ export type AnswerSupportQuestionDeps = {
   readonly metrics?: Pick<AssistantMetrics, "record">;
   readonly scope?: SupportScopeGate;
   readonly scopeMetrics?: SupportScopeMetrics;
+  readonly textModeration?: Pick<TextModeration, "check">;
+  readonly moderationAbuse?: Pick<ModerationAbuseCounter, "isBlocked" | "record">;
   readonly onError?: (message: string, error: unknown) => void;
 };
 
@@ -63,6 +76,10 @@ export class AnswerSupportQuestion {
   async execute(input: AnswerSupportQuestionInput): Promise<SupportAnswer> {
     if (this.deps.answer === undefined) {
       return { reply: SUPPORT_FALLBACKS.noAi[input.locale], fallback: true };
+    }
+
+    if (await this.isModerationBlocked(input.message, input.actor)) {
+      return { reply: SUPPORT_FALLBACKS.blocked[input.locale], fallback: true };
     }
 
     const scope = await this.classifyScope(input.message);
@@ -124,6 +141,77 @@ export class AnswerSupportQuestion {
     await this.recordMetrics(evidence, highlighted);
 
     return { reply: `${reply}${block}`, fallback: false };
+  }
+
+  private moderationScopes(actor: AnswerSupportQuestionActor | undefined): string[] {
+    const scopes: string[] = [];
+
+    if (actor?.ipHash !== undefined && actor.ipHash.length > 0) {
+      scopes.push(`ip:${actor.ipHash}`);
+    }
+
+    if (actor?.accountId !== undefined && actor.accountId.length > 0) {
+      scopes.push(`account:${actor.accountId}`);
+    }
+
+    return scopes;
+  }
+
+  private async isModerationBlocked(
+    message: string,
+    actor: AnswerSupportQuestionActor | undefined,
+  ): Promise<boolean> {
+    const scopes = this.moderationScopes(actor);
+
+    if (this.deps.moderationAbuse !== undefined && scopes.length > 0) {
+      try {
+        if (await this.deps.moderationAbuse.isBlocked(scopes)) {
+          return true;
+        }
+      } catch (error) {
+        this.report("support-answer: moderation abuse check failed", error);
+      }
+    }
+
+    const local = detectSpanishProfanity(message);
+
+    if (local.length > 0) {
+      await this.recordModerationAttempt(scopes);
+
+      return true;
+    }
+
+    if (this.deps.textModeration === undefined) {
+      return false;
+    }
+
+    try {
+      const decision = await this.deps.textModeration.check(message);
+
+      if (!decision.allowed) {
+        await this.recordModerationAttempt(scopes);
+
+        return true;
+      }
+
+      return false;
+    } catch (error) {
+      this.report("support-answer: moderation failed", error);
+
+      return false;
+    }
+  }
+
+  private async recordModerationAttempt(scopes: readonly string[]): Promise<void> {
+    if (this.deps.moderationAbuse === undefined || scopes.length === 0) {
+      return;
+    }
+
+    try {
+      await this.deps.moderationAbuse.record(scopes);
+    } catch (error) {
+      this.report("support-answer: moderation counter failed", error);
+    }
   }
 
   private async classifyScope(message: string): Promise<ScopeClassification> {

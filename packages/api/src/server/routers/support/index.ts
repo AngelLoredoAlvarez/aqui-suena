@@ -190,7 +190,16 @@ export function createSupportRouter(
       }
 
       if (answer !== undefined) {
-        return answer.execute({ message: input.message, locale });
+        const actor = {
+          ...(ctx.clientIpHash === undefined ? {} : { ipHash: ctx.clientIpHash }),
+          ...(ctx.user === null ? {} : { accountId: ctx.user.accountId }),
+        };
+
+        return answer.execute({
+          message: input.message,
+          locale,
+          ...(Object.keys(actor).length === 0 ? {} : { actor }),
+        });
       }
 
       return { reply: SUPPORT_FALLBACKS.noAi[locale], fallback: true };
