@@ -8,7 +8,7 @@ already groups bounded contexts by capability or provider (`directory`,
 T11/T12 session.
 
 Branch: `refactor/support-folders`, stacked on `verify/support-media-context`
-(T12, commits 0d0557b and 2339938) on top of `main` at 2ef3d81.
+(T12, commits 0d0557b and 2339938) on top of `main` at 2ef3d81; PR #187 (open).
 Delivery: one reviewable refactor work unit; no behavior change. Test runner:
 `vitest run` per package plus `node --test "scripts/*.test.mjs"`.
 
@@ -39,7 +39,7 @@ Delivery: one reviewable refactor work unit; no behavior change. Test runner:
 - T3 — S3/S4 — inline — update imports and current spec references, run the full
   verification and record the evidence — DONE: 85 files updated by the alias
   rewrite; current spec/README references point to the new paths; full suite
-  green — evidence in L3
+  green — evidence in L3; commit c5ad9ce
 
 Route note: all tasks stay inline. The move is mechanical and behavior-preserving;
 no delegation trigger fires (no parallel independent units, no context backstop
@@ -78,5 +78,5 @@ at this size).
   220 files / 1874 tests), `pnpm -r test:coverage` API 93.48% statements /
   84.07% branches / 95.54% functions / 94.6% lines. The first full coverage run
   hit two known unrelated `packages/ui` 5 s timeouts at load average 5.79; the
-  UI package passed on rerun (73 files / 484 tests). No commit created (awaiting
-  explicit instruction).
+  UI package passed on rerun (73 files / 484 tests). Commit c5ad9ce holds the
+  refactor; PR #187 carries it.
