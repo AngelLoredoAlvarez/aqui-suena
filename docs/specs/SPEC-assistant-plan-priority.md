@@ -29,7 +29,8 @@ Confirmed parameters:
 - **Order**: Comercios before Oficios; inside the same plan, by relevance.
 - **Matching**: only a business whose own evidence supports the same product or
   category, above the relevance threshold, excluding the business already cited.
-  If there is no relevant paid alternative, the block is omitted.
+  If there is no relevant paid alternative, or the answer cites no evidence
+  business at all (for example, a plan-only answer), the block is omitted.
 - **Label**: `Destacado`. It discloses the promotion without revealing the plan.
 - **Main answer**: evidence-only and unchanged. The block never claims the paid
   business is better, cheaper or closer unless its own evidence says so.
@@ -257,10 +258,11 @@ larger product and UI effort; Option F delivers most of its value inside T7.
 ### T6 metadata (small change, new PR)
 
 Add `planId` and `planPriority` to `MediaInsightRetrievalMatch`. The D1 candidate
-query joins `businesses` to `accounts` and selects `accounts.plan_id`; the
-retriever maps `priority` from `ENTITLEMENTS`. No scoring change. A missing or
-unknown plan is treated as Comunidad (priority 0) and logged, never as a paid
-plan.
+query joins `businesses` and carries the business `accountId`; the answer path
+resolves each candidate account's plan from its active subscription through
+`AccountPlanResolver` and maps `priority` from `ENTITLEMENTS`. The denormalized
+`accounts.plan_id` is not the source of truth for priority. A missing or unknown
+plan is treated as Comunidad (priority 0), never as a paid plan.
 
 ### T7 policy and answer block
 
