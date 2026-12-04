@@ -47,6 +47,7 @@ export class WorkersAiMediaVisionModel implements MediaVisionModel {
         question: OCR_QUESTION,
         temperature: 0.1,
         max_tokens: 1024,
+        stream: false,
       },
       aiGatewayOptions(this.gatewayId),
     );
@@ -61,6 +62,7 @@ export class WorkersAiMediaVisionModel implements MediaVisionModel {
         task: "caption",
         image: mediaImageDataUri(image),
         caption_length: "short",
+        stream: false,
       },
       aiGatewayOptions(this.gatewayId),
     );
@@ -77,6 +79,7 @@ export class WorkersAiMediaVisionModel implements MediaVisionModel {
         question: DESCRIBE_QUESTION,
         temperature: 0.1,
         max_tokens: 200,
+        stream: false,
       },
       aiGatewayOptions(this.gatewayId),
     );

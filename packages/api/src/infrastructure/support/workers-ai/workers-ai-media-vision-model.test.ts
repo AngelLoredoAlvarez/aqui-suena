@@ -11,6 +11,7 @@ type VisionCall = {
     caption_length?: string;
     temperature?: number;
     max_tokens?: number;
+    stream?: boolean;
   };
   options?: { gateway?: { id: string } };
 };
@@ -46,6 +47,7 @@ describe("WorkersAiMediaVisionModel", () => {
     expect(calls[0]?.inputs.image).toBe(DATA_URI);
     expect(calls[0]?.inputs.question).toMatch(/visible text/i);
     expect(calls[0]?.inputs.question).toMatch(/do not infer/i);
+    expect(calls[0]?.inputs.stream).toBe(false);
     expect(calls[0]?.options).toEqual({ gateway: { id: "gw-1" } });
   });
 
@@ -58,6 +60,7 @@ describe("WorkersAiMediaVisionModel", () => {
     expect(caption).toBe("Un letrero con ofertas de tacos");
     expect(calls[0]?.inputs.task).toBe("caption");
     expect(calls[0]?.inputs.caption_length).toBe("short");
+    expect(calls[0]?.inputs.stream).toBe(false);
     expect(calls[0]?.inputs.image).toBe("data:image/png;base64,BAUG");
     expect(calls[0]?.options).toBeUndefined();
   });
@@ -102,5 +105,6 @@ describe("WorkersAiMediaVisionModel", () => {
     expect(calls[0]?.inputs.question).toMatch(/do not identify people/i);
     expect(calls[0]?.inputs.temperature).toBe(0.1);
     expect(calls[0]?.inputs.max_tokens).toBe(200);
+    expect(calls[0]?.inputs.stream).toBe(false);
   });
 });
