@@ -48,6 +48,15 @@ describe("D1ModerationAbuseCounter", () => {
     expect(fake.statements[1]?.params).toEqual(["2026-12-04", "account:acc-1"]);
   });
 
+  it("keeps image abuse in a separate kind", async () => {
+    const fake = new FakeD1Database(() => ({ run: { success: true, changes: 1 } }));
+    const counter = new D1ModerationAbuseCounter({ db: fake.db, kind: "image_moderation" });
+
+    await counter.record(["ip:abc"]);
+
+    expect(normalizeSql(fake.statements[0]?.sql)).toContain("'image_moderation'");
+  });
+
   it("fails open when the check store fails and reports it", async () => {
     const errors: string[] = [];
 

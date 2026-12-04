@@ -22,6 +22,10 @@ import type {
   MediaInsightRetriever,
 } from "@aqui-suena/api/domain/support/media/media-insight-retriever";
 import type { MediaVisionModel } from "@aqui-suena/api/domain/support/media/media-vision";
+import type {
+  ImageModeration,
+  ModerationAbuseCounter,
+} from "@aqui-suena/api/domain/support/moderation/support-moderation";
 
 export const LISTENER_IMAGE_CANDIDATE_CAP = 200;
 export const LISTENER_IMAGE_MATCH_THRESHOLD = 0.7;
@@ -45,6 +49,8 @@ export type AnswerImageQueryDeps = {
   readonly vision: Pick<MediaVisionModel, "describe">;
   readonly retriever: Pick<MediaInsightRetriever, "retrieve">;
   readonly evidence: Pick<BuildSupportEvidence, "build">;
+  readonly moderation?: Pick<ImageModeration, "check">;
+  readonly moderationAbuse?: Pick<ModerationAbuseCounter, "isBlocked" | "record">;
   readonly onError?: (message: string, error: unknown) => void;
 };
 
@@ -92,6 +98,10 @@ export class AnswerImageQuery {
   constructor(private readonly deps: AnswerImageQueryDeps) {}
 
   async execute(input: AnswerImageQueryInput): Promise<AnswerImageQueryResult> {
+    if (await this.isImageBlocked(input.image, input.ipHash)) {
+      return { reply: IMAGE_QUERY_REPLIES.blocked[input.locale], fallback: true };
+    }
+
     if (input.ipHash !== undefined && !(await this.allowed(input.ipHash))) {
       return { reply: IMAGE_QUERY_REPLIES.quota[input.locale], fallback: true };
     }
@@ -144,6 +154,56 @@ export class AnswerImageQuery {
       reply: imageCandidatesReply(input.locale, uniqueBusinessNames(entries)),
       fallback: false,
     };
+  }
+
+  private async isImageBlocked(
+    image: MediaEmbeddingImage,
+    ipHash: string | undefined,
+  ): Promise<boolean> {
+    const scopes = ipHash === undefined ? [] : [`ip:${ipHash}`];
+
+    if (this.deps.moderationAbuse !== undefined && scopes.length > 0) {
+      try {
+        if (await this.deps.moderationAbuse.isBlocked(scopes)) {
+          return true;
+        }
+      } catch (error) {
+        this.report("image-query: moderation abuse check failed", error);
+      }
+    }
+
+    if (this.deps.moderation === undefined) {
+      return false;
+    }
+
+    try {
+      const decision = await this.deps.moderation.check(image);
+
+      if (decision.allowed) {
+        return false;
+      }
+
+      await this.recordModerationAttempt(scopes);
+
+      return true;
+    } catch (error) {
+      this.report("image-query: image moderation failed", error);
+      await this.recordModerationAttempt(scopes);
+
+      return true;
+    }
+  }
+
+  private async recordModerationAttempt(scopes: readonly string[]): Promise<void> {
+    if (this.deps.moderationAbuse === undefined || scopes.length === 0) {
+      return;
+    }
+
+    try {
+      await this.deps.moderationAbuse.record(scopes);
+    } catch (error) {
+      this.report("image-query: moderation counter failed", error);
+    }
   }
 
   private async allowed(ipHash: string): Promise<boolean> {

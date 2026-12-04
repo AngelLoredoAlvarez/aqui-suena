@@ -16,6 +16,10 @@ export const IMAGE_QUERY_REPLIES = {
     es: "No pude identificar el negocio o producto en la foto. Dime el nombre del negocio o la ciudad y te ayudo a encontrarlo.",
     en: "I couldn't identify the business or product in the photo. Tell me the business name or city and I'll help you find it.",
   },
+  blocked: {
+    es: "No puedo analizar esa imagen. Si quieres, describe el negocio o producto y te ayudo a buscarlo.",
+    en: "I can't analyze that image. If you want, describe the business or product and I'll help you find it.",
+  },
 } as const satisfies Record<string, Record<SupportLocale, string>>;
 
 export function imageMatchReply(locale: SupportLocale, entry: SupportEvidenceEntry): string {

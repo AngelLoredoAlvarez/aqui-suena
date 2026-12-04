@@ -11,6 +11,10 @@ import {
 import type { MediaRepository } from "@aqui-suena/api/domain/media/media";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
 import { MediaValidationError, validateMediaUpload } from "@aqui-suena/api/domain/media/storage";
+import type {
+  ImageModeration,
+  ModerationAbuseCounter,
+} from "@aqui-suena/api/domain/support/moderation/support-moderation";
 import { assertBusinessOwned } from "@aqui-suena/api/server/routers/directory/access";
 import { idInput } from "@aqui-suena/api/server/trpc/errors";
 import { protectedProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
@@ -55,10 +59,48 @@ export type MediaRouterDeps = {
   readonly business: BusinessRepository;
   readonly subscription: SubscriptionRepository;
   readonly storage: ObjectStorage | undefined;
+  readonly imageModeration?: Pick<ImageModeration, "check">;
+  readonly moderationAbuse?: Pick<ModerationAbuseCounter, "record">;
 };
+
+const IMAGE_KINDS = new Set(["product-photo", "flyer", "avatar"]);
 
 export function createMediaRouter(deps: MediaRouterDeps) {
   const { media: repository, business, subscription, storage } = deps;
+
+  async function moderateImage(
+    key: string,
+    bytes: Uint8Array,
+    mime: string,
+    accountId: string,
+  ): Promise<void> {
+    if (deps.imageModeration === undefined) {
+      return;
+    }
+
+    let allowed = false;
+
+    try {
+      allowed = (await deps.imageModeration.check({ bytes, mime })).allowed;
+    } catch {
+      allowed = false;
+    }
+
+    if (allowed) {
+      return;
+    }
+
+    if (storage !== undefined) {
+      await storage.delete(key);
+    }
+
+    await deps.moderationAbuse?.record([`account:${accountId}`]).catch(() => undefined);
+
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "image violates the content policy",
+    });
+  }
 
   return router({
     presignUpload: protectedProcedure.input(presignInput).mutation(async ({ input, ctx }) => {
@@ -148,6 +190,10 @@ export function createMediaRouter(deps: MediaRouterDeps) {
         }
 
         throw error;
+      }
+
+      if (IMAGE_KINDS.has(input.kind)) {
+        await moderateImage(input.key, meta.bytes, meta.contentType, ctx.user.accountId);
       }
 
       const plan = resolvePlan(await subscription.getActive(ctx.user.accountId));

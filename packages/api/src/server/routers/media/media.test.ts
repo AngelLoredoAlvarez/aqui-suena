@@ -1,5 +1,6 @@
 import type { Business } from "@aqui-suena/api/domain/directory/model/business";
 import { buildMediaKey } from "@aqui-suena/api/domain/media/key";
+import type { ModerationDecision } from "@aqui-suena/api/domain/support/moderation/support-moderation";
 import { InMemorySubscriptionRepository } from "@aqui-suena/api/infrastructure/memory/billing/in-memory-subscription-repository";
 import { InMemoryBusinessRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-repository";
 import { InMemoryMediaRepository } from "@aqui-suena/api/infrastructure/memory/media/in-memory-media-repository";
@@ -28,9 +29,38 @@ const ownedBusiness: Business = {
   updatedAt: new Date("2024-01-01T00:00:00Z"),
 };
 
+class FakeImageModeration {
+  readonly images: { bytes: Uint8Array; mime: string }[] = [];
+  decision: ModerationDecision = { allowed: true };
+  error: Error | null = null;
+
+  async check(image: { bytes: Uint8Array; mime: string }): Promise<ModerationDecision> {
+    this.images.push(image);
+
+    if (this.error !== null) {
+      throw this.error;
+    }
+
+    return this.decision;
+  }
+}
+
+class FakeModerationAbuse {
+  readonly recorded: string[][] = [];
+
+  async record(scopes: readonly string[]): Promise<void> {
+    this.recorded.push([...scopes]);
+  }
+}
+
 describe("media router", () => {
   function setup(
-    options: { businesses?: Business[]; subscriptions?: InMemorySubscriptionRepository } = {},
+    options: {
+      businesses?: Business[];
+      subscriptions?: InMemorySubscriptionRepository;
+      imageModeration?: FakeImageModeration;
+      moderationAbuse?: FakeModerationAbuse;
+    } = {},
   ) {
     const repository = new InMemoryMediaRepository([]);
 
@@ -45,6 +75,12 @@ describe("media router", () => {
       business,
       subscription,
       storage,
+      ...(options.imageModeration === undefined
+        ? {}
+        : { imageModeration: options.imageModeration }),
+      ...(options.moderationAbuse === undefined
+        ? {}
+        : { moderationAbuse: options.moderationAbuse }),
     });
 
     const caller = router.createCaller({ user: { id: "u1", accountId: "acc-1" } });
@@ -227,6 +263,76 @@ describe("media router", () => {
     expect(media.r2Key).toBe(key);
     expect(media.businessId).toBeNull();
     expect(await repository.getById(media.id)).not.toBeNull();
+  });
+
+  it("accepts an image when moderation allows it", async () => {
+    const imageModeration = new FakeImageModeration();
+    const { caller, storage, repository } = setup({ imageModeration });
+
+    const { key } = await caller.presignUpload({
+      kind: "avatar",
+      contentType: "image/png",
+      sizeBytes: 512,
+    });
+
+    storage.confirm(key, 512, "image/png");
+
+    const media = await caller.confirm({
+      key,
+      kind: "avatar",
+      contentType: "image/png",
+      sizeBytes: 512,
+    });
+
+    expect(imageModeration.images).toHaveLength(1);
+    expect(imageModeration.images[0]?.mime).toBe("image/png");
+    expect(await repository.getById(media.id)).not.toBeNull();
+  });
+
+  it("rejects a flagged owner image, deletes the R2 object and creates no row", async () => {
+    const imageModeration = new FakeImageModeration();
+    imageModeration.decision = { allowed: false, categories: ["sexual"] };
+    const moderationAbuse = new FakeModerationAbuse();
+    const { caller, storage, repository } = setup({ imageModeration, moderationAbuse });
+
+    const { key } = await caller.presignUpload({
+      kind: "avatar",
+      contentType: "image/png",
+      sizeBytes: 512,
+    });
+
+    storage.confirm(key, 512, "image/png");
+
+    await expect(
+      caller.confirm({ key, kind: "avatar", contentType: "image/png", sizeBytes: 512 }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "image violates the content policy" });
+
+    expect(await storage.head(key)).toBeNull();
+    expect(await repository.findByR2Key(key)).toBeNull();
+    expect(moderationAbuse.recorded).toEqual([["account:acc-1"]]);
+  });
+
+  it("fails closed and deletes the object when image moderation throws", async () => {
+    const imageModeration = new FakeImageModeration();
+    imageModeration.error = new Error("openai down");
+    const moderationAbuse = new FakeModerationAbuse();
+    const { caller, storage, repository } = setup({ imageModeration, moderationAbuse });
+
+    const { key } = await caller.presignUpload({
+      kind: "avatar",
+      contentType: "image/png",
+      sizeBytes: 512,
+    });
+
+    storage.confirm(key, 512, "image/png");
+
+    await expect(
+      caller.confirm({ key, kind: "avatar", contentType: "image/png", sizeBytes: 512 }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+    expect(await storage.head(key)).toBeNull();
+    expect(await repository.findByR2Key(key)).toBeNull();
+    expect(moderationAbuse.recorded).toEqual([["account:acc-1"]]);
   });
 
   it("rejects a key that belongs to another account with NOT_FOUND", async () => {

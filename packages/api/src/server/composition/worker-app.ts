@@ -41,6 +41,7 @@ import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/suppor
 import { D1ModerationAbuseCounter } from "@aqui-suena/api/infrastructure/support/d1/d1-moderation-abuse-counter";
 import { D1SupportScopeMetrics } from "@aqui-suena/api/infrastructure/support/d1/d1-support-scope-metrics";
 import {
+  OpenAiImageModeration,
   OpenAiModeration,
   OpenAiTextModeration,
 } from "@aqui-suena/api/infrastructure/support/openai/openai-moderation";
@@ -106,6 +107,8 @@ export interface WorkerCore {
   readonly mediaInsightRetriever: MediaInsightRetriever | undefined;
   readonly describeMediaImage: DescribeMediaImage | undefined;
   readonly answerImage: AnswerImageQuery | undefined;
+  readonly textModeration?: OpenAiTextModeration;
+  readonly imageModeration?: OpenAiImageModeration;
 }
 
 /**
@@ -211,6 +214,20 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
         })
       : undefined;
 
+  const openAiModeration =
+    env.OPENAI_API_KEY === undefined || env.OPENAI_API_KEY.length === 0
+      ? undefined
+      : new OpenAiModeration({
+          apiKey: env.OPENAI_API_KEY,
+          onError: (message) => console.error(message),
+        });
+
+  const textModeration =
+    openAiModeration === undefined ? undefined : new OpenAiTextModeration(openAiModeration);
+
+  const imageModeration =
+    openAiModeration === undefined ? undefined : new OpenAiImageModeration(openAiModeration);
+
   const answerImage =
     mediaInsightRetriever === undefined || mediaEmbedding === undefined || mediaVision === undefined
       ? undefined
@@ -223,6 +240,12 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
           vision: mediaVision,
           retriever: mediaInsightRetriever,
           evidence: supportEvidence,
+          ...(imageModeration === undefined ? {} : { moderation: imageModeration }),
+          moderationAbuse: new D1ModerationAbuseCounter({
+            db: env.aqui_suena_db,
+            kind: "image_moderation",
+            onError: (message) => console.error(message),
+          }),
         });
 
   return {
@@ -240,6 +263,8 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
     mediaInsightRetriever,
     describeMediaImage,
     answerImage,
+    textModeration,
+    imageModeration,
   };
 }
 
@@ -293,17 +318,6 @@ export function createWorkerApp(
           }),
         });
 
-  const openAiModeration =
-    env.OPENAI_API_KEY === undefined || env.OPENAI_API_KEY.length === 0
-      ? undefined
-      : new OpenAiModeration({
-          apiKey: env.OPENAI_API_KEY,
-          onError: (message) => console.error(message),
-        });
-
-  const textModeration =
-    openAiModeration === undefined ? undefined : new OpenAiTextModeration(openAiModeration);
-
   const supportAnswer =
     ai === undefined || core.aiBudget === undefined
       ? undefined
@@ -320,7 +334,7 @@ export function createWorkerApp(
           metrics: new D1AssistantMetrics(env.aqui_suena_db),
           scope,
           scopeMetrics: new D1SupportScopeMetrics({ db: env.aqui_suena_db }),
-          textModeration,
+          textModeration: core.textModeration,
           moderationAbuse: new D1ModerationAbuseCounter({
             db: env.aqui_suena_db,
             onError: (message) => console.error(message),
@@ -458,6 +472,12 @@ export function createWorkerApp(
     paymentCustomerDeleter: conekta,
     stationRepository: new D1StationRepository(env.aqui_suena_db),
     rateLimiter: env.RATE_LIMITER,
+    imageModeration: core.imageModeration,
+    imageModerationAbuse: new D1ModerationAbuseCounter({
+      db: env.aqui_suena_db,
+      kind: "image_moderation",
+      onError: (message) => console.error(message),
+    }),
     logRequests: false,
   });
 }
