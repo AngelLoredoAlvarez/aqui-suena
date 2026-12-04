@@ -8,15 +8,17 @@ Vectorize RAG seeded by `POST /admin/seed-vectors`, optional AI Gateway) and the
 media-grounded path from `docs/specs/SPEC-support-media-context.md`
 (recommendation A: D1 + Workers AI + FTS5/cosine): bounded evidence pack,
 evidence-only bilingual prompt, post-generation validation, the accepted
-plan-priority highlighted block and a fail-closed global daily/monthly neuron
-budget with deterministic fallbacks. The router is live for unauthenticated
-listeners. The multimodal media-retrieval and listener image-query sections below
-are historical design notes and their 512-dimension and AI Search assumptions are
-not current. Still pending before it can cover the authenticated scope: Supabase
+plan-priority highlighted block, a fail-closed global daily/monthly neuron
+budget with deterministic fallbacks, owner on-demand image descriptions and
+transient listener image queries. The router is live for unauthenticated
+listeners. The multimodal media-retrieval section below is a historical design
+note and its 512-dimension and AI Search assumptions are not current; the
+listener image-query section is implemented (T10) and keeps its original design
+intent. Still pending before it can cover the authenticated scope: Supabase
 Auth identities, per-account neuron caps, the sanitization rules for
-account, payment and invoice data, listener image queries, and the owner-facing
-assistant metrics report. This document remains the source for the agreed scope
-and its architectural constraints.
+account, payment and invoice data, and the owner-facing assistant metrics
+report. This document remains the source for the agreed scope and its
+architectural constraints.
 
 ## Goal
 
@@ -45,8 +47,8 @@ services, products, plans, or any other entity stays a manual action in the UI.
   phone, email, timezone, delivery flag.
 - Hours of operation.
 - Services and products with descriptions and prices.
-- Work entries, photos, flyers (public ones), including media search through the
-  multimodal `media-catalog` index when enabled, and temporary listener photo
+- Work entries, photos, flyers (public ones), including public media search
+  through the D1 + FTS5/cosine media context path and temporary listener photo
   queries described below.
 
 **Location/distance (explicitly out of chat scope):** the chat returns the
@@ -282,10 +284,12 @@ D1, logs or the vector index.
 
 #### Dependencies
 
-This needs: an image input on `support.chat` (today text-only), the
-`media-catalog` index and flyer OCR backfill from the previous section, the
-directory text RAG, and the per-account/global caps. Until those exist, the
-assistant cannot accept listener photos.
+Implemented in T10: `support.chat` accepts an optional base64 image, the public
+candidate pool and flyer/work/product insights come from the media context
+tables, the hybrid text retriever handles the vision fallback, and the global
+neuron budget plus a hashed per-IP daily cap bound the cost. The image-hash
+result cache remains the only deferred dependency in this section; the assistant
+accepts listener photos without it.
 
 ## Refusal and no-hallucination policy
 
@@ -317,12 +321,16 @@ assistant cannot accept listener photos.
 
 ## Open questions
 
-- Daily caps (per-account and global) and auto-cutoff thresholds (Level 1 guard).
-- Media index: 512 vs 256 dimensions, OCR only for flyers vs on-demand OCR, and
-  the exact daily Neuron budget split between embeddings and chat.
-- Listener image queries: visual-match confidence threshold and how to present a
-  doubtful match; max image size/format; per-IP limits; whether a short-TTL
-  result cache by hash is acceptable; and the exact vision-query budget.
+- Per-account daily caps and auto-cutoff thresholds (Level 1 guard). The global
+  daily/monthly neuron budget is implemented in T8; per-account quotas would
+  extend `ENTITLEMENTS`.
+- Per-plan caption budgets: the first implementation uses the global `caption`
+  budget on one explicit owner request per image; product photos may need a
+  sample.
+- Listener image queries: the first implementation uses a 0.7 cosine threshold,
+  2 MB images, JPEG/PNG/WebP and a 10/day per-IP cap. Calibrate the threshold
+  with real query images, decide how a doubtful match is presented, and decide
+  the short-TTL image-hash aggregate cache from measured hit rates.
 - Media moderation before indexing: photos can contain people, plates or private
   interiors; decide the rejection/review rule for public indexing.
 - Whether image results render inline in chat or as links to the listing.
