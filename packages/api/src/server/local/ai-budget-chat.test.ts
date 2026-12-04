@@ -49,7 +49,7 @@ describe("support chat over the real AI budget ledger", () => {
 
     const first = await useCase.execute({ message: "hola", locale: "es" });
 
-    expect(first).toEqual({ reply: "answer", fallback: false });
+    expect(first).toEqual({ reply: "answer", fallback: false, links: [] });
     expect(answer.calls).toHaveLength(1);
 
     const second = await useCase.execute({ message: "hola", locale: "es" });

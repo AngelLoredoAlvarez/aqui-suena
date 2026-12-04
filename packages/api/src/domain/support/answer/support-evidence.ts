@@ -15,6 +15,9 @@ export type SupportEvidenceEntry = {
   readonly document: string;
   readonly ocrText: string | null;
   readonly caption: string | null;
+  readonly productId: string | null;
+  readonly flyerId: string | null;
+  readonly photoId: string | null;
   readonly productName: string | null;
   readonly productPrice: number | null;
   readonly workTitle: string | null;

@@ -70,6 +70,18 @@ describe("sanitizeSupportReply", () => {
     ).toBe("Esta app se llama Aquí Suena. la app te ayuda a encontrar negocios.");
   });
 
+  it("strips URLs from the model reply", () => {
+    expect(sanitizeSupportReply("Visita https://example.com/flyer para ver el flyer.")).toBe(
+      "Visita para ver el flyer.",
+    );
+    expect(sanitizeSupportReply("Entra a www.example.com y busca el negocio.")).toBe(
+      "Entra a y busca el negocio.",
+    );
+    expect(sanitizeSupportReply("Mira [la ficha](https://example.com/business/1).")).toBe(
+      "Mira la ficha.",
+    );
+  });
+
   it("leaves ordinary replies untouched", () => {
     expect(sanitizeSupportReply("Encuentra la ferretería abierta en la app.")).toBe(
       "Encuentra la ferretería abierta en la app.",

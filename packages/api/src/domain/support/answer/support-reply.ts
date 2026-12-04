@@ -47,6 +47,19 @@ const VOSEO_PATTERN = new RegExp(
 
 const APP_NAME_PATTERN = /(?<![\p{L}\p{N}])aquí suena(?![\p{L}\p{N}])/giu;
 
+const MARKDOWN_LINK_PATTERN = /\[([^\]]+)\]\(\s*(?:https?:\/\/|www\.)[^)]*\)/giu;
+
+const URL_PATTERN = /(?:https?:\/\/|www\.)[^\s<>()[\]]*[^\s<>()[\].,;:!?]/giu;
+
+function stripUrls(value: string): string {
+  return value
+    .replace(MARKDOWN_LINK_PATTERN, "$1")
+    .replace(URL_PATTERN, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/[ \t]+([.,;:!?])/g, "$1")
+    .trim();
+}
+
 const EXPLICIT_APP_NAME_PATTERNS = [
   /\bcomo se llama (la app|la aplicacion|la aplicación)\b/u,
   /\bcual es el nombre de (la app|la aplicacion|la aplicación)\b/u,
@@ -84,9 +97,11 @@ export function sanitizeSupportReply(
   reply: string,
   options: SanitizeSupportReplyOptions = {},
 ): string {
+  const withoutUrls = stripUrls(reply);
+
   const withPhrases = PHRASE_REPLACEMENTS.reduce(
     (text, entry) => text.replace(entry.pattern, (match) => matchCase(match, entry.replacement)),
-    reply,
+    withoutUrls,
   );
 
   const replacedLanguage = withPhrases.replace(VOSEO_PATTERN, (match) => {

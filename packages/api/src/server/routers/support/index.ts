@@ -1,4 +1,5 @@
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
+import type { AssistantMetrics } from "@aqui-suena/api/domain/support/answer/assistant-metrics";
 import type { SupportAssistantAvailability } from "@aqui-suena/api/domain/support/answer/support-assistant-availability";
 import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/answer/support-fallbacks";
 import {
@@ -37,6 +38,12 @@ type SupportInput = { message: string; locale: string; image?: SupportImage };
 
 const describeImageInput = v.object({
   mediaId: v.pipe(v.string(), v.minLength(1)),
+});
+
+const recordLinkClickInput = v.object({
+  businessId: v.pipe(v.string(), v.minLength(1)),
+  channel: v.picklist(["organic", "highlighted"]),
+  mediaId: v.optional(v.pipe(v.string(), v.minLength(1))),
 });
 
 function decodeBase64(data: string): Uint8Array {
@@ -165,6 +172,7 @@ export function createSupportRouter(
   describeImage?: Pick<DescribeMediaImage, "execute">,
   flags?: Pick<FeatureFlags, "isEnabled">,
   answerImage?: SupportImageAnswerer,
+  metrics?: Pick<AssistantMetrics, "record">,
 ) {
   return router({
     status: publicProcedure.query(async () => ({
@@ -174,19 +182,22 @@ export function createSupportRouter(
       const locale: SupportLocale = normalizeSupportLocale(input.locale);
 
       if (!(await assistantEnabled(availability))) {
-        return { reply: SUPPORT_FALLBACKS.disabled[locale], fallback: true };
+        return { reply: SUPPORT_FALLBACKS.disabled[locale], fallback: true, links: [] };
       }
 
       if (input.image !== undefined) {
         if (answerImage === undefined || !(await mediaContextEnabled(flags))) {
-          return { reply: IMAGE_QUERY_REPLIES.unavailable[locale], fallback: true };
+          return { reply: IMAGE_QUERY_REPLIES.unavailable[locale], fallback: true, links: [] };
         }
 
-        return answerImage.execute({
-          image: { mime: input.image.mime, bytes: decodeBase64(input.image.data) },
-          locale,
-          ipHash: ctx.clientIpHash,
-        });
+        return {
+          ...(await answerImage.execute({
+            image: { mime: input.image.mime, bytes: decodeBase64(input.image.data) },
+            locale,
+            ipHash: ctx.clientIpHash,
+          })),
+          links: [],
+        };
       }
 
       if (answer !== undefined) {
@@ -202,7 +213,23 @@ export function createSupportRouter(
         });
       }
 
-      return { reply: SUPPORT_FALLBACKS.noAi[locale], fallback: true };
+      return { reply: SUPPORT_FALLBACKS.noAi[locale], fallback: true, links: [] };
+    }),
+    recordLinkClick: publicProcedure.input(recordLinkClickInput).mutation(async ({ input }) => {
+      if (metrics === undefined) {
+        return { recorded: false };
+      }
+
+      await metrics.record([
+        {
+          businessId: input.businessId,
+          mediaId: input.mediaId ?? null,
+          kind: "click",
+          channel: input.channel,
+        },
+      ]);
+
+      return { recorded: true };
     }),
     describeImage: protectedProcedure.input(describeImageInput).mutation(async ({ input, ctx }) => {
       const enabled =

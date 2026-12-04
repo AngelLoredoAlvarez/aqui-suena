@@ -1,0 +1,100 @@
+import type {
+  SupportEvidenceEntry,
+  SupportEvidencePack,
+} from "@aqui-suena/api/domain/support/answer/support-evidence";
+
+export type SupportLinkKind = "business" | "product" | "flyer";
+export type SupportLinkChannel = "organic" | "highlighted";
+
+export type SupportLink = {
+  readonly kind: SupportLinkKind;
+  readonly businessId: string;
+  readonly productId?: string;
+  readonly flyerId?: string;
+  readonly mediaId?: string;
+  readonly label: string;
+  readonly channel: SupportLinkChannel;
+};
+
+export type BuildSupportLinksInput = {
+  readonly cited: readonly SupportEvidenceEntry[];
+  readonly highlighted: readonly SupportEvidenceEntry[];
+};
+
+export function citedEntries(evidence: SupportEvidencePack, reply: string): SupportEvidenceEntry[] {
+  return evidence.entries.filter((entry) => reply.includes(entry.businessName));
+}
+
+function linkForEntry(entry: SupportEvidenceEntry, channel: SupportLinkChannel): SupportLink {
+  if (entry.flyerId !== null) {
+    return {
+      kind: "flyer",
+      businessId: entry.businessId,
+      flyerId: entry.flyerId,
+      mediaId: entry.mediaId,
+      label: entry.businessName,
+      channel,
+    };
+  }
+
+  if (entry.productId !== null) {
+    return {
+      kind: "product",
+      businessId: entry.businessId,
+      productId: entry.productId,
+      mediaId: entry.mediaId,
+      label: entry.productName ?? entry.businessName,
+      channel,
+    };
+  }
+
+  return {
+    kind: "business",
+    businessId: entry.businessId,
+    mediaId: entry.mediaId,
+    label: entry.businessName,
+    channel,
+  };
+}
+
+function linkKey(link: SupportLink): string {
+  switch (link.kind) {
+    case "flyer":
+      return `flyer:${link.flyerId ?? ""}`;
+    case "product":
+      return `product:${link.productId ?? ""}`;
+    case "business":
+      return `business:${link.businessId}`;
+  }
+}
+
+export function buildSupportLinks(input: BuildSupportLinksInput): SupportLink[] {
+  const links: SupportLink[] = [];
+  const seen = new Set<string>();
+
+  for (const entry of input.cited) {
+    const link = linkForEntry(entry, "organic");
+    const key = linkKey(link);
+
+    if (seen.has(key)) {
+      continue;
+    }
+
+    seen.add(key);
+    links.push(link);
+  }
+
+  for (const entry of input.highlighted) {
+    const link = linkForEntry(entry, "highlighted");
+    const key = linkKey(link);
+
+    if (seen.has(key)) {
+      continue;
+    }
+
+    seen.add(key);
+    links.push(link);
+  }
+
+  return links;
+}

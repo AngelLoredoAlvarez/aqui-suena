@@ -120,7 +120,6 @@ function evidenceSource(entry: SupportEvidenceEntry, index: number, locale: Supp
   if (entry.document.length > 0) lines.push(`    context: ${sanitizeDocument(entry.document)}`);
   if (entry.ocrText !== null) lines.push(`    ocr: ${entry.ocrText}`);
   if (entry.caption !== null) lines.push(`    caption: ${entry.caption}`);
-  if (entry.imageUrl !== null) lines.push(`    image: ${entry.imageUrl}`);
 
   return lines.join("\n");
 }

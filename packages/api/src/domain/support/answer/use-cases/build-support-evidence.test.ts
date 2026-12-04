@@ -66,7 +66,7 @@ async function fixture() {
     price: 12000,
   });
 
-  await photos.create({
+  const productPhoto = await photos.create({
     businessId: business.id,
     workEntryId: null,
     productId: product.id,
@@ -91,7 +91,7 @@ async function fixture() {
   });
 
   const flyers = new InMemoryFlyerRepository([], businesses);
-  await flyers.create({ businessId: business.id, mediaId: flyerMedia.id });
+  const flyer = await flyers.create({ businessId: business.id, mediaId: flyerMedia.id });
 
   const hours = new InMemoryHourRepository([]);
   await hours.create({ businessId: business.id, day: 1, openMinute: 540, closeMinute: 1080 });
@@ -110,7 +110,18 @@ async function fixture() {
     maxTextLength: 120,
   });
 
-  return { builder, business, flyerMedia, productMedia, workMedia, product, workEntry, storage };
+  return {
+    builder,
+    business,
+    flyerMedia,
+    productMedia,
+    workMedia,
+    product,
+    productPhoto,
+    workEntry,
+    flyer,
+    storage,
+  };
 }
 
 function match(
@@ -134,8 +145,8 @@ function match(
 }
 
 describe("BuildSupportEvidence", () => {
-  it("builds a flyer entry with business, hours and a signed image URL", async () => {
-    const { builder, business, flyerMedia } = await fixture();
+  it("builds a flyer entry with business, hours and the flyer id", async () => {
+    const { builder, business, flyerMedia, flyer } = await fixture();
 
     const pack = await builder.build(
       [match(flyerMedia.id, "flyer", { businessId: business.id })],
@@ -152,6 +163,9 @@ describe("BuildSupportEvidence", () => {
     expect(entry?.businessPhone).toBe("+525512345678");
     expect(entry?.planId).toBe("commerce");
     expect(entry?.kind).toBe("flyer");
+    expect(entry?.flyerId).toBe(flyer.id);
+    expect(entry?.productId).toBeNull();
+    expect(entry?.photoId).toBeNull();
     expect(entry?.ocrText).toBe("2x1 los viernes");
     expect(entry?.hours).toEqual([
       {
@@ -166,7 +180,8 @@ describe("BuildSupportEvidence", () => {
   });
 
   it("builds product and work entries with their structured facts", async () => {
-    const { builder, business, productMedia, workMedia, product, workEntry } = await fixture();
+    const { builder, business, productMedia, workMedia, product, productPhoto, workEntry } =
+      await fixture();
 
     const pack = await builder.build(
       [
@@ -178,9 +193,13 @@ describe("BuildSupportEvidence", () => {
 
     expect(pack.entries[0]?.productName).toBe("Tacos al pastor");
     expect(pack.entries[0]?.productPrice).toBe(product.price);
+    expect(pack.entries[0]?.productId).toBe(product.id);
+    expect(pack.entries[0]?.photoId).toBe(productPhoto.id);
+    expect(pack.entries[0]?.flyerId).toBeNull();
     expect(pack.entries[0]?.workTitle).toBeNull();
     expect(pack.entries[1]?.workTitle).toBe(workEntry.title);
     expect(pack.entries[1]?.productName).toBeNull();
+    expect(pack.entries[1]?.productId).toBeNull();
   });
 
   it("skips matches whose business no longer exists", async () => {

@@ -318,6 +318,8 @@ export function createWorkerApp(
           }),
         });
 
+  const assistantMetrics = new D1AssistantMetrics(env.aqui_suena_db);
+
   const supportAnswer =
     ai === undefined || core.aiBudget === undefined
       ? undefined
@@ -331,7 +333,7 @@ export function createWorkerApp(
           ),
           flags: featureFlags,
           plan: new SubscriptionAccountPlanResolver(directoryRepositories.subscription),
-          metrics: new D1AssistantMetrics(env.aqui_suena_db),
+          metrics: assistantMetrics,
           scope,
           scopeMetrics: new D1SupportScopeMetrics({ db: env.aqui_suena_db }),
           textModeration: core.textModeration,
@@ -457,6 +459,7 @@ export function createWorkerApp(
     supportAnswer,
     describeMediaImage: core.describeMediaImage,
     answerImage: core.answerImage,
+    supportMetrics: assistantMetrics,
     backgroundTasks,
     subscriptionNotifier,
     billing: {
