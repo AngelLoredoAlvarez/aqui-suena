@@ -28,6 +28,7 @@ function candidate(
   return {
     mediaId,
     businessId,
+    accountId: `acc-${businessId}`,
     kind: "product",
     category: "food" as BusinessCategory,
     planId: "community",
@@ -116,12 +117,12 @@ class FakeEmbedding {
 }
 
 class FakeVision {
-  readonly urls: string[] = [];
+  readonly images: MediaEmbeddingImage[] = [];
   text = "Un puesto de tacos al pastor.";
   error: Error | null = null;
 
-  async describe(imageUrl: string): Promise<string> {
-    this.urls.push(imageUrl);
+  async describe(image: MediaEmbeddingImage): Promise<string> {
+    this.images.push(image);
 
     if (this.error !== null) {
       throw this.error;
@@ -192,6 +193,7 @@ function match(
   return {
     mediaId,
     businessId,
+    accountId: `acc-${businessId}`,
     kind: "product",
     category: "food",
     planId: "community",
@@ -221,7 +223,7 @@ describe("AnswerImageQuery", () => {
     expect(quota.calls).toEqual(["ip-hash"]);
     expect(candidates.limits).toEqual([LISTENER_IMAGE_CANDIDATE_CAP]);
     expect(embedding.images).toEqual([IMAGE]);
-    expect(vision.urls).toEqual([]);
+    expect(vision.images).toEqual([]);
     expect(retriever.queries).toEqual([]);
     expect(evidence.calls).toHaveLength(1);
   });
@@ -236,7 +238,7 @@ describe("AnswerImageQuery", () => {
 
     expect(result.fallback).toBe(false);
     expect(result.reply).toContain("Pizzería Napoli");
-    expect(vision.urls).toEqual(["data:image/jpeg;base64,AQID"]);
+    expect(vision.images).toEqual([IMAGE]);
     expect(retriever.queries).toEqual(["Un puesto de tacos al pastor."]);
     expect(evidence.calls[0]?.limit).toBe(LISTENER_IMAGE_TEXT_LIMIT);
   });
@@ -287,7 +289,7 @@ describe("AnswerImageQuery", () => {
     expect(result.fallback).toBe(true);
     expect(result.reply).toContain("límite de consultas de fotos");
     expect(embedding.images).toEqual([]);
-    expect(vision.urls).toEqual([]);
+    expect(vision.images).toEqual([]);
   });
 
   it("fails closed when the quota store fails", async () => {
@@ -318,7 +320,7 @@ describe("AnswerImageQuery", () => {
 
     expect(result.fallback).toBe(true);
     expect(result.reply).toContain("No puedo analizar la foto ahora");
-    expect(vision.urls).toEqual([]);
+    expect(vision.images).toEqual([]);
   });
 
   it("returns the unavailable reply when the vision budget is exhausted", async () => {
@@ -341,7 +343,7 @@ describe("AnswerImageQuery", () => {
 
     expect(result.fallback).toBe(true);
     expect(result.reply).toContain("No puedo analizar la foto ahora");
-    expect(vision.urls).toEqual([]);
+    expect(vision.images).toEqual([]);
     expect(errors).toContain("image-query: visual candidates failed");
   });
 
@@ -365,7 +367,7 @@ describe("AnswerImageQuery", () => {
     const result = await useCase.execute({ image: IMAGE, locale: "es" });
 
     expect(result.fallback).toBe(false);
-    expect(vision.urls).toHaveLength(1);
+    expect(vision.images).toHaveLength(1);
   });
 
   it("keeps the match threshold at a conservative value", () => {

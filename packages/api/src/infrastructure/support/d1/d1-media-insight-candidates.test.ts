@@ -12,6 +12,7 @@ const embedding = Array.from(
 const sampleRow = {
   media_id: "med-1",
   business_id: "biz-1",
+  account_id: "acc-1",
   kind: "flyer",
   category: "food",
   plan_id: "commerce",
@@ -29,12 +30,13 @@ describe("D1MediaInsightCandidates", () => {
     const rows = await candidates.list({ limit: 200 });
 
     expect(normalizeSql(fake.statements[0]?.sql)).toBe(
-      "SELECT i.media_id, i.business_id, i.kind, b.category, a.plan_id, i.document, i.ocr_text, i.caption, i.embedding FROM media_insights i JOIN businesses b ON b.id = i.business_id JOIN accounts a ON a.id = b.account_id WHERE i.status = 'ready' AND i.visibility = 'public' AND i.embedding IS NOT NULL AND b.hidden_at IS NULL ORDER BY i.updated_at DESC, i.media_id LIMIT ?",
+      "SELECT i.media_id, i.business_id, b.account_id, i.kind, b.category, a.plan_id, i.document, i.ocr_text, i.caption, i.embedding FROM media_insights i JOIN businesses b ON b.id = i.business_id JOIN accounts a ON a.id = b.account_id WHERE i.status = 'ready' AND i.visibility = 'public' AND i.embedding IS NOT NULL AND b.hidden_at IS NULL ORDER BY i.updated_at DESC, i.media_id LIMIT ?",
     );
     expect(fake.statements[0]?.params).toEqual([200]);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.mediaId).toBe("med-1");
     expect(rows[0]?.businessId).toBe("biz-1");
+    expect(rows[0]?.accountId).toBe("acc-1");
     expect(rows[0]?.kind).toBe("flyer");
     expect(rows[0]?.category).toBe("food");
     expect(rows[0]?.planId).toBe("commerce");

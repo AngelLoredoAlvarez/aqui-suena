@@ -49,6 +49,7 @@ function match(
   return {
     mediaId,
     businessId,
+    accountId: `acc-${businessId}`,
     kind: "flyer",
     category: "food",
     planId,
@@ -227,6 +228,56 @@ describe("AnswerSupportQuestion", () => {
     );
   });
 
+  it("resolves the highlighted priority from the active subscription plan", async () => {
+    const community = match("med-community", "biz-community", "community", 0.95);
+    const stalePlan = match("med-commerce", "biz-commerce", "community", 0.8);
+    const resolved: string[] = [];
+
+    const answer = new FakeAnswer();
+    answer.reply = "En Taqueria Casa Rosa hay tacos al pastor a $120.00 MXN.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [community, stalePlan] },
+      evidence: new FakeEvidence(
+        new Map([
+          [
+            "med-community",
+            entry("med-community", "biz-community", "community", {
+              businessName: "Taqueria Casa Rosa",
+              productName: "Tacos al pastor",
+              productPrice: 12000,
+            }),
+          ],
+          [
+            "med-commerce",
+            entry("med-commerce", "biz-commerce", "community", {
+              businessName: "Pizzeria Napoli",
+              productName: "Pizza napolitana",
+            }),
+          ],
+        ]),
+      ),
+      answer,
+      plan: {
+        async resolve(accountId: string) {
+          resolved.push(accountId);
+
+          return accountId === "acc-biz-commerce" ? "commerce" : "community";
+        },
+      },
+      flags: { isEnabled: async () => true },
+      metrics: new FakeMetrics(),
+    });
+
+    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+
+    expect(result.reply).toContain("Otras opciones destacadas");
+    expect(result.reply).toContain("Pizzeria Napoli");
+    expect(result.reply).toContain("Destacado");
+    expect(resolved).toEqual(["acc-biz-community", "acc-biz-commerce"]);
+  });
+
   it("does not repeat a paid business already cited in the answer", async () => {
     const commerceOnly = match("med-commerce", "biz-commerce", "commerce", 0.8);
 
@@ -289,6 +340,19 @@ describe("AnswerSupportQuestion", () => {
     const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
 
     expect(result.reply).not.toContain("Otras opciones destacadas");
+  });
+
+  it("omits the highlighted block when the answer cites no evidence business", async () => {
+    const { useCase, answer } = fixture();
+    answer.reply = "El plan Comercios & Catálogo cuesta $149.00 MXN al mes.";
+
+    const result = await useCase.execute({
+      message: "¿cuánto cuesta el plan Comercios?",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toBe("El plan Comercios & Catálogo cuesta $149.00 MXN al mes.");
   });
 
   it("returns the safe fallback when the answer invents a price", async () => {

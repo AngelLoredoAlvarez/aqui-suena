@@ -1,4 +1,6 @@
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
+import type { AccountPlanResolver } from "@aqui-suena/api/domain/plans/account-plan";
+import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import type {
   AssistantMetricEvent,
   AssistantMetrics,
@@ -37,6 +39,7 @@ export type AnswerSupportQuestionDeps = {
   readonly media?: Pick<MediaInsightRetriever, "retrieve">;
   readonly evidence?: Pick<BuildSupportEvidence, "build">;
   readonly answer?: SupportAnswerModel;
+  readonly plan?: Pick<AccountPlanResolver, "resolve">;
   readonly flags?: Pick<FeatureFlags, "isEnabled">;
   readonly metrics?: Pick<AssistantMetrics, "record">;
   readonly onError?: (message: string, error: unknown) => void;
@@ -57,7 +60,8 @@ export class AnswerSupportQuestion {
       this.matches(input.message, mediaEnabled),
     ]);
 
-    const evidence = await this.buildEvidence(matches, MAIN_EVIDENCE_LIMIT);
+    const plannedMatches = await this.withAccountPlans(matches);
+    const evidence = await this.buildEvidence(plannedMatches, MAIN_EVIDENCE_LIMIT);
     const system = buildSupportPrompt({ locale: input.locale, plans, evidence });
     const user = `<user_message>${input.message}</user_message>`;
 
@@ -89,12 +93,42 @@ export class AnswerSupportQuestion {
       return { reply: SUPPORT_FALLBACKS.validation[input.locale], fallback: true };
     }
 
-    const highlighted = await this.highlighted(matches, evidence, reply);
+    const highlighted = await this.highlighted(plannedMatches, evidence, reply);
     const block = this.highlightedBlock(highlighted, input.locale);
 
     await this.recordMetrics(evidence, highlighted);
 
     return { reply: `${reply}${block}`, fallback: false };
+  }
+
+  private async withAccountPlans(
+    matches: readonly MediaInsightRetrievalMatch[],
+  ): Promise<MediaInsightRetrievalMatch[]> {
+    if (this.deps.plan === undefined || matches.length === 0) {
+      return [...matches];
+    }
+
+    const resolved = new Map<string, PlanId>();
+    const planned: MediaInsightRetrievalMatch[] = [];
+
+    for (const match of matches) {
+      let planId = resolved.get(match.accountId);
+
+      if (planId === undefined) {
+        try {
+          planId = await this.deps.plan.resolve(match.accountId);
+        } catch (error) {
+          this.report("support-answer: plan resolution failed", error);
+          planId = match.planId;
+        }
+
+        resolved.set(match.accountId, planId);
+      }
+
+      planned.push(planId === match.planId ? match : { ...match, planId });
+    }
+
+    return planned;
   }
 
   private async mediaEnabled(): Promise<boolean> {
@@ -166,6 +200,13 @@ export class AnswerSupportQuestion {
         .filter((entry) => reply.includes(entry.businessName))
         .map((entry) => entry.businessId),
     );
+
+    // "Other options" only make sense after citing one of the evidence businesses;
+    // a plan-only answer (or any answer that ignored the evidence) gets no block.
+    if (citedBusinessIds.size === 0) {
+      return { entries: [] };
+    }
+
     const selected = selectHighlightedMatches(matches, { categories, citedBusinessIds });
 
     return this.buildEvidence(selected, HIGHLIGHTED_EVIDENCE_LIMIT);

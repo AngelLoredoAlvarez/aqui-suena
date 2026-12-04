@@ -112,15 +112,15 @@ export class BudgetedMediaVisionModel implements MediaVisionModel {
     return this.inner.model;
   }
 
-  async extractText(imageUrl: string): Promise<string> {
-    return withinBudget(this.budget, "ocr", () => this.inner.extractText(imageUrl));
+  async extractText(image: MediaEmbeddingImage): Promise<string> {
+    return withinBudget(this.budget, "ocr", () => this.inner.extractText(image));
   }
 
-  async caption(imageUrl: string): Promise<string> {
-    return withinBudget(this.budget, "caption", () => this.inner.caption(imageUrl));
+  async caption(image: MediaEmbeddingImage): Promise<string> {
+    return withinBudget(this.budget, "caption", () => this.inner.caption(image));
   }
 
-  async describe(imageUrl: string): Promise<string> {
-    return withinBudget(this.budget, "vision", () => this.inner.describe(imageUrl));
+  async describe(image: MediaEmbeddingImage): Promise<string> {
+    return withinBudget(this.budget, "vision", () => this.inner.describe(image));
   }
 }

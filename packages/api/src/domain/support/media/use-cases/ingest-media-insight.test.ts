@@ -1,10 +1,10 @@
-import type { Account } from "@aqui-suena/api/domain/accounts/account";
 import type { Business } from "@aqui-suena/api/domain/directory/model/business";
 import type { Flyer } from "@aqui-suena/api/domain/directory/model/flyer";
 import type { Photo, PhotoKind } from "@aqui-suena/api/domain/directory/model/photo";
 import type { Product } from "@aqui-suena/api/domain/directory/model/product";
 import type { WorkEntry } from "@aqui-suena/api/domain/directory/model/work-entry";
 import type { Media } from "@aqui-suena/api/domain/media/media";
+import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import type { AiBudgetPolicy } from "@aqui-suena/api/domain/support/budget/ai-budget";
 import type {
   AiUsageKind,
@@ -16,11 +16,11 @@ import {
 } from "@aqui-suena/api/domain/support/budget/budgeted-ai-models";
 import type {
   MediaDocumentEmbeddingInput,
+  MediaEmbeddingImage,
   MediaEmbeddingModel,
 } from "@aqui-suena/api/domain/support/media/media-embedding";
 import type { MediaVisionModel } from "@aqui-suena/api/domain/support/media/media-vision";
 import { IngestMediaInsight } from "@aqui-suena/api/domain/support/media/use-cases/ingest-media-insight";
-import { InMemoryAccountRepository } from "@aqui-suena/api/infrastructure/memory/accounts/in-memory-account-repository";
 import { InMemoryBusinessRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-repository";
 import { InMemoryFlyerRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-flyer-repository";
 import { InMemoryPhotoRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-photo-repository";
@@ -61,11 +61,11 @@ class FakeEmbedding implements MediaEmbeddingModel {
 
 class FakeVision implements MediaVisionModel {
   readonly model = "@cf/moondream/moondream3.1-9B-A2B";
-  readonly calls: string[] = [];
+  readonly calls: MediaEmbeddingImage[] = [];
   text = "2x1 en tacos";
 
-  async extractText(imageUrl: string): Promise<string> {
-    this.calls.push(imageUrl);
+  async extractText(image: MediaEmbeddingImage): Promise<string> {
+    this.calls.push(image);
 
     return this.text;
   }
@@ -93,11 +93,24 @@ type Fixture = {
   flyers: InMemoryFlyerRepository;
   products: InMemoryProductRepository;
   workEntries: InMemoryWorkEntryRepository;
+  plan: FakePlanResolver;
   photo?: Photo;
   flyer?: Flyer;
   product?: Product;
   workEntry?: WorkEntry;
 };
+
+class FakePlanResolver {
+  readonly accounts: string[] = [];
+
+  constructor(public plan: PlanId = "commerce") {}
+
+  async resolve(accountId: string): Promise<PlanId> {
+    this.accounts.push(accountId);
+
+    return this.plan;
+  }
+}
 
 class FakeBudget implements AiBudgetPolicy {
   readonly reserved: AiUsageKind[] = [];
@@ -119,16 +132,10 @@ class FakeBudget implements AiBudgetPolicy {
 }
 
 async function base() {
-  const account: Account = {
-    id: "acc-1",
-    email: "owner@example.com",
-    planId: "commerce",
-    locale: "es-MX",
-  };
-  const accounts = new InMemoryAccountRepository([account]);
+  const plan = new FakePlanResolver();
   const businesses = new InMemoryBusinessRepository([]);
   const business = await businesses.create({
-    accountId: account.id,
+    accountId: "acc-1",
     name: "Taquería Casa Rosa",
     category: "food",
     subcategory: null,
@@ -151,7 +158,7 @@ async function base() {
   const vision = new FakeVision();
 
   return {
-    accounts,
+    plan,
     businesses,
     business,
     mediaRepository,
@@ -180,7 +187,7 @@ function useCase(
     insights: deps.insights,
     media: deps.mediaRepository,
     businesses: deps.businesses,
-    accounts: deps.accounts,
+    plan: deps.plan,
     photos: deps.photos,
     flyers: deps.flyers,
     products: deps.products,
@@ -291,12 +298,27 @@ describe("IngestMediaInsight", () => {
     expect(insight?.embedding).toHaveLength(768);
     expect(insight?.embeddingModel).toBe("@cf/google/embeddinggemma-2");
     expect(insight?.contentHash).toMatch(/^[a-f0-9]{64}$/);
-    expect(fixture.vision.calls).toEqual([`https://fake.r2/${fixture.media.r2Key}?signed=1`]);
+    expect(fixture.vision.calls).toEqual([
+      { bytes: new Uint8Array([1, 2, 3]), mime: "image/jpeg" },
+    ]);
     expect(fixture.embedding.calls[0]).toEqual({
       title: "Taquería Casa Rosa",
       text: insight?.document,
       image: { bytes: new Uint8Array([1, 2, 3]), mime: "image/jpeg" },
     });
+    expect(fixture.plan.accounts).toEqual(["acc-1"]);
+  });
+
+  it("writes the plan resolved from the active subscription into the document", async () => {
+    const fixture = await flyerFixture();
+    fixture.plan.plan = "trades";
+
+    await fixture.useCase.execute({ mediaId: fixture.media.id });
+
+    const insight = await fixture.insights.findByMediaId(fixture.media.id);
+
+    expect(insight?.document).toContain("plan: trades");
+    expect(insight?.document).not.toContain("plan: commerce");
   });
 
   it("embeds a work photo with its work-entry facts and skips OCR", async () => {

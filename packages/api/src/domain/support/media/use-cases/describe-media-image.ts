@@ -27,7 +27,7 @@ export type DescribeMediaImageDeps = {
   readonly insights: Pick<MediaInsightsRepository, "findByMediaId" | "updateCaption">;
   readonly media: Pick<MediaRepository, "getById">;
   readonly businesses: Pick<BusinessRepository, "getById">;
-  readonly storage: Pick<ObjectStorage, "signedUrl">;
+  readonly storage: Pick<ObjectStorage, "readObject">;
   readonly vision: Pick<MediaVisionModel, "caption">;
   readonly onError?: (message: string, error: unknown) => void;
 };
@@ -65,8 +65,15 @@ export class DescribeMediaImage {
     let caption: string;
 
     try {
-      const imageUrl = await this.deps.storage.signedUrl(media.r2Key);
-      caption = (await this.deps.vision.caption(imageUrl)).trim();
+      const object = await this.deps.storage.readObject(media.r2Key);
+
+      if (object === null || object.bytes.length === 0) {
+        return { status: "not_found" };
+      }
+
+      caption = (
+        await this.deps.vision.caption({ bytes: object.bytes, mime: object.contentType })
+      ).trim();
     } catch (error) {
       if (error instanceof AiBudgetExceededError) {
         return { status: "budget_exhausted" };

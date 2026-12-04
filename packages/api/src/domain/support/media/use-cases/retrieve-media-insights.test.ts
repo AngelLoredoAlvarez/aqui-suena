@@ -32,6 +32,7 @@ function candidate(
   return {
     mediaId,
     businessId: "biz-1",
+    accountId: "acc-1",
     kind: "flyer",
     category: "food",
     planId: "community",

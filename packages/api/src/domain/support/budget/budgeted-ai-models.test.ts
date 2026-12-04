@@ -101,26 +101,28 @@ class FakeMediaEmbedding implements MediaEmbeddingModel {
   }
 }
 
+const IMAGE: MediaEmbeddingImage = { bytes: new Uint8Array([1, 2, 3]), mime: "image/jpeg" };
+
 class FakeVision implements MediaVisionModel {
   readonly model = "@cf/moondream/moondream3.1-9B-A2B";
-  readonly texts: string[] = [];
-  readonly captions: string[] = [];
-  readonly descriptions: string[] = [];
+  readonly texts: MediaEmbeddingImage[] = [];
+  readonly captions: MediaEmbeddingImage[] = [];
+  readonly descriptions: MediaEmbeddingImage[] = [];
 
-  async extractText(imageUrl: string): Promise<string> {
-    this.texts.push(imageUrl);
+  async extractText(image: MediaEmbeddingImage): Promise<string> {
+    this.texts.push(image);
 
     return "text";
   }
 
-  async caption(imageUrl: string): Promise<string> {
-    this.captions.push(imageUrl);
+  async caption(image: MediaEmbeddingImage): Promise<string> {
+    this.captions.push(image);
 
     return "caption";
   }
 
-  async describe(imageUrl: string): Promise<string> {
-    this.descriptions.push(imageUrl);
+  async describe(image: MediaEmbeddingImage): Promise<string> {
+    this.descriptions.push(image);
 
     return "description";
   }
@@ -251,15 +253,15 @@ describe("BudgetedMediaVisionModel", () => {
     const inner = new FakeVision();
     const model = new BudgetedMediaVisionModel(inner, budget);
 
-    await model.extractText("https://img/1.png");
-    await model.caption("https://img/1.png");
+    await model.extractText(IMAGE);
+    await model.caption(IMAGE);
 
     expect(budget.reserves).toEqual([
       { kind: "ocr", estimate: 70 },
       { kind: "caption", estimate: 30 },
     ]);
-    expect(inner.texts).toEqual(["https://img/1.png"]);
-    expect(inner.captions).toEqual(["https://img/1.png"]);
+    expect(inner.texts).toEqual([IMAGE]);
+    expect(inner.captions).toEqual([IMAGE]);
   });
 
   it("does not call the vision model when OCR is blocked", async () => {
@@ -269,7 +271,7 @@ describe("BudgetedMediaVisionModel", () => {
     const inner = new FakeVision();
 
     await expect(
-      new BudgetedMediaVisionModel(inner, budget).extractText("https://img/1.png"),
+      new BudgetedMediaVisionModel(inner, budget).extractText(IMAGE),
     ).rejects.toBeInstanceOf(AiBudgetExceededError);
     expect(inner.texts).toEqual([]);
   });
@@ -278,10 +280,10 @@ describe("BudgetedMediaVisionModel", () => {
     const budget = new FakeBudget();
     const inner = new FakeVision();
 
-    await new BudgetedMediaVisionModel(inner, budget).describe("data:image/jpeg;base64,AQID");
+    await new BudgetedMediaVisionModel(inner, budget).describe(IMAGE);
 
     expect(budget.reserves).toEqual([{ kind: "vision", estimate: 30 }]);
-    expect(inner.descriptions).toEqual(["data:image/jpeg;base64,AQID"]);
+    expect(inner.descriptions).toEqual([IMAGE]);
   });
 });
 
@@ -338,6 +340,7 @@ describe("budget-blocked retrieval", () => {
     const row: MediaInsightCandidate = {
       mediaId: "med-1",
       businessId: "biz-1",
+      accountId: "acc-1",
       kind: "flyer",
       category: "food",
       planId: "community",

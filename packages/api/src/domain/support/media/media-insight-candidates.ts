@@ -11,6 +11,7 @@ export type MediaInsightCandidateFilter = {
 export type MediaInsightCandidate = {
   readonly mediaId: string;
   readonly businessId: string;
+  readonly accountId: string;
   readonly kind: MediaInsightKind;
   readonly category: BusinessCategory;
   readonly planId: PlanId;

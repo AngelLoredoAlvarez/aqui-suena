@@ -14,6 +14,7 @@ import { DataIntegrityError } from "@aqui-suena/api/shared/domain-error";
 type MediaInsightCandidateRow = {
   media_id: unknown;
   business_id: unknown;
+  account_id: unknown;
   kind: unknown;
   category: unknown;
   plan_id: unknown;
@@ -24,7 +25,7 @@ type MediaInsightCandidateRow = {
 };
 
 const COLUMNS =
-  "i.media_id, i.business_id, i.kind, b.category, a.plan_id, i.document, i.ocr_text, i.caption, i.embedding";
+  "i.media_id, i.business_id, b.account_id, i.kind, b.category, a.plan_id, i.document, i.ocr_text, i.caption, i.embedding";
 
 const BASE_WHERE =
   "i.status = 'ready' AND i.visibility = 'public' AND i.embedding IS NOT NULL AND b.hidden_at IS NULL";
@@ -102,6 +103,7 @@ export class D1MediaInsightCandidates implements MediaInsightCandidates {
     return {
       mediaId: this.string("mediaId", row.media_id),
       businessId: this.string("businessId", row.business_id),
+      accountId: this.string("accountId", row.account_id),
       kind: parseMediaInsightKind(row.kind),
       category: this.category(row.category),
       planId: parsePlanId(row.plan_id),
