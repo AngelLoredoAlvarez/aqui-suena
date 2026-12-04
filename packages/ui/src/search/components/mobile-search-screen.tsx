@@ -91,6 +91,7 @@ export function MobileSearchScreen({
   const insets = usePlayerInsets();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
   const { recent, remember } = useRecentSearches(recentSearchStore);
   const trimmed = query.trim();
   const debounced = useDebouncedValue(trimmed, 300);
@@ -130,6 +131,7 @@ export function MobileSearchScreen({
     : null;
 
   const empty = active && !waiting && !search.isPending && !search.isError && results.length === 0;
+  const selectedId = selectedBusinessId;
 
   useEffect(() => {
     if (search.isSuccess === true && debounced.length > 0) {
@@ -259,14 +261,17 @@ export function MobileSearchScreen({
           ) : (
             <ScrollView flex={1} minH={0} showsVerticalScrollIndicator={false}>
               <YStack gap={10} pb={16}>
-                {results.map((item, index) => (
+                {results.map((item) => (
                   <BusinessCard
                     key={item.id}
                     item={item}
-                    selected={index === 0}
+                    selected={item.id === selectedId}
                     product={item.product}
                     query={trimmed}
-                    onPress={() => onSelectBusiness?.(item)}
+                    onPress={() => {
+                      setSelectedBusinessId(item.id);
+                      onSelectBusiness?.(item);
+                    }}
                   />
                 ))}
               </YStack>

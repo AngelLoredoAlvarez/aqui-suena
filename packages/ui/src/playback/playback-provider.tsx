@@ -43,6 +43,10 @@ export function PlaybackProvider({ children }: { children: ReactNode }) {
   return <PlaybackContext.Provider value={value}>{children}</PlaybackContext.Provider>;
 }
 
+export function useOptionalPlayback(): PlaybackContextValue | null {
+  return useContext(PlaybackContext);
+}
+
 export function usePlayback(): PlaybackContextValue {
   const value = useContext(PlaybackContext);
 

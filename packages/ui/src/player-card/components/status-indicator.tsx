@@ -1,5 +1,6 @@
 import type { PlayerCardStatus } from "@aqui-suena/ui/player-card/player-card.types";
-import { Paragraph, XStack } from "tamagui";
+import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
+import { XStack } from "tamagui";
 
 export type StatusDictionary = {
   readonly playing: string;
@@ -64,12 +65,16 @@ export function StatusRow({
       : label;
 
   return (
-    <XStack items="center" gap={2} minW={0}>
+    <XStack self="stretch" items="center" gap={2} minW={0}>
       {dot ? <XStack testID="status-dot" width={10} height={10} rounded={100} bg={dot} /> : null}
       {statusText ? (
-        <Paragraph color="muted" fontSize={13} flex={1}>
-          {statusText}
-        </Paragraph>
+        <FittedText
+          testID="status-label"
+          text={statusText}
+          maxFontSize={13}
+          minFontSize={9}
+          color="muted"
+        />
       ) : null}
     </XStack>
   );

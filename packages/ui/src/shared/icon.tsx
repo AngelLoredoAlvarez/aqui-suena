@@ -60,6 +60,42 @@ const shapes: Record<IconName, ReactNode> = {
       <path d="M5 21h14" />
     </>
   ),
+  image: (
+    <>
+      <rect x={3} y={4} width={18} height={16} rx={3} />
+      <circle cx={9} cy={10} r={2} />
+      <path d="M21 16l-5-5-6 6" />
+    </>
+  ),
+  send: (
+    <>
+      <path d="M22 2L11 13" />
+      <path d="M22 2l-7 20-4-9-9-4z" />
+    </>
+  ),
+  flag: (
+    <>
+      <path d="M5 21V4" />
+      <path d="M5 4h11l-2 4 2 4H5" />
+    </>
+  ),
+  phone: (
+    <path d="M6 3h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z" />
+  ),
+  "message-circle": <path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z" />,
+  "map-pin": (
+    <>
+      <path d="M12 21s7-5.5 7-11a7 7 0 0 0-14 0c0 5.5 7 11 7 11z" />
+      <circle cx={12} cy={10} r={2.5} />
+    </>
+  ),
+  "alert-triangle": (
+    <>
+      <path d="M12 3l9 16H3z" />
+      <path d="M12 9v5M12 17v.5" />
+    </>
+  ),
+  navigation: <path d="M12 3l7 18-7-5-7 5z" />,
 };
 
 export function Icon({

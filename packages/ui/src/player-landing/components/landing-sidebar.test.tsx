@@ -102,6 +102,19 @@ describe("LandingSidebar", () => {
     expect(screen.getByTestId("business-card-b")).toBeTruthy();
   });
 
+  it("opens the selected business card", () => {
+    const onSelectBusiness = vi.fn();
+
+    renderWithProviders(
+      <LandingSidebar items={ITEMS} width={380} onSelectBusiness={onSelectBusiness} />,
+      { locale: "en" },
+    );
+
+    fireEvent.click(screen.getByTestId("business-card-a"));
+
+    expect(onSelectBusiness).toHaveBeenCalledWith("a");
+  });
+
   it("shows the search results and the status line", () => {
     searchHook.useBusinessSearch.mockReturnValue({ data: SEARCH_RESULTS, isPending: false });
     renderSidebar();

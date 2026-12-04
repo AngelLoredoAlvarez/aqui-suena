@@ -1,0 +1,222 @@
+// @vitest-environment jsdom
+
+import type { BusinessDetailData } from "@aqui-suena/api/client";
+import { BusinessDetailScreen } from "@aqui-suena/ui/business-detail/components/business-detail-screen";
+import { BusinessDetailView } from "@aqui-suena/ui/business-detail/components/business-detail-view";
+import { BusinessProductsScreen } from "@aqui-suena/ui/business-detail/components/business-products-screen";
+import { renderWithProviders } from "@aqui-suena/ui/test-utils";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const DATA: BusinessDetailData = {
+  business: {
+    id: "biz-1",
+    name: "Desayunos Casa Rosa",
+    category: "food",
+    subcategory: null,
+    categoryOther: null,
+    subcategoryOther: null,
+    phone: "4871078749",
+    address: "Calle Hidalgo 214, Centro",
+    delivery: true,
+  },
+  hours: [{ id: "h1", businessId: "biz-1", day: 1, openMinute: 480, closeMinute: 840 }],
+  products: {
+    items: [
+      {
+        id: "prod-1",
+        businessId: "biz-1",
+        name: "Hot cakes (3 pz)",
+        description: "Miel maple o lechera",
+        price: 3000,
+      },
+    ],
+    limit: 20,
+    offset: 0,
+    nextOffset: null,
+  },
+  photos: {
+    items: [
+      {
+        id: "photo-1",
+        businessId: "biz-1",
+        kind: "product",
+        productId: "prod-1",
+        url: "https://img.example.com/photo.png",
+      },
+    ],
+    limit: 20,
+    offset: 0,
+    nextOffset: null,
+  },
+};
+
+describe("BusinessDetailView", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("renders the business, contact, hours and products", () => {
+    renderWithProviders(
+      <BusinessDetailView
+        variant="web"
+        business={DATA.business}
+        hours={DATA.hours}
+        products={DATA.products.items}
+        photos={DATA.photos.items}
+        onOpenProduct={() => {}}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.getByText("Desayunos Casa Rosa")).toBeTruthy();
+    expect(screen.getAllByText("4871078749")).toHaveLength(2);
+    expect(screen.getByText("Calle Hidalgo 214, Centro")).toBeTruthy();
+    expect(screen.getByText("Lun 8:00 – 14:00")).toBeTruthy();
+    expect(screen.getByText("Hot cakes (3 pz)")).toBeTruthy();
+    expect(screen.getByText("$30.00")).toBeTruthy();
+    expect(screen.getByText("1 producto")).toBeTruthy();
+  });
+
+  it("renders the mobile call, WhatsApp and directions actions", () => {
+    renderWithProviders(
+      <BusinessDetailView
+        variant="mobile"
+        business={DATA.business}
+        hours={DATA.hours}
+        products={DATA.products.items}
+        photos={DATA.photos.items}
+        onOpenProduct={() => {}}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.getByTestId("business-detail-action-call")).toBeTruthy();
+    expect(screen.getByTestId("business-detail-action-whatsapp")).toBeTruthy();
+    expect(screen.getByTestId("business-detail-action-directions")).toBeTruthy();
+    expect(screen.getByText("Llamar")).toBeTruthy();
+    expect(screen.getByText("Cómo llegar")).toBeTruthy();
+  });
+
+  it("navigates to a product and reports content", () => {
+    const onOpenProduct = vi.fn();
+    const onReport = vi.fn();
+    const onBack = vi.fn();
+
+    renderWithProviders(
+      <BusinessDetailView
+        variant="web"
+        business={DATA.business}
+        hours={DATA.hours}
+        products={DATA.products.items}
+        photos={DATA.photos.items}
+        onBack={onBack}
+        onOpenProduct={onOpenProduct}
+        onReport={onReport}
+      />,
+      { locale: "es" },
+    );
+
+    fireEvent.click(screen.getByTestId("business-detail-product-prod-1"));
+    fireEvent.click(screen.getByTestId("business-detail-report"));
+    fireEvent.click(screen.getByTestId("business-detail-back"));
+
+    expect(onOpenProduct).toHaveBeenCalledWith("prod-1");
+    expect(onReport).toHaveBeenCalledTimes(1);
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("BusinessDetailScreen", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("shows the loading state", () => {
+    renderWithProviders(
+      <BusinessDetailScreen
+        businessId="biz-1"
+        variant="web"
+        onOpenProduct={() => {}}
+        load={() => new Promise(() => {})}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.getByTestId("business-detail-loading")).toBeTruthy();
+  });
+
+  it("shows the error state when the load fails", async () => {
+    renderWithProviders(
+      <BusinessDetailScreen
+        businessId="biz-1"
+        variant="web"
+        onOpenProduct={() => {}}
+        load={async () => {
+          throw new Error("network");
+        }}
+      />,
+      { locale: "es" },
+    );
+
+    expect(await screen.findByTestId("business-detail-error")).toBeTruthy();
+  });
+
+  it("renders the loaded business", async () => {
+    renderWithProviders(
+      <BusinessDetailScreen
+        businessId="biz-1"
+        variant="mobile"
+        onOpenProduct={() => {}}
+        load={async () => DATA}
+      />,
+      { locale: "es" },
+    );
+
+    expect(await screen.findByText("Desayunos Casa Rosa")).toBeTruthy();
+    expect(screen.getByTestId("business-detail")).toBeTruthy();
+  });
+
+  it("opens the products screen from the mobile business detail", async () => {
+    const onOpenProducts = vi.fn();
+
+    renderWithProviders(
+      <BusinessDetailScreen
+        businessId="biz-1"
+        variant="mobile"
+        onOpenProduct={() => {}}
+        onOpenProducts={onOpenProducts}
+        load={async () => DATA}
+      />,
+      { locale: "es" },
+    );
+
+    fireEvent.click(await screen.findByTestId("business-detail-products"));
+
+    expect(onOpenProducts).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("BusinessProductsScreen", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("lists the products and opens one", async () => {
+    const onOpenProduct = vi.fn();
+
+    renderWithProviders(
+      <BusinessProductsScreen
+        businessId="biz-1"
+        onOpenProduct={onOpenProduct}
+        load={async () => DATA}
+      />,
+      { locale: "es" },
+    );
+
+    expect(await screen.findByText("Hot cakes (3 pz)")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("business-detail-product-prod-1"));
+
+    expect(onOpenProduct).toHaveBeenCalledWith("prod-1");
+  });
+});

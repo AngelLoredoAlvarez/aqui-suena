@@ -16,9 +16,11 @@ import { useDebouncedValue } from "@aqui-suena/ui/search/hooks/use-debounced-val
 import { useRecentSearches } from "@aqui-suena/ui/search/hooks/use-recent-searches";
 import { type RecentSearchStore, recentSearchKind } from "@aqui-suena/ui/search/recent-searches";
 import { buildSearchStatus } from "@aqui-suena/ui/search/search-status";
+import { HorizontalDragScroll } from "@aqui-suena/ui/shared/scrollbar/horizontal-drag-scroll";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useDragScroll } from "@aqui-suena/ui/shared/scrollbar/use-drag-scroll";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
+import { fitNameFontSize } from "@aqui-suena/ui/shared/utils/fit-name-font-size";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
@@ -37,14 +39,17 @@ export function LandingSidebar({
   items,
   width,
   recentSearchStore,
+  onSelectBusiness,
 }: {
   items: readonly AdsCarouselItem[];
   width: number;
   recentSearchStore?: RecentSearchStore;
+  onSelectBusiness?: (businessId: string) => void;
 }) {
   const { dictionary } = useLocale();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
+  const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
   const [searchFocused, setSearchFocused] = useState(false);
   const { recent, remember } = useRecentSearches(recentSearchStore);
   const trimmedQuery = query.trim();
@@ -77,23 +82,14 @@ export function LandingSidebar({
     }
   }, [debouncedQuery, dictionary, remember, search.isSuccess]);
 
-  const filtersScrollRef = useRef<ScrollViewElement>(null);
-  const filtersHoverRef = useRef<TamaguiElement>(null);
   const listScrollRef = useRef<ScrollViewElement>(null);
   const listHoverRef = useRef<TamaguiElement>(null);
-  const filtersScrollbar = useHoverScrollbar({
-    scrollRef: filtersScrollRef,
-    hoverRef: filtersHoverRef,
-    orientation: "horizontal",
-    enabled: isWeb,
-  });
   const listScrollbar = useHoverScrollbar({
     scrollRef: listScrollRef,
     hoverRef: listHoverRef,
     orientation: "vertical",
     enabled: isWeb,
   });
-  const filtersDrag = useDragScroll({ axis: "horizontal" });
   const listDrag = useDragScroll({ axis: "vertical" });
 
   const businesses = useMemo(() => {
@@ -144,6 +140,8 @@ export function LandingSidebar({
       ? results.map((item) => ({ item, product: item.product }))
       : visible.map((item) => ({ item, product: null }));
 
+  const activeBusinessId = selectedBusinessId;
+
   const emptySearch =
     activeSearch &&
     !waitingForDebounce &&
@@ -152,7 +150,14 @@ export function LandingSidebar({
     results.length === 0;
 
   const showRecentSearches = searchFocused && !activeSearch && recent.length > 0;
-  const linkSize = width >= 380 ? 12 : 11;
+
+  const legalLinks = [
+    dictionary.privacyNotice,
+    dictionary.termsAndConditions,
+    dictionary.reportContent,
+  ];
+
+  const legalFontSize = fitNameFontSize(legalLinks.join(""), width - 24, 12, 8);
 
   const filterChips = (
     <XStack gap={8} pr={2} shrink={0}>
@@ -231,13 +236,17 @@ export function LandingSidebar({
 
   let listContent = (
     <YStack gap={10} pr={2}>
-      {cards.map((entry, index) => (
+      {cards.map((entry) => (
         <BusinessCard
           key={entry.item.id}
           item={entry.item}
-          selected={index === 0}
+          selected={entry.item.id === activeBusinessId}
           product={entry.product}
           query={searching ? trimmedQuery : undefined}
+          onPress={() => {
+            setSelectedBusinessId(entry.item.id);
+            onSelectBusiness?.(entry.item.id);
+          }}
         />
       ))}
     </YStack>
@@ -261,37 +270,14 @@ export function LandingSidebar({
         onBlur={() => setSearchFocused(false)}
       />
       {isWeb ? (
-        <YStack
-          ref={filtersHoverRef}
-          testID="landing-sidebar-filters-scroll-area"
-          position="relative"
-          width="100%"
-          style={{ paddingBottom: 8 }}
+        <HorizontalDragScroll
+          areaTestID="landing-sidebar-filters-scroll-area"
+          scrollTestID="landing-sidebar-filters-scroll"
+          thumbTestID="landing-sidebar-filters-scroll-thumb"
+          gap={8}
         >
-          <ScrollView
-            ref={(node) => {
-              filtersScrollRef.current = node;
-              filtersDrag.scrollRef.current = node;
-            }}
-            testID="landing-sidebar-filters-scroll"
-            className="hide-native-scrollbar"
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ flexGrow: 0, flexShrink: 0 }}
-            width="100%"
-            {...filtersDrag.handlers}
-          >
-            {filterChips}
-          </ScrollView>
-          <ScrollbarThumb
-            testID="landing-sidebar-filters-scroll-thumb"
-            orientation="horizontal"
-            geometry={filtersScrollbar.geometry}
-            visible={filtersScrollbar.visible}
-            dragging={filtersScrollbar.dragging}
-            thumbRef={filtersScrollbar.thumbRef}
-          />
-        </YStack>
+          {filterChips}
+        </HorizontalDragScroll>
       ) : (
         <ScrollView
           testID="landing-sidebar-filters-scroll"
@@ -346,29 +332,27 @@ export function LandingSidebar({
           {listContent}
         </ScrollView>
       )}
-      <XStack flexWrap="wrap" gap={10} mt="auto" pt={6}>
-        {[dictionary.privacyNotice, dictionary.termsAndConditions, dictionary.reportContent].map(
-          (label) => (
-            <Button
-              key={label}
-              type="button"
-              bg="transparent"
-              borderWidth={0}
-              p={0}
-              minH={24}
-              onPress={() => {}}
+      <XStack flexWrap="nowrap" gap={10} mt="auto" pt={6}>
+        {legalLinks.map((label) => (
+          <Button
+            key={label}
+            type="button"
+            bg="transparent"
+            borderWidth={0}
+            p={0}
+            minH={24}
+            onPress={() => {}}
+          >
+            <Text
+              color="muted"
+              fontSize={legalFontSize}
+              fontWeight="600"
+              textDecorationLine="underline"
             >
-              <Text
-                color="muted"
-                fontSize={linkSize}
-                fontWeight="600"
-                textDecorationLine="underline"
-              >
-                {label}
-              </Text>
-            </Button>
-          ),
-        )}
+              {label}
+            </Text>
+          </Button>
+        ))}
       </XStack>
     </YStack>
   );

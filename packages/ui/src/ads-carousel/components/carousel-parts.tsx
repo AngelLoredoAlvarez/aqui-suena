@@ -1,8 +1,18 @@
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { Icon } from "@aqui-suena/ui/shared";
+import { callUrl, mapsUrl, whatsappUrl } from "@aqui-suena/ui/shared/utils/contact-links";
+import { openExternal } from "@aqui-suena/ui/shared/utils/open-external";
 import { Button, Text, XStack, YStack } from "tamagui";
 
-export function ContactRow({ label, value }: { label: string; value: string }) {
+export function ContactRow({
+  label,
+  value,
+  onPress,
+}: {
+  label: string;
+  value: string;
+  onPress?: () => void;
+}) {
   return (
     <Button
       type="button"
@@ -17,7 +27,7 @@ export function ContactRow({ label, value }: { label: string; value: string }) {
       items="center"
       justify="flex-start"
       gap={12}
-      onPress={() => {}}
+      onPress={onPress}
     >
       <YStack flex={1} minW={0} items="flex-start" gap={2}>
         <Text color="muted" fontSize={12}>
@@ -32,8 +42,17 @@ export function ContactRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ContactActions() {
+export function ContactActions({
+  phone = null,
+  address = null,
+}: {
+  phone?: string | null;
+  address?: string | null;
+}) {
   const { dictionary } = useLocale();
+  const call = callUrl(phone);
+  const wa = whatsappUrl(phone);
+  const maps = mapsUrl(address);
 
   return (
     <XStack gap={8} mt="auto" pt={8}>
@@ -46,7 +65,11 @@ export function ContactActions() {
         px={6}
         items="center"
         justify="center"
-        onPress={() => {}}
+        disabled={call === null}
+        opacity={call === null ? 0.4 : 1}
+        onPress={() => {
+          if (call !== null) openExternal(call);
+        }}
       >
         <Text color="onAccent" fontWeight="700" fontSize={12} numberOfLines={1}>
           {dictionary.call}
@@ -61,7 +84,11 @@ export function ContactActions() {
         px={6}
         items="center"
         justify="center"
-        onPress={() => {}}
+        disabled={wa === null}
+        opacity={wa === null ? 0.4 : 1}
+        onPress={() => {
+          if (wa !== null) openExternal(wa);
+        }}
       >
         <Text color="text" fontWeight="700" fontSize={12} numberOfLines={1}>
           {dictionary.whatsapp}
@@ -76,7 +103,11 @@ export function ContactActions() {
         px={6}
         items="center"
         justify="center"
-        onPress={() => {}}
+        disabled={maps === null}
+        opacity={maps === null ? 0.4 : 1}
+        onPress={() => {
+          if (maps !== null) openExternal(maps);
+        }}
       >
         <Text color="text" fontWeight="700" fontSize={12} numberOfLines={1}>
           {dictionary.directions}

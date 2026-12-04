@@ -28,6 +28,8 @@ export function PlayerLanding({
   initialPosition,
   recentSearchStore,
   onOpenSearch,
+  onOpenAssistant,
+  onSelectBusiness,
 }: {
   scheme?: LandingScheme;
   trayBridge?: TrayBridge;
@@ -36,6 +38,8 @@ export function PlayerLanding({
   initialPosition?: PlayerCardPosition;
   recentSearchStore?: RecentSearchStore;
   onOpenSearch?: () => void;
+  onOpenAssistant?: () => void;
+  onSelectBusiness?: (businessId: string) => void;
 }) {
   const [mounted, setMounted] = useState(false);
   const [activeScheme, setActiveScheme] = useState<LandingScheme>(scheme);
@@ -116,6 +120,7 @@ export function PlayerLanding({
           variant={headerVariant}
           onToggleTheme={toggleTheme}
           onOpenSearch={onOpenSearch}
+          onOpenAssistant={onOpenAssistant}
           assistantEnabled={assistantEnabled}
         />
         <Paragraph color="muted">{dictionary.loadingStation}</Paragraph>
@@ -142,6 +147,7 @@ export function PlayerLanding({
           variant={headerVariant}
           onToggleTheme={toggleTheme}
           onOpenSearch={onOpenSearch}
+          onOpenAssistant={onOpenAssistant}
           assistantEnabled={assistantEnabled}
         />
 
@@ -168,6 +174,7 @@ export function PlayerLanding({
                   items={items}
                   width={isWebLayout ? 380 : 300}
                   recentSearchStore={recentSearchStore}
+                  onSelectBusiness={isWeb && isWide ? undefined : onSelectBusiness}
                 />
                 <YStack flex={1} minW={0} minH={0}>
                   <AdsCarousel items={items} />
