@@ -13,6 +13,7 @@ import {
   BudgetedEmbeddingModel,
   BudgetedMediaEmbeddingModel,
   BudgetedMediaVisionModel,
+  BudgetedScopeEmbedding,
   BudgetedSupportAnswerModel,
 } from "@aqui-suena/api/domain/support/budget/budgeted-ai-models";
 import { ListenerImageQuota } from "@aqui-suena/api/domain/support/budget/listener-image-quota";
@@ -22,6 +23,11 @@ import { AnswerImageQuery } from "@aqui-suena/api/domain/support/media/use-cases
 import { DescribeMediaImage } from "@aqui-suena/api/domain/support/media/use-cases/describe-media-image";
 import { IngestMediaInsight } from "@aqui-suena/api/domain/support/media/use-cases/ingest-media-insight";
 import { RetrieveMediaInsights } from "@aqui-suena/api/domain/support/media/use-cases/retrieve-media-insights";
+import {
+  EmbeddingScopeGate,
+  LayeredScopeGate,
+  RulesScopeGate,
+} from "@aqui-suena/api/domain/support/scope/support-scope-gate";
 import { D1PaymentEventRepository } from "@aqui-suena/api/infrastructure/billing/payments/d1-payment-event-repository";
 import { SubscriptionAccountPlanResolver } from "@aqui-suena/api/infrastructure/billing/subscription-account-plan-resolver";
 import type { R2ObjectStorage } from "@aqui-suena/api/infrastructure/media/r2-object-storage";
@@ -32,10 +38,12 @@ import { D1AssistantMetrics } from "@aqui-suena/api/infrastructure/support/d1/d1
 import { D1MediaInsightCandidates } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insight-candidates";
 import { D1MediaInsightKeywordIndex } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insight-keyword-index";
 import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insights-repository";
+import { D1SupportScopeMetrics } from "@aqui-suena/api/infrastructure/support/d1/d1-support-scope-metrics";
 import { VectorizePlanVectorIndex } from "@aqui-suena/api/infrastructure/support/vectorize/vectorize-plan-index";
 import { WorkersAiEmbeddingModel } from "@aqui-suena/api/infrastructure/support/workers-ai/workers-ai-embedding-model";
 import { WorkersAiMediaEmbeddingModel } from "@aqui-suena/api/infrastructure/support/workers-ai/workers-ai-media-embedding-model";
 import { WorkersAiMediaVisionModel } from "@aqui-suena/api/infrastructure/support/workers-ai/workers-ai-media-vision-model";
+import { WorkersAiScopeEmbedding } from "@aqui-suena/api/infrastructure/support/workers-ai/workers-ai-scope-embedding";
 import { WorkersAiSupportAnswerModel } from "@aqui-suena/api/infrastructure/support/workers-ai/workers-ai-support-answer-model";
 import { type BackgroundTasks, noopBackgroundTasks } from "@aqui-suena/api/server/background";
 import { createAiBudget } from "@aqui-suena/api/server/composition/ai-budget";
@@ -261,6 +269,25 @@ export function createWorkerApp(
         })
       : new FullCatalogRetriever(planRepository);
 
+  const scopeEmbedding =
+    ai === undefined || core.aiBudget === undefined
+      ? undefined
+      : new BudgetedScopeEmbedding(
+          new WorkersAiScopeEmbedding(ai as never, MEDIA_EMBEDDING_MODEL, gatewayId),
+          core.aiBudget,
+        );
+
+  const scope =
+    scopeEmbedding === undefined
+      ? new RulesScopeGate()
+      : new LayeredScopeGate({
+          rules: new RulesScopeGate(),
+          embedding: new EmbeddingScopeGate({
+            embedding: scopeEmbedding,
+            onError: (message) => console.error(message),
+          }),
+        });
+
   const supportAnswer =
     ai === undefined || core.aiBudget === undefined
       ? undefined
@@ -275,6 +302,8 @@ export function createWorkerApp(
           flags: featureFlags,
           plan: new SubscriptionAccountPlanResolver(directoryRepositories.subscription),
           metrics: new D1AssistantMetrics(env.aqui_suena_db),
+          scope,
+          scopeMetrics: new D1SupportScopeMetrics({ db: env.aqui_suena_db }),
         });
 
   const emailSettings = {

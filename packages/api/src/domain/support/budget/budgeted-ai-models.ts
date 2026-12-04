@@ -19,6 +19,7 @@ import type {
   MediaEmbeddingModel,
 } from "@aqui-suena/api/domain/support/media/media-embedding";
 import type { MediaVisionModel } from "@aqui-suena/api/domain/support/media/media-vision";
+import type { ScopeEmbedding } from "@aqui-suena/api/domain/support/scope/support-scope-gate";
 
 async function withinBudget<T>(
   budget: AiBudgetPolicy,
@@ -99,6 +100,17 @@ export class BudgetedMediaEmbeddingModel implements MediaEmbeddingModel {
 
   async embedImage(image: MediaEmbeddingImage): Promise<number[]> {
     return withinBudget(this.budget, "embedding", () => this.inner.embedImage(image));
+  }
+}
+
+export class BudgetedScopeEmbedding implements ScopeEmbedding {
+  constructor(
+    private readonly inner: ScopeEmbedding,
+    private readonly budget: AiBudgetPolicy,
+  ) {}
+
+  async embed(texts: string[]): Promise<number[][]> {
+    return withinBudget(this.budget, "embedding", () => this.inner.embed(texts));
   }
 }
 
