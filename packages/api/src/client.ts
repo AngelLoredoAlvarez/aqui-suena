@@ -1,6 +1,24 @@
 import type { AdsCarouselItem } from "@aqui-suena/api/domain/ads/contract";
 import { adsCarouselOutput } from "@aqui-suena/api/domain/ads/contract";
 import type {
+  BusinessDetailView,
+  FlyerView,
+  HourView,
+  PhotoPageView,
+  PhotoView,
+  ProductPageView,
+  ProductView,
+} from "@aqui-suena/api/domain/directory/contracts/detail";
+import {
+  businessDetailViewSchema,
+  flyerViewSchema,
+  hourViewSchema,
+  idQueryInput,
+  photoPageViewSchema,
+  productPageViewSchema,
+  productViewSchema,
+} from "@aqui-suena/api/domain/directory/contracts/detail";
+import type {
   BusinessSearchItem,
   BusinessSearchQuery,
 } from "@aqui-suena/api/domain/directory/contracts/search";
@@ -10,6 +28,17 @@ import {
 } from "@aqui-suena/api/domain/directory/contracts/search";
 import type { ListenerStatus } from "@aqui-suena/api/domain/radio/listener";
 import { listenerStatusInput, listenerStatusOutput } from "@aqui-suena/api/domain/radio/listener";
+import type {
+  SupportChatInput,
+  SupportChatResult,
+  SupportLinkClickInput,
+} from "@aqui-suena/api/domain/support/answer/support-chat-contract";
+import {
+  supportChatInput,
+  supportChatOutput,
+  supportLinkClickInput,
+  supportLinkClickOutput,
+} from "@aqui-suena/api/domain/support/answer/support-chat-contract";
 import {
   type SupportStatus,
   supportStatusOutput,
@@ -35,16 +64,11 @@ export async function getListenerStatus(
 ): Promise<ListenerStatus> {
   const { stationId: validId } = v.parse(listenerStatusInput, { stationId });
   const base = baseUrl ?? resolveApiBaseUrl();
-  const input = encodeURIComponent(JSON.stringify({ stationId: validId }));
-  const response = await fetch(`${base}/trpc/listener.getStatus?input=${input}`);
 
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-
-  const json = (await response.json()) as { result?: { data?: unknown } };
-
-  return v.parse(listenerStatusOutput, json?.result?.data);
+  return v.parse(
+    listenerStatusOutput,
+    await trpcQuery("listener.getStatus", { stationId: validId }, base),
+  );
 }
 
 // BASE_URL is the documented name for every client; the legacy *_API_URL names
@@ -74,29 +98,14 @@ export function resolveApiBaseUrl(): string {
 // an error state. No seed fallback: the endpoint is the source of truth.
 export async function fetchAdsCarousel(baseUrl?: string): Promise<AdsCarouselItem[]> {
   const base = baseUrl ?? resolveApiBaseUrl();
-  const response = await fetch(`${base}/trpc/ads.carousel`);
 
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-
-  const json = (await response.json()) as { result?: { data?: unknown } };
-  const items = json?.result?.data;
-
-  return v.parse(adsCarouselOutput, items);
+  return v.parse(adsCarouselOutput, await trpcQuery("ads.carousel", undefined, base));
 }
 
 export async function fetchSupportStatus(baseUrl?: string): Promise<SupportStatus> {
   const base = baseUrl ?? resolveApiBaseUrl();
-  const response = await fetch(`${base}/trpc/support.status`);
 
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-
-  const json = (await response.json()) as { result?: { data?: unknown } };
-
-  return v.parse(supportStatusOutput, json?.result?.data);
+  return v.parse(supportStatusOutput, await trpcQuery("support.status", undefined, base));
 }
 
 export async function fetchBusinessSearch(
@@ -105,8 +114,13 @@ export async function fetchBusinessSearch(
 ): Promise<BusinessSearchItem[]> {
   const base = baseUrl ?? resolveApiBaseUrl();
   const parsed = v.parse(businessSearchQuery, input);
-  const encoded = encodeURIComponent(JSON.stringify(parsed));
-  const response = await fetch(`${base}/trpc/search.businesses?input=${encoded}`);
+
+  return v.parse(businessSearchOutput, await trpcQuery("search.businesses", parsed, base));
+}
+
+async function trpcQuery(path: string, input: unknown, base: string): Promise<unknown> {
+  const query = input === undefined ? "" : `?input=${encodeURIComponent(JSON.stringify(input))}`;
+  const response = await fetch(`${base}/trpc/${path}${query}`);
 
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
@@ -114,7 +128,112 @@ export async function fetchBusinessSearch(
 
   const json = (await response.json()) as { result?: { data?: unknown } };
 
-  return v.parse(businessSearchOutput, json?.result?.data);
+  return json?.result?.data;
+}
+
+async function trpcMutation(path: string, input: unknown, base: string): Promise<unknown> {
+  const response = await fetch(`${base}/trpc/${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+
+  const json = (await response.json()) as { result?: { data?: unknown } };
+
+  return json?.result?.data;
+}
+
+export type BusinessDetailData = {
+  readonly business: BusinessDetailView;
+  readonly hours: readonly HourView[];
+  readonly products: ProductPageView;
+  readonly photos: PhotoPageView;
+};
+
+export async function fetchBusinessDetail(
+  businessId: string,
+  baseUrl?: string,
+): Promise<BusinessDetailData> {
+  const base = baseUrl ?? resolveApiBaseUrl();
+  const id = v.parse(idQueryInput, { id: businessId }).id;
+
+  const [business, hours, products, photos] = await Promise.all([
+    trpcQuery("businesses.getById", { id }, base),
+    trpcQuery("hours.listByBusiness", { businessId: id }, base),
+    trpcQuery("products.listByBusiness", { businessId: id, limit: 50, offset: 0 }, base),
+    trpcQuery("photos.listByBusiness", { businessId: id, limit: 20, offset: 0 }, base),
+  ]);
+
+  return {
+    business: v.parse(businessDetailViewSchema, business),
+    hours: v.parse(v.array(hourViewSchema), hours),
+    products: v.parse(productPageViewSchema, products),
+    photos: v.parse(photoPageViewSchema, photos),
+  };
+}
+
+export type ProductDetailData = {
+  readonly product: ProductView;
+  readonly business: BusinessDetailView;
+  readonly photos: readonly PhotoView[];
+};
+
+export async function fetchProductDetail(
+  productId: string,
+  baseUrl?: string,
+): Promise<ProductDetailData> {
+  const base = baseUrl ?? resolveApiBaseUrl();
+  const id = v.parse(idQueryInput, { id: productId }).id;
+  const product = v.parse(productViewSchema, await trpcQuery("products.getById", { id }, base));
+
+  const [business, photos] = await Promise.all([
+    trpcQuery("businesses.getById", { id: product.businessId }, base),
+    trpcQuery(
+      "photos.listByBusiness",
+      { businessId: product.businessId, limit: 50, offset: 0 },
+      base,
+    ),
+  ]);
+
+  return {
+    product,
+    business: v.parse(businessDetailViewSchema, business),
+    photos: v.parse(photoPageViewSchema, photos).items,
+  };
+}
+
+export async function fetchFlyer(flyerId: string, baseUrl?: string): Promise<FlyerView> {
+  const base = baseUrl ?? resolveApiBaseUrl();
+  const id = v.parse(idQueryInput, { id: flyerId }).id;
+
+  return v.parse(flyerViewSchema, await trpcQuery("flyers.getById", { id }, base));
+}
+
+export async function sendSupportChat(
+  input: SupportChatInput,
+  baseUrl?: string,
+): Promise<SupportChatResult> {
+  const base = baseUrl ?? resolveApiBaseUrl();
+  const parsed = v.parse(supportChatInput, input);
+
+  return v.parse(supportChatOutput, await trpcMutation("support.chat", parsed, base));
+}
+
+export async function recordSupportLinkClick(
+  input: SupportLinkClickInput,
+  baseUrl?: string,
+): Promise<{ recorded: boolean }> {
+  const base = baseUrl ?? resolveApiBaseUrl();
+  const parsed = v.parse(supportLinkClickInput, input);
+
+  return v.parse(
+    supportLinkClickOutput,
+    await trpcMutation("support.recordLinkClick", parsed, base),
+  );
 }
 
 export type {
@@ -122,6 +241,17 @@ export type {
   AdsCarouselItem,
 } from "@aqui-suena/api/domain/ads/contract";
 export type {
+  BusinessDetailView,
+  FlyerView,
+  HourView,
+  PhotoView,
+  ProductView,
+} from "@aqui-suena/api/domain/directory/contracts/detail";
+export type {
   BusinessSearchItem,
   BusinessSearchQuery,
 } from "@aqui-suena/api/domain/directory/contracts/search";
+export type {
+  SupportChatResult,
+  SupportLinkClickInput,
+} from "@aqui-suena/api/domain/support/answer/support-chat-contract";

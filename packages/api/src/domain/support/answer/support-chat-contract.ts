@@ -1,0 +1,42 @@
+import * as v from "valibot";
+
+export const supportLinkSchema = v.object({
+  kind: v.picklist(["business", "product", "flyer"]),
+  businessId: v.string(),
+  productId: v.optional(v.string()),
+  flyerId: v.optional(v.string()),
+  mediaId: v.optional(v.string()),
+  label: v.string(),
+  channel: v.picklist(["organic", "highlighted"]),
+});
+
+export const supportChatInput = v.object({
+  message: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(500)),
+  locale: v.optional(v.string(), "es"),
+  image: v.optional(
+    v.object({
+      mime: v.picklist(["image/jpeg", "image/png", "image/webp"]),
+      data: v.pipe(v.string(), v.minLength(1)),
+    }),
+  ),
+});
+
+export const supportChatOutput = v.object({
+  reply: v.string(),
+  fallback: v.boolean(),
+  links: v.array(supportLinkSchema),
+});
+
+export const supportLinkClickInput = v.object({
+  businessId: v.pipe(v.string(), v.minLength(1)),
+  channel: v.picklist(["organic", "highlighted"]),
+  mediaId: v.optional(v.pipe(v.string(), v.minLength(1))),
+});
+
+export const supportLinkClickOutput = v.object({
+  recorded: v.boolean(),
+});
+
+export type SupportChatInput = v.InferInput<typeof supportChatInput>;
+export type SupportChatResult = v.InferOutput<typeof supportChatOutput>;
+export type SupportLinkClickInput = v.InferInput<typeof supportLinkClickInput>;
