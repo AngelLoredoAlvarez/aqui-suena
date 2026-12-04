@@ -103,4 +103,35 @@ describe("buildSupportPrompt", () => {
     expect(english).toContain("Do not invent prices");
     expect(english).toContain("<user_message>");
   });
+
+  it("uses Mexican Spanish with tuteo and forbids voseo and Spain forms", () => {
+    const spanish = buildSupportPrompt({ locale: "es", plans, evidence: { entries: [] } });
+
+    expect(spanish).toContain("español de México (es-MX)");
+    expect(spanish).toContain("tuteo");
+    expect(spanish).toContain("No uses voseo");
+    expect(spanish).toContain("podés");
+    expect(spanish).toContain("vosotros");
+    expect(spanish).toContain("ordenador");
+  });
+
+  it("keeps the configured locale and the application-name policy", () => {
+    const spanish = buildSupportPrompt({ locale: "es", plans, evidence: { entries: [] } });
+    const english = buildSupportPrompt({ locale: "en", plans, evidence: { entries: [] } });
+
+    expect(spanish).toContain("aunque el usuario escriba en otro idioma");
+    expect(spanish).toContain('usa "la app"');
+    expect(spanish).toContain("No escribas URLs");
+    expect(english).toContain("even if the user writes in another language");
+    expect(english).toContain('use "the app"');
+    expect(english).toContain("Do not write URLs");
+  });
+
+  it("keeps the assistant on the product topics", () => {
+    const spanish = buildSupportPrompt({ locale: "es", plans, evidence: { entries: [] } });
+
+    expect(spanish).toContain("Solo responde sobre negocios, productos, servicios");
+    expect(spanish).toContain("conocimiento general");
+    expect(spanish).toContain("consejos médicos, legales o financieros");
+  });
 });

@@ -13,6 +13,10 @@ import type { SupportEvidencePack } from "@aqui-suena/api/domain/support/answer/
 import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/answer/support-fallbacks";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
 import { buildSupportPrompt } from "@aqui-suena/api/domain/support/answer/support-prompt";
+import {
+  isExplicitAppNameQuestion,
+  sanitizeSupportReply,
+} from "@aqui-suena/api/domain/support/answer/support-reply";
 import type { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-support-evidence";
 import { AiBudgetExceededError } from "@aqui-suena/api/domain/support/budget/ai-budget";
 import type {
@@ -92,6 +96,11 @@ export class AnswerSupportQuestion {
 
       return { reply: SUPPORT_FALLBACKS.validation[input.locale], fallback: true };
     }
+
+    reply = sanitizeSupportReply(reply, {
+      allowAppName: isExplicitAppNameQuestion(input.message),
+      locale: input.locale,
+    });
 
     const highlighted = await this.highlighted(plannedMatches, evidence, reply);
     const block = this.highlightedBlock(highlighted, input.locale);

@@ -21,4 +21,16 @@ export const SUPPORT_FALLBACKS = {
     es: "El asistente alcanzó su límite de uso. Intenta más tarde o contacta soporte humano.",
     en: "The assistant reached its usage limit. Try again later or contact human support.",
   },
+  outOfScope: {
+    es: "Solo puedo ayudarte con negocios, productos, servicios, horarios, direcciones, planes y soporte de la app. ¿Qué negocio o producto buscas?",
+    en: "I can only help with businesses, products, services, hours, addresses, plans, and app support. What business or product are you looking for?",
+  },
+  blocked: {
+    es: "No puedo ayudarte con ese mensaje. Si quieres, dime qué negocio, producto o plan necesitas y te ayudo a buscarlo.",
+    en: "I can't help with that message. If you want, tell me which business, product, or plan you need and I'll help you find it.",
+  },
+  moderationUnavailable: {
+    es: "No puedo revisar ese mensaje ahora. Intenta de nuevo en un rato.",
+    en: "I can't review that message right now. Please try again shortly.",
+  },
 } as const satisfies Record<string, Record<SupportLocale, string>>;
