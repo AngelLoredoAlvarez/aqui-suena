@@ -212,7 +212,18 @@ if the free allowance is exceeded, the feature pauses rather than bills.
 - **Indexing private owner media in the shared index:** leaks across users;
   private reads stay in D1.
 
-### Listener image queries (planned, free tier)
+### Listener image queries (implemented in T10, free tier)
+
+> Implemented with the current media stack: `support.chat` accepts an optional
+> base64 image (JPEG/PNG/WebP, max 2 MB, resized and EXIF-stripped client-side),
+> compares its 768-dimension embedding with the public candidate pool by cosine,
+> answers deterministically from the matched business, and uses at most one
+> budgeted vision call when the visual match is weak. The image is never
+> persisted; a hashed per-IP daily cap and the global neuron budget bound the
+> cost. A short-TTL image-hash cache and aggregate outcome metrics remain
+> follow-ups. The exact implemented contract lives in
+> `SPEC-support-media-context.md` (T10); this section keeps the original design
+> intent.
 
 An anonymous listener may attach a photo saved on their device and ask for the
 business, product, service or contractor it shows. The photo is **temporary
@@ -223,8 +234,8 @@ D1, logs or the vector index.
 #### Flow
 
 1. Try the cheap path first: embed the query image with
-   `@cf/google/embeddinggemma-2` (512 dimensions) and query the public
-   `media-catalog` index. This costs a fraction of a Neuron.
+   `@cf/google/embeddinggemma-2` (768 dimensions) and compare it by cosine with
+   the public candidate pool in D1. This costs a fraction of a Neuron.
 2. If there is a confident public match, load the media/business rows from D1,
    re-check visibility, sign a short-lived URL and answer with the match and a
    confidence cue. No vision model is called.

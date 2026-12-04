@@ -2,13 +2,14 @@
 
 > **Status: proposed (2026-12-02); P0 foundation, ingest, triggers, write
 > controls, the FTS5 keyword index, hybrid retrieval, grounded answers, the AI
-> budget caps and owner on-demand image descriptions implemented (T1-T9).** The
-> migration, media insight repository/ports, ingest use case, trigger/cron
-> wiring, Flagship app binding, application-managed keyword index,
-> public/visible hybrid retrieval service, evidence-only answer path,
-> plan-priority highlighted block, daily/monthly neuron budget and the
-> `support.describeImage` owner endpoint are in place. The owner-facing metrics
-> report, click tracking and UI are not implemented yet. This document
+> budget caps, owner on-demand image descriptions and listener image queries
+> implemented (T1-T10).** The migration, media insight repository/ports, ingest
+> use case, trigger/cron wiring, Flagship app binding, application-managed
+> keyword index, public/visible hybrid retrieval service, evidence-only answer
+> path, plan-priority highlighted block, daily/monthly neuron budget,
+> `support.describeImage` owner endpoint and the transient listener image query
+> are in place. The owner-facing metrics report, click tracking and UI are not
+> implemented yet. This document
 > supersedes the multimodal media-retrieval sections of
 > `SPEC-support-chatbot.md`. Recommendation A is selected: D1 + Workers AI +
 > FTS5/cosine in the Worker. AI Search and a media Vectorize index are explicitly
@@ -380,15 +381,46 @@ vector. An exhausted budget answers `TOO_MANY_REQUESTS` and stores nothing. The
 endpoint requires `supportAssistant` and `mediaContext`; when either is off, or
 the AI/storage graph is absent, it answers `SERVICE_UNAVAILABLE`.
 
-### Listener image queries (later phase)
+### Implemented listener image queries (T10)
 
-An anonymous listener may attach a photo to ask what business/product it shows.
-The image is processed transiently: resize, strip EXIF, embed with
-`embeddinggemma-2`, and query the same public candidates. If the visual match is
-weak, at most one vision call on that image is allowed under a dedicated cap.
-The image is never written to R2, D1, logs or the index. Since image queries
-require a vision-capable path, this phase ships only after the text/media phases
-are stable.
+`support.chat` accepts an optional `image: { mime, data }` where `data` is raw
+base64 (no data URI). Accepted types are JPEG, PNG and WebP; the decoded image is
+capped at 2 MB. The client resizes to a max edge near 1024 px and strips EXIF/GPS
+before sending; the server enforces type and size and never writes the bytes to
+R2, D1, logs or the index.
+
+Flow:
+
+1. A per-IP daily cap admits at most 10 image queries per day. The client IP is
+   hashed with SHA-256 and counted in `ai_usage` under `ip:<hash>` (kind
+   `vision`, zero neurons), so the raw IP is never persisted. The existing HTTP
+   rate limiter stays in front.
+2. The image is embedded with `embeddinggemma-2` (multimodal, image-only data
+   URI, no text task prefix) through the budgeted `embedding` kind, and compared
+   with the public candidate pool by cosine (pool capped at 200). A top score of
+   at least 0.7 is a confident visual match: the answer is a deterministic
+   `Coincidencia visual` reply with the business name and its product, work,
+   caption or OCR text. No vision model is called.
+3. A weak visual match runs at most one budgeted `vision` call: Moondream gets a
+   bounded describe-and-transcribe prompt on the transient data URI and is
+   instructed not to identify people, faces, plates or private addresses and not
+   to infer missing facts. The resulting text goes through the hybrid text
+   retriever; up to three unique businesses are listed. If nothing is found, the
+   answer asks for the business name or city. Distance and location inference
+   stay out of scope.
+4. An exhausted global budget or a failed analysis answers with the deterministic
+   "no puedo analizar la foto ahora" message; an exhausted per-IP cap answers
+   with the daily-limit message. No AI call is made after the cap rejects.
+
+The endpoint requires `supportAssistant` and `mediaContext`; it answers the
+unavailable message when either is off or the AI graph is absent. The response
+keeps `{ reply, fallback }`.
+
+Not implemented yet: aggregate outcome counters (match/ambiguous/no-match), the
+short-TTL aggregate cache keyed by image hash, server-side EXIF stripping (the
+client owns it), returning the signed matched-media URL in the reply (the
+evidence pack already carries it), and threshold calibration with real query
+images.
 
 ## Anti-hallucination requirements
 
@@ -429,6 +461,9 @@ are stable.
 | Business hidden/deleted | Insight removed/invalidated; retrieval join excludes it.                                                                          |
 | Caption request         | Foreign/missing/unknown image answers `NOT_FOUND`; flyer answers `BAD_REQUEST`; non-ready insight answers `CONFLICT`; no AI call. |
 | Caption model fails     | `BAD_GATEWAY`; the row keeps no caption and can be requested again.                                                               |
+| Listener image query    | The image stays in memory only; a per-IP cap and the global budget bound it; no image bytes reach logs or storage.                |
+| Image query cap         | No AI call; deterministic daily-limit or analysis-unavailable reply.                                                              |
+| Weak visual match       | At most one budgeted vision describe call, then hybrid text retrieval; no match asks for the business name or city.               |
 
 ## Acceptance criteria
 
@@ -453,8 +488,8 @@ are stable.
   does not bill; the fallback is deterministic.
 - **S10**: Deleting a photo/flyer or hiding a business removes or invalidates its
   insights, and retrieval no longer returns them.
-- **S11**: A listener image query does not persist the image and obeys its cap;
-  no image bytes appear in logs.
+- **S11**: A listener image query does not persist the image, obeys its global
+  neuron budget and its per-IP daily cap, and no image bytes appear in logs.
 - **S12**: The implementation updates this spec, `SPEC-support-chatbot.md`,
   `README.md` and the task document, and the new paths have tests.
 
@@ -487,6 +522,10 @@ are stable.
 - Plan-specific caption budgets for `trades`/`commerce`; product photos may need
   a sample instead of all images. The first implementation uses the global
   `caption` budget on one explicit owner request per image.
+- Listener image match threshold and cache: the first implementation uses a 0.7
+  cosine threshold on the 200-row public pool and no result cache. Calibrate the
+  threshold with real query images and decide the short-TTL image-hash cache
+  (aggregate result only, no bytes) from measured hit rates.
 - Moderation rule before indexing public photos (people, plates, private
   interiors).
 - Whether AI Search becomes an optional managed accelerator after the free-tier
