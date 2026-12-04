@@ -131,3 +131,8 @@ in the spec.
   OpenAI Moderation is accepted. `OPENAI_API_KEY` is configured in Infisical
   staging and the staging Worker; provider-backed staging validation remains
   pending the deploy.
+- L10 (2026-12-04): CSAM blocker — no custom domain or Cloudflare zone is
+  configured yet, so the CSAM Scanning Tool cannot be enabled on the
+  `*.pages.dev` deployment. The manual procedure is documented in
+  `packages/api/README.md`; enabling it on the production zone remains a launch
+  blocker.

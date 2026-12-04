@@ -169,7 +169,10 @@ Two paths share the same moderation port:
 forbids it. Enable the free Cloudflare CSAM Scanning Tool as a legal backstop
 for images served through the platform, keep the no-storage rule for listener
 images and define the legal/reporting flow. The free tool only detects known
-CSAM in cached content; it is not a general adult-content classifier.
+CSAM in cached content; it is not a general adult-content classifier. As of
+2026-12-04 no custom domain or Cloudflare zone is attached to the deployment;
+the tool cannot be enabled on `*.pages.dev`, so this remains a launch blocker
+until the production domain is attached to a zone.
 
 **Report content:** the designs already define `WReportar`/`MReportar` with the
 reasons "Ilegal, engañoso o fraudulento", "Usa imagen, música o voz sin
