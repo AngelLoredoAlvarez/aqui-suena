@@ -377,4 +377,6 @@ Scanning Tool** → **Configure**, and provide the notification email. Cloudflar
 then compares cached content with known CSAM lists and emails detections. The
 tool is a legal backstop for cached content, not a general adult-content
 classifier; suspected CSAM is never sent to the moderation provider as a test or
-fixture.
+fixture. A custom domain attached to a Cloudflare zone is required: the current
+`*.pages.dev` deployment cannot enable this setting, so it remains pending until
+the production domain is attached.

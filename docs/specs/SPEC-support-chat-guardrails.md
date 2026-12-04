@@ -2,10 +2,12 @@
 
 ## Status
 
-Planned on 2026-12-04. No implementation yet. This document records the product
-decisions for the next implementation session. The existing `support.chat`
-already answers from the plan catalog and the media-grounded evidence described
-in `SPEC-support-media-context.md`; this spec adds the conversational policy
+Planned on 2026-12-04. Partially implemented on 2026-12-04: T1–T4 (es-MX
+language and app-name policy, scope gate, text moderation and text/image
+moderation) are merged. T5–T8 (conversation links, UI, reports/CSAM and staging
+closure) remain. The existing `support.chat` already answers from the plan
+catalog and the media-grounded evidence described in
+`SPEC-support-media-context.md`; this spec adds the conversational policy
 (scope, language, moderation) and deterministic conversation links.
 
 ## Goal
@@ -167,7 +169,10 @@ Two paths share the same moderation port:
 forbids it. Enable the free Cloudflare CSAM Scanning Tool as a legal backstop
 for images served through the platform, keep the no-storage rule for listener
 images and define the legal/reporting flow. The free tool only detects known
-CSAM in cached content; it is not a general adult-content classifier.
+CSAM in cached content; it is not a general adult-content classifier. As of
+2026-12-04 no custom domain or Cloudflare zone is attached to the deployment;
+the tool cannot be enabled on `*.pages.dev`, so this remains a launch blocker
+until the production domain is attached to a zone.
 
 **Report content:** the designs already define `WReportar`/`MReportar` with the
 reasons "Ilegal, engañoso o fraudulento", "Usa imagen, música o voz sin
@@ -234,8 +239,16 @@ needs a link, the backend appends a deterministic line after the model reply.
 
 ### D8. Privacy and operations
 
-- Moderation of text and listener images sends data to OpenAI; update the
-  privacy notice and the data-processing documentation.
+- Moderation sends text and listener/owner images to OpenAI. The approved
+  privacy notice copy (es-MX) is:
+
+  > **Imágenes del asistente**
+  > Para moderar el contenido, el texto y las imágenes que envías al asistente
+  > se procesan con OpenAI. Las imágenes que envías al chat no se almacenan en
+  > nuestros servidores.
+
+  The local §10.1 design references (web, tablet and mobile) carry the same
+  copy; `docs/designs` is gitignored, so this spec is the tracked source.
 - Do not log message text, image bytes or moderation request bodies. Store only
   the decision category, a timestamp and a salted IP/account hash for abuse
   counters.
@@ -367,9 +380,10 @@ The task plan lives in `odd/tasks/support-chat-guardrails.md`.
 
 ## Open questions
 
-- Is OpenAI Moderation acceptable given that text and listener images leave
-  Cloudflare? If not, use Guardrails for text and Google Vision for images, with
-  the free-tier tradeoffs above.
+- **Resolved (2026-12-04):** OpenAI Moderation is accepted for text, listener
+  images and owner uploads; the privacy notice was updated accordingly.
+  Guardrails and Google Vision remain documented alternatives if the provider
+  choice changes.
 - Keep or remove the application name from the static chat greeting? It is UI
   copy, not model output.
 - Enable full Guardrails for text, or only Prompt Guard 2 for injection? The
