@@ -12,12 +12,10 @@ This project uses the globally installed OpenCode skills. The local index is `.a
 
 ## Workflow and Review Gates (MANDATORY)
 
-These rules override any workflow default, including ODD task tracking, automatic work-unit commits and per-task PR automation.
+These rules override any workflow default, including ODD task tracking, automatic work-unit commits and per-task PR automation. Commit, push and pull-request authorization, plus main protection, live in Authorization (MANDATORY).
 
 1. **Decompose large or complex features.** Split a large or complex feature into tasks before implementation. Each task must have a clear scope, acceptance criteria and verification.
 2. **One PR per task.** Deliver each task in its own pull request. Do not bundle multiple tasks into one PR. Stacked PRs are allowed only when each task still has its own PR and the user authorizes the stack.
-3. **No commits or PRs without explicit authorization.** Do not commit, amend, rebase, push or open a pull request unless the user explicitly authorizes that action for that change. A general feature request, a plan approval or an implementation instruction is not commit or PR authorization. Commit authorization and PR authorization are separate; approving one does not approve the other. Implement and verify changes in the working tree, show the diff, and wait for authorization. This applies to every change, including documentation, tests, fixes and workflow files.
-4. **Never commit on main.** `main` is protected and only receives merged pull requests. Every change, including documentation, tests, fixes and workflow files, is committed on a `feature/*`, `fix/*`, `docs/*` or `chore/*` branch and lands through a pull request. Never commit, amend, rebase or push directly to `main`.
 
 ## Intent → Skill Mapping
 
@@ -58,6 +56,7 @@ Map the user's intent to the matching skill automatically:
 - When a fix, correction, or follow-up seems obvious, do NOT apply it. Finish the answer, then ask whether the user wants it done, and wait for confirmation.
 - This rule takes precedence over any workflow default (including automatic tracking or follow-up commits): when in doubt, ask and remain read-only.
 - Pushing to any remote is forbidden without the user's explicit instruction for that specific push. Commits, merges, and branch operations never imply push authorization; a push happens only when the user plainly says to push.
+- Commits, amends and rebases require explicit user authorization for that action, just like pushes and pull requests. A feature request, a plan approval or an implementation instruction does not authorize a commit; commit authorization does not authorize a push or a pull request. Implement and verify changes in the working tree, show the diff, and wait for authorization.
 - Never work directly on main. It is protected: direct pushes and force pushes are rejected, and it only receives pull requests whose `verify` and `scan` checks pass. All changes happen on a branch (`feature/<name>`, `fix/<name>`, `docs/<name>`, `chore/<name>`), are pushed to that branch, and land through a pull request merged from GitHub. A local `git merge` followed by `git push origin main` is rejected.
 - UI deviations from approved designs require explicit user approval before implementation. When a UI problem (accessibility or otherwise) calls for adding, removing, or changing any visible element beyond the approved design or reference image, propose it first with the problem, the suggested change, and the exact design delta, then STOP and wait. Never implement unapproved UI ideas solo, even when technically justified.
 
