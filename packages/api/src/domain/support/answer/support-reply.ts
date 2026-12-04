@@ -80,11 +80,6 @@ export type SanitizeSupportReplyOptions = {
   readonly locale?: SupportLocale;
 };
 
-/**
- * Safety net for model output: rewrites the most common voseo and Spain forms
- * to Mexican Spanish and keeps the application name out of routine answers.
- * It never changes the facts of the reply, only the register.
- */
 export function sanitizeSupportReply(
   reply: string,
   options: SanitizeSupportReplyOptions = {},
