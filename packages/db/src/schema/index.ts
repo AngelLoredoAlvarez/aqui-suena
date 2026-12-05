@@ -17,3 +17,4 @@ export {
 export { flyers, media, mediaInsights, photos } from "@aqui-suena/db/schema/media";
 export { plans } from "@aqui-suena/db/schema/plans";
 export { listenSessions, stations } from "@aqui-suena/db/schema/radio";
+export { contentReports } from "@aqui-suena/db/schema/support";

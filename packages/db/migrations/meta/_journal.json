@@ -141,6 +141,13 @@
       "when": 1796336133568,
       "tag": "0020_woozy_blackheart",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796429264380,
+      "tag": "0021_open_drax",
+      "breakpoints": true
     }
   ]
 }
