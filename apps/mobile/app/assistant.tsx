@@ -21,7 +21,7 @@ export default function AssistantScreen() {
   };
 
   return (
-    <YStack flex={1} bg="bg" px={12} pt={insets.top + 8} pb={insets.bottom + 16}>
+    <YStack flex={1} bg="bg" pt={insets.top + 8} pb={insets.bottom + 16}>
       <SupportChatScreen
         onClose={() => router.back()}
         onOpenLink={openLink}

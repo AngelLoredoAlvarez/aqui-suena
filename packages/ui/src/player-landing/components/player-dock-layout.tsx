@@ -7,14 +7,11 @@ export function PlayerDockLayout({ children, player }: { children: ReactNode; pl
   const [position] = useAtom(playerCardPositionAtom);
 
   return (
-    <YStack
-      gap={12}
-      flex={1}
-      minH={0}
-      flexDirection={position === "top" ? "column-reverse" : "column"}
-    >
+    <YStack flex={1} minH={0} flexDirection={position === "top" ? "column-reverse" : "column"}>
       {children}
-      {player}
+      <YStack width="100%" mt={position === "bottom" ? 12 : 0} mb={position === "top" ? 12 : 0}>
+        {player}
+      </YStack>
     </YStack>
   );
 }

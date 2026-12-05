@@ -4,6 +4,7 @@ import { Icon, type IconName } from "@aqui-suena/ui/shared";
 import { BackButton } from "@aqui-suena/ui/shared/back-button";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
+import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
 import { ChipsScroller } from "@aqui-suena/ui/support-chat/components/chips-scroller";
 import { scrollChatToEnd } from "@aqui-suena/ui/support-chat/components/support-chat-scroll";
 import type {
@@ -19,6 +20,7 @@ import {
   Button,
   type GetRef,
   Input,
+  isWeb,
   ScrollView,
   type TamaguiElement,
   Text,
@@ -140,6 +142,7 @@ export function SupportChatConversation({
     hoverRef: logHoverRef,
     orientation: "vertical",
   });
+  const nativeScrollbar = useNativeScrollbar({ enabled: !isWeb });
 
   useEffect(() => {
     scrollChatToEnd(logScrollRef.current);
@@ -161,7 +164,7 @@ export function SupportChatConversation({
       rounded={999}
       onPress={() => sendSuggestion(suggestion.prompt)}
     >
-      <Text color="text" fontSize={12} fontWeight="600" lineHeight={14}>
+      <Text color="text" fontSize={12} fontWeight="600">
         {suggestion.label}
       </Text>
     </Button>
@@ -286,6 +289,8 @@ export function SupportChatConversation({
           flex={1}
           minH={0}
           showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16}
+          {...(isWeb ? {} : nativeScrollbar.handlers)}
         >
           <YStack gap={10} pb={8}>
             {messages.map((message) => (
@@ -358,10 +363,10 @@ export function SupportChatConversation({
         <ScrollbarThumb
           testID="support-chat-scroll-thumb"
           orientation="vertical"
-          geometry={logScrollbar.geometry}
-          visible={logScrollbar.visible}
-          dragging={logScrollbar.dragging}
-          thumbRef={logScrollbar.thumbRef}
+          geometry={isWeb ? logScrollbar.geometry : nativeScrollbar.geometry}
+          visible={isWeb ? logScrollbar.visible : nativeScrollbar.visible}
+          dragging={isWeb ? logScrollbar.dragging : nativeScrollbar.dragging}
+          thumbRef={isWeb ? logScrollbar.thumbRef : nativeScrollbar.thumbRef}
         />
       </YStack>
 
