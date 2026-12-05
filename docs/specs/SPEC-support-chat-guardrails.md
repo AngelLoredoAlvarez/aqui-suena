@@ -336,6 +336,15 @@ support.reportContent({
 });
 ```
 
+**T7 implementation note (2026-12-05).** The public endpoint stores the target,
+the resolved business, the reason, optional details and a SHA-256 hash of the
+client IP; it never stores the reported content. Reports are reviewed through the
+admin endpoints documented in `packages/api/README.md`; resolving a report as
+`actioned` can hide the offending business. The report screens are wired on web
+and mobile from the business detail action and the landing report link. The
+Cloudflare CSAM Scanning Tool remains a manual step and cannot be enabled on the
+current `*.pages.dev` deployment because no custom domain is attached to a zone.
+
 ## UX and design mapping
 
 | Surface                 | Design source                                                                                                               | Required behavior                                                        |

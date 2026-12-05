@@ -36,15 +36,17 @@ gate that proves the types, exactly like the other packages.
 
 ## Routes
 
-| Route                             | Method                        | Behavior                                                                                                       |
-| --------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `/health`                         | `GET`                         | `{"status":"ok","media":"configured"\|"unconfigured"}`.                                                        |
-| `/trpc/*`                         | `GET,POST`                    | The shared `appRouter` from `./router`.                                                                        |
-| `/stream?url=`                    | `GET`                         | Proxies an allowlisted radio mirror, streamed.                                                                 |
-| `/admin/seed-plans`               | `POST` (Bearer `ADMIN_TOKEN`) | Idempotently upserts the plan catalog into D1.                                                                 |
-| `/admin/seed-stations`            | `POST` (Bearer `ADMIN_TOKEN`) | Idempotently upserts the owned harness stations into D1.                                                       |
-| `/admin/seed-vectors`             | any (Bearer `ADMIN_TOKEN`)    | Embeds active plans into the Vectorize index.                                                                  |
-| `/admin/purge-expired-businesses` | any (Bearer `ADMIN_TOKEN`)    | Deletes businesses past their 90-day retention, their media objects and rows; answers `{ businesses, media }`. |
+| Route                                | Method                        | Behavior                                                                                                       |
+| ------------------------------------ | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `/health`                            | `GET`                         | `{"status":"ok","media":"configured"\|"unconfigured"}`.                                                        |
+| `/trpc/*`                            | `GET,POST`                    | The shared `appRouter` from `./router`.                                                                        |
+| `/stream?url=`                       | `GET`                         | Proxies an allowlisted radio mirror, streamed.                                                                 |
+| `/admin/seed-plans`                  | `POST` (Bearer `ADMIN_TOKEN`) | Idempotently upserts the plan catalog into D1.                                                                 |
+| `/admin/seed-stations`               | `POST` (Bearer `ADMIN_TOKEN`) | Idempotently upserts the owned harness stations into D1.                                                       |
+| `/admin/seed-vectors`                | any (Bearer `ADMIN_TOKEN`)    | Embeds active plans into the Vectorize index.                                                                  |
+| `/admin/purge-expired-businesses`    | any (Bearer `ADMIN_TOKEN`)    | Deletes businesses past their 90-day retention, their media objects and rows; answers `{ businesses, media }`. |
+| `/admin/content-reports`             | `GET` (Bearer `ADMIN_TOKEN`)  | Lists content reports by `status` (`pending` by default) with `limit` and `offset`.                            |
+| `/admin/content-reports/:id/resolve` | `POST` (Bearer `ADMIN_TOKEN`) | Sets `actioned` or `dismissed`; `block: true` hides the reported business.                                     |
 
 Media storage is explicit: the Worker passes `R2ObjectStorage` only when the
 three R2 credentials are complete. Missing or partial credentials leave media
@@ -370,6 +372,22 @@ IP/account in `ai_usage` kind `moderation`; three attempts in a UTC day block th
 scope. Owner image uploads are moderated in `media.confirm` after the R2 object
 and magic bytes are read and before the `media` row is created; a rejected image
 is deleted from R2 and counted in `ai_usage` kind `image_moderation`.
+
+### Report content
+
+`support.reportContent` is public and rate-limited by the same HTTP middleware as
+the rest of the API. It accepts `targetType` (`business`, `media`, `spot`),
+`targetId`, a designed `reason` and optional `details`; it stores the target, the
+resolved business, the reason and a SHA-256 hash of `cf-connecting-ip`, never the
+reported content. Media targets must match the media kind (`spot` only accepts
+`spot-audio`). A missing target answers `NOT_FOUND`.
+
+Reviewers read the queue through `GET /admin/content-reports` and resolve an item
+through `POST /admin/content-reports/:id/resolve` with
+`{ "status": "actioned" | "dismissed", "block": boolean }`. Blocking hides the
+business through `hidden_at`, so every public listing and detail route stops
+serving it. The UI submits from the business detail report action and from the
+landing report link.
 
 The CSAM Scanning Tool has no public API in the current Cloudflare docs. Enable
 it manually per zone: dashboard → **Caching** → **Configuration** → **CSAM

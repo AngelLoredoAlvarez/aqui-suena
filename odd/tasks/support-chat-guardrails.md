@@ -59,7 +59,7 @@ and `pnpm test`.
   assistant-button and sidebar-card wiring, link-click analytics, UI tests.
 - T7 — S7 — inline — report content: public rate-limited endpoint with the
   designed reasons, `WReportar`/`MReportar` wiring, review queue and
-  repeat-offender block, tests.
+  repeat-offender block, tests. DONE (2026-12-05).
 - T8 — S8 — inline — docs, full checks and staging validation: off-topic,
   es-MX/voseo, profanity, sexual text, adult images, owner upload rejection,
   links and report submissions.
@@ -136,3 +136,4 @@ in the spec.
   `*.pages.dev` deployment. The manual procedure is documented in
   `packages/api/README.md`; enabling it on the production zone remains a launch
   blocker.
+- L11 (2026-12-05): T6 merged as PR #197 (support chat, business/product detail screens and the web/mobile routes; UI 515 tests, API 1960, web 20, mobile 36, typecheck, Biome and the static web build green). T7 implemented: `content_reports` migration and schema; `SubmitContentReport` resolves the target business (media/spot kind checked) and stores reason, optional details and the hashed client IP, never the content; `ListContentReports` and `ResolveContentReport` back `GET /admin/content-reports` and `POST /admin/content-reports/:id/resolve`, where `block: true` hides the business through `hidden_at`; the shared `ReportContentScreen` is wired on web and mobile from the business detail report action and the landing report link. Checks: API 1997 tests, UI 529, mobile 61, web 30, coverage thresholds, typecheck, Biome and dependency-cruiser green. The Cloudflare CSAM Scanning Tool remains pending because the `*.pages.dev` deployment has no attached custom domain; T8 staging validation remains open.
