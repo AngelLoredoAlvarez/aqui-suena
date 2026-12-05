@@ -101,13 +101,7 @@ export default function AssistantPage() {
         </YStack>
       ) : (
         <YStack flex={1} minH="100vh" bg="bg" pb={media.xl ? 12 : 16}>
-          <PlayerDockLayout
-            player={
-              <YStack pt={12}>
-                <PersistentPlayer />
-              </YStack>
-            }
-          >
+          <PlayerDockLayout player={<PersistentPlayer />}>
             <YStack
               width="100%"
               maxW={1440}
