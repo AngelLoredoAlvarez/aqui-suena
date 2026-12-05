@@ -4,6 +4,9 @@ import { recordSupportLinkClick, sendSupportChat } from "@aqui-suena/api/client"
 import {
   type ChatLink,
   LandingSidebar,
+  PersistentPlayer,
+  PlayerDockLayout,
+  reportContentRoute,
   type SupportChatImage,
   SupportChatPanel,
   SupportChatScreen,
@@ -97,22 +100,50 @@ export default function AssistantPage() {
           />
         </YStack>
       ) : (
-        <YStack width="100%" maxW={1440} flex={1} minH="100vh" mx="auto" px={24} py={20}>
-          <XStack flex={1} minH={0} gap={20}>
-            <LandingSidebar
-              items={ads.data ?? []}
-              width={380}
-              recentSearchStore={typeof window === "undefined" ? undefined : window.localStorage}
-            />
-            <YStack flex={1} minW={0} minH={0}>
-              <SupportChatPanel
-                onClose={() => router.push("/")}
-                onOpenLink={openLink}
-                pickImage={pickImage}
-                chat={chat}
-              />
+        <YStack flex={1} minH="100vh" bg="bg" pb={media.xl ? 12 : 16}>
+          <PlayerDockLayout
+            player={
+              <YStack pt={12}>
+                <PersistentPlayer />
+              </YStack>
+            }
+          >
+            <YStack
+              width="100%"
+              maxW={1440}
+              flex={1}
+              minH={0}
+              mx="auto"
+              px={media.xl ? 24 : 12}
+              pt={media.xl ? 20 : 8}
+            >
+              <XStack flex={1} minH={0} gap={media.xl ? 20 : 16}>
+                <LandingSidebar
+                  items={ads.data ?? []}
+                  width={380}
+                  recentSearchStore={
+                    typeof window === "undefined" ? undefined : window.localStorage
+                  }
+                  showLegalLinks={false}
+                  onOpenReport={(businessId) =>
+                    router.push(
+                      businessId === null
+                        ? "/report"
+                        : reportContentRoute({ targetType: "business", targetId: businessId }),
+                    )
+                  }
+                />
+                <YStack flex={1} minW={0} minH={0}>
+                  <SupportChatPanel
+                    onClose={() => router.push("/")}
+                    onOpenLink={openLink}
+                    pickImage={pickImage}
+                    chat={chat}
+                  />
+                </YStack>
+              </XStack>
             </YStack>
-          </XStack>
+          </PlayerDockLayout>
         </YStack>
       )}
       <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" hidden />

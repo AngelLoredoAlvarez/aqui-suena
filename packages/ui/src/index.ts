@@ -40,6 +40,7 @@ export { PlayerCard } from "@aqui-suena/ui/player-card";
 export { PlayerLanding, useListenerStatus } from "@aqui-suena/ui/player-landing";
 export { LandingSidebar } from "@aqui-suena/ui/player-landing/components/landing-sidebar";
 export { PersistentPlayer } from "@aqui-suena/ui/player-landing/components/persistent-player";
+export { PlayerDockLayout } from "@aqui-suena/ui/player-landing/components/player-dock-layout";
 export {
   BusinessCard,
   type BusinessCardItem,
