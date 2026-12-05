@@ -37,7 +37,7 @@ export function ScrollbarThumb({
       {...size}
       rounded={999}
       opacity={visible ? 1 : 0}
-      pointerEvents={visible ? "auto" : "none"}
+      pointerEvents="none"
       z={2}
       style={{
         backgroundColor: dragging ? "rgba(128, 138, 150, 0.75)" : "rgba(128, 138, 150, 0.55)",
