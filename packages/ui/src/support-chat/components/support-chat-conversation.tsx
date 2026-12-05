@@ -5,6 +5,7 @@ import { BackButton } from "@aqui-suena/ui/shared/back-button";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { ChipsScroller } from "@aqui-suena/ui/support-chat/components/chips-scroller";
+import { scrollChatToEnd } from "@aqui-suena/ui/support-chat/components/support-chat-scroll";
 import type {
   ChatLink,
   SupportChatController,
@@ -13,7 +14,7 @@ import type {
 } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
 import { useSupportChat } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
 import { supportSuggestionChips } from "@aqui-suena/ui/support-chat/suggestions";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   Button,
   type GetRef,
@@ -139,6 +140,10 @@ export function SupportChatConversation({
     hoverRef: logHoverRef,
     orientation: "vertical",
   });
+
+  useEffect(() => {
+    scrollChatToEnd(logScrollRef.current);
+  }, [messages.length, pending, error]);
 
   const chips = supportSuggestionChips(dictionary).map((suggestion, index) => (
     <Button
