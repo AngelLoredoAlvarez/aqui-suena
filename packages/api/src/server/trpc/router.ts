@@ -39,7 +39,11 @@ import { createMediaRouter } from "@aqui-suena/api/server/routers/media/media";
 import { createPlansRouter } from "@aqui-suena/api/server/routers/plans/plans";
 import { createListenerRouter } from "@aqui-suena/api/server/routers/radio/listener";
 import { createSubscriptionsRouter } from "@aqui-suena/api/server/routers/subscriptions/subscriptions";
-import { createSupportRouter, type SupportAnswerer } from "@aqui-suena/api/server/routers/support";
+import {
+  createSupportRouter,
+  type SupportAnswerer,
+  type SupportReportSubmitter,
+} from "@aqui-suena/api/server/routers/support";
 import { router } from "@aqui-suena/api/server/trpc/trpc";
 
 export type BillingSurfaces = {
@@ -69,6 +73,7 @@ export function createAppRouter(
   imageModeration?: Pick<ImageModeration, "check">,
   imageModerationAbuse?: Pick<ModerationAbuseCounter, "record">,
   supportMetrics?: Pick<AssistantMetrics, "record">,
+  supportReport?: SupportReportSubmitter,
 ) {
   const supportAvailability = new SupportAssistantAvailability(featureFlags);
 
@@ -154,6 +159,7 @@ export function createAppRouter(
       featureFlags,
       answerImage,
       supportMetrics,
+      supportReport,
     ),
   });
 }

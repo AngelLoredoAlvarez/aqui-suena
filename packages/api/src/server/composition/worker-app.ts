@@ -23,6 +23,7 @@ import { AnswerImageQuery } from "@aqui-suena/api/domain/support/media/use-cases
 import { DescribeMediaImage } from "@aqui-suena/api/domain/support/media/use-cases/describe-media-image";
 import { IngestMediaInsight } from "@aqui-suena/api/domain/support/media/use-cases/ingest-media-insight";
 import { RetrieveMediaInsights } from "@aqui-suena/api/domain/support/media/use-cases/retrieve-media-insights";
+import type { ContentReportRepository } from "@aqui-suena/api/domain/support/reports/content-report";
 import {
   EmbeddingScopeGate,
   LayeredScopeGate,
@@ -35,6 +36,7 @@ import { D1PlanRepository } from "@aqui-suena/api/infrastructure/plans/d1-plan-r
 import { D1StationRepository } from "@aqui-suena/api/infrastructure/radio/d1-station-repository";
 import { D1AiUsageLedger } from "@aqui-suena/api/infrastructure/support/d1/d1-ai-usage-ledger";
 import { D1AssistantMetrics } from "@aqui-suena/api/infrastructure/support/d1/d1-assistant-metrics";
+import { D1ContentReports } from "@aqui-suena/api/infrastructure/support/d1/d1-content-reports";
 import { D1MediaInsightCandidates } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insight-candidates";
 import { D1MediaInsightKeywordIndex } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insight-keyword-index";
 import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insights-repository";
@@ -109,6 +111,7 @@ export interface WorkerCore {
   readonly answerImage: AnswerImageQuery | undefined;
   readonly textModeration?: OpenAiTextModeration;
   readonly imageModeration?: OpenAiImageModeration;
+  readonly contentReports: ContentReportRepository;
 }
 
 /**
@@ -265,6 +268,7 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
     answerImage,
     textModeration,
     imageModeration,
+    contentReports: new D1ContentReports(env.aqui_suena_db),
   };
 }
 
@@ -460,6 +464,7 @@ export function createWorkerApp(
     describeMediaImage: core.describeMediaImage,
     answerImage: core.answerImage,
     supportMetrics: assistantMetrics,
+    contentReports: core.contentReports,
     backgroundTasks,
     subscriptionNotifier,
     billing: {

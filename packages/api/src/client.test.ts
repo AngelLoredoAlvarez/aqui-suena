@@ -471,3 +471,37 @@ describe("recordSupportLinkClick", () => {
     });
   });
 });
+
+describe("submitContentReport", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("posts the report input", async () => {
+    mockByPath({ "/trpc/support.reportContent": { recorded: true, id: "report-1" } });
+
+    const { submitContentReport } = await import("@aqui-suena/api/client");
+    const result = await submitContentReport(
+      {
+        targetType: "business",
+        targetId: "biz-1",
+        reason: "illegal",
+        details: "Cobra sin dar servicio",
+      },
+      "https://api.example.com",
+    );
+
+    expect(result).toEqual({ recorded: true, id: "report-1" });
+
+    const [, init] = vi.mocked(globalThis.fetch).mock.calls[0] ?? [];
+
+    expect(JSON.parse(String(init?.body))).toEqual({
+      targetType: "business",
+      targetId: "biz-1",
+      reason: "illegal",
+      details: "Cobra sin dar servicio",
+    });
+  });
+});
