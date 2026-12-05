@@ -21,8 +21,10 @@ report. Chat scope, language, input/image moderation and conversation links are
 specified in `docs/specs/SPEC-support-chat-guardrails.md` (planned). The
 session-aware conversation history is specified in
 `docs/specs/SPEC-support-conversation-context.md` (planned); until it lands,
-`support.chat` remains stateless. This document remains the source for the
-agreed scope and its architectural constraints.
+`support.chat` remains stateless. Reply formatting (paragraphs, bullets and
+Markdown removal) is specified in
+`docs/specs/SPEC-support-reply-formatting.md` (planned). This document remains
+the source for the agreed scope and its architectural constraints.
 
 ## Goal
 

@@ -1,0 +1,134 @@
+# SPEC: Support reply formatting
+
+## Status
+
+Planned on 2026-12-05. Not implemented. This spec adopts recommendation B:
+plain-text formatting rules in the prompt, deterministic normalization on the
+server and a lightweight block renderer in the shared chat UI. No Markdown
+dependency is introduced.
+
+Related specs:
+
+- `docs/specs/SPEC-support-chatbot.md`: assistant scope and answer contract.
+- `docs/specs/SPEC-support-chat-guardrails.md`: language, moderation, links and
+  deterministic links.
+- `docs/specs/SPEC-support-conversation-context.md`: server-persisted context.
+
+## Goal
+
+Make model answers easy to scan in the chat bubble: short paragraphs separated
+by blank lines, one bullet per line, consistent spacing and no raw Markdown
+symbols. Lists of businesses, ideas or steps must not collapse into a single
+amontonado line.
+
+## Non-goals
+
+- No full Markdown renderer, HTML rendering, tables, headings, code blocks,
+  images or markdown links.
+- No change to answer validation, evidence rules, deterministic cards or model
+  selection.
+- No change to moderation, language policy, conversation storage or report
+  content.
+- No new screen, control or visual redesign; the existing bubble typography and
+  link cards stay.
+
+## Current state
+
+- `buildSupportPrompt` asks for a brief, clear answer but defines no formatting
+  contract (`packages/api/src/domain/support/answer/support-prompt.ts`).
+- `sanitizeSupportReply` strips URLs, rewrites voseo/Spain forms and handles the
+  app name, but leaves `**`, `-`, `#`, inline numbered items and multiple blank
+  lines untouched (`packages/api/src/domain/support/answer/support-reply.ts`).
+- The chat renders `message.text` inside one plain `<Text>`
+  (`packages/ui/src/support-chat/components/support-chat-conversation.tsx`).
+  Model Markdown is shown literally and inline lists stay in one block.
+
+## Format contract
+
+The normalized reply is plain text with these block rules:
+
+- Paragraphs are separated by exactly one blank line.
+- Lists use one item per line:
+  - unordered: `• ` followed by the item;
+  - ordered: `1. `, `2. `, ... when order matters.
+- No blank line between consecutive list items.
+- No Markdown emphasis, headings, blockquotes, code fences, tables or HTML.
+- No URLs, markdown links or identifiers; deterministic links remain cards.
+- No list item is concatenated with the previous paragraph or with another item.
+
+Prompt rules added in both locales:
+
+- Spanish: write short paragraphs (at most three sentences), separate blocks
+  with one blank line, enumerate with `•` and one item per line, and never use
+  Markdown, tables, headings or code blocks.
+- English: the equivalent rules with the same limits.
+
+## Server normalization
+
+Add a pure `formatSupportReply` step after validation and sanitization, before
+the reply is returned or persisted:
+
+1. Normalize line endings to `\n`, trim trailing spaces and trim the whole
+   reply.
+2. Convert line prefixes `- `, `* `, `+ ` and `• ` to `• `.
+3. Preserve ordered markers `1. `, `2. `, ... and normalize `1) ` to `1. `.
+4. If one line contains two or more ordered or bullet markers, split before
+   each marker so every item gets its own line. Do not split valid prose.
+5. Strip Markdown emphasis markers (`**`, `__`, `*` around words), heading
+   prefixes (`#` through `###### `), backticks and blockquote prefixes while
+   keeping their text.
+6. Collapse runs of blank lines to one; remove blank lines between adjacent
+   list items; keep one blank line between a paragraph and a list.
+7. Return text unchanged when it already follows the contract (idempotent).
+
+The step never adds facts, links or identifiers. Validation runs on the raw
+model reply before normalization; formatting cannot rescue an invalid answer.
+
+## UI rendering
+
+Add a shared `SupportMessageText` component that parses normalized text into
+blocks:
+
+- paragraph block: `<Text>` with the current typography and line height;
+- unordered list: one row per item with a fixed bullet column and a wrapping
+  text column;
+- ordered list: the same layout with the marker column.
+
+Blocks are separated with the existing bubble gap. The renderer uses only
+Tamagui primitives (`XStack`, `YStack`, `Text`) so web and native behave the
+same. It renders text only: no HTML, Markdown parser, external links or nested
+interactive elements. Link cards remain below the text exactly as today.
+
+## Ordering
+
+```text
+model raw reply
+  → validateSupportAnswer
+  → sanitizeSupportReply (URLs, language, app name)
+  → formatSupportReply (blocks, bullets, whitespace)
+  → API response and stored conversation text
+  → SupportMessageText renderer
+```
+
+## Acceptance criteria
+
+- A reply containing `**Negritas**`, `- item` or `1) item` renders without the
+  raw Markdown markers.
+- A reply with two inline ordered items is split into two rendered list rows.
+- Paragraphs and lists keep one blank block between them; list items stay
+  adjacent.
+- A reply already following the contract is unchanged (idempotence).
+- Existing URLs are still stripped before formatting; no new link or HTML path
+  is introduced.
+- Web and native render the same blocks with the current typography.
+- The full test suite, typecheck, Biome, dependency-cruiser, static web build and
+  a staging check of a multi-item answer pass.
+
+## Open decisions
+
+1. Whether ordered lists are needed in v1 or only `•` bullets. The proposal
+   keeps ordered markers when the model uses them.
+2. Whether to split long prose paragraphs deterministically. The proposal does
+   not split prose; the prompt handles length.
+3. Whether the formatter should apply to fallback messages. The proposal applies
+   it only to model replies; static fallbacks are already single sentences.
