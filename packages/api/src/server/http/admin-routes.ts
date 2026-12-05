@@ -2,12 +2,21 @@ import { PurgeExpiredBusinesses } from "@aqui-suena/api/domain/directory/use-cas
 import { DEFAULT_PLAN_CATALOG, seedPlans } from "@aqui-suena/api/domain/plans/catalog";
 import { harnessStations } from "@aqui-suena/api/domain/radio/harness";
 import { seedPlanVectors } from "@aqui-suena/api/domain/support/answer/plan-catalog";
+import { ListContentReports } from "@aqui-suena/api/domain/support/reports/use-cases/list-content-reports";
+import { ResolveContentReport } from "@aqui-suena/api/domain/support/reports/use-cases/resolve-content-report";
 import { D1PlanCatalogWriter } from "@aqui-suena/api/infrastructure/plans/d1-plan-catalog-writer";
 import { D1StationCatalogWriter } from "@aqui-suena/api/infrastructure/radio/d1-station-catalog-writer";
 import type { WorkerCore } from "@aqui-suena/api/server/composition/worker-app";
 import { isAdminAuthorized } from "@aqui-suena/api/server/http/middleware/admin-auth";
 import { isRateLimited } from "@aqui-suena/api/server/http/middleware/rate-limit";
 import type { WorkerEnv } from "@aqui-suena/api/server/worker-env";
+import * as v from "valibot";
+
+const REPORT_STATUSES = ["pending", "actioned", "dismissed"] as const;
+const resolveReportInput = v.object({
+  status: v.picklist(["actioned", "dismissed"]),
+  block: v.boolean(),
+});
 
 /**
  * Handles the admin-only endpoints that run before the Hono router so they can
@@ -97,5 +106,86 @@ export async function handleAdminRequest(
     return Response.json({ seeded });
   }
 
+  if (pathname === "/admin/content-reports") {
+    if (!isAdminAuthorized(request, env.ADMIN_TOKEN)) {
+      return new Response("Not found", { status: 404 });
+    }
+
+    if (request.method !== "GET") {
+      return new Response("Method not allowed", { status: 405 });
+    }
+
+    const url = new URL(request.url);
+    const status = url.searchParams.get("status") ?? "pending";
+
+    if (!(REPORT_STATUSES as readonly string[]).includes(status)) {
+      return new Response("invalid status", { status: 400 });
+    }
+
+    const limit = parsePageNumber(url.searchParams.get("limit"));
+    const offset = parsePageNumber(url.searchParams.get("offset"));
+
+    const page = await new ListContentReports({ reports: core.contentReports }).execute({
+      status: status as (typeof REPORT_STATUSES)[number],
+      ...(limit === undefined ? {} : { limit }),
+      ...(offset === undefined ? {} : { offset }),
+    });
+
+    return Response.json(page);
+  }
+
+  const resolveMatch = /^\/admin\/content-reports\/([^/]+)\/resolve$/.exec(pathname);
+
+  if (resolveMatch !== null) {
+    if (!isAdminAuthorized(request, env.ADMIN_TOKEN)) {
+      return new Response("Not found", { status: 404 });
+    }
+
+    if (request.method !== "POST") {
+      return new Response("Method not allowed", { status: 405 });
+    }
+
+    let body: unknown;
+
+    try {
+      body = await request.json();
+    } catch {
+      return new Response("invalid body", { status: 400 });
+    }
+
+    const parsed = v.safeParse(resolveReportInput, body);
+
+    if (!parsed.success) {
+      return new Response("invalid body", { status: 400 });
+    }
+
+    const id = decodeURIComponent(resolveMatch[1] ?? "");
+
+    const result = await new ResolveContentReport({
+      reports: core.contentReports,
+      businesses: core.directoryRepositories.business,
+    }).execute({ id, status: parsed.output.status, block: parsed.output.block });
+
+    if (result.status === "not_found") {
+      return new Response("Not found", { status: 404 });
+    }
+
+    if (result.status === "block_unavailable") {
+      return new Response("report has no business to block", { status: 409 });
+    }
+
+    return Response.json({ report: result.report, blocked: parsed.output.block });
+  }
+
   return undefined;
+}
+
+function parsePageNumber(value: string | null): number | undefined {
+  if (value === null || value.trim() === "") {
+    return undefined;
+  }
+
+  const parsed = Number(value);
+
+  return Number.isFinite(parsed) ? parsed : undefined;
 }

@@ -13,6 +13,8 @@ import type {
   DescribeMediaImage,
   DescribeMediaImageResult,
 } from "@aqui-suena/api/domain/support/media/use-cases/describe-media-image";
+import { contentReportInput } from "@aqui-suena/api/domain/support/reports/report-contract";
+import type { SubmitContentReport } from "@aqui-suena/api/domain/support/reports/use-cases/submit-content-report";
 import { protectedProcedure, publicProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
 import { TRPCError } from "@trpc/server";
 import * as v from "valibot";
@@ -119,6 +121,7 @@ function parseSupportInput(value: unknown): SupportInput {
 
 export type SupportAnswerer = Pick<AnswerSupportQuestion, "execute">;
 export type SupportImageAnswerer = Pick<AnswerImageQuery, "execute">;
+export type SupportReportSubmitter = Pick<SubmitContentReport, "execute">;
 
 async function assistantEnabled(
   availability?: Pick<SupportAssistantAvailability, "isEnabled">,
@@ -173,6 +176,7 @@ export function createSupportRouter(
   flags?: Pick<FeatureFlags, "isEnabled">,
   answerImage?: SupportImageAnswerer,
   metrics?: Pick<AssistantMetrics, "record">,
+  submitReport?: SupportReportSubmitter,
 ) {
   return router({
     status: publicProcedure.query(async () => ({
@@ -214,6 +218,25 @@ export function createSupportRouter(
       }
 
       return { reply: SUPPORT_FALLBACKS.noAi[locale], fallback: true, links: [] };
+    }),
+    reportContent: publicProcedure.input(contentReportInput).mutation(async ({ input, ctx }) => {
+      if (submitReport === undefined) {
+        throw new TRPCError({
+          code: "SERVICE_UNAVAILABLE",
+          message: "reporting is not available",
+        });
+      }
+
+      const result = await submitReport.execute({
+        ...input,
+        ...(ctx.clientIpHash === undefined ? {} : { ipHash: ctx.clientIpHash }),
+      });
+
+      if (result.status === "target_not_found") {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Report target not found" });
+      }
+
+      return { recorded: true, id: result.report.id };
     }),
     recordLinkClick: publicProcedure.input(recordLinkClickInput).mutation(async ({ input }) => {
       if (metrics === undefined) {

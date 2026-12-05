@@ -13,7 +13,10 @@ import type {
   ImageModeration,
   ModerationAbuseCounter,
 } from "@aqui-suena/api/domain/support/moderation/support-moderation";
+import type { ContentReportRepository } from "@aqui-suena/api/domain/support/reports/content-report";
+import { SubmitContentReport } from "@aqui-suena/api/domain/support/reports/use-cases/submit-content-report";
 import { InMemoryStationRepository } from "@aqui-suena/api/infrastructure/memory/radio/in-memory-station-repository";
+import { InMemoryContentReports } from "@aqui-suena/api/infrastructure/memory/support/in-memory-content-reports";
 import type { BackgroundTasks } from "@aqui-suena/api/server/background";
 import { createDeleteAccount } from "@aqui-suena/api/server/composition/accounts";
 import { defaultPlanRepository } from "@aqui-suena/api/server/composition/plans";
@@ -62,6 +65,7 @@ export interface AppOptions {
   imageModeration?: Pick<ImageModeration, "check">;
   imageModerationAbuse?: Pick<ModerationAbuseCounter, "record">;
   supportMetrics?: Pick<AssistantMetrics, "record">;
+  contentReports?: ContentReportRepository;
   backgroundTasks?: BackgroundTasks;
   paymentCustomerDeleter?: PaymentCustomerDeleter;
   subscriptionNotifier?: SubscriptionNotifier;
@@ -91,6 +95,14 @@ export function createApp(options: AppOptions): Hono {
     supabaseSecretKey: options.supabaseSecretKey,
   });
 
+  const contentReports = options.contentReports ?? new InMemoryContentReports();
+
+  const submitContentReport = new SubmitContentReport({
+    reports: contentReports,
+    businesses: directoryRepositories.business,
+    media: directoryRepositories.media,
+  });
+
   const appRouter = createAppRouter(
     planRepository,
     directoryRepositories,
@@ -108,6 +120,7 @@ export function createApp(options: AppOptions): Hono {
     options.imageModeration,
     options.imageModerationAbuse,
     options.supportMetrics,
+    submitContentReport,
   );
 
   const supabase = createSupabaseFromEnv(options.supabaseUrl, options.supabaseAnonKey);

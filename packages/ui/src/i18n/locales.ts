@@ -63,6 +63,17 @@ export type Dictionary = {
   readonly privacyNotice: string;
   readonly termsAndConditions: string;
   readonly reportContent: string;
+  readonly reportQuestion: string;
+  readonly reportIntro: string;
+  readonly reportReasonIllegal: string;
+  readonly reportReasonUnauthorized: string;
+  readonly reportReasonSexualViolence: string;
+  readonly reportReasonImpersonation: string;
+  readonly reportReasonOther: string;
+  readonly reportSubmit: string;
+  readonly reportCancel: string;
+  readonly reportSending: string;
+  readonly reportError: string;
   readonly allFilter: string;
   readonly openNowFilter: string;
   readonly deliveryFilter: string;
@@ -268,6 +279,17 @@ export const es: Dictionary = {
   privacyNotice: "Aviso de privacidad",
   termsAndConditions: "Términos y condiciones",
   reportContent: "Reportar contenido",
+  reportQuestion: "¿Qué pasa con este contenido?",
+  reportIntro: "Revisamos cada reporte. Puedes reportar flyers, imágenes y spots de audio.",
+  reportReasonIllegal: "Ilegal, engañoso o fraudulento",
+  reportReasonUnauthorized: "Usa imagen, música o voz sin permiso",
+  reportReasonSexualViolence: "Contenido sexual o violento",
+  reportReasonImpersonation: "Suplanta a otro negocio o persona",
+  reportReasonOther: "Otro motivo",
+  reportSubmit: "Enviar reporte",
+  reportCancel: "Cancelar",
+  reportSending: "Enviando…",
+  reportError: "No se pudo enviar el reporte. Intenta de nuevo.",
   allFilter: "Todos",
   openNowFilter: "Abierto ahora",
   deliveryFilter: "A domicilio",
@@ -393,6 +415,17 @@ export const en: Dictionary = {
   privacyNotice: "Privacy notice",
   termsAndConditions: "Terms and conditions",
   reportContent: "Report content",
+  reportQuestion: "What is wrong with this content?",
+  reportIntro: "We review every report. You can report flyers, images and audio spots.",
+  reportReasonIllegal: "Illegal, misleading or fraudulent",
+  reportReasonUnauthorized: "Uses image, music or voice without permission",
+  reportReasonSexualViolence: "Sexual or violent content",
+  reportReasonImpersonation: "Impersonates another business or person",
+  reportReasonOther: "Other reason",
+  reportSubmit: "Send report",
+  reportCancel: "Cancel",
+  reportSending: "Sending…",
+  reportError: "The report could not be sent. Try again.",
   allFilter: "All",
   openNowFilter: "Open now",
   deliveryFilter: "Delivery",

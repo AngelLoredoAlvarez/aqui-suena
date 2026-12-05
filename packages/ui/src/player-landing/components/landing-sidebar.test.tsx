@@ -473,3 +473,35 @@ describe("LandingSidebar", () => {
     expect(screen.getByText("Report content")).toBeTruthy();
   });
 });
+
+describe("LandingSidebar report link", () => {
+  afterEach(cleanup);
+
+  it("reports the selected business", () => {
+    const onOpenReport = vi.fn();
+
+    renderWithProviders(<LandingSidebar items={ITEMS} width={380} onOpenReport={onOpenReport} />, {
+      locale: "en",
+    });
+
+    fireEvent.click(screen.getByTestId("business-card-a"));
+    fireEvent.click(screen.getByTestId("landing-report-content"));
+
+    expect(onOpenReport).toHaveBeenCalledWith("a");
+  });
+
+  it("keeps the report link disabled until a business is selected", () => {
+    const onOpenReport = vi.fn();
+
+    renderWithProviders(<LandingSidebar items={ITEMS} width={380} onOpenReport={onOpenReport} />, {
+      locale: "en",
+    });
+
+    const link = screen.getByTestId("landing-report-content");
+    expect(link.getAttribute("aria-disabled")).toBe("true");
+
+    fireEvent.click(link);
+
+    expect(onOpenReport).not.toHaveBeenCalled();
+  });
+});

@@ -5,6 +5,7 @@ import {
   assistantStats,
   businesses,
   cfdiInvoices,
+  contentReports,
   flyers,
   hours,
   listenSessions,
@@ -500,6 +501,38 @@ describe("assistantStats", () => {
     expect(indexColumns(assistantStats, "assistant_stats_business_day_idx")).toEqual([
       "business_id",
       "day",
+    ]);
+  });
+});
+
+describe("contentReports", () => {
+  it("stores the target, reason, IP hash and review state", () => {
+    expect(columnNames(contentReports)).toEqual([
+      "id",
+      "target_type",
+      "target_id",
+      "business_id",
+      "reason",
+      "details",
+      "status",
+      "ip_hash",
+      "created_at",
+      "reviewed_at",
+    ]);
+    expect(columnByName(contentReports, "status")?.default).toBe("pending");
+    expect(columnByName(contentReports, "details")?.notNull).toBe(false);
+    expect(columnByName(contentReports, "ip_hash")?.notNull).toBe(false);
+    expect(columnByName(contentReports, "reviewed_at")?.notNull).toBe(false);
+  });
+
+  it("indexes pending reports and reports per business", () => {
+    expect(indexColumns(contentReports, "content_reports_status_created_idx")).toEqual([
+      "status",
+      "created_at",
+    ]);
+    expect(indexColumns(contentReports, "content_reports_business_created_idx")).toEqual([
+      "business_id",
+      "created_at",
     ]);
   });
 });

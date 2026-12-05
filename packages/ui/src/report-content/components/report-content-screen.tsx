@@ -1,0 +1,180 @@
+import type { ContentReportInput } from "@aqui-suena/api/client";
+import { useLocale } from "@aqui-suena/ui/i18n";
+import { BackButton } from "@aqui-suena/ui/shared/back-button";
+import { useState } from "react";
+import { Button, ScrollView, Text, XStack, YStack } from "tamagui";
+
+export type ReportContentVariant = "web" | "mobile";
+
+export type ReportContentTarget = Pick<ContentReportInput, "targetType" | "targetId">;
+
+export type ReportContentScreenProps = {
+  variant: ReportContentVariant;
+  target: ReportContentTarget | null;
+  onBack: () => void;
+  onSubmit: (input: ContentReportInput) => Promise<{ recorded: boolean }>;
+  onSubmitted?: () => void;
+};
+
+export function ReportContentScreen({
+  variant,
+  target,
+  onBack,
+  onSubmit,
+  onSubmitted,
+}: ReportContentScreenProps) {
+  const { dictionary } = useLocale();
+  const isCompact = variant === "mobile";
+  const [reason, setReason] = useState<ContentReportInput["reason"]>("illegal");
+  const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const reasons: { value: ContentReportInput["reason"]; label: string }[] = [
+    { value: "illegal", label: dictionary.reportReasonIllegal },
+    { value: "unauthorized", label: dictionary.reportReasonUnauthorized },
+    { value: "sexual_violence", label: dictionary.reportReasonSexualViolence },
+    { value: "impersonation", label: dictionary.reportReasonImpersonation },
+    { value: "other", label: dictionary.reportReasonOther },
+  ];
+
+  const canSubmit = target !== null && !sending;
+
+  const submit = async (): Promise<void> => {
+    if (target === null || sending) {
+      return;
+    }
+
+    setSending(true);
+    setFailed(false);
+
+    try {
+      await onSubmit({ ...target, reason });
+      onSubmitted?.();
+    } catch {
+      setFailed(true);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <YStack flex={1} minH={0} bg="bg" pt={8} pb={16}>
+      <XStack height={56} px={12} gap={10} items="center" shrink={0}>
+        <BackButton testID="report-content-back" label={dictionary.back} onPress={onBack} />
+        <Text flex={1} color="text" fontWeight="700" fontSize={18} numberOfLines={1}>
+          {dictionary.reportContent}
+        </Text>
+      </XStack>
+
+      <ScrollView flex={1} minH={0} showsVerticalScrollIndicator={false}>
+        <YStack
+          testID="report-content-body"
+          gap={10}
+          px={isCompact ? 16 : 24}
+          width="100%"
+          maxW={isCompact ? undefined : 640}
+          mx={isCompact ? undefined : "auto"}
+        >
+          <YStack
+            gap={6}
+            py={14}
+            px={16}
+            bg="surface"
+            borderWidth={1}
+            borderColor="borderColor"
+            rounded={24}
+          >
+            <Text color="text" fontWeight="700" fontSize={14}>
+              {dictionary.reportQuestion}
+            </Text>
+            <Text color="muted" fontSize={13}>
+              {dictionary.reportIntro}
+            </Text>
+          </YStack>
+
+          {reasons.map((entry) => {
+            const selected = entry.value === reason;
+
+            return (
+              <Button
+                key={entry.value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onPress={() => setReason(entry.value)}
+                minH={52}
+                px={14}
+                py={12}
+                gap={12}
+                justify="flex-start"
+                bg="surface"
+                borderWidth={1}
+                borderColor={selected ? "accent" : "borderColor"}
+                rounded={18}
+              >
+                <YStack
+                  width={22}
+                  height={22}
+                  shrink={0}
+                  rounded={999}
+                  borderWidth={2}
+                  borderColor={selected ? "accent" : "borderColor"}
+                  items="center"
+                  justify="center"
+                >
+                  {selected ? <YStack width={10} height={10} rounded={999} bg="accent" /> : null}
+                </YStack>
+                <Text flex={1} color="text" fontSize={14} style={{ textAlign: "left" }}>
+                  {entry.label}
+                </Text>
+              </Button>
+            );
+          })}
+
+          {failed ? (
+            <Text role="alert" color="error" fontSize={13}>
+              {dictionary.reportError}
+            </Text>
+          ) : null}
+        </YStack>
+      </ScrollView>
+
+      <YStack
+        testID="report-content-actions"
+        gap={8}
+        px={isCompact ? 16 : 24}
+        width="100%"
+        maxW={isCompact ? undefined : 640}
+        mx={isCompact ? undefined : "auto"}
+        shrink={0}
+      >
+        <Button
+          testID="report-content-submit"
+          type="button"
+          disabled={!canSubmit}
+          onPress={() => void submit()}
+          minH={48}
+          bg="accent"
+          rounded={999}
+          opacity={canSubmit ? 1 : 0.5}
+        >
+          <Text color="onAccent" fontWeight="700" fontSize={14}>
+            {sending ? dictionary.reportSending : dictionary.reportSubmit}
+          </Text>
+        </Button>
+        <Button
+          testID="report-content-cancel"
+          type="button"
+          onPress={onBack}
+          minH={48}
+          bg="surface2"
+          rounded={999}
+        >
+          <Text color="text" fontWeight="700" fontSize={14}>
+            {dictionary.reportCancel}
+          </Text>
+        </Button>
+      </YStack>
+    </YStack>
+  );
+}

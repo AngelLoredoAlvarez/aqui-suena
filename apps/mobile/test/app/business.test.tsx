@@ -46,14 +46,18 @@ vi.mock("tamagui", () => ({
 
 vi.mock("@aqui-suena/ui", () => ({
   useLocale: () => ({ dictionary: { linkKindFlyer: "Flyer" } }),
+  reportContentRoute: ({ targetType, targetId }: { targetType: string; targetId: string }) =>
+    `/report?targetType=${targetType}&targetId=${targetId}`,
   BusinessDetailScreen: ({
     onBack,
     onOpenProduct,
     onOpenProducts,
+    onReport,
   }: {
     onBack?: () => void;
     onOpenProduct?: (id: string) => void;
     onOpenProducts?: () => void;
+    onReport?: () => void;
   }) =>
     React.createElement(
       "div",
@@ -65,6 +69,7 @@ vi.mock("@aqui-suena/ui", () => ({
         "product",
       ),
       React.createElement("button", { type: "button", onClick: onOpenProducts }, "products"),
+      React.createElement("button", { type: "button", onClick: onReport }, "report"),
     ),
   FlyerLightbox: ({ item, onClose }: { item: unknown; onClose?: () => void }) =>
     item === null
@@ -114,6 +119,9 @@ describe("BusinessScreen", () => {
 
     fireEvent.click(screen.getByTestId("flyer"));
     expect(router.replace).toHaveBeenCalledWith("/business/abc");
+
+    fireEvent.click(screen.getByText("report"));
+    expect(router.push).toHaveBeenCalledWith("/report?targetType=business&targetId=abc");
   });
 
   it("skips the flyer query without a flyer param", () => {
