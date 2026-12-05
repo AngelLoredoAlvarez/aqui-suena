@@ -2,6 +2,8 @@ import { sendSupportChat } from "@aqui-suena/api/client";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { Icon, type IconName } from "@aqui-suena/ui/shared";
 import { BackButton } from "@aqui-suena/ui/shared/back-button";
+import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
+import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { ChipsScroller } from "@aqui-suena/ui/support-chat/components/chips-scroller";
 import type {
   ChatLink,
@@ -11,8 +13,21 @@ import type {
 } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
 import { useSupportChat } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
 import { supportSuggestionChips } from "@aqui-suena/ui/support-chat/suggestions";
-import { type ReactNode, useState } from "react";
-import { Button, Input, ScrollView, Text, useMedia, View, XStack, YStack } from "tamagui";
+import { type ReactNode, useRef, useState } from "react";
+import {
+  Button,
+  type GetRef,
+  Input,
+  ScrollView,
+  type TamaguiElement,
+  Text,
+  useMedia,
+  View,
+  XStack,
+  YStack,
+} from "tamagui";
+
+type ScrollViewElement = GetRef<typeof ScrollView>;
 
 export type SupportChatVariant = "panel" | "screen";
 
@@ -117,6 +132,13 @@ export function SupportChatConversation({
   const [draft, setDraft] = useState("");
   const [pendingImage, setPendingImage] = useState<SupportChatImage | null>(null);
   const [imageError, setImageError] = useState(false);
+  const logScrollRef = useRef<ScrollViewElement>(null);
+  const logHoverRef = useRef<TamaguiElement>(null);
+  const logScrollbar = useHoverScrollbar({
+    scrollRef: logScrollRef,
+    hoverRef: logHoverRef,
+    orientation: "vertical",
+  });
 
   const chips = supportSuggestionChips(dictionary).map((suggestion, index) => (
     <Button
@@ -242,8 +264,24 @@ export function SupportChatConversation({
         ) : null}
       </XStack>
 
-      <YStack testID="support-chat-log" role="log" aria-live="polite" flex={1} minH={0} gap={10}>
-        <ScrollView flex={1} minH={0} showsVerticalScrollIndicator={false}>
+      <YStack
+        ref={logHoverRef}
+        testID="support-chat-log"
+        role="log"
+        aria-live="polite"
+        position="relative"
+        flex={1}
+        minH={0}
+        gap={10}
+      >
+        <ScrollView
+          ref={logScrollRef}
+          testID="support-chat-scroll"
+          className="hide-native-scrollbar"
+          flex={1}
+          minH={0}
+          showsVerticalScrollIndicator={false}
+        >
           <YStack gap={10} pb={8}>
             {messages.map((message) => (
               <YStack
@@ -312,6 +350,14 @@ export function SupportChatConversation({
             ) : null}
           </YStack>
         </ScrollView>
+        <ScrollbarThumb
+          testID="support-chat-scroll-thumb"
+          orientation="vertical"
+          geometry={logScrollbar.geometry}
+          visible={logScrollbar.visible}
+          dragging={logScrollbar.dragging}
+          thumbRef={logScrollbar.thumbRef}
+        />
       </YStack>
 
       <YStack testID="support-chat-composer-group" shrink={0} gap={6}>

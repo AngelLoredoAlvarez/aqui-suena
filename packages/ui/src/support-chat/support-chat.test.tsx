@@ -66,6 +66,12 @@ describe("SupportChatScreen", () => {
 
     expect(screen.getByText(/Hola, soy el asistente de Aquí Suena/)).toBeTruthy();
     expect(screen.getByTestId("support-chat-input")).toBeTruthy();
+    expect(
+      screen.getByTestId("support-chat-scroll").classList.contains("hide-native-scrollbar"),
+    ).toBe(true);
+    expect(screen.getByTestId("support-chat-scroll-thumb").getAttribute("data-visible")).toBe(
+      "false",
+    );
   });
 
   it("sends the message, shows the loading state and renders the answer with links", async () => {

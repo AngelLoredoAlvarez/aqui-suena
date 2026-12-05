@@ -41,12 +41,14 @@ export function LandingSidebar({
   recentSearchStore,
   onSelectBusiness,
   onOpenReport,
+  showLegalLinks = true,
 }: {
   items: readonly AdsCarouselItem[];
   width: number;
   recentSearchStore?: RecentSearchStore;
   onSelectBusiness?: (businessId: string) => void;
   onOpenReport?: (businessId: string | null) => void;
+  showLegalLinks?: boolean;
 }) {
   const { dictionary } = useLocale();
   const [filter, setFilter] = useState<Filter>("all");
@@ -343,30 +345,34 @@ export function LandingSidebar({
           {listContent}
         </ScrollView>
       )}
-      <XStack flexWrap="nowrap" gap={10} mt="auto" pt={6}>
-        {legalLinks.map((link) => (
-          <Button
-            key={link.label}
-            testID={link.label === dictionary.reportContent ? "landing-report-content" : undefined}
-            type="button"
-            disabled={link.disabled}
-            bg="transparent"
-            borderWidth={0}
-            p={0}
-            minH={24}
-            onPress={link.onPress}
-          >
-            <Text
-              color="muted"
-              fontSize={legalFontSize}
-              fontWeight="600"
-              textDecorationLine="underline"
+      {showLegalLinks ? (
+        <XStack flexWrap="nowrap" gap={10} mt="auto" pt={6}>
+          {legalLinks.map((link) => (
+            <Button
+              key={link.label}
+              testID={
+                link.label === dictionary.reportContent ? "landing-report-content" : undefined
+              }
+              type="button"
+              disabled={link.disabled}
+              bg="transparent"
+              borderWidth={0}
+              p={0}
+              minH={24}
+              onPress={link.onPress}
             >
-              {link.label}
-            </Text>
-          </Button>
-        ))}
-      </XStack>
+              <Text
+                color="muted"
+                fontSize={legalFontSize}
+                fontWeight="600"
+                textDecorationLine="underline"
+              >
+                {link.label}
+              </Text>
+            </Button>
+          ))}
+        </XStack>
+      ) : null}
     </YStack>
   );
 }

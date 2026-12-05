@@ -472,6 +472,16 @@ describe("LandingSidebar", () => {
     expect(screen.getByText("Terms and conditions")).toBeTruthy();
     expect(screen.getByText("Report content")).toBeTruthy();
   });
+
+  it("hides the footer legal links when asked", () => {
+    renderWithProviders(<LandingSidebar items={ITEMS} width={380} showLegalLinks={false} />, {
+      locale: "en",
+    });
+
+    expect(screen.queryByText("Privacy notice")).toBeNull();
+    expect(screen.queryByText("Terms and conditions")).toBeNull();
+    expect(screen.queryByText("Report content")).toBeNull();
+  });
 });
 
 describe("LandingSidebar report link", () => {

@@ -48,6 +48,24 @@ const PROFANITY_WORDS = [
   "imbecil",
 ] as const;
 
+const SEXUAL_WORDS = [
+  "sexo",
+  "sexual",
+  "sexuales",
+  "porno",
+  "pornografia",
+  "pornografico",
+  "pornografica",
+  "desnudo",
+  "desnuda",
+  "desnudos",
+  "desnudas",
+  "erotico",
+  "erotica",
+  "eroticos",
+  "eroticas",
+] as const;
+
 const NORMALIZE_DIACRITICS = /\p{M}/gu;
 const WORD_SPLIT = /[^\p{L}\p{N}]+/u;
 
@@ -55,11 +73,16 @@ export function normalizeProfanityText(value: string): string {
   return value.normalize("NFD").replace(NORMALIZE_DIACRITICS, "").toLowerCase().trim();
 }
 
-export function detectSpanishProfanity(text: string): ModerationCategory[] {
-  const normalized = normalizeProfanityText(text);
-  const words = new Set(normalized.split(WORD_SPLIT).filter(Boolean));
+function matchesLexicon(text: string, lexicon: readonly string[]): boolean {
+  const words = new Set(normalizeProfanityText(text).split(WORD_SPLIT).filter(Boolean));
 
-  return PROFANITY_WORDS.some((word) => words.has(normalizeProfanityText(word)))
-    ? ["profanity"]
-    : [];
+  return lexicon.some((word) => words.has(normalizeProfanityText(word)));
+}
+
+export function detectSpanishProfanity(text: string): ModerationCategory[] {
+  return matchesLexicon(text, PROFANITY_WORDS) ? ["profanity"] : [];
+}
+
+export function detectSpanishSexualContent(text: string): ModerationCategory[] {
+  return matchesLexicon(text, SEXUAL_WORDS) ? ["sexual"] : [];
 }

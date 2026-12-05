@@ -28,7 +28,10 @@ import type {
   MediaInsightRetrievalMatch,
   MediaInsightRetriever,
 } from "@aqui-suena/api/domain/support/media/media-insight-retriever";
-import { detectSpanishProfanity } from "@aqui-suena/api/domain/support/moderation/spanish-profanity";
+import {
+  detectSpanishProfanity,
+  detectSpanishSexualContent,
+} from "@aqui-suena/api/domain/support/moderation/spanish-profanity";
 import type {
   ModerationAbuseCounter,
   TextModeration,
@@ -184,7 +187,7 @@ export class AnswerSupportQuestion {
       }
     }
 
-    const local = detectSpanishProfanity(message);
+    const local = [...detectSpanishProfanity(message), ...detectSpanishSexualContent(message)];
 
     if (local.length > 0) {
       await this.recordModerationAttempt(scopes);

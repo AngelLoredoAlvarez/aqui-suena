@@ -794,6 +794,41 @@ describe("AnswerSupportQuestion", () => {
     expect(answer.calls).toEqual([]);
   });
 
+  it("blocks local Spanish sexual content without the provider or the model", async () => {
+    const answer = new FakeAnswer();
+    const moderation = new FakeTextModeration();
+    const abuse = new FakeAbuseCounter();
+    const planCalls: string[] = [];
+
+    const useCase = new AnswerSupportQuestion({
+      plans: {
+        async retrieve(message) {
+          planCalls.push(message);
+
+          return plans;
+        },
+      },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+      textModeration: moderation,
+      moderationAbuse: abuse,
+    });
+
+    const result = await useCase.execute({
+      message: "quiero contenido sexual explícito",
+      locale: "es",
+      actor: { ipHash: "hash" },
+    });
+
+    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.blocked.es, fallback: true, links: [] });
+    expect(moderation.calls).toEqual([]);
+    expect(abuse.recorded).toEqual([["ip:hash"]]);
+    expect(planCalls).toEqual([]);
+    expect(answer.calls).toEqual([]);
+  });
+
   it("blocks provider-flagged sexual text without the model", async () => {
     const answer = new FakeAnswer();
 
