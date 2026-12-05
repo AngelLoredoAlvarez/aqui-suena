@@ -1,5 +1,6 @@
 import {
   detectSpanishProfanity,
+  detectSpanishSexualContent,
   normalizeProfanityText,
 } from "@aqui-suena/api/domain/support/moderation/spanish-profanity";
 import { describe, expect, it } from "vitest";
@@ -19,6 +20,16 @@ describe("spanish profanity lexicon", () => {
   it("does not match a lexicon word inside a longer word", () => {
     expect(detectSpanishProfanity("la cosos y los soses")).toEqual([]);
     expect(detectSpanishProfanity("pendejada")).toEqual([]);
+  });
+
+  it("detects sexual content as a whole word", () => {
+    expect(detectSpanishSexualContent("quiero contenido sexual explícito")).toContain("sexual");
+    expect(detectSpanishSexualContent("busco porno")).toContain("sexual");
+    expect(detectSpanishSexualContent("mándame desnudos")).toContain("sexual");
+  });
+
+  it("does not match a sexual word inside a longer word", () => {
+    expect(detectSpanishSexualContent("sexualidad")).toEqual([]);
   });
 
   it("returns no categories for clean text", () => {
