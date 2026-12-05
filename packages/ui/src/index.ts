@@ -1,5 +1,17 @@
 export type { AdsCarouselItem, AdsCarouselProps } from "@aqui-suena/ui/ads-carousel";
 export { AdsCarousel } from "@aqui-suena/ui/ads-carousel";
+export {
+  BusinessDetailScreen,
+  type BusinessDetailScreenProps,
+  type BusinessDetailVariant,
+  BusinessDetailView,
+  BusinessProductsScreen,
+  type BusinessProductsScreenProps,
+} from "@aqui-suena/ui/business-detail";
+export {
+  FlyerLightbox,
+  type FlyerLightboxItem,
+} from "@aqui-suena/ui/flyer-lightbox/flyer-lightbox";
 export type { LocaleContextValue, LocaleProviderProps } from "@aqui-suena/ui/i18n/locale-context";
 export { LocaleProvider, useLocale } from "@aqui-suena/ui/i18n/locale-context";
 export type { AsyncLocaleStore, LocaleStore } from "@aqui-suena/ui/i18n/locale-storage";
@@ -26,5 +38,34 @@ export type {
 } from "@aqui-suena/ui/player-card";
 export { PlayerCard } from "@aqui-suena/ui/player-card";
 export { PlayerLanding, useListenerStatus } from "@aqui-suena/ui/player-landing";
+export { LandingSidebar } from "@aqui-suena/ui/player-landing/components/landing-sidebar";
+export { PersistentPlayer } from "@aqui-suena/ui/player-landing/components/persistent-player";
+export {
+  BusinessCard,
+  type BusinessCardItem,
+} from "@aqui-suena/ui/player-landing/components/sidebar/business-card";
+export {
+  ProductDetailScreen,
+  type ProductDetailScreenProps,
+  type ProductDetailVariant,
+  ProductDetailView,
+} from "@aqui-suena/ui/product-detail";
 export { MobileSearchScreen } from "@aqui-suena/ui/search/components/mobile-search-screen";
-export { SharedButton, UiProvider } from "@aqui-suena/ui/shared";
+export {
+  Icon,
+  type IconName,
+  type IconTone,
+  SharedButton,
+  UiProvider,
+} from "@aqui-suena/ui/shared";
+export {
+  type ChatLink,
+  type SupportChatController,
+  type SupportChatImage,
+  SupportChatPanel,
+  type SupportChatPanelProps,
+  SupportChatScreen,
+  type SupportChatScreenProps,
+  type SupportChatSend,
+  useSupportChat,
+} from "@aqui-suena/ui/support-chat";

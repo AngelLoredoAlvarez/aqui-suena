@@ -5,5 +5,11 @@ import { useRouter } from "expo-router";
 export default function SearchScreen() {
   const router = useRouter();
 
-  return <MobileSearchScreen recentSearchStore={AsyncStorage} onBack={() => router.back()} />;
+  return (
+    <MobileSearchScreen
+      recentSearchStore={AsyncStorage}
+      onBack={() => router.back()}
+      onSelectBusiness={(item) => router.push(`/business/${encodeURIComponent(item.id)}`)}
+    />
+  );
 }

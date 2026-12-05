@@ -1,0 +1,418 @@
+import { sendSupportChat } from "@aqui-suena/api/client";
+import { useLocale } from "@aqui-suena/ui/i18n";
+import { Icon, type IconName } from "@aqui-suena/ui/shared";
+import { BackButton } from "@aqui-suena/ui/shared/back-button";
+import { ChipsScroller } from "@aqui-suena/ui/support-chat/components/chips-scroller";
+import type {
+  ChatLink,
+  SupportChatController,
+  SupportChatImage,
+  SupportChatSend,
+} from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
+import { useSupportChat } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
+import { supportSuggestionChips } from "@aqui-suena/ui/support-chat/suggestions";
+import { type ReactNode, useState } from "react";
+import { Button, Input, ScrollView, Text, useMedia, View, XStack, YStack } from "tamagui";
+
+export type SupportChatVariant = "panel" | "screen";
+
+export type SupportChatConversationProps = {
+  variant: SupportChatVariant;
+  onClose?: () => void;
+  onOpenLink: (link: ChatLink) => void;
+  send?: SupportChatSend;
+  pickImage?: () => Promise<SupportChatImage | null>;
+  chat?: SupportChatController;
+};
+
+function initials(label: string): string {
+  return label
+    .split(/\s+/)
+    .filter((part) => part.length > 0)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+function linkIcon(kind: ChatLink["kind"]): IconName {
+  return kind === "flyer" ? "image" : "store";
+}
+
+function linkKey(link: ChatLink): string {
+  return link.productId ?? link.flyerId ?? link.businessId;
+}
+
+function SupportLinkCard({
+  link,
+  onPress,
+  kindLabel,
+}: {
+  link: ChatLink;
+  onPress: () => void;
+  kindLabel: string;
+}) {
+  return (
+    <Button
+      testID={`support-chat-link-${link.kind}-${linkKey(link)}`}
+      type="button"
+      minH={64}
+      p={10}
+      gap={10}
+      items="center"
+      justify="flex-start"
+      bg="surface2"
+      borderWidth={1}
+      borderColor="borderColor"
+      rounded={16}
+      onPress={onPress}
+    >
+      <YStack
+        width={44}
+        height={44}
+        shrink={0}
+        bg="surface"
+        rounded={12}
+        items="center"
+        justify="center"
+      >
+        {initials(link.label).length > 0 ? (
+          <Text color="text" fontWeight="700" fontSize={14}>
+            {initials(link.label)}
+          </Text>
+        ) : (
+          <Icon name={linkIcon(link.kind)} size={20} tone="muted" />
+        )}
+      </YStack>
+      <YStack flex={1} minW={0} gap={2} items="flex-start">
+        <Text color="text" fontWeight="700" fontSize={14} numberOfLines={1}>
+          {link.label}
+        </Text>
+        <Text color="muted" fontSize={12} numberOfLines={1}>
+          {kindLabel}
+        </Text>
+      </YStack>
+      <Icon name="chevron-right" size={18} tone="muted" />
+    </Button>
+  );
+}
+
+export function SupportChatConversation({
+  variant,
+  onClose,
+  onOpenLink,
+  send = (input) => sendSupportChat(input),
+  pickImage,
+  chat: injectedChat,
+}: SupportChatConversationProps) {
+  const { dictionary, locale } = useLocale();
+  const media = useMedia();
+  const showChips = !media.md;
+  const ownChat = useSupportChat({
+    send,
+    greeting: dictionary.assistantGreeting,
+    locale,
+  });
+  const chat = injectedChat ?? ownChat;
+  const { messages, pending, error, sendMessage } = chat;
+  const [draft, setDraft] = useState("");
+  const [pendingImage, setPendingImage] = useState<SupportChatImage | null>(null);
+  const [imageError, setImageError] = useState(false);
+
+  const chips = supportSuggestionChips(dictionary).map((suggestion, index) => (
+    <Button
+      key={`${suggestion.label}-${index}`}
+      testID={`support-chat-suggestion-${index}`}
+      type="button"
+      height={30}
+      minH={30}
+      py={0}
+      px={10}
+      shrink={0}
+      bg="surface2"
+      borderWidth={1}
+      borderColor="borderColor"
+      rounded={999}
+      onPress={() => sendSuggestion(suggestion.prompt)}
+    >
+      <Text color="text" fontSize={12} fontWeight="600" lineHeight={14}>
+        {suggestion.label}
+      </Text>
+    </Button>
+  ));
+
+  const kindLabels: Record<ChatLink["kind"], string> = {
+    business: dictionary.linkKindBusiness,
+    product: dictionary.linkKindProduct,
+    flyer: dictionary.linkKindFlyer,
+  };
+
+  const submit = (): void => {
+    if (draft.trim().length === 0) {
+      return;
+    }
+
+    const value = draft;
+    const image = pendingImage;
+    setDraft("");
+    setPendingImage(null);
+    void sendMessage(value, image ?? undefined);
+  };
+
+  const attach = async (): Promise<void> => {
+    if (pickImage === undefined) {
+      return;
+    }
+
+    setImageError(false);
+
+    try {
+      const image = await pickImage();
+
+      if (image !== null) {
+        setPendingImage(image);
+      }
+    } catch {
+      setImageError(true);
+    }
+  };
+
+  const sendSuggestion = (suggestion: string): void => {
+    void sendMessage(suggestion);
+  };
+
+  let chipsRow: ReactNode = null;
+
+  if (showChips) {
+    chipsRow = <ChipsScroller>{chips}</ChipsScroller>;
+  }
+
+  return (
+    <YStack
+      testID="support-chat"
+      flex={1}
+      minH={0}
+      gap={12}
+      p={variant === "panel" ? 20 : 0}
+      bg={variant === "panel" ? "surface" : "transparent"}
+      borderWidth={variant === "panel" ? 1 : 0}
+      borderColor="borderColor"
+      rounded={variant === "panel" ? 28 : 0}
+      overflow="hidden"
+    >
+      <XStack shrink={0} gap={12} items="center">
+        {variant === "screen" ? (
+          <BackButton testID="support-chat-back" label={dictionary.back} onPress={onClose} />
+        ) : null}
+        <YStack
+          width={40}
+          height={40}
+          shrink={0}
+          bg="accent"
+          rounded={999}
+          items="center"
+          justify="center"
+        >
+          <Icon name="sparkles" size={22} tone="onAccent" />
+        </YStack>
+        <YStack flex={1} minW={0}>
+          <Text color="text" fontWeight="700" fontSize={18}>
+            {dictionary.assistant}
+          </Text>
+          <XStack items="center" gap={6}>
+            <View width={6} height={6} bg="ok" rounded={999} />
+            <Text color="muted" fontSize={12} numberOfLines={1}>
+              {dictionary.assistantSubtitle}
+            </Text>
+          </XStack>
+        </YStack>
+        {variant === "panel" ? (
+          <Button
+            testID="support-chat-close"
+            type="button"
+            aria-label={dictionary.assistantClose}
+            width={44}
+            height={44}
+            px={0}
+            bg="transparent"
+            borderWidth={0}
+            onPress={onClose}
+          >
+            <Icon name="x" size={22} tone="text" />
+          </Button>
+        ) : null}
+      </XStack>
+
+      <YStack testID="support-chat-log" role="log" aria-live="polite" flex={1} minH={0} gap={10}>
+        <ScrollView flex={1} minH={0} showsVerticalScrollIndicator={false}>
+          <YStack gap={10} pb={8}>
+            {messages.map((message) => (
+              <YStack
+                key={message.id}
+                testID={`support-chat-message-${message.id}`}
+                self={message.role === "user" ? "flex-end" : "flex-start"}
+                maxW={message.role === "assistant" && message.links.length > 0 ? "100%" : "88%"}
+                width={
+                  message.role === "assistant" && message.links.length > 0 ? "100%" : undefined
+                }
+                gap={8}
+                p={10}
+                bg={message.role === "user" ? "accent" : "surface2"}
+                rounded={16}
+                borderTopLeftRadius={message.role === "assistant" ? 0 : 16}
+                borderTopRightRadius={message.role === "user" ? 0 : 16}
+              >
+                {message.hasImage ? (
+                  <Text color={message.role === "user" ? "onAccent" : "muted"} fontSize={12}>
+                    {dictionary.assistantImageAttached}
+                  </Text>
+                ) : null}
+                <Text
+                  color={message.role === "user" ? "onAccent" : "text"}
+                  fontSize={14}
+                  lineHeight={1.4}
+                  style={{ textAlign: "justify" }}
+                >
+                  {message.text}
+                </Text>
+                {message.links.map((link) => (
+                  <SupportLinkCard
+                    key={`${message.id}-${link.kind}-${linkKey(link)}`}
+                    link={link}
+                    kindLabel={kindLabels[link.kind]}
+                    onPress={() => onOpenLink(link)}
+                  />
+                ))}
+                {message.role === "assistant" && message.links.length > 0 ? (
+                  <Text color="muted" fontSize={12} lineHeight={1.4}>
+                    {dictionary.assistantDisclaimer}
+                  </Text>
+                ) : null}
+              </YStack>
+            ))}
+            {pending ? (
+              <XStack
+                testID="support-chat-pending"
+                self="flex-start"
+                gap={8}
+                items="center"
+                p={10}
+                bg="surface2"
+                rounded={16}
+              >
+                <Icon name="sparkles" size={16} tone="accent" />
+                <Text color="muted" fontSize={13}>
+                  {dictionary.assistantThinking}
+                </Text>
+              </XStack>
+            ) : null}
+            {error ? (
+              <Text testID="support-chat-error" role="alert" color="error" fontSize={13}>
+                {dictionary.assistantError}
+              </Text>
+            ) : null}
+          </YStack>
+        </ScrollView>
+      </YStack>
+
+      <YStack testID="support-chat-composer-group" shrink={0} gap={6}>
+        {chipsRow}
+
+        {pendingImage !== null ? (
+          <XStack
+            testID="support-chat-image-preview"
+            shrink={0}
+            gap={8}
+            items="center"
+            self="flex-start"
+            px={12}
+            py={6}
+            bg="surface2"
+            borderWidth={1}
+            borderColor="borderColor"
+            rounded={999}
+          >
+            <Icon name="image" size={16} tone="accent" />
+            <Text color="text" fontSize={12} fontWeight="600">
+              {dictionary.assistantImageAttached}
+            </Text>
+            <Button
+              testID="support-chat-image-remove"
+              type="button"
+              aria-label={dictionary.assistantRemoveImage}
+              width={24}
+              height={24}
+              px={0}
+              bg="transparent"
+              borderWidth={0}
+              onPress={() => setPendingImage(null)}
+            >
+              <Icon name="x" size={14} tone="muted" />
+            </Button>
+          </XStack>
+        ) : null}
+
+        {imageError ? (
+          <Text testID="support-chat-image-error" role="alert" color="error" fontSize={13}>
+            {dictionary.assistantError}
+          </Text>
+        ) : null}
+
+        <XStack shrink={0} gap={8} items="center">
+          {pickImage !== undefined ? (
+            <Button
+              testID="support-chat-attach"
+              type="button"
+              aria-label={dictionary.assistantAttach}
+              width={52}
+              height={52}
+              px={0}
+              bg="surface2"
+              borderWidth={1}
+              borderColor="borderColor"
+              rounded={999}
+              onPress={() => void attach()}
+            >
+              <Icon name="image" size={22} tone="text" />
+            </Button>
+          ) : null}
+          <XStack flex={1} minW={0} items="center" height={52} px={16} bg="surface2" rounded={999}>
+            <Input
+              testID="support-chat-input"
+              aria-label={dictionary.assistantPlaceholder}
+              placeholder={dictionary.assistantPlaceholder}
+              placeholderTextColor="muted"
+              value={draft}
+              onChangeText={setDraft}
+              onSubmitEditing={submit}
+              flex={1}
+              height={48}
+              minW={0}
+              bg="transparent"
+              color="text"
+              fontSize={15}
+              borderWidth={0}
+              outlineWidth={0}
+              rounded={0}
+            />
+          </XStack>
+          <Button
+            testID="support-chat-send"
+            type="button"
+            aria-label={dictionary.assistantSend}
+            width={52}
+            height={52}
+            px={0}
+            bg="accent"
+            rounded={999}
+            disabled={pending}
+            items="center"
+            justify="center"
+            onPress={submit}
+          >
+            <Icon name="send" size={22} tone="onAccent" />
+          </Button>
+        </XStack>
+      </YStack>
+    </YStack>
+  );
+}

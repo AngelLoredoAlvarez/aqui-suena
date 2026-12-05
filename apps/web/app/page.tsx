@@ -43,6 +43,17 @@ export default function HomePage() {
     router.push("/search");
   }, [router]);
 
+  const handleOpenAssistant = useCallback(() => {
+    router.push("/assistant");
+  }, [router]);
+
+  const handleSelectBusiness = useCallback(
+    (businessId: string) => {
+      router.push(`/business?id=${encodeURIComponent(businessId)}`);
+    },
+    [router],
+  );
+
   return (
     <PlayerLanding
       scheme={initialScheme ?? "noche"}
@@ -52,6 +63,8 @@ export default function HomePage() {
       initialPosition={initialPosition}
       recentSearchStore={typeof window === "undefined" ? undefined : window.localStorage}
       onOpenSearch={handleOpenSearch}
+      onOpenAssistant={handleOpenAssistant}
+      onSelectBusiness={handleSelectBusiness}
     />
   );
 }

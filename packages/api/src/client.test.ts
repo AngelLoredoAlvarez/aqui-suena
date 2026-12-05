@@ -292,3 +292,182 @@ describe("fetchSupportStatus", () => {
     await expect(fetchSupportStatus("https://api.example.com")).rejects.toThrow();
   });
 });
+
+const BUSINESS = {
+  id: "biz-1",
+  name: "Desayunos Casa Rosa",
+  category: "food",
+  subcategory: null,
+  categoryOther: null,
+  subcategoryOther: null,
+  phone: "4871078749",
+  address: "Calle Hidalgo 214",
+  delivery: true,
+};
+
+const HOURS = [{ id: "h1", businessId: "biz-1", day: 1, openMinute: 480, closeMinute: 840 }];
+
+const PRODUCT = {
+  id: "prod-1",
+  businessId: "biz-1",
+  name: "Hot cakes",
+  description: "Miel maple",
+  price: 3000,
+};
+
+const PHOTO = {
+  id: "photo-1",
+  businessId: "biz-1",
+  kind: "product",
+  productId: "prod-1",
+  url: "https://img.example.com/photo.png",
+};
+
+function page(items: unknown[]) {
+  return { items, limit: 20, offset: 0, nextOffset: null };
+}
+
+function mockByPath(routes: Record<string, unknown>) {
+  globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+    const url = new URL(String(input));
+    const data = routes[url.pathname];
+
+    if (data === undefined) {
+      return makeTrpcResponse(null, false, 404);
+    }
+
+    return makeTrpcResponse(data);
+  }) as typeof fetch;
+}
+
+describe("fetchBusinessDetail", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("loads the business, hours, products and photos", async () => {
+    mockByPath({
+      "/trpc/businesses.getById": BUSINESS,
+      "/trpc/hours.listByBusiness": HOURS,
+      "/trpc/products.listByBusiness": page([PRODUCT]),
+      "/trpc/photos.listByBusiness": page([PHOTO]),
+    });
+
+    const { fetchBusinessDetail } = await import("@aqui-suena/api/client");
+    const result = await fetchBusinessDetail("biz-1", "https://api.example.com");
+
+    expect(result.business.name).toBe("Desayunos Casa Rosa");
+    expect(result.hours).toEqual(HOURS);
+    expect(result.products.items).toEqual([PRODUCT]);
+    expect(result.photos.items[0]?.url).toBe("https://img.example.com/photo.png");
+  });
+
+  it("rejects a malformed business payload", async () => {
+    mockByPath({
+      "/trpc/businesses.getById": { id: "biz-1" },
+      "/trpc/hours.listByBusiness": [],
+      "/trpc/products.listByBusiness": page([]),
+      "/trpc/photos.listByBusiness": page([]),
+    });
+
+    const { fetchBusinessDetail } = await import("@aqui-suena/api/client");
+
+    await expect(fetchBusinessDetail("biz-1", "https://api.example.com")).rejects.toThrow();
+  });
+});
+
+describe("fetchProductDetail", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("loads the product, its business and the business photos", async () => {
+    mockByPath({
+      "/trpc/products.getById": PRODUCT,
+      "/trpc/businesses.getById": BUSINESS,
+      "/trpc/photos.listByBusiness": page([PHOTO]),
+    });
+
+    const { fetchProductDetail } = await import("@aqui-suena/api/client");
+    const result = await fetchProductDetail("prod-1", "https://api.example.com");
+
+    expect(result.product.id).toBe("prod-1");
+    expect(result.business.id).toBe("biz-1");
+    expect(result.photos).toEqual([PHOTO]);
+  });
+});
+
+describe("sendSupportChat", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("posts the message and parses the links", async () => {
+    const response = {
+      reply: "Encuentra el negocio en la app.",
+      fallback: false,
+      links: [
+        {
+          kind: "business",
+          businessId: "biz-1",
+          mediaId: "med-1",
+          label: "Casa Rosa",
+          channel: "organic",
+        },
+      ],
+    };
+
+    mockByPath({ "/trpc/support.chat": response });
+
+    const { sendSupportChat } = await import("@aqui-suena/api/client");
+    const result = await sendSupportChat(
+      { message: "¿qué ferreterías abren?", locale: "es" },
+      "https://api.example.com",
+    );
+
+    expect(result).toEqual(response);
+
+    const [url, init] = vi.mocked(globalThis.fetch).mock.calls[0] ?? [];
+
+    expect(new URL(String(url)).pathname).toBe("/trpc/support.chat");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      message: "¿qué ferreterías abren?",
+      locale: "es",
+    });
+  });
+});
+
+describe("recordSupportLinkClick", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("posts the click input", async () => {
+    mockByPath({ "/trpc/support.recordLinkClick": { recorded: true } });
+
+    const { recordSupportLinkClick } = await import("@aqui-suena/api/client");
+    const result = await recordSupportLinkClick(
+      { businessId: "biz-1", channel: "highlighted", mediaId: "med-1" },
+      "https://api.example.com",
+    );
+
+    expect(result).toEqual({ recorded: true });
+
+    const [, init] = vi.mocked(globalThis.fetch).mock.calls[0] ?? [];
+
+    expect(JSON.parse(String(init?.body))).toEqual({
+      businessId: "biz-1",
+      channel: "highlighted",
+      mediaId: "med-1",
+    });
+  });
+});

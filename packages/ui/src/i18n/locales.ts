@@ -91,6 +91,41 @@ export type Dictionary = {
   readonly call: string;
   readonly directions: string;
   readonly weekdays: readonly string[];
+  readonly assistantSubtitle: string;
+  readonly assistantGreeting: string;
+  readonly assistantDisclaimer: string;
+  readonly assistantPlaceholder: string;
+  readonly assistantSend: string;
+  readonly assistantAttach: string;
+  readonly assistantThinking: string;
+  readonly assistantError: string;
+  readonly assistantClose: string;
+  readonly assistantPromptAll: string;
+  readonly assistantPromptCategory: (label: string) => string;
+  readonly assistantPromptOpenNow: string;
+  readonly assistantPromptDelivery: string;
+  readonly linkKindBusiness: string;
+  readonly linkKindProduct: string;
+  readonly linkKindFlyer: string;
+  readonly detailLoading: string;
+  readonly detailError: string;
+  readonly businessNotFound: string;
+  readonly productNotFound: string;
+  readonly productLabel: string;
+  readonly productsCount: (count: number) => string;
+  readonly productsFrom: (price: string) => string;
+  readonly viewProducts: string;
+  readonly viewProductsAvailable: (count: number) => string;
+  readonly backToProducts: string;
+  readonly productDisclaimer: string;
+  readonly orderWhatsApp: string;
+  readonly askWhatsApp: string;
+  readonly bookWhatsApp: string;
+  readonly retry: string;
+  readonly productsTitle: string;
+  readonly pricesInMxn: string;
+  readonly assistantImageAttached: string;
+  readonly assistantRemoveImage: string;
 };
 
 const categoryLabelsEs: Readonly<Record<string, string>> = {
@@ -262,6 +297,42 @@ export const es: Dictionary = {
   call: "Llamar",
   directions: "Cómo llegar",
   weekdays: ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"],
+  assistantSubtitle: "Asistente de IA · Negocios Locales",
+  assistantGreeting:
+    "Hola, soy el asistente de Aquí Suena. Te ayudo a encontrar negocios, horarios y servicios de tu ciudad.",
+  assistantDisclaimer: "Respuesta generada por IA. Confirma horarios y precios con el negocio.",
+  assistantPlaceholder: "Escribe tu pregunta",
+  assistantSend: "Enviar",
+  assistantAttach: "Adjuntar imagen",
+  assistantThinking: "Pensando…",
+  assistantError: "No se pudo conectar con el asistente. Intenta de nuevo.",
+  assistantClose: "Cerrar asistente",
+  assistantPromptAll: "Busca negocios",
+  assistantPromptCategory: (label) => `Busca ${label.toLocaleLowerCase("es-MX")}`,
+  assistantPromptOpenNow: "Busca negocios abiertos ahora",
+  assistantPromptDelivery: "Busca negocios a domicilio",
+  linkKindBusiness: "Negocio",
+  linkKindProduct: "Producto",
+  linkKindFlyer: "Flyer",
+  detailLoading: "Cargando…",
+  detailError: "No se pudo cargar la información. Intenta de nuevo.",
+  businessNotFound: "No encontramos este negocio.",
+  productNotFound: "No encontramos este producto.",
+  productLabel: "Producto",
+  productsCount: (count) => `${count} ${count === 1 ? "producto" : "productos"}`,
+  productsFrom: (price) => `desde ${price}`,
+  viewProducts: "Ver productos",
+  viewProductsAvailable: (count) => `Ver productos, ${count} disponibles`,
+  backToProducts: "Volver a productos",
+  productDisclaimer: "Información proporcionada por el negocio.",
+  orderWhatsApp: "Pedir por WhatsApp",
+  askWhatsApp: "Preguntar por WhatsApp",
+  bookWhatsApp: "Agendar por WhatsApp",
+  retry: "Intentar de nuevo",
+  productsTitle: "Productos",
+  pricesInMxn: "Precios en MXN",
+  assistantImageAttached: "Imagen adjunta",
+  assistantRemoveImage: "Quitar imagen",
 };
 
 export const en: Dictionary = {
@@ -350,6 +421,42 @@ export const en: Dictionary = {
   call: "Call",
   directions: "Get directions",
   weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  assistantSubtitle: "AI assistant · local businesses",
+  assistantGreeting:
+    "Hi, I'm the Aquí Suena assistant. I help you find businesses, hours and services in your city.",
+  assistantDisclaimer: "AI-generated answer. Confirm hours and prices with the business.",
+  assistantPlaceholder: "Type your question",
+  assistantSend: "Send",
+  assistantAttach: "Attach image",
+  assistantThinking: "Thinking…",
+  assistantError: "Could not reach the assistant. Try again.",
+  assistantClose: "Close assistant",
+  assistantPromptAll: "Find businesses",
+  assistantPromptCategory: (label) => `Find ${label.toLocaleLowerCase("en-US")}`,
+  assistantPromptOpenNow: "Find businesses open now",
+  assistantPromptDelivery: "Find delivery businesses",
+  linkKindBusiness: "Business",
+  linkKindProduct: "Product",
+  linkKindFlyer: "Flyer",
+  detailLoading: "Loading…",
+  detailError: "Could not load the information. Try again.",
+  businessNotFound: "We couldn't find this business.",
+  productNotFound: "We couldn't find this product.",
+  productLabel: "Product",
+  productsCount: (count) => `${count} ${count === 1 ? "product" : "products"}`,
+  productsFrom: (price) => `from ${price}`,
+  viewProducts: "View products",
+  viewProductsAvailable: (count) => `View products, ${count} available`,
+  backToProducts: "Back to products",
+  productDisclaimer: "Information provided by the business.",
+  orderWhatsApp: "Order on WhatsApp",
+  askWhatsApp: "Ask on WhatsApp",
+  bookWhatsApp: "Book on WhatsApp",
+  retry: "Try again",
+  productsTitle: "Products",
+  pricesInMxn: "Prices in MXN",
+  assistantImageAttached: "Image attached",
+  assistantRemoveImage: "Remove image",
 };
 
 export const defaultLocale: SupportedLocale = "es";

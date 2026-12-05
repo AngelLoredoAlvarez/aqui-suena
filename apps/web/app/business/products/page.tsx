@@ -1,0 +1,55 @@
+"use client";
+
+import { BusinessProductsScreen, useLocale } from "@aqui-suena/ui";
+import { useViewportAtLeast } from "@aqui-suena/web/app/use-viewport-at-least";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect } from "react";
+import { Text, YStack } from "tamagui";
+
+function BusinessProductsPageContent() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const { dictionary } = useLocale();
+  const isBlocked = useViewportAtLeast(768);
+  const businessId = params.get("id") ?? "";
+
+  useEffect(() => {
+    if (isBlocked === true) {
+      router.replace("/");
+    }
+  }, [isBlocked, router]);
+
+  if (isBlocked === null || isBlocked) {
+    return <YStack flex={1} minH="100vh" bg="bg" />;
+  }
+
+  if (businessId.length === 0) {
+    return (
+      <YStack flex={1} minH="100vh" bg="bg" items="center" justify="center" p={24}>
+        <Text color="error" fontSize={14}>
+          {dictionary.businessNotFound}
+        </Text>
+      </YStack>
+    );
+  }
+
+  return (
+    <YStack flex={1} minH="100vh" bg="bg" pt={8}>
+      <YStack width="100%" maxW={390} flex={1} mx="auto">
+        <BusinessProductsScreen
+          businessId={businessId}
+          onBack={() => router.back()}
+          onOpenProduct={(productId) => router.push(`/product?id=${encodeURIComponent(productId)}`)}
+        />
+      </YStack>
+    </YStack>
+  );
+}
+
+export default function BusinessProductsPage() {
+  return (
+    <Suspense fallback={null}>
+      <BusinessProductsPageContent />
+    </Suspense>
+  );
+}

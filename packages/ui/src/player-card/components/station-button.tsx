@@ -1,10 +1,12 @@
-import { Button, Paragraph, Text } from "tamagui";
+import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
+import { Button, Text } from "tamagui";
 
 export type StationButtonProps = {
   readonly stationName: string;
   readonly ariaLabel: string;
   readonly chevron: string;
   readonly onOpenSheet?: () => void;
+  readonly availableWidth?: number;
 };
 
 export function StationButton({
@@ -12,6 +14,7 @@ export function StationButton({
   ariaLabel,
   chevron,
   onOpenSheet,
+  availableWidth,
 }: StationButtonProps) {
   return (
     <Button
@@ -26,10 +29,20 @@ export function StationButton({
       minH={32}
       gap={6}
       opacity={1}
+      self="flex-start"
+      maxW="100%"
+      justify="flex-start"
     >
-      <Paragraph fontSize={17} fontWeight="700" color="text">
-        {stationName}
-      </Paragraph>
+      <FittedText
+        testID="station-name-label"
+        text={stationName}
+        maxFontSize={17}
+        minFontSize={10}
+        color="text"
+        fontWeight="700"
+        fill={false}
+        availableWidth={availableWidth}
+      />
       <Text fontSize={18} color="text" aria-hidden={true} data-testid="station-chevron">
         {chevron}
       </Text>

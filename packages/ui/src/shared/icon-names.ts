@@ -16,6 +16,14 @@ export type IconName =
   | "minus"
   | "reset"
   | "download"
-  | "check";
+  | "check"
+  | "image"
+  | "send"
+  | "flag"
+  | "phone"
+  | "message-circle"
+  | "map-pin"
+  | "alert-triangle"
+  | "navigation";
 
 export type IconTone = "text" | "muted" | "accent" | "onAccent" | "ok" | "error";

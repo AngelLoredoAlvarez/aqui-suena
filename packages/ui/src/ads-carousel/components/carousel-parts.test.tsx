@@ -42,6 +42,34 @@ describe("ContactActions", () => {
     expect(screen.getByText("WhatsApp")).toBeTruthy();
     expect(screen.getByText("Cómo llegar")).toBeTruthy();
   });
+
+  it("opens the phone, WhatsApp and maps actions", () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+
+    renderWithProviders(<ContactActions phone="4871078749" address="Calle Hidalgo 214" />, {
+      locale: "en",
+    });
+
+    fireEvent.click(screen.getByText("Call"));
+    fireEvent.click(screen.getByText("WhatsApp"));
+    fireEvent.click(screen.getByText("Get directions"));
+
+    expect(open).toHaveBeenNthCalledWith(1, "tel:4871078749", "_blank", "noopener,noreferrer");
+    expect(open).toHaveBeenNthCalledWith(
+      2,
+      "https://wa.me/524871078749",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    expect(open).toHaveBeenNthCalledWith(
+      3,
+      "https://www.google.com/maps/search/?api=1&query=Calle%20Hidalgo%20214",
+      "_blank",
+      "noopener,noreferrer",
+    );
+
+    open.mockRestore();
+  });
 });
 
 describe("FlyerNavButton", () => {

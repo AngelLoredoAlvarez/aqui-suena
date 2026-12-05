@@ -1,6 +1,6 @@
 import type { IconName, IconTone } from "@aqui-suena/ui/shared/icon-names";
 import type { ReactNode } from "react";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { useTheme } from "tamagui";
 
 const shapes: Record<IconName, ReactNode> = {
@@ -61,6 +61,42 @@ const shapes: Record<IconName, ReactNode> = {
       <Path d="M5 21h14" />
     </>
   ),
+  image: (
+    <>
+      <Rect x={3} y={4} width={18} height={16} rx={3} />
+      <Circle cx={9} cy={10} r={2} />
+      <Path d="M21 16l-5-5-6 6" />
+    </>
+  ),
+  send: (
+    <>
+      <Path d="M22 2L11 13" />
+      <Path d="M22 2l-7 20-4-9-9-4z" />
+    </>
+  ),
+  flag: (
+    <>
+      <Path d="M5 21V4" />
+      <Path d="M5 4h11l-2 4 2 4H5" />
+    </>
+  ),
+  phone: (
+    <Path d="M6 3h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z" />
+  ),
+  "message-circle": <Path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z" />,
+  "map-pin": (
+    <>
+      <Path d="M12 21s7-5.5 7-11a7 7 0 0 0-14 0c0 5.5 7 11 7 11z" />
+      <Circle cx={12} cy={10} r={2.5} />
+    </>
+  ),
+  "alert-triangle": (
+    <>
+      <Path d="M12 3l9 16H3z" />
+      <Path d="M12 9v5M12 17v.5" />
+    </>
+  ),
+  navigation: <Path d="M12 3l7 18-7-5-7 5z" />,
 };
 
 export function Icon({

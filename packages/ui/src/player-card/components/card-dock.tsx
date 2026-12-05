@@ -4,7 +4,8 @@ import { PositionToggle } from "@aqui-suena/ui/player-card/components/position-t
 import { StationButton } from "@aqui-suena/ui/player-card/components/station-button";
 import { StatusRow } from "@aqui-suena/ui/player-card/components/status-indicator";
 import type { PlayerCardProps } from "@aqui-suena/ui/player-card/player-card.types";
-import { useMedia, XStack, YStack } from "tamagui";
+import { useEffect, useRef, useState } from "react";
+import { isWeb, type TamaguiElement, useMedia, XStack, YStack } from "tamagui";
 
 export function CardDock(props: PlayerCardProps) {
   const {
@@ -22,6 +23,32 @@ export function CardDock(props: PlayerCardProps) {
   const stationAriaLabel = dictionary.changeStation(stationName);
   const chevron = sheetOpen ? "▴" : "▾";
   const horizontalMargin = media.xl ? 24 : 12;
+  const [textWidth, setTextWidth] = useState<number>();
+  const textColRef = useRef<TamaguiElement>(null);
+
+  useEffect(() => {
+    if (!isWeb) return;
+
+    const node = textColRef.current;
+
+    if (!node || !("getBoundingClientRect" in node)) return;
+
+    const element = node as unknown as HTMLElement;
+
+    const update = (): void => {
+      const measured = element.getBoundingClientRect().width;
+      if (measured > 0) setTextWidth(measured);
+    };
+
+    update();
+
+    if (typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <XStack
@@ -37,13 +64,20 @@ export function CardDock(props: PlayerCardProps) {
       rounded={24}
     >
       <PlaybackAction status={status} onResume={onResume} onPause={onPause} />
-      <YStack flex={1} gap={6} items="flex-start">
+      <YStack
+        ref={textColRef}
+        flex={1}
+        gap={6}
+        items="flex-start"
+        onLayout={isWeb ? undefined : (event) => setTextWidth(event.nativeEvent.layout.width)}
+      >
         <StatusRow status={status} listeners={listeners} dictionary={dictionary} />
         <StationButton
           stationName={stationName}
           ariaLabel={stationAriaLabel}
           chevron={chevron}
           onOpenSheet={onOpenSheet}
+          availableWidth={textWidth === undefined ? undefined : Math.max(0, textWidth - 28)}
         />
       </YStack>
       {onTogglePosition ? (
