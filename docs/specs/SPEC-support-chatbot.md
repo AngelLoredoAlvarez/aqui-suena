@@ -18,9 +18,11 @@ intent. Still pending before it can cover the authenticated scope: Supabase
 Auth identities, per-account neuron caps, the sanitization rules for
 account, payment and invoice data, and the owner-facing assistant metrics
 report. Chat scope, language, input/image moderation and conversation links are
-specified in `docs/specs/SPEC-support-chat-guardrails.md` (planned). This
-document remains the source for the agreed scope and its architectural
-constraints.
+specified in `docs/specs/SPEC-support-chat-guardrails.md` (planned). The
+session-aware conversation history is specified in
+`docs/specs/SPEC-support-conversation-context.md` (planned); until it lands,
+`support.chat` remains stateless. This document remains the source for the
+agreed scope and its architectural constraints.
 
 ## Goal
 
