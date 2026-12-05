@@ -1,7 +1,7 @@
 "use client";
 
 import { fetchFlyer } from "@aqui-suena/api/client";
-import { BusinessDetailScreen, FlyerLightbox, useLocale } from "@aqui-suena/ui";
+import { BusinessDetailScreen, FlyerLightbox, reportContentRoute, useLocale } from "@aqui-suena/ui";
 import { useViewportAtLeast } from "@aqui-suena/web/app/use-viewport-at-least";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -68,6 +68,9 @@ function BusinessPageContent() {
           onOpenProduct={(productId) => router.push(`/product?id=${encodeURIComponent(productId)}`)}
           onOpenProducts={() =>
             router.push(`/business/products?id=${encodeURIComponent(businessId)}`)
+          }
+          onReport={() =>
+            router.push(reportContentRoute({ targetType: "business", targetId: businessId }))
           }
         />
       </YStack>

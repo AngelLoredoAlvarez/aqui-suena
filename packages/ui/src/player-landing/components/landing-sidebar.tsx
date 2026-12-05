@@ -40,11 +40,13 @@ export function LandingSidebar({
   width,
   recentSearchStore,
   onSelectBusiness,
+  onOpenReport,
 }: {
   items: readonly AdsCarouselItem[];
   width: number;
   recentSearchStore?: RecentSearchStore;
   onSelectBusiness?: (businessId: string) => void;
+  onOpenReport?: (businessId: string | null) => void;
 }) {
   const { dictionary } = useLocale();
   const [filter, setFilter] = useState<Filter>("all");
@@ -151,13 +153,22 @@ export function LandingSidebar({
 
   const showRecentSearches = searchFocused && !activeSearch && recent.length > 0;
 
-  const legalLinks = [
-    dictionary.privacyNotice,
-    dictionary.termsAndConditions,
-    dictionary.reportContent,
+  const legalLinks: { label: string; onPress?: () => void; disabled?: boolean }[] = [
+    { label: dictionary.privacyNotice },
+    { label: dictionary.termsAndConditions },
+    {
+      label: dictionary.reportContent,
+      disabled: selectedBusinessId === null,
+      onPress: () => onOpenReport?.(selectedBusinessId),
+    },
   ];
 
-  const legalFontSize = fitNameFontSize(legalLinks.join(""), width - 24, 12, 8);
+  const legalFontSize = fitNameFontSize(
+    legalLinks.map((link) => link.label).join(""),
+    width - 24,
+    12,
+    8,
+  );
 
   const filterChips = (
     <XStack gap={8} pr={2} shrink={0}>
@@ -333,15 +344,17 @@ export function LandingSidebar({
         </ScrollView>
       )}
       <XStack flexWrap="nowrap" gap={10} mt="auto" pt={6}>
-        {legalLinks.map((label) => (
+        {legalLinks.map((link) => (
           <Button
-            key={label}
+            key={link.label}
+            testID={link.label === dictionary.reportContent ? "landing-report-content" : undefined}
             type="button"
+            disabled={link.disabled}
             bg="transparent"
             borderWidth={0}
             p={0}
             minH={24}
-            onPress={() => {}}
+            onPress={link.onPress}
           >
             <Text
               color="muted"
@@ -349,7 +362,7 @@ export function LandingSidebar({
               fontWeight="600"
               textDecorationLine="underline"
             >
-              {label}
+              {link.label}
             </Text>
           </Button>
         ))}

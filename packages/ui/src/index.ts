@@ -50,6 +50,14 @@ export {
   type ProductDetailVariant,
   ProductDetailView,
 } from "@aqui-suena/ui/product-detail";
+export {
+  parseReportTarget,
+  ReportContentScreen,
+  type ReportContentScreenProps,
+  type ReportContentTarget,
+  type ReportContentVariant,
+  reportContentRoute,
+} from "@aqui-suena/ui/report-content";
 export { MobileSearchScreen } from "@aqui-suena/ui/search/components/mobile-search-screen";
 export {
   Icon,

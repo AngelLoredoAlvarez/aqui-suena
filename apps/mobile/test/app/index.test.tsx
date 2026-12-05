@@ -15,18 +15,22 @@ const router = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn() }));
 vi.mock("expo-router", () => ({ useRouter: () => router }));
 
 vi.mock("@aqui-suena/ui", () => ({
+  reportContentRoute: ({ targetType, targetId }: { targetType: string; targetId: string }) =>
+    `/report?targetType=${targetType}&targetId=${targetId}`,
   PlayerLanding: ({
     initialPosition,
     onPositionChange,
     onOpenSearch,
     onOpenAssistant,
     onSelectBusiness,
+    onOpenReport,
   }: {
     initialPosition?: string;
     onPositionChange?: (next: string) => void;
     onOpenSearch?: () => void;
     onOpenAssistant?: () => void;
     onSelectBusiness?: (id: string) => void;
+    onOpenReport?: (id: string | null) => void;
   }) =>
     React.createElement(
       "div",
@@ -57,6 +61,24 @@ vi.mock("@aqui-suena/ui", () => ({
           onClick: () => onSelectBusiness?.("abc"),
         },
         "business",
+      ),
+      React.createElement(
+        "button",
+        {
+          type: "button",
+          "data-testid": "open-report",
+          onClick: () => onOpenReport?.("abc"),
+        },
+        "report",
+      ),
+      React.createElement(
+        "button",
+        {
+          type: "button",
+          "data-testid": "open-report-global",
+          onClick: () => onOpenReport?.(null),
+        },
+        "report-global",
       ),
     ),
 }));
@@ -139,5 +161,21 @@ describe("Index", () => {
     fireEvent.click(screen.getByTestId("open-business"));
 
     expect(router.push).toHaveBeenCalledWith("/business/abc");
+  });
+
+  it("opens the report screen for the selected business", () => {
+    render(<Index />);
+
+    fireEvent.click(screen.getByTestId("open-report"));
+
+    expect(router.push).toHaveBeenCalledWith("/report?targetType=business&targetId=abc");
+  });
+
+  it("opens the report screen without a target", () => {
+    render(<Index />);
+
+    fireEvent.click(screen.getByTestId("open-report-global"));
+
+    expect(router.push).toHaveBeenCalledWith("/report");
   });
 });

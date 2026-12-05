@@ -30,6 +30,7 @@ export function PlayerLanding({
   onOpenSearch,
   onOpenAssistant,
   onSelectBusiness,
+  onOpenReport,
 }: {
   scheme?: LandingScheme;
   trayBridge?: TrayBridge;
@@ -40,6 +41,7 @@ export function PlayerLanding({
   onOpenSearch?: () => void;
   onOpenAssistant?: () => void;
   onSelectBusiness?: (businessId: string) => void;
+  onOpenReport?: (businessId: string | null) => void;
 }) {
   const [mounted, setMounted] = useState(false);
   const [activeScheme, setActiveScheme] = useState<LandingScheme>(scheme);
@@ -175,6 +177,7 @@ export function PlayerLanding({
                   width={isWebLayout ? 380 : 300}
                   recentSearchStore={recentSearchStore}
                   onSelectBusiness={isWeb && isWide ? undefined : onSelectBusiness}
+                  onOpenReport={onOpenReport}
                 />
                 <YStack flex={1} minW={0} minH={0}>
                   <AdsCarousel items={items} />
