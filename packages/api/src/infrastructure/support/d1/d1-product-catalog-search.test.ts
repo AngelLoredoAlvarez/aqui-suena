@@ -1,3 +1,4 @@
+import { productQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
 import { D1ProductCatalogSearch } from "@aqui-suena/api/infrastructure/support/d1/d1-product-catalog-search";
 import { FakeD1Database } from "@aqui-suena/api/testing/d1";
 import { normalizeSql } from "@aqui-suena/api/testing/sql";
@@ -20,8 +21,8 @@ describe("D1ProductCatalogSearch", () => {
     const fake = new FakeD1Database(() => ({ all: [sampleRow] }));
     const search = new D1ProductCatalogSearch(fake.db);
 
-    expect(await search.searchVisible(["taco"])).toHaveLength(1);
-    expect(await search.searchVisible(["taco", "bistek"])).toEqual([]);
+    expect(await search.searchVisible(productQuery("taco"))).toHaveLength(1);
+    expect(await search.searchVisible(productQuery("tacos de bistek"))).toEqual([]);
 
     const sql = normalizeSql(fake.statements[0]?.sql);
 
@@ -45,7 +46,7 @@ describe("D1ProductCatalogSearch", () => {
 
     const search = new D1ProductCatalogSearch(fake.db);
 
-    expect(await search.searchVisible(["pastel", "chocolate"])).toHaveLength(1);
+    expect(await search.searchVisible(productQuery("pastel de chocolate"))).toHaveLength(1);
   });
 
   it("matches terms in the product description", async () => {
@@ -62,14 +63,29 @@ describe("D1ProductCatalogSearch", () => {
 
     const search = new D1ProductCatalogSearch(fake.db);
 
-    expect(await search.searchVisible(["taco", "bistek"])).toHaveLength(1);
+    expect(await search.searchVisible(productQuery("tacos de bistek"))).toHaveLength(1);
+  });
+
+  it("matches dessert category products", async () => {
+    const fake = new FakeD1Database(() => ({
+      all: [
+        { ...sampleRow, id: "prod-cake", name: "Pastel de chocolate", description: "Con cacao" },
+        { ...sampleRow, id: "prod-taco", name: "Taco de pastor", description: "Con piña" },
+      ],
+    }));
+
+    const search = new D1ProductCatalogSearch(fake.db);
+
+    const results = await search.searchVisible(productQuery("postres"));
+
+    expect(results.map((result) => result.productId)).toEqual(["prod-cake"]);
   });
 
   it("returns no rows and skips the query without terms", async () => {
     const fake = new FakeD1Database(() => ({ all: [sampleRow] }));
     const search = new D1ProductCatalogSearch(fake.db);
 
-    expect(await search.searchVisible([])).toEqual([]);
+    expect(await search.searchVisible(productQuery("hola"))).toEqual([]);
     expect(fake.statements).toEqual([]);
   });
 
@@ -84,7 +100,7 @@ describe("D1ProductCatalogSearch", () => {
 
     const search = new D1ProductCatalogSearch(fake.db);
 
-    const results = await search.searchVisible(["taco"], 2);
+    const results = await search.searchVisible(productQuery("taco"), 2);
 
     expect(results.map((result) => result.productId)).toEqual(["prod-0", "prod-1"]);
   });

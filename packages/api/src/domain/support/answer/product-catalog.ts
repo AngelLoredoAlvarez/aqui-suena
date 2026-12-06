@@ -1,4 +1,5 @@
 import type { BusinessCategory } from "@aqui-suena/api/domain/directory/contracts/categories";
+import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
 
 export const PRODUCT_CATALOG_SEARCH_LIMIT = 20;
 export const PRODUCT_CATALOG_SCAN_LIMIT = 1000;
@@ -16,5 +17,5 @@ export type VisibleProduct = {
 };
 
 export interface ProductCatalogSearch {
-  searchVisible(terms: readonly string[], limit?: number): Promise<VisibleProduct[]>;
+  searchVisible(query: ProductQuery, limit?: number): Promise<VisibleProduct[]>;
 }

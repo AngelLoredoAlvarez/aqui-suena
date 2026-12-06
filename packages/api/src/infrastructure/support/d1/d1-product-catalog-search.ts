@@ -7,7 +7,10 @@ import {
   PRODUCT_CATALOG_SCAN_LIMIT,
   PRODUCT_CATALOG_SEARCH_LIMIT,
 } from "@aqui-suena/api/domain/support/answer/product-catalog";
-import { matchesProductTerms } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import {
+  matchesProductQuery,
+  type ProductQuery,
+} from "@aqui-suena/api/domain/support/answer/support-product-query";
 
 const SEARCH_SQL = `SELECT p.id, p.business_id, p.name, p.description, p.price,
   b.name AS business_name, b.category, b.address, b.phone
@@ -33,10 +36,10 @@ export class D1ProductCatalogSearch implements ProductCatalogSearch {
   constructor(private readonly db: D1Database) {}
 
   async searchVisible(
-    terms: readonly string[],
+    query: ProductQuery,
     limit: number = PRODUCT_CATALOG_SEARCH_LIMIT,
   ): Promise<VisibleProduct[]> {
-    if (terms.length === 0) {
+    if (query.terms.length === 0 && query.categories.length === 0) {
       return [];
     }
 
@@ -49,7 +52,7 @@ export class D1ProductCatalogSearch implements ProductCatalogSearch {
       const product = this.mapRow(raw as ProductRow);
 
       if (
-        !matchesProductTerms(`${product.productName} ${product.productDescription ?? ""}`, terms)
+        !matchesProductQuery(`${product.productName} ${product.productDescription ?? ""}`, query)
       ) {
         continue;
       }

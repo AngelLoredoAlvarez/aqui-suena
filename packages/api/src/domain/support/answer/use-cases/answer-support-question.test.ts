@@ -9,10 +9,16 @@ import type {
 import type {
   SupportBusinessProfileEntry,
   SupportDirectoryEntry,
+  SupportDirectoryEvidence,
   SupportEvidenceEntry,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/answer/support-fallbacks";
+import {
+  type ProductQuery,
+  productQuery,
+} from "@aqui-suena/api/domain/support/answer/support-product-query";
 import { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/answer/use-cases/answer-support-question";
+import type { BuildDirectoryEvidenceInput } from "@aqui-suena/api/domain/support/answer/use-cases/build-directory-evidence";
 import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-support-evidence";
 import { AiBudgetExceededError } from "@aqui-suena/api/domain/support/budget/ai-budget";
 import type { MediaInsightRetrievalMatch } from "@aqui-suena/api/domain/support/media/media-insight-retriever";
@@ -230,18 +236,34 @@ class FakeMetrics {
 }
 
 class FakeProductCatalog {
-  readonly calls: string[][] = [];
+  readonly calls: ProductQuery[] = [];
   results: VisibleProduct[] = [];
   error: Error | null = null;
 
-  async searchVisible(terms: readonly string[]): Promise<VisibleProduct[]> {
-    this.calls.push([...terms]);
+  async searchVisible(query: ProductQuery): Promise<VisibleProduct[]> {
+    this.calls.push(query);
 
     if (this.error !== null) {
       throw this.error;
     }
 
     return this.results;
+  }
+}
+
+class FakeDirectory {
+  readonly calls: BuildDirectoryEvidenceInput[] = [];
+  evidence: SupportDirectoryEvidence = { entries: [], totalOpen: 0 };
+  error: Error | null = null;
+
+  async build(input: BuildDirectoryEvidenceInput = {}): Promise<SupportDirectoryEvidence> {
+    this.calls.push(input);
+
+    if (this.error !== null) {
+      throw this.error;
+    }
+
+    return this.evidence;
   }
 }
 
@@ -261,7 +283,12 @@ function visibleProduct(overrides: Partial<VisibleProduct> = {}): VisibleProduct
 }
 
 function fixture(
-  options: { flag?: boolean; withMedia?: boolean; productCatalog?: FakeProductCatalog } = {},
+  options: {
+    flag?: boolean;
+    withMedia?: boolean;
+    productCatalog?: FakeProductCatalog;
+    directory?: FakeDirectory;
+  } = {},
 ) {
   const communityMatch = match("med-community", "biz-community", "community", 0.95);
   const commerceMatch = match("med-commerce", "biz-commerce", "commerce", 0.8);
@@ -315,6 +342,7 @@ function fixture(
       isEnabled: async () => options.flag ?? true,
     },
     productCatalog: options.productCatalog,
+    directory: options.directory,
     metrics,
     onError: (message) => {
       errors.push(message);
@@ -462,10 +490,36 @@ describe("AnswerSupportQuestion", () => {
 
     const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
 
-    expect(productCatalog.calls).toEqual([["taco"]]);
+    expect(productCatalog.calls).toEqual([productQuery("tacos")]);
     expect(result.reply).toContain("Otras opciones destacadas");
     expect(result.reply).toContain("Pizzeria Napoli");
     expect(result.reply).toContain("Taco de pastor");
+    expect(result.reply).not.toContain("Plomeria Ruiz");
+  });
+
+  it("limits the highlighted block to businesses that sell the queried category", async () => {
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [
+      visibleProduct({
+        businessId: "biz-commerce",
+        businessName: "Pizzeria Napoli",
+        productId: "prod-cake",
+        productName: "Pastel de chocolate",
+        productPrice: 25000,
+      }),
+    ];
+
+    const { useCase, answer } = fixture({ productCatalog });
+    answer.reply = "En Taqueria Casa Rosa hay Flan Napolitano.";
+
+    const result = await useCase.execute({
+      message: "dame los negocios que vendan postres",
+      locale: "es",
+    });
+
+    expect(productCatalog.calls).toEqual([productQuery("dame los negocios que vendan postres")]);
+    expect(result.reply).toContain("Pizzeria Napoli");
+    expect(result.reply).toContain("Pastel de chocolate");
     expect(result.reply).not.toContain("Plomeria Ruiz");
   });
 
@@ -477,7 +531,7 @@ describe("AnswerSupportQuestion", () => {
 
     const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
 
-    expect(productCatalog.calls).toEqual([["taco"]]);
+    expect(productCatalog.calls).toEqual([productQuery("tacos")]);
     expect(result.reply).not.toContain("Otras opciones destacadas");
   });
 
@@ -493,7 +547,9 @@ describe("AnswerSupportQuestion", () => {
       locale: "es",
     });
 
-    expect(productCatalog.calls).toEqual([["taco"]]);
+    expect(productCatalog.calls).toEqual([
+      productQuery("dame la lista de negocios que vendan tacos"),
+    ]);
     expect(answer.calls[0]?.system).toContain("Productos encontrados");
     expect(answer.calls[0]?.system).toContain("Tacos El Profe");
     expect(result.reply).toContain("Tacos El Profe");
@@ -522,6 +578,143 @@ describe("AnswerSupportQuestion", () => {
     expect(result.fallback).toBe(false);
     expect(errors).toContain("support-answer: product search failed");
     expect(result.reply).not.toContain("Otras opciones destacadas");
+  });
+
+  it("answers a requested day with schedules instead of the current-open fallback", async () => {
+    const directory = new FakeDirectory();
+    directory.evidence = {
+      entries: [
+        directoryEntry({
+          businessId: "biz-tacos",
+          businessName: "Tacos El Profe",
+          hours: [
+            {
+              id: "hour-sunday",
+              businessId: "biz-tacos",
+              day: 0,
+              openMinute: 540,
+              closeMinute: 900,
+            },
+          ],
+        }),
+      ],
+      totalOpen: 1,
+      requestedDay: 0,
+    };
+
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [visibleProduct()];
+
+    const { useCase, answer } = fixture({ directory, productCatalog });
+    answer.reply = "Tacos El Profe abre los domingos de 9:00 a 15:00.";
+
+    const result = await useCase.execute({
+      message: "¿qué tacos abren los domingos?",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(false);
+    expect(directory.calls).toEqual([{ day: 0, businessIds: new Set(["biz-tacos"]) }]);
+    expect(answer.calls[0]?.system).toContain("Horarios del domingo");
+    expect(answer.calls[0]?.system).toContain("day: domingo");
+    expect(answer.calls[0]?.system).toContain("Si requested_day está presente");
+    expect(result.reply).toContain("Tacos El Profe");
+  });
+
+  it("uses a day-specific fallback when no business has hours that day", async () => {
+    const directory = new FakeDirectory();
+    directory.evidence = { entries: [], totalOpen: 0, requestedDay: 0 };
+
+    const { useCase } = fixture({ directory });
+
+    const result = await useCase.execute({
+      message: "¿qué negocios abren los domingos?",
+      locale: "es",
+    });
+
+    expect(result).toEqual({
+      reply: SUPPORT_FALLBACKS.noBusinessesOnDay.es,
+      fallback: true,
+      links: [],
+    });
+  });
+
+  it("uses a product-specific fallback when no matching product has hours that day", async () => {
+    const directory = new FakeDirectory();
+    directory.evidence = { entries: [], totalOpen: 0, requestedDay: 0 };
+
+    const productCatalog = new FakeProductCatalog();
+
+    const { useCase } = fixture({ directory, productCatalog });
+
+    const result = await useCase.execute({
+      message: "¿qué tacos abren los domingos?",
+      locale: "es",
+    });
+
+    expect(result).toEqual({
+      reply: SUPPORT_FALLBACKS.noProductOnDay.es,
+      fallback: true,
+      links: [],
+    });
+  });
+
+  it("keeps the current-open fallback for now questions", async () => {
+    const directory = new FakeDirectory();
+    directory.evidence = { entries: [], totalOpen: 0 };
+
+    const { useCase } = fixture({ directory });
+
+    const result = await useCase.execute({
+      message: "¿qué negocios abren ahora?",
+      locale: "es",
+    });
+
+    expect(result).toEqual({
+      reply: SUPPORT_FALLBACKS.noOpenBusinesses.es,
+      fallback: true,
+      links: [],
+    });
+    expect(directory.calls).toEqual([{}]);
+  });
+
+  it("falls back to all day businesses when product search fails", async () => {
+    const directory = new FakeDirectory();
+    directory.evidence = {
+      entries: [
+        directoryEntry({
+          businessId: "biz-tacos",
+          businessName: "Tacos El Profe",
+          hours: [
+            {
+              id: "hour-sunday",
+              businessId: "biz-tacos",
+              day: 0,
+              openMinute: 540,
+              closeMinute: 900,
+            },
+          ],
+        }),
+      ],
+      totalOpen: 1,
+      requestedDay: 0,
+    };
+
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.error = new Error("db down");
+
+    const { useCase, answer, errors } = fixture({ directory, productCatalog });
+    answer.reply = "Tacos El Profe abre los domingos de 9:00 a 15:00.";
+
+    const result = await useCase.execute({
+      message: "¿qué tacos abren los domingos?",
+      locale: "es",
+    });
+
+    expect(productCatalog.calls).toHaveLength(1);
+    expect(directory.calls).toEqual([{ day: 0 }]);
+    expect(result.fallback).toBe(false);
+    expect(errors).toContain("support-answer: product search failed");
   });
 
   it("links a cited product and ignores uncited candidates", async () => {

@@ -371,6 +371,39 @@ describe("buildSupportPrompt", () => {
     expect(english).toContain("Do not send a no-open question to human support");
   });
 
+  it("uses a day-specific directory block without open_now", () => {
+    const prompt = buildSupportPrompt({
+      locale: "es",
+      plans,
+      evidence: {
+        entries: [],
+        directory: {
+          entries: [
+            directoryEntry({
+              hours: [
+                {
+                  id: "hour-sunday",
+                  businessId: "biz-open",
+                  day: 0,
+                  openMinute: 540,
+                  closeMinute: 900,
+                },
+              ],
+            }),
+          ],
+          totalOpen: 1,
+          requestedDay: 0,
+        },
+      },
+    });
+
+    expect(prompt).toContain("Horarios del domingo");
+    expect(prompt).toContain("day: domingo");
+    expect(prompt).toContain("hours: 9:00–15:00");
+    expect(prompt).not.toContain("category: food | open_now");
+    expect(prompt).toContain("Si requested_day está presente");
+  });
+
   it("keeps the assistant on the product topics", () => {
     const spanish = buildSupportPrompt({ locale: "es", plans, evidence: { entries: [] } });
 

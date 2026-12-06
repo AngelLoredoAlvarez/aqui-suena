@@ -16,11 +16,38 @@ const APP_CONTEXT =
 const BUSINESS_CONTEXT =
   /\b(negocio|negocios|comercio|comercios|tienda|local|restaurante|taqueria|pizzeria|ferreteria|dentista|medico|abogado|plomero|electricista|mecanico|veterinaria|panaderia|floreria|papeleria|lavanderia|taller|barberia|salon|business|businesses|restaurant|store|shop|dentist|doctor|lawyer|plumber|mechanic|bakery|laundry)\b/u;
 
+const DAY_PATTERNS: readonly { readonly day: number; readonly pattern: RegExp }[] = [
+  { day: 0, pattern: /\bdomingos?\b/u },
+  { day: 1, pattern: /\blunes\b/u },
+  { day: 2, pattern: /\bmartes\b/u },
+  { day: 3, pattern: /\bmiercoles\b/u },
+  { day: 4, pattern: /\bjueves\b/u },
+  { day: 5, pattern: /\bviernes\b/u },
+  { day: 6, pattern: /\bsabados?\b/u },
+  { day: 0, pattern: /\bsundays?\b/u },
+  { day: 1, pattern: /\bmondays?\b/u },
+  { day: 2, pattern: /\btuesdays?\b/u },
+  { day: 3, pattern: /\bwednesdays?\b/u },
+  { day: 4, pattern: /\bthursdays?\b/u },
+  { day: 5, pattern: /\bfridays?\b/u },
+  { day: 6, pattern: /\bsaturdays?\b/u },
+];
+
 function fold(message: string): string {
   return message
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+}
+
+export function requestedDirectoryDay(message: string): number | null {
+  const text = fold(message);
+
+  for (const { day, pattern } of DAY_PATTERNS) {
+    if (pattern.test(text)) return day;
+  }
+
+  return null;
 }
 
 export function isDirectoryOrHoursQuestion(message: string): boolean {

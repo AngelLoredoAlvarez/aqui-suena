@@ -14,7 +14,10 @@ import type {
 import type { SupportAnswerModel } from "@aqui-suena/api/domain/support/answer/support-answer-model";
 import { validateSupportAnswer } from "@aqui-suena/api/domain/support/answer/support-answer-validation";
 import { isProductOrServiceQuestion } from "@aqui-suena/api/domain/support/answer/support-business-profile-intent";
-import { isDirectoryOrHoursQuestion } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
+import {
+  isDirectoryOrHoursQuestion,
+  requestedDirectoryDay,
+} from "@aqui-suena/api/domain/support/answer/support-directory-intent";
 import type {
   SupportBusinessProfileEvidence,
   SupportDirectoryEvidence,
@@ -33,8 +36,9 @@ import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/suppor
 import { isPlanCatalogQuestion } from "@aqui-suena/api/domain/support/answer/support-plan-catalog-intent";
 import {
   isSpecificProductQuery,
-  matchesProductTerms,
-  productQueryTerms,
+  matchesProductQuery,
+  type ProductQuery,
+  productQuery,
 } from "@aqui-suena/api/domain/support/answer/support-product-query";
 import { buildSupportPrompt } from "@aqui-suena/api/domain/support/answer/support-prompt";
 import {
@@ -105,7 +109,7 @@ export type AnswerSupportQuestionDeps = {
 };
 
 type ProductFilter = {
-  readonly terms: readonly string[];
+  readonly query: ProductQuery;
   readonly businessIds: ReadonlySet<string>;
 };
 
@@ -148,18 +152,58 @@ export class AnswerSupportQuestion {
       !isPlanCatalogQuestion(input.message) &&
       isSpecificProductQuery(input.message);
 
-    const productTerms = productIntent ? productQueryTerms(input.message) : [];
+    const rawProductQuery = productQuery(input.message);
 
-    const [plans, matches, directory, profile, productResults] = await Promise.all([
+    const directoryProductQuery =
+      directoryIntent && (rawProductQuery.terms.length > 0 || rawProductQuery.categories.length > 0)
+        ? rawProductQuery
+        : null;
+
+    const productSearchQuery = productIntent ? rawProductQuery : directoryProductQuery;
+
+    const [plans, matches, profile, productResults] = await Promise.all([
       this.plans(input.message),
       this.matches(input.message, mediaEnabled),
-      this.directoryEvidence(directoryIntent),
       this.profileEvidence(profileIntent, input.message),
-      this.productSearch(productTerms),
+      this.productSearch(productSearchQuery),
     ]);
 
-    if (directoryIntent && directory !== null && directory.totalOpen === 0) {
-      return { reply: SUPPORT_FALLBACKS.noOpenBusinesses[input.locale], fallback: true, links: [] };
+    const directoryDay = directoryIntent ? requestedDirectoryDay(input.message) : null;
+
+    const directoryBusinessIds =
+      directoryProductQuery === null || productResults === null
+        ? undefined
+        : new Set(productResults.map((product) => product.businessId));
+
+    const directory = await this.directoryEvidence(
+      directoryIntent,
+      directoryDay,
+      directoryBusinessIds,
+    );
+
+    if (directoryIntent && directory !== null) {
+      if (directoryDay !== null && directory.totalOpen === 0) {
+        const filteredByProduct =
+          directoryProductQuery !== null && directoryBusinessIds !== undefined;
+
+        const fallback = filteredByProduct
+          ? SUPPORT_FALLBACKS.noProductOnDay
+          : SUPPORT_FALLBACKS.noBusinessesOnDay;
+
+        return {
+          reply: fallback[input.locale],
+          fallback: true,
+          links: [],
+        };
+      }
+
+      if (directoryDay === null && directory.totalOpen === 0) {
+        return {
+          reply: SUPPORT_FALLBACKS.noOpenBusinesses[input.locale],
+          fallback: true,
+          links: [],
+        };
+      }
     }
 
     const plannedMatches = await this.withAccountPlans(matches);
@@ -226,9 +270,9 @@ export class AnswerSupportQuestion {
     }
 
     const productFilter =
-      productIntent && !hasProfile && !directoryIntent
+      productIntent && !hasProfile && !directoryIntent && productSearchQuery !== null
         ? {
-            terms: productTerms,
+            query: productSearchQuery,
             businessIds: new Set((productResults ?? []).map((product) => product.businessId)),
           }
         : null;
@@ -444,13 +488,17 @@ export class AnswerSupportQuestion {
     }
   }
 
-  private async productSearch(terms: readonly string[]): Promise<VisibleProduct[] | null> {
-    if (terms.length === 0 || this.deps.productCatalog === undefined) {
+  private async productSearch(query: ProductQuery | null): Promise<VisibleProduct[] | null> {
+    if (
+      query === null ||
+      (query.terms.length === 0 && query.categories.length === 0) ||
+      this.deps.productCatalog === undefined
+    ) {
       return null;
     }
 
     try {
-      return await this.deps.productCatalog.searchVisible(terms);
+      return await this.deps.productCatalog.searchVisible(query);
     } catch (error) {
       this.report("support-answer: product search failed", error);
 
@@ -475,13 +523,20 @@ export class AnswerSupportQuestion {
     }
   }
 
-  private async directoryEvidence(enabled: boolean): Promise<SupportDirectoryEvidence | null> {
+  private async directoryEvidence(
+    enabled: boolean,
+    day: number | null,
+    businessIds: ReadonlySet<string> | undefined,
+  ): Promise<SupportDirectoryEvidence | null> {
     if (!enabled || this.deps.directory === undefined) {
       return null;
     }
 
     try {
-      return await this.deps.directory.build();
+      return await this.deps.directory.build({
+        ...(day === null ? {} : { day }),
+        ...(businessIds === undefined ? {} : { businessIds }),
+      });
     } catch (error) {
       this.report("support-answer: directory evidence build failed", error);
 
@@ -537,7 +592,7 @@ export class AnswerSupportQuestion {
         : new Set([
             ...productFilter.businessIds,
             ...matches
-              .filter((match) => matchesProductTerms(matchText(match), productFilter.terms))
+              .filter((match) => matchesProductQuery(matchText(match), productFilter.query))
               .map((match) => match.businessId),
           ]);
 

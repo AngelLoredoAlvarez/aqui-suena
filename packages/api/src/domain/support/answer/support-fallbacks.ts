@@ -25,6 +25,14 @@ export const SUPPORT_FALLBACKS = {
     es: "No encontré negocios abiertos ahora.",
     en: "I couldn't find any businesses open right now.",
   },
+  noBusinessesOnDay: {
+    es: "No encontré negocios con horario ese día.",
+    en: "I couldn't find any businesses with hours that day.",
+  },
+  noProductOnDay: {
+    es: "No encontré negocios de ese producto con horario ese día.",
+    en: "I couldn't find businesses selling that product with hours that day.",
+  },
   outOfScope: {
     es: "Solo puedo ayudarte con negocios, productos, servicios, horarios, direcciones, planes y soporte de la app. ¿Qué negocio o producto buscas?",
     en: "I can only help with businesses, products, services, hours, addresses, plans, and app support. What business or product are you looking for?",

@@ -42,6 +42,7 @@ export type SupportDirectoryEntry = {
 export type SupportDirectoryEvidence = {
   readonly entries: readonly SupportDirectoryEntry[];
   readonly totalOpen: number;
+  readonly requestedDay?: number;
 };
 
 export type SupportBusinessProduct = {
