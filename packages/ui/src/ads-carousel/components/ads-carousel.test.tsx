@@ -107,6 +107,17 @@ describe("AdsCarousel", () => {
     expect(screen.getByText("Ver negocio")).toBeTruthy();
   });
 
+  it("opens the current business from the view-business CTA", () => {
+    const onOpenBusiness = vi.fn();
+    renderWithProviders(<AdsCarousel items={ITEMS} onOpenBusiness={onOpenBusiness} />, {
+      locale: "es",
+    });
+
+    fireEvent.click(screen.getByTestId("ads-carousel-view-business"));
+
+    expect(onOpenBusiness).toHaveBeenCalledWith("a");
+  });
+
   it("auto-advances to the next item and flips the badge", () => {
     vi.useFakeTimers();
     renderWithProviders(<AdsCarousel items={ITEMS} autoAdvanceMs={100} />, { locale: "es" });

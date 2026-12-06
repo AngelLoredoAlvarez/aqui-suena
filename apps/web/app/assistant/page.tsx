@@ -87,12 +87,6 @@ export default function AssistantPage() {
       ...(link.mediaId === undefined ? {} : { mediaId: link.mediaId }),
     }).catch(() => {});
 
-    if (!isMobile && link.kind !== "product") {
-      router.push("/");
-
-      return;
-    }
-
     router.push(supportLinkPath(link));
   };
 
@@ -134,6 +128,9 @@ export default function AssistantPage() {
                     typeof window === "undefined" ? undefined : window.localStorage
                   }
                   showLegalLinks={false}
+                  onSelectBusiness={(businessId) =>
+                    router.push(`/business?id=${encodeURIComponent(businessId)}`)
+                  }
                   onOpenReport={(businessId) =>
                     router.push(
                       businessId === null
