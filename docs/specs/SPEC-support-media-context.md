@@ -8,7 +8,8 @@
 > neuron budget, `support.describeImage` owner endpoint and the transient
 > listener image query are in place. Click tracking and the web/mobile
 > assistant UI are implemented (T5/T6). The bounded existing-media backfill
-> admin operation is implemented; staging execution is pending. The golden
+> admin operation is implemented and ran against staging on 2026-12-06: 13 of
+> 13 public flyers are `ready`, with 13 FTS rows. The golden
 > evaluation set, feedback loop, services/intent evidence, stale-pending sweep,
 > fact-edit re-ingestion, listener image-hash cache and outcome metrics, and
 > the owner-facing metrics report are not implemented yet.
@@ -288,13 +289,21 @@ keyword-only retrieval when the media embedding is blocked, and a retryable
     remaining counts. Failed rows are left to the existing retry cron; missing
     rows are the backfill's responsibility.
 
-    Run it against staging only after authorization:
+    The staging run on 2026-12-06 used this command shape:
 
     ```sh
     curl -X POST \
       -H "Authorization: Bearer $ADMIN_TOKEN" \
       "https://<staging-worker>/admin/backfill-media-insights?limit=5"
     ```
+
+    Executed result: three batches (5, 5, 3) processed all 13 existing public
+    flyers. `media_insights` holds 13 `ready` rows and no `failed` rows;
+    `media_insights_fts` holds 13 rows; every flyer has OCR text (167-454
+    characters). `support.chat` answered a Repostería La Dulce product question
+    from the seeded catalog and OCR evidence with `fallback: false`. The run
+    recorded 13 OCR calls (910 neurons) and the day recorded 41 embedding calls
+    (41 neurons), including retrieval traffic outside the backfill.
 
 Privacy: only public listing media is indexed. Owner-private media never enters
 the shared index; owner-scoped questions read D1/R2 directly.
@@ -558,10 +567,11 @@ images.
   cosine threshold on the 200-row public pool and no result cache. Calibrate the
   threshold with real query images and decide the short-TTL image-hash cache
   (aggregate result only, no bytes) from measured hit rates.
-- Backfill and reconciliation: existing media is not indexed until it is
-  re-attached, product/work/business edits do not trigger re-ingest, and stale
-  `pending` rows have no sweep. Services/intent evidence and the client
-  resize/EXIF contract are also pending.
+- Backfill and reconciliation: the admin backfill covers existing public
+  flyers and product photos, and staging ran it on 2026-12-06; product, work or
+  business edits still do not trigger re-ingest, and stale `pending` rows have
+  no sweep. Services/intent evidence and the client resize/EXIF contract are
+  also pending.
 - Moderation rule before indexing public photos (people, plates, private
   interiors).
 - Whether AI Search becomes an optional managed accelerator after the free-tier
