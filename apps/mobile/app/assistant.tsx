@@ -1,4 +1,5 @@
 import { recordSupportLinkClick } from "@aqui-suena/api/client";
+import { supportCredentialStore } from "@aqui-suena/mobile/lib/support-credentials";
 import { pickSupportImage } from "@aqui-suena/mobile/lib/support-image";
 import { supportLinkRoute } from "@aqui-suena/mobile/lib/support-routes";
 import { type ChatLink, SupportChatScreen } from "@aqui-suena/ui";
@@ -26,6 +27,7 @@ export default function AssistantScreen() {
         onClose={() => router.back()}
         onOpenLink={openLink}
         pickImage={pickSupportImage}
+        credentials={supportCredentialStore}
         onSelectBusiness={(businessId) =>
           router.push(`/business/${encodeURIComponent(businessId)}`)
         }

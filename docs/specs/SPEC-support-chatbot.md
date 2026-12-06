@@ -34,9 +34,11 @@ account, payment and invoice data, and the owner-facing assistant metrics
 report. Chat scope, language, input/image moderation, conversation links and
 the report-content queue are implemented per
 `docs/specs/SPEC-support-chat-guardrails.md` (T1–T8; T8 functional, CSAM
-deferred). The session-aware conversation history is specified in
-`docs/specs/SPEC-support-conversation-context.md` (planned); until it lands,
-`support.chat` remains stateless. Reply formatting (paragraphs, bullets and
+deferred). The session-aware conversation history is implemented behind the
+`supportConversations` flag (default off) per
+`docs/specs/SPEC-support-conversation-context.md`: D1-persisted conversations,
+bounded role-message context, follow-up retrieval, history restore and
+retention. Reply formatting (paragraphs, bullets and
 Markdown removal) is specified in
 `docs/specs/SPEC-support-reply-formatting.md` (planned). This document remains
 the source for the agreed scope and its architectural constraints.

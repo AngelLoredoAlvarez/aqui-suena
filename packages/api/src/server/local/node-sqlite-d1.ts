@@ -41,5 +41,14 @@ export function createNodeSqliteD1(database: DatabaseSync): D1Database {
 
       return statement;
     },
+    async batch(statements: readonly { run(): Promise<unknown> }[]) {
+      const results: unknown[] = [];
+
+      for (const statement of statements) {
+        results.push(await statement.run());
+      }
+
+      return results;
+    },
   } as unknown as D1Database;
 }

@@ -20,6 +20,8 @@ import {
   stations,
   subscriptionReminders,
   subscriptions,
+  supportConversations,
+  supportMessages,
   workEntries,
 } from "@aqui-suena/db/schema";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
@@ -49,6 +51,50 @@ describe("subscription_reminders", () => {
     expect(
       indexColumns(subscriptionReminders, "subscription_reminders_subscription_type_period_unique"),
     ).toEqual(["subscription_id", "type", "period_ends_at"]);
+  });
+});
+
+describe("support conversations", () => {
+  it("stores ownership, hashed credentials and the retention boundary", () => {
+    expect(columnNames(supportConversations)).toEqual(
+      expect.arrayContaining([
+        "id",
+        "account_id",
+        "token_hash",
+        "locale",
+        "status",
+        "created_at",
+        "updated_at",
+        "last_message_at",
+        "expires_at",
+      ]),
+    );
+    expect(indexColumns(supportConversations, "support_conversations_account_last_idx")).toEqual([
+      "account_id",
+      "last_message_at",
+    ]);
+    expect(indexColumns(supportConversations, "support_conversations_expires_idx")).toEqual([
+      "expires_at",
+    ]);
+    expect(columnByName(supportConversations, "expires_at")?.notNull).toBe(true);
+    expect(columnByName(supportMessages, "conversation_id")?.notNull).toBe(true);
+  });
+
+  it("indexes message replay by conversation and time", () => {
+    expect(columnNames(supportMessages)).toEqual(
+      expect.arrayContaining([
+        "id",
+        "conversation_id",
+        "role",
+        "content",
+        "links_json",
+        "created_at",
+      ]),
+    );
+    expect(indexColumns(supportMessages, "support_messages_conversation_created_idx")).toEqual([
+      "conversation_id",
+      "created_at",
+    ]);
   });
 });
 

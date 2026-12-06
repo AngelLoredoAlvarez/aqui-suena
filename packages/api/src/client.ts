@@ -43,6 +43,14 @@ import {
   type SupportStatus,
   supportStatusOutput,
 } from "@aqui-suena/api/domain/support/answer/support-status";
+import type {
+  SupportHistoryInput,
+  SupportHistoryResult,
+} from "@aqui-suena/api/domain/support/conversation/support-history-contract";
+import {
+  supportHistoryInput,
+  supportHistoryOutput,
+} from "@aqui-suena/api/domain/support/conversation/support-history-contract";
 import type { ContentReportInput } from "@aqui-suena/api/domain/support/reports/report-contract";
 import {
   contentReportInput,
@@ -123,12 +131,30 @@ export async function fetchBusinessSearch(
   return v.parse(businessSearchOutput, await trpcQuery("search.businesses", parsed, base));
 }
 
+async function httpError(response: Response): Promise<Error> {
+  const fallback = `HTTP ${response.status}`;
+
+  try {
+    const json = (await response.json()) as {
+      error?: { json?: { message?: unknown }; message?: unknown };
+    };
+
+    const message = json?.error?.json?.message ?? json?.error?.message;
+
+    return new Error(
+      typeof message === "string" && message.length > 0 ? `${fallback}: ${message}` : fallback,
+    );
+  } catch {
+    return new Error(fallback);
+  }
+}
+
 async function trpcQuery(path: string, input: unknown, base: string): Promise<unknown> {
   const query = input === undefined ? "" : `?input=${encodeURIComponent(JSON.stringify(input))}`;
   const response = await fetch(`${base}/trpc/${path}${query}`);
 
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
+    throw await httpError(response);
   }
 
   const json = (await response.json()) as { result?: { data?: unknown } };
@@ -144,7 +170,7 @@ async function trpcMutation(path: string, input: unknown, base: string): Promise
   });
 
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
+    throw await httpError(response);
   }
 
   const json = (await response.json()) as { result?: { data?: unknown } };
@@ -251,6 +277,16 @@ export async function recordSupportLinkClick(
   );
 }
 
+export async function fetchSupportHistory(
+  input: SupportHistoryInput,
+  baseUrl?: string,
+): Promise<SupportHistoryResult> {
+  const base = baseUrl ?? resolveApiBaseUrl();
+  const parsed = v.parse(supportHistoryInput, input);
+
+  return v.parse(supportHistoryOutput, await trpcMutation("support.history", parsed, base));
+}
+
 export type {
   AdsCarouselHour,
   AdsCarouselItem,
@@ -270,4 +306,8 @@ export type {
   SupportChatResult,
   SupportLinkClickInput,
 } from "@aqui-suena/api/domain/support/answer/support-chat-contract";
+export type {
+  SupportHistoryInput,
+  SupportHistoryResult,
+} from "@aqui-suena/api/domain/support/conversation/support-history-contract";
 export type { ContentReportInput } from "@aqui-suena/api/domain/support/reports/report-contract";

@@ -24,6 +24,11 @@ vi.mock("tamagui", () => ({
 }));
 
 vi.mock("@aqui-suena/ui", () => ({
+  createAsyncSupportCredentialStore: () => ({
+    load: async () => null,
+    save: async () => {},
+    clear: async () => {},
+  }),
   SupportChatScreen: ({
     onClose,
     onOpenLink,

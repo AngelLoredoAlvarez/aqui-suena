@@ -69,12 +69,17 @@ export {
 } from "@aqui-suena/ui/shared";
 export {
   type ChatLink,
+  createAsyncSupportCredentialStore,
+  createSyncSupportCredentialStore,
   type SupportChatController,
+  type SupportChatHistoryLoader,
   type SupportChatImage,
   SupportChatPanel,
   type SupportChatPanelProps,
   SupportChatScreen,
   type SupportChatScreenProps,
   type SupportChatSend,
+  type SupportConversationCredential,
+  type SupportCredentialStore,
   useSupportChat,
 } from "@aqui-suena/ui/support-chat";

@@ -19,6 +19,10 @@ import {
   BudgetedSupportAnswerModel,
 } from "@aqui-suena/api/domain/support/budget/budgeted-ai-models";
 import { ListenerImageQuota } from "@aqui-suena/api/domain/support/budget/listener-image-quota";
+import { GetSupportHistory } from "@aqui-suena/api/domain/support/conversation/get-support-history";
+import { SupportChat } from "@aqui-suena/api/domain/support/conversation/support-chat";
+import type { SupportConversationRepository } from "@aqui-suena/api/domain/support/conversation/support-conversation";
+import { SupportConversationAccess } from "@aqui-suena/api/domain/support/conversation/support-conversation-access";
 import { IndexedMediaInsightsRepository } from "@aqui-suena/api/domain/support/media/indexed-media-insights-repository";
 import type { MediaInsightRetriever } from "@aqui-suena/api/domain/support/media/media-insight-retriever";
 import { AnswerImageQuery } from "@aqui-suena/api/domain/support/media/use-cases/answer-image-query";
@@ -47,6 +51,7 @@ import { D1MediaInsightKeywordIndex } from "@aqui-suena/api/infrastructure/suppo
 import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insights-repository";
 import { D1ModerationAbuseCounter } from "@aqui-suena/api/infrastructure/support/d1/d1-moderation-abuse-counter";
 import { D1ProductCatalogSearch } from "@aqui-suena/api/infrastructure/support/d1/d1-product-catalog-search";
+import { D1SupportConversations } from "@aqui-suena/api/infrastructure/support/d1/d1-support-conversations";
 import { D1SupportScopeMetrics } from "@aqui-suena/api/infrastructure/support/d1/d1-support-scope-metrics";
 import {
   OpenAiImageModeration,
@@ -119,6 +124,7 @@ export interface WorkerCore {
   readonly textModeration?: OpenAiTextModeration;
   readonly imageModeration?: OpenAiImageModeration;
   readonly contentReports: ContentReportRepository;
+  readonly supportConversations: SupportConversationRepository;
 }
 
 /**
@@ -287,6 +293,7 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
     textModeration,
     imageModeration,
     contentReports: new D1ContentReports(env.aqui_suena_db),
+    supportConversations: new D1SupportConversations(env.aqui_suena_db),
   };
 }
 
@@ -383,6 +390,26 @@ export function createWorkerApp(
             onError: (message) => console.error(message),
           }),
         });
+
+  const supportConversationAccess = new SupportConversationAccess({
+    conversations: core.supportConversations,
+  });
+
+  const supportChat =
+    supportAnswer === undefined
+      ? undefined
+      : new SupportChat({
+          conversations: core.supportConversations,
+          answer: supportAnswer,
+          flags: featureFlags,
+          access: supportConversationAccess,
+          onError: (message, error) => console.error(message, error),
+        });
+
+  const supportHistory = new GetSupportHistory({
+    conversations: core.supportConversations,
+    access: supportConversationAccess,
+  });
 
   const emailSettings = {
     apiKey: env.RESEND_API_KEY,
@@ -498,6 +525,9 @@ export function createWorkerApp(
     featureFlags,
     mediaIngest,
     supportAnswer,
+    supportChat,
+    supportHistory,
+    supportConversations: core.supportConversations,
     describeMediaImage: core.describeMediaImage,
     answerImage: core.answerImage,
     supportMetrics: assistantMetrics,

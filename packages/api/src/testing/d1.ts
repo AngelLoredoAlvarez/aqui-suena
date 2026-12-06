@@ -28,6 +28,16 @@ export class FakeD1Database {
     return this as unknown as D1Database;
   }
 
+  async batch(statements: readonly { run(): Promise<unknown> }[]): Promise<readonly unknown[]> {
+    const results: unknown[] = [];
+
+    for (const statement of statements) {
+      results.push(await statement.run());
+    }
+
+    return results;
+  }
+
   prepare(sql: string): unknown {
     return this.statement(sql, []);
   }

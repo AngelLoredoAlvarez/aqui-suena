@@ -2,11 +2,11 @@
 
 ## Status
 
-Planned on 2026-12-05. Not implemented. Option 2 chosen: conversations are
-persisted server-side and the model receives recent turns as context. The
-current `support.chat` is stateless; this spec adds persistence, ownership,
-context assembly, retention and history restore without changing the
-read-only and moderation guarantees of the assistant.
+Implemented in the working tree on branch `feature/support-conversation-context`
+on 2026-12-06; flag off by default and staging validation pending. The current
+`support.chat` was stateless; this spec adds persistence, ownership, context
+assembly, retention and history restore without changing the read-only and
+moderation guarantees of the assistant.
 
 Related specs:
 
@@ -104,9 +104,11 @@ storage remains excluded.
 ### D8. History restore
 
 The UI restores the recent text history from the server when it has a valid
-conversation credential, so persistence is visible to the listener. Restored
-messages include role, text, timestamp and deterministic links; images are not
-restored. A `support.history` query is scoped exactly like `support.chat`.
+conversation credential, so persistence is visible to the listener. The
+credential stores the server-provided `expiresAt`; when it has passed, the UI
+discards it locally without a request. Restored messages include role, text,
+timestamp and deterministic links; images are not restored. A `support.history`
+endpoint is scoped exactly like `support.chat`.
 
 ## Data model
 
@@ -162,9 +164,14 @@ can continue on the next turn:
   reply: string,
   fallback: boolean,
   links: SupportLink[],
-  conversation: { id: string, token: string } | null,
+  conversation: { id: string, token?: string, expiresAt: string } | null,
 }
 ```
+
+The token is present on creation and echoed for anonymous continuations; an
+authenticated continuation may return only the id because the account already
+owns the conversation. `expiresAt` is an ISO timestamp so the client can discard
+an expired credential without a request.
 
 `support.history` restores text history for a valid credential:
 
@@ -196,7 +203,9 @@ Operational rules:
 - Invalid or expired conversation: answer `NOT_FOUND`; no partial turn is
   written.
 - Message limit per conversation: 100; above it, `TOO_MANY_REQUESTS` and the
-  client starts a new conversation.
+  client starts a new conversation. The client distinguishes this response from
+  the global rate limiter by the error message, clears the stored credential and
+  retries the turn once without credentials.
 - New conversations per IP and per account are rate-limited; existing
   `ai_usage` counters continue to account for model cost.
 - Expired conversations are deleted by the scheduled cleanup; account deletion
@@ -227,18 +236,23 @@ player and business list stay unchanged.
 - Blocked and off-topic messages are not stored, so a blocked attempt cannot
   become model context.
 - The privacy notice must be updated before the flag is enabled in production.
+  Proposed copy: "El texto de tus conversaciones con el asistente se guarda
+  hasta 24 horas para recordar el contexto. Las imágenes no se guardan y puedes
+  empezar una conversación nueva cuando quieras."
 
-## Open decisions
+## V1 decisions
 
-1. Exact retention: 24 hours for everyone (recommended v1), or shorter for
-   anonymous and longer for authenticated users.
-2. Whether history restore ships with v1 or context persists invisibly until a
-   later UI task. The recommendation is to ship restore with v1.
-3. Anonymous token storage: browser `localStorage`/native `AsyncStorage` versus
-   in-memory only. Persisted storage enables reload continuity; clearing it
-   starts a new conversation.
-4. Limits for new conversations per IP/day and messages per conversation.
-5. Privacy copy and legal approval for storing chat text.
+Resolved on 2026-12-06 for the first implementation:
+
+1. Retention: 24 hours for every conversation, anonymous and authenticated.
+2. History restore ships in v1.
+3. Credential storage: web `localStorage`, native `AsyncStorage`, through an
+   injected store; in-memory only when no store is provided.
+4. Limits: 100 messages per conversation; the existing request rate limiter
+   covers new-conversation abuse. No separate per-account cap in v1.
+5. Privacy copy: the privacy notice text is updated in
+   `docs/designs/screens/*/s10-legal-privacidad-reportes-y-eliminar-cuenta.md`;
+   legal approval is required before enabling the flag in production.
 
 ## Acceptance criteria
 
@@ -254,3 +268,26 @@ player and business list stay unchanged.
 - The full test suite, typecheck, Biome, dependency-cruiser and the static web
   build pass; staging validates two-turn context, history restore, expiry and
   the privacy notice.
+
+## Implementation evidence (2026-12-06)
+
+- D1 tables `support_conversations` and `support_messages` with the
+  `0022_yummy_wallop.sql` migration, cascading deletes and the retention index.
+- Domain use cases for token hashing, ownership, bounded context, follow-up
+  detection, chat turns and history restore.
+- `support.chat` accepts optional conversation credentials and returns the
+  conversation; `support.history` restores text turns with ISO timestamps.
+- `supportConversations` flag, default off, with
+  `SUPPORT_CONVERSATIONS_ENABLED` as the environment fallback.
+- Web and native restore text history through an injected credential store;
+  expired credentials are cleared and the turn is retried stateless once.
+- Scheduled cleanup deletes expired conversations; account deletion removes the
+  account's conversations.
+- Focused and full local checks pass. Staging validation and legal approval for
+  the privacy copy remain pending before the flag can be enabled.
+- Independent verification on 2026-12-06 found no blockers across S1-S8 and
+  confirmed S9 local checks; staging remains pending. Advisories were corrected:
+  `support.history` now honors the flag, history travels as a POST so the token
+  never appears in a URL, the local Node D1 adapter supports `batch`, the UI
+  waits for history before sending, a message-limit response starts a new
+  conversation, and a failed first-turn write returns no credential.

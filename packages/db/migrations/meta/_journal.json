@@ -148,6 +148,13 @@
       "when": 1796429264380,
       "tag": "0021_open_drax",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1796571743177,
+      "tag": "0022_yummy_wallop",
+      "breakpoints": true
     }
   ]
 }

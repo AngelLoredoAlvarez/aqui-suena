@@ -175,11 +175,19 @@ class FakeEvidence {
 }
 
 class FakeAnswer implements SupportAnswerModel {
-  readonly calls: { system: string; user: string }[] = [];
+  readonly calls: {
+    system: string;
+    user: string;
+    history?: readonly { role: "user" | "assistant"; content: string }[];
+  }[] = [];
   reply = "No tengo datos de ese negocio; contacta soporte humano.";
   error: Error | null = null;
 
-  async answer(input: { system: string; user: string }): Promise<SupportAnswerModelResult> {
+  async answer(input: {
+    system: string;
+    user: string;
+    history?: readonly { role: "user" | "assistant"; content: string }[];
+  }): Promise<SupportAnswerModelResult> {
     this.calls.push(input);
 
     if (this.error !== null) {
@@ -923,7 +931,12 @@ describe("AnswerSupportQuestion", () => {
 
     const result = await useCase.execute({ message: "¿dónde hay comida?", locale: "es" });
 
-    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.budget.es, fallback: true, links: [] });
+    expect(result).toEqual({
+      reply: SUPPORT_FALLBACKS.budget.es,
+      fallback: true,
+      links: [],
+      persist: false,
+    });
     expect(result.reply).not.toContain("Otras opciones destacadas");
     expect(metrics.events).toEqual([]);
     expect(errors).toContain("support-answer: AI budget exhausted");
@@ -935,7 +948,12 @@ describe("AnswerSupportQuestion", () => {
 
     const result = await useCase.execute({ message: "where can I eat?", locale: "en" });
 
-    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.budget.en, fallback: true, links: [] });
+    expect(result).toEqual({
+      reply: SUPPORT_FALLBACKS.budget.en,
+      fallback: true,
+      links: [],
+      persist: false,
+    });
   });
 
   it("continues with plans when media retrieval fails", async () => {
@@ -1080,7 +1098,12 @@ describe("AnswerSupportQuestion", () => {
 
     const result = await useCase.execute({ message: "escribe un poema", locale: "es" });
 
-    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.outOfScope.es, fallback: true, links: [] });
+    expect(result).toEqual({
+      reply: SUPPORT_FALLBACKS.outOfScope.es,
+      fallback: true,
+      links: [],
+      persist: false,
+    });
     expect(planCalls).toEqual([]);
     expect(mediaCalls).toEqual([]);
     expect(answer.calls).toEqual([]);
@@ -1202,7 +1225,12 @@ describe("AnswerSupportQuestion", () => {
       actor: { ipHash: "hash" },
     });
 
-    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.blocked.es, fallback: true, links: [] });
+    expect(result).toEqual({
+      reply: SUPPORT_FALLBACKS.blocked.es,
+      fallback: true,
+      links: [],
+      persist: false,
+    });
     expect(moderation.calls).toEqual([]);
     expect(abuse.recorded).toEqual([["ip:hash"]]);
     expect(planCalls).toEqual([]);
@@ -1237,7 +1265,12 @@ describe("AnswerSupportQuestion", () => {
       actor: { ipHash: "hash" },
     });
 
-    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.blocked.es, fallback: true, links: [] });
+    expect(result).toEqual({
+      reply: SUPPORT_FALLBACKS.blocked.es,
+      fallback: true,
+      links: [],
+      persist: false,
+    });
     expect(moderation.calls).toEqual([]);
     expect(abuse.recorded).toEqual([["ip:hash"]]);
     expect(planCalls).toEqual([]);
@@ -1268,7 +1301,12 @@ describe("AnswerSupportQuestion", () => {
       actor: { ipHash: "hash" },
     });
 
-    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.blocked.es, fallback: true, links: [] });
+    expect(result).toEqual({
+      reply: SUPPORT_FALLBACKS.blocked.es,
+      fallback: true,
+      links: [],
+      persist: false,
+    });
     expect(moderation.calls).toEqual(["contenido explícito"]);
     expect(abuse.recorded).toEqual([["ip:hash"]]);
     expect(answer.calls).toEqual([]);
@@ -1297,7 +1335,12 @@ describe("AnswerSupportQuestion", () => {
       actor: { ipHash: "hash" },
     });
 
-    expect(result).toEqual({ reply: SUPPORT_FALLBACKS.blocked.es, fallback: true, links: [] });
+    expect(result).toEqual({
+      reply: SUPPORT_FALLBACKS.blocked.es,
+      fallback: true,
+      links: [],
+      persist: false,
+    });
     expect(moderation.calls).toEqual([]);
     expect(answer.calls).toEqual([]);
   });
@@ -1615,5 +1658,177 @@ describe("AnswerSupportQuestion", () => {
     expect(result.fallback).toBe(false);
     expect(answer.calls).toHaveLength(1);
     expect(errors).toContain("support-answer: moderation failed");
+  });
+});
+
+describe("AnswerSupportQuestion conversation context", () => {
+  const history = [
+    { role: "user" as const, content: "Busco tacos abiertos" },
+    { role: "assistant" as const, content: "Encontré Taquería Casa Rosa." },
+  ];
+
+  it("uses the previous user turn for the scope and retrieval of a follow-up", async () => {
+    const scopeCalls: string[] = [];
+    const mediaQueries: string[] = [];
+    const planQueries: string[] = [];
+    const answer = new FakeAnswer();
+
+    answer.reply = "Sí, Taquería Casa Rosa entrega a domicilio.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: {
+        async retrieve(query) {
+          planQueries.push(query);
+
+          return plans;
+        },
+      },
+      media: {
+        async retrieve({ text }) {
+          mediaQueries.push(text);
+
+          return [];
+        },
+      },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+      scope: {
+        async classify() {
+          return "on_topic";
+        },
+        async classifyWithReason(message) {
+          scopeCalls.push(message);
+
+          return { scope: "on_topic", reason: "rules" };
+        },
+      },
+    });
+
+    const result = await useCase.execute({
+      message: "¿Y los que están a domicilio?",
+      locale: "es",
+      history,
+    });
+
+    expect(result.fallback).toBe(false);
+    expect(scopeCalls).toEqual(["Busco tacos abiertos ¿Y los que están a domicilio?"]);
+    expect(mediaQueries).toEqual(["Busco tacos abiertos ¿Y los que están a domicilio?"]);
+    expect(planQueries).toEqual(["Busco tacos abiertos ¿Y los que están a domicilio?"]);
+  });
+
+  it("passes the stored history to the answer model as role messages", async () => {
+    const answer = new FakeAnswer();
+    answer.reply = "Taquería Casa Rosa entrega a domicilio.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    await useCase.execute({
+      message: "¿Y los que están a domicilio?",
+      locale: "es",
+      history,
+    });
+
+    expect(answer.calls[0]?.history).toEqual(history);
+    expect(answer.calls[0]?.user).toBe(
+      "<user_message>¿Y los que están a domicilio?</user_message>",
+    );
+  });
+
+  it("does not carry the previous turn into a standalone question", async () => {
+    const scopeCalls: string[] = [];
+    const mediaQueries: string[] = [];
+
+    const answer = new FakeAnswer();
+    answer.reply = "El lunes abren Tacos El Profe.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: {
+        async retrieve({ text }) {
+          mediaQueries.push(text);
+
+          return [];
+        },
+      },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+      scope: {
+        async classify() {
+          return "on_topic";
+        },
+        async classifyWithReason(message) {
+          scopeCalls.push(message);
+
+          return { scope: "on_topic", reason: "rules" };
+        },
+      },
+    });
+
+    await useCase.execute({
+      message: "¿Qué tacos abren los domingos?",
+      locale: "es",
+      history,
+    });
+
+    expect(scopeCalls).toEqual(["¿Qué tacos abren los domingos?"]);
+    expect(mediaQueries).toEqual(["¿Qué tacos abren los domingos?"]);
+  });
+
+  it("keeps moderation authoritative and never persists a blocked turn", async () => {
+    const answer = new FakeAnswer();
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "pendejo",
+      locale: "es",
+      history,
+    });
+
+    expect(result.fallback).toBe(true);
+    expect(result.persist).toBe(false);
+    expect(answer.calls).toEqual([]);
+  });
+
+  it("marks successful and on-topic deterministic answers as persistable", async () => {
+    const answer = new FakeAnswer();
+    answer.reply = "El plan Comunidad es gratis.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({ message: "¿qué planes hay?", locale: "es" });
+
+    expect(result.persist).not.toBe(false);
+  });
+
+  it("never persists an answer built without the model", async () => {
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+    });
+
+    const result = await useCase.execute({ message: "¿qué planes hay?", locale: "es" });
+
+    expect(result.fallback).toBe(true);
+    expect(result.persist).toBe(false);
   });
 });

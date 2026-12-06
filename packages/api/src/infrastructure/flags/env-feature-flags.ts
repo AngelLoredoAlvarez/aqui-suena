@@ -7,6 +7,7 @@ import {
 const ENV_NAMES: Record<FeatureFlagKey, string> = {
   mediaContext: "MEDIA_CONTEXT_ENABLED",
   supportAssistant: "SUPPORT_ASSISTANT_ENABLED",
+  supportConversations: "SUPPORT_CONVERSATIONS_ENABLED",
 };
 
 export type FeatureFlagEnv = Record<string, string | undefined>;

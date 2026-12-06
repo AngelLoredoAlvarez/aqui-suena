@@ -1,5 +1,52 @@
+import { accounts } from "@aqui-suena/db/schema/accounts";
 import { businesses } from "@aqui-suena/db/schema/directory";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+export const supportConversations = sqliteTable(
+  "support_conversations",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").references(() => accounts.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").unique(),
+    locale: text("locale").notNull().default("es"),
+    status: text("status", { enum: ["active", "expired"] })
+      .notNull()
+      .default("active"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    lastMessageAt: integer("last_message_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("support_conversations_account_last_idx").on(table.accountId, table.lastMessageAt),
+    index("support_conversations_expires_idx").on(table.expiresAt),
+  ],
+);
+
+export const supportMessages = sqliteTable(
+  "support_messages",
+  {
+    id: text("id").primaryKey(),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => supportConversations.id, { onDelete: "cascade" }),
+    role: text("role", { enum: ["user", "assistant"] }).notNull(),
+    content: text("content").notNull(),
+    linksJson: text("links_json"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [
+    index("support_messages_conversation_created_idx").on(table.conversationId, table.createdAt),
+  ],
+);
 
 export const contentReports = sqliteTable(
   "content_reports",

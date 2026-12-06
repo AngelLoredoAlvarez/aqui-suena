@@ -6,7 +6,7 @@ import type { ChatLink } from "@aqui-suena/ui/support-chat/hooks/use-support-cha
 
 export type SupportChatPanelProps = Pick<
   SupportChatConversationProps,
-  "onClose" | "onOpenLink" | "send" | "pickImage" | "chat"
+  "onClose" | "onOpenLink" | "send" | "pickImage" | "chat" | "credentials" | "loadHistory"
 >;
 
 export function SupportChatPanel({
@@ -15,6 +15,8 @@ export function SupportChatPanel({
   send,
   pickImage,
   chat,
+  credentials,
+  loadHistory,
 }: SupportChatPanelProps) {
   return (
     <SupportChatConversation
@@ -24,6 +26,8 @@ export function SupportChatPanel({
       send={send}
       pickImage={pickImage}
       chat={chat}
+      credentials={credentials}
+      loadHistory={loadHistory}
     />
   );
 }

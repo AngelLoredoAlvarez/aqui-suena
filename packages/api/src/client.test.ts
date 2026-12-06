@@ -442,6 +442,67 @@ describe("sendSupportChat", () => {
       locale: "es",
     });
   });
+
+  it("keeps the tRPC error message so callers can distinguish failures", async () => {
+    globalThis.fetch = vi.fn(async () => ({
+      ok: false,
+      status: 429,
+      json: async () => ({
+        error: { json: { message: "Conversation message limit reached" } },
+      }),
+    })) as unknown as typeof fetch;
+
+    const { sendSupportChat } = await import("@aqui-suena/api/client");
+
+    await expect(
+      sendSupportChat({ message: "hola", locale: "es" }, "https://api.example.com"),
+    ).rejects.toThrow("HTTP 429: Conversation message limit reached");
+  });
+});
+
+describe("fetchSupportHistory", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("posts the conversation history with the credential in the body", async () => {
+    mockByPath({
+      "/trpc/support.history": {
+        messages: [
+          {
+            id: "m1",
+            role: "assistant",
+            content: "Encontré Taquería Casa Rosa.",
+            links: [],
+            createdAt: "2026-12-06T12:00:00.000Z",
+          },
+        ],
+      },
+    });
+
+    const { fetchSupportHistory } = await import("@aqui-suena/api/client");
+
+    const result = await fetchSupportHistory(
+      { conversationId: "conv-1", conversationToken: "t".repeat(32), limit: 10 },
+      "https://api.example.com",
+    );
+
+    expect(result.messages).toHaveLength(1);
+
+    const [url, init] = vi.mocked(globalThis.fetch).mock.calls[0] ?? [];
+    const request = new URL(String(url));
+
+    expect(request.pathname).toBe("/trpc/support.history");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      conversationId: "conv-1",
+      conversationToken: "t".repeat(32),
+      limit: 10,
+    });
+    expect(request.search).toBe("");
+  });
 });
 
 describe("recordSupportLinkClick", () => {
