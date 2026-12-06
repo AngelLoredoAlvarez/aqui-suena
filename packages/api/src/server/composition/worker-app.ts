@@ -7,6 +7,7 @@ import {
   VectorPlanCatalogRetriever,
 } from "@aqui-suena/api/domain/support/answer/plan-catalog";
 import { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/answer/use-cases/answer-support-question";
+import { BuildDirectoryEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-directory-evidence";
 import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-support-evidence";
 import type { AiBudgetPolicy } from "@aqui-suena/api/domain/support/budget/ai-budget";
 import {
@@ -31,6 +32,7 @@ import {
 } from "@aqui-suena/api/domain/support/scope/support-scope-gate";
 import { D1PaymentEventRepository } from "@aqui-suena/api/infrastructure/billing/payments/d1-payment-event-repository";
 import { SubscriptionAccountPlanResolver } from "@aqui-suena/api/infrastructure/billing/subscription-account-plan-resolver";
+import { D1BusinessDirectoryReader } from "@aqui-suena/api/infrastructure/directory/d1-business-directory-reader";
 import type { R2ObjectStorage } from "@aqui-suena/api/infrastructure/media/r2-object-storage";
 import { D1PlanRepository } from "@aqui-suena/api/infrastructure/plans/d1-plan-repository";
 import { D1StationRepository } from "@aqui-suena/api/infrastructure/radio/d1-station-repository";
@@ -324,6 +326,11 @@ export function createWorkerApp(
 
   const assistantMetrics = new D1AssistantMetrics(env.aqui_suena_db);
 
+  const supportDirectory = new BuildDirectoryEvidence({
+    directory: new D1BusinessDirectoryReader(env.aqui_suena_db),
+    now: () => new Date(),
+  });
+
   const supportAnswer =
     ai === undefined || core.aiBudget === undefined
       ? undefined
@@ -331,6 +338,7 @@ export function createWorkerApp(
           plans: retriever,
           media: core.mediaInsightRetriever,
           evidence: core.supportEvidence,
+          directory: supportDirectory,
           answer: new BudgetedSupportAnswerModel(
             new WorkersAiSupportAnswerModel(ai, undefined, gatewayId),
             core.aiBudget,

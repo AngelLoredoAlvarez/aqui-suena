@@ -9,11 +9,16 @@ import type { PlanCatalogRetriever } from "@aqui-suena/api/domain/support/answer
 import { selectHighlightedMatches } from "@aqui-suena/api/domain/support/answer/plan-priority";
 import type { SupportAnswerModel } from "@aqui-suena/api/domain/support/answer/support-answer-model";
 import { validateSupportAnswer } from "@aqui-suena/api/domain/support/answer/support-answer-validation";
-import type { SupportEvidencePack } from "@aqui-suena/api/domain/support/answer/support-evidence";
+import { isDirectoryOrHoursQuestion } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
+import type {
+  SupportDirectoryEvidence,
+  SupportEvidencePack,
+} from "@aqui-suena/api/domain/support/answer/support-evidence";
 import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/answer/support-fallbacks";
 import type { SupportLink } from "@aqui-suena/api/domain/support/answer/support-links";
 import {
   buildSupportLinks,
+  citedDirectoryEntries,
   citedEntries,
 } from "@aqui-suena/api/domain/support/answer/support-links";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
@@ -22,6 +27,7 @@ import {
   isExplicitAppNameQuestion,
   sanitizeSupportReply,
 } from "@aqui-suena/api/domain/support/answer/support-reply";
+import type { BuildDirectoryEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-directory-evidence";
 import type { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-support-evidence";
 import { AiBudgetExceededError } from "@aqui-suena/api/domain/support/budget/ai-budget";
 import type {
@@ -68,6 +74,7 @@ export type AnswerSupportQuestionDeps = {
   readonly plans: PlanCatalogRetriever;
   readonly media?: Pick<MediaInsightRetriever, "retrieve">;
   readonly evidence?: Pick<BuildSupportEvidence, "build">;
+  readonly directory?: Pick<BuildDirectoryEvidence, "build">;
   readonly answer?: SupportAnswerModel;
   readonly plan?: Pick<AccountPlanResolver, "resolve">;
   readonly flags?: Pick<FeatureFlags, "isEnabled">;
@@ -100,14 +107,23 @@ export class AnswerSupportQuestion {
     }
 
     const mediaEnabled = await this.mediaEnabled();
+    const directoryIntent =
+      this.deps.directory !== undefined && isDirectoryOrHoursQuestion(input.message);
 
-    const [plans, matches] = await Promise.all([
+    const [plans, matches, directory] = await Promise.all([
       this.plans(input.message),
       this.matches(input.message, mediaEnabled),
+      this.directoryEvidence(directoryIntent),
     ]);
 
+    if (directoryIntent && directory !== null && directory.totalOpen === 0) {
+      return { reply: SUPPORT_FALLBACKS.noOpenBusinesses[input.locale], fallback: true, links: [] };
+    }
+
     const plannedMatches = await this.withAccountPlans(matches);
-    const evidence = await this.buildEvidence(plannedMatches, MAIN_EVIDENCE_LIMIT);
+    const mediaEvidence = await this.buildEvidence(plannedMatches, MAIN_EVIDENCE_LIMIT);
+    const evidence: SupportEvidencePack =
+      directory === null ? mediaEvidence : { ...mediaEvidence, directory };
     const system = buildSupportPrompt({ locale: input.locale, plans, evidence });
     const user = `<user_message>${input.message}</user_message>`;
 
@@ -149,6 +165,8 @@ export class AnswerSupportQuestion {
 
     const links = buildSupportLinks({
       cited: citedEntries(evidence, reply),
+      directory:
+        evidence.directory === undefined ? [] : citedDirectoryEntries(evidence.directory, reply),
       highlighted: highlighted.entries,
     });
 
@@ -329,6 +347,20 @@ export class AnswerSupportQuestion {
       this.report("support-answer: media retrieval failed", error);
 
       return [];
+    }
+  }
+
+  private async directoryEvidence(enabled: boolean): Promise<SupportDirectoryEvidence | null> {
+    if (!enabled || this.deps.directory === undefined) {
+      return null;
+    }
+
+    try {
+      return await this.deps.directory.build();
+    } catch (error) {
+      this.report("support-answer: directory evidence build failed", error);
+
+      return { entries: [], totalOpen: 0 };
     }
   }
 

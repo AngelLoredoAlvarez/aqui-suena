@@ -5,7 +5,10 @@ import type {
   SupportAnswerModel,
   SupportAnswerModelResult,
 } from "@aqui-suena/api/domain/support/answer/support-answer-model";
-import type { SupportEvidenceEntry } from "@aqui-suena/api/domain/support/answer/support-evidence";
+import type {
+  SupportDirectoryEntry,
+  SupportEvidenceEntry,
+} from "@aqui-suena/api/domain/support/answer/support-evidence";
 import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/answer/support-fallbacks";
 import { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/answer/use-cases/answer-support-question";
 import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-support-evidence";
@@ -95,6 +98,22 @@ function entry(
     hours: [],
     imageUrl: null,
     score: 0.9,
+    ...overrides,
+  };
+}
+
+function directoryEntry(overrides: Partial<SupportDirectoryEntry> = {}): SupportDirectoryEntry {
+  return {
+    businessId: "biz-open",
+    businessName: "Tacos El Profe",
+    businessCategory: "food",
+    businessAddress: "Calle Reforma 10",
+    businessPhone: "+525512345678",
+    hours: [{ id: "hour-open", businessId: "biz-open", day: 1, openMinute: 540, closeMinute: 900 }],
+    currentLocalTime: "2026-12-05 12:00",
+    timezone: "America/Mexico_City",
+    openNow: true,
+    closesAt: "15:00",
     ...overrides,
   };
 }
@@ -885,6 +904,174 @@ describe("AnswerSupportQuestion", () => {
     expect(result).toEqual({ reply: SUPPORT_FALLBACKS.blocked.es, fallback: true, links: [] });
     expect(moderation.calls).toEqual([]);
     expect(answer.calls).toEqual([]);
+  });
+
+  it("answers open businesses from directory evidence even without media insights", async () => {
+    const answer = new FakeAnswer();
+
+    const answerDirectory = {
+      async build() {
+        return { entries: [directoryEntry()], totalOpen: 1 };
+      },
+    };
+
+    const metrics = new FakeMetrics();
+
+    answer.reply = "Tacos El Profe está abierto ahora y cierra a las 15:00.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory: answerDirectory,
+      answer,
+      flags: { isEnabled: async () => true },
+      metrics,
+    });
+
+    const result = await useCase.execute({
+      message: "¿qué negocios están abiertos ahora?",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Tacos El Profe");
+    expect(result.links).toEqual([
+      {
+        kind: "business",
+        businessId: "biz-open",
+        label: "Tacos El Profe",
+        channel: "organic",
+      },
+    ]);
+    expect(answer.calls).toHaveLength(1);
+    expect(answer.calls[0]?.system).toContain("Tacos El Profe");
+    expect(answer.calls[0]?.system).toContain("current_local_time: 2026-12-05 12:00");
+    expect(answer.calls[0]?.system).toContain("open_now: true");
+    expect(answer.calls[0]?.system).not.toContain("No se encontró evidencia de media");
+    expect(metrics.events).toEqual([]);
+  });
+
+  it("returns the deterministic no-open fallback without calling the model", async () => {
+    const answer = new FakeAnswer();
+
+    let directoryCalls = 0;
+
+    answer.reply = "No tengo datos; contacta soporte humano.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory: {
+        async build() {
+          directoryCalls += 1;
+
+          return { entries: [], totalOpen: 0 };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "que negocios estan abiertos ahora",
+      locale: "es",
+    });
+
+    expect(result).toEqual({
+      reply: SUPPORT_FALLBACKS.noOpenBusinesses.es,
+      fallback: true,
+      links: [],
+    });
+    expect(result.reply).not.toContain("soporte humano");
+    expect(directoryCalls).toBe(1);
+    expect(answer.calls).toEqual([]);
+  });
+
+  it("returns the English no-open fallback for an English question", async () => {
+    const answer = new FakeAnswer();
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory: {
+        async build() {
+          return { entries: [], totalOpen: 0 };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "which businesses are open now?",
+      locale: "en",
+    });
+
+    expect(result).toEqual({
+      reply: SUPPORT_FALLBACKS.noOpenBusinesses.en,
+      fallback: true,
+      links: [],
+    });
+    expect(answer.calls).toEqual([]);
+  });
+
+  it("does not read the directory for a question without directory intent", async () => {
+    const answer = new FakeAnswer();
+
+    let directoryCalls = 0;
+
+    answer.reply = "El plan Comunidad es gratis.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory: {
+        async build() {
+          directoryCalls += 1;
+
+          return { entries: [], totalOpen: 0 };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({ message: "¿qué planes hay?", locale: "es" });
+
+    expect(result.fallback).toBe(false);
+    expect(directoryCalls).toBe(0);
+  });
+
+  it("rejects a directory answer that invents a closing time", async () => {
+    const answer = new FakeAnswer();
+
+    answer.reply = "Tacos El Profe cierra a las 18:00.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory: {
+        async build() {
+          return { entries: [directoryEntry()], totalOpen: 1 };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "¿a qué hora cierra Tacos El Profe?",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(true);
+    expect(result.reply).toContain("No tengo evidencia suficiente");
+    expect(result.links).toEqual([]);
   });
 
   it("fails open when the moderation provider throws", async () => {

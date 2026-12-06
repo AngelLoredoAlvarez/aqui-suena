@@ -26,6 +26,25 @@ export type SupportEvidenceEntry = {
   readonly score: number;
 };
 
+export type SupportDirectoryEntry = {
+  readonly businessId: string;
+  readonly businessName: string;
+  readonly businessCategory: BusinessCategory;
+  readonly businessAddress: string | null;
+  readonly businessPhone: string | null;
+  readonly hours: readonly Hour[];
+  readonly currentLocalTime: string | null;
+  readonly timezone: string;
+  readonly openNow: boolean;
+  readonly closesAt: string | null;
+};
+
+export type SupportDirectoryEvidence = {
+  readonly entries: readonly SupportDirectoryEntry[];
+  readonly totalOpen: number;
+};
+
 export type SupportEvidencePack = {
   readonly entries: readonly SupportEvidenceEntry[];
+  readonly directory?: SupportDirectoryEvidence;
 };

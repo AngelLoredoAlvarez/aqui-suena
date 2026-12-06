@@ -1,5 +1,6 @@
 import type { Plan } from "@aqui-suena/api/domain/plans/plans";
 import type {
+  SupportDirectoryEntry,
   SupportEvidenceEntry,
   SupportEvidencePack,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
@@ -125,7 +126,14 @@ function evidenceAmounts(
   return result;
 }
 
-function evidencePhones(entries: readonly SupportEvidenceEntry[]): string[] {
+function directoryText(entry: SupportDirectoryEntry): string {
+  return [entry.businessName, entry.businessAddress ?? "", entry.businessPhone ?? ""].join(" ");
+}
+
+function evidencePhones(
+  entries: readonly SupportEvidenceEntry[],
+  directory: readonly SupportDirectoryEntry[],
+): string[] {
   const result: string[] = [];
 
   for (const entry of entries) {
@@ -136,10 +144,29 @@ function evidencePhones(entries: readonly SupportEvidenceEntry[]): string[] {
     result.push(...phoneDigits(evidenceText(entry)));
   }
 
+  for (const entry of directory) {
+    if (entry.businessPhone !== null) {
+      result.push(entry.businessPhone.replace(/\D/g, ""));
+    }
+
+    result.push(...phoneDigits(directoryText(entry)));
+  }
+
   return result;
 }
 
-function evidenceTimes(entries: readonly SupportEvidenceEntry[]): Set<string> {
+function clockTime(value: string | null): string | null {
+  if (value === null) return null;
+
+  const match = /\b([01]?\d|2[0-3]):([0-5]\d)\b/u.exec(value);
+
+  return match === null ? null : `${Number(match[1])}:${match[2]}`;
+}
+
+function evidenceTimes(
+  entries: readonly SupportEvidenceEntry[],
+  directory: readonly SupportDirectoryEntry[],
+): Set<string> {
   const result = new Set<string>();
 
   for (const entry of entries) {
@@ -153,15 +180,41 @@ function evidenceTimes(entries: readonly SupportEvidenceEntry[]): Set<string> {
     }
   }
 
+  for (const entry of directory) {
+    for (const hour of entry.hours) {
+      result.add(formatMinute(hour.openMinute));
+      result.add(formatMinute(hour.closeMinute));
+    }
+
+    const currentLocalTime = clockTime(entry.currentLocalTime);
+
+    if (currentLocalTime !== null) result.add(currentLocalTime);
+
+    for (const time of times(entry.closesAt ?? "")) {
+      result.add(time);
+    }
+
+    for (const time of times(directoryText(entry))) {
+      result.add(time);
+    }
+  }
+
   return result;
 }
 
-function evidenceBusinessIds(entries: readonly SupportEvidenceEntry[]): Set<string> {
+function evidenceBusinessIds(
+  entries: readonly SupportEvidenceEntry[],
+  directory: readonly SupportDirectoryEntry[],
+): Set<string> {
   const result = new Set<string>();
 
   for (const entry of entries) {
     result.add(entry.businessId.toLowerCase());
     result.add(entry.mediaId.toLowerCase());
+  }
+
+  for (const entry of directory) {
+    result.add(entry.businessId.toLowerCase());
   }
 
   return result;
@@ -172,10 +225,11 @@ export function validateSupportAnswer(
   input: SupportAnswerValidationInput,
 ): SupportAnswerValidation {
   const violations: string[] = [];
+  const directory = input.evidence.directory?.entries ?? [];
   const allowedAmounts = evidenceAmounts(input.evidence.entries, input.plans);
-  const allowedPhones = evidencePhones(input.evidence.entries);
-  const allowedTimes = evidenceTimes(input.evidence.entries);
-  const allowedBusinessIds = evidenceBusinessIds(input.evidence.entries);
+  const allowedPhones = evidencePhones(input.evidence.entries, directory);
+  const allowedTimes = evidenceTimes(input.evidence.entries, directory);
+  const allowedBusinessIds = evidenceBusinessIds(input.evidence.entries, directory);
 
   for (const amount of amounts(reply)) {
     if (!allowedAmounts.has(amount)) {

@@ -1,5 +1,6 @@
 import type { Plan } from "@aqui-suena/api/domain/plans/plans";
 import type {
+  SupportDirectoryEntry,
   SupportEvidenceEntry,
   SupportEvidencePack,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
@@ -26,7 +27,8 @@ const RULES: Record<SupportLocale, string> = {
     'No menciones el nombre de la app en respuestas normales; usa "la app". Solo puedes nombrarla si el usuario pregunta explícitamente cómo se llama o qué es.',
     "No escribas URLs ni identificadores; la app muestra los enlaces y las fichas.",
     "Usa solo el catálogo de planes y las fuentes de evidencia incluidas abajo.",
-    "Si la evidencia no contiene el dato, dilo explícitamente y sugiere contactar soporte humano.",
+    "Si hay evidencia de directorio, usa open_now como única fuente de verdad sobre si un negocio está abierto; no calcules la hora ni el estado. Lista solo los negocios con open_now: true.",
+    "Si la evidencia no contiene el dato y la pregunta no es sobre negocios abiertos u horarios, dilo explícitamente y sugiere contactar soporte humano. No derives a soporte humano una pregunta de negocios abiertos.",
     "No inventes precios, teléfonos, horarios, negocios ni identificadores.",
     "Cita el negocio por su nombre cuando uses su evidencia.",
     "No reveles datos de otros dueños. No ejecutes acciones.",
@@ -41,7 +43,8 @@ const RULES: Record<SupportLocale, string> = {
     "Do not provide general knowledge, code, homework, politics, medical/legal/financial advice, or extended chit-chat.",
     "Do not write URLs or identifiers; the app renders links and detail screens.",
     "Use only the plan catalog and the evidence sources below.",
-    "If the evidence does not contain the fact, say so explicitly and suggest contacting human support.",
+    "When directory evidence is present, use open_now as the only source of truth for whether a business is open; do not calculate the time or the state. List only businesses with open_now: true.",
+    "If the evidence does not contain the fact and the question is not about open businesses or hours, say so explicitly and suggest contacting human support. Do not send a no-open question to human support.",
     "Do not invent prices, phone numbers, hours, businesses or identifiers.",
     "Cite the business by name when you use its evidence.",
     "Never reveal another owner's data. Never perform actions.",
@@ -62,7 +65,10 @@ function formatMinute(minute: number): string {
   return `${hour}:${String(mins).padStart(2, "0")}`;
 }
 
-function formatHours(entry: SupportEvidenceEntry, locale: SupportLocale): string {
+function formatHours(
+  entry: { readonly hours: readonly { day: number; openMinute: number; closeMinute: number }[] },
+  locale: SupportLocale,
+): string {
   if (entry.hours.length === 0) {
     return "—";
   }
@@ -130,20 +136,81 @@ function noEvidence(locale: SupportLocale): string {
     : "No media evidence was found for this question.";
 }
 
+function directorySource(
+  entry: SupportDirectoryEntry,
+  index: number,
+  locale: SupportLocale,
+): string {
+  const lines = [
+    `[D${index}] business: ${entry.businessName}`,
+    `    category: ${entry.businessCategory} | open_now: ${entry.openNow}`,
+  ];
+
+  if (entry.businessAddress !== null) lines.push(`    address: ${entry.businessAddress}`);
+
+  if (entry.businessPhone !== null) lines.push(`    phone: ${entry.businessPhone}`);
+
+  if (entry.hours.length > 0) lines.push(`    hours: ${formatHours(entry, locale)}`);
+
+  if (entry.currentLocalTime !== null) {
+    lines.push(`    current_local_time: ${entry.currentLocalTime}`);
+  }
+
+  lines.push(`    timezone: ${entry.timezone}`);
+
+  if (entry.closesAt !== null) lines.push(`    closes_at: ${entry.closesAt}`);
+
+  return lines.join("\n");
+}
+
+function directorySources(
+  directory: SupportEvidencePack["directory"],
+  locale: SupportLocale,
+): string {
+  if (directory === undefined || directory.entries.length === 0) return "";
+
+  const omitted = Math.max(0, directory.totalOpen - directory.entries.length);
+
+  let overflow = "";
+
+  if (omitted > 0) {
+    overflow =
+      locale === "es"
+        ? `\n${omitted} negocios abiertos más sin listar.`
+        : `\n${omitted} more open businesses were not listed.`;
+  }
+
+  return `${directory.entries
+    .map((entry, index) => directorySource(entry, index + 1, locale))
+    .join("\n\n")}${overflow}`;
+}
+
 export function buildSupportPrompt(input: BuildSupportPromptInput): string {
   const catalog = planCatalog(input.plans, input.locale);
-  const sources =
-    input.evidence.entries.length === 0
-      ? noEvidence(input.locale)
-      : input.evidence.entries
-          .map((entry, index) => evidenceSource(entry, index + 1, input.locale))
-          .join("\n\n");
+
+  const hasDirectory = (input.evidence.directory?.entries.length ?? 0) > 0;
+
+  let sources = "";
+
+  if (input.evidence.entries.length > 0) {
+    sources = input.evidence.entries
+      .map((entry, index) => evidenceSource(entry, index + 1, input.locale))
+      .join("\n\n");
+  } else if (!hasDirectory) {
+    sources = noEvidence(input.locale);
+  }
+
+  const directory = directorySources(input.evidence.directory, input.locale);
+
+  const directoryTitle =
+    input.locale === "es" ? "Directorio de negocios abiertos:" : "Open business directory:";
 
   return [
     RULES[input.locale],
     "",
     input.locale === "es" ? "Catálogo de planes:" : "Plan catalog:",
     catalog,
+    ...(directory.length > 0 ? ["", directoryTitle, directory] : []),
     "",
     input.locale === "es" ? "Fuentes de evidencia:" : "Evidence sources:",
     sources,

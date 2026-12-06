@@ -1,6 +1,9 @@
 import { ENTITLEMENTS } from "@aqui-suena/api/domain/plans/entitlements";
 import type { Plan } from "@aqui-suena/api/domain/plans/plans";
-import type { SupportEvidenceEntry } from "@aqui-suena/api/domain/support/answer/support-evidence";
+import type {
+  SupportDirectoryEntry,
+  SupportEvidenceEntry,
+} from "@aqui-suena/api/domain/support/answer/support-evidence";
 import { buildSupportPrompt } from "@aqui-suena/api/domain/support/answer/support-prompt";
 import { describe, expect, it } from "vitest";
 
@@ -30,6 +33,22 @@ const plans: Plan[] = [
     entitlements: ENTITLEMENTS.commerce,
   },
 ];
+
+function directoryEntry(overrides: Partial<SupportDirectoryEntry> = {}): SupportDirectoryEntry {
+  return {
+    businessId: "biz-open",
+    businessName: "Tacos El Profe",
+    businessCategory: "food",
+    businessAddress: "Calle Reforma 10",
+    businessPhone: "+525512345678",
+    hours: [{ id: "hour-open", businessId: "biz-open", day: 1, openMinute: 540, closeMinute: 900 }],
+    currentLocalTime: "2026-12-05 12:00",
+    timezone: "America/Mexico_City",
+    openNow: true,
+    closesAt: "15:00",
+    ...overrides,
+  };
+}
 
 function evidenceEntry(overrides: Partial<SupportEvidenceEntry> = {}): SupportEvidenceEntry {
   return {
@@ -129,6 +148,82 @@ describe("buildSupportPrompt", () => {
     expect(english).toContain("even if the user writes in another language");
     expect(english).toContain('use "the app"');
     expect(english).toContain("Do not write URLs");
+  });
+
+  it("includes directory evidence with local time, open_now and closing time", () => {
+    const prompt = buildSupportPrompt({
+      locale: "es",
+      plans,
+      evidence: {
+        entries: [],
+        directory: { entries: [directoryEntry()], totalOpen: 1 },
+      },
+    });
+
+    expect(prompt).toContain("Tacos El Profe");
+    expect(prompt).toContain("lun 9:00–15:00");
+    expect(prompt).toContain("current_local_time: 2026-12-05 12:00");
+    expect(prompt).toContain("timezone: America/Mexico_City");
+    expect(prompt).toContain("open_now: true");
+    expect(prompt).toContain("closes_at: 15:00");
+  });
+
+  it("does not claim there is no evidence when directory evidence exists", () => {
+    const spanish = buildSupportPrompt({
+      locale: "es",
+      plans,
+      evidence: {
+        entries: [],
+        directory: { entries: [directoryEntry()], totalOpen: 1 },
+      },
+    });
+
+    const english = buildSupportPrompt({
+      locale: "en",
+      plans,
+      evidence: {
+        entries: [],
+        directory: { entries: [directoryEntry()], totalOpen: 1 },
+      },
+    });
+
+    expect(spanish).not.toContain("No se encontró evidencia de media");
+    expect(english).not.toContain("No media evidence");
+  });
+
+  it("discloses how many open businesses the cap left out", () => {
+    const prompt = buildSupportPrompt({
+      locale: "es",
+      plans,
+      evidence: {
+        entries: [],
+        directory: { entries: [directoryEntry()], totalOpen: 4 },
+      },
+    });
+
+    expect(prompt).toContain("3");
+    expect(prompt).toMatch(/3 negocios abiertos más/u);
+  });
+
+  it("instructs the model to use open_now instead of calculating the time", () => {
+    const spanish = buildSupportPrompt({
+      locale: "es",
+      plans,
+      evidence: { entries: [], directory: { entries: [directoryEntry()], totalOpen: 1 } },
+    });
+
+    const english = buildSupportPrompt({
+      locale: "en",
+      plans,
+      evidence: { entries: [], directory: { entries: [directoryEntry()], totalOpen: 1 } },
+    });
+
+    expect(spanish).toContain("open_now");
+    expect(spanish).toContain("no calcules");
+    expect(spanish).toContain("No derives a soporte humano");
+    expect(english).toContain("open_now");
+    expect(english).toContain("do not calculate");
+    expect(english).toContain("Do not send a no-open question to human support");
   });
 
   it("keeps the assistant on the product topics", () => {
