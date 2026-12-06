@@ -7,11 +7,11 @@
 > evidence-only answer path, plan-priority highlighted block, daily/monthly
 > neuron budget, `support.describeImage` owner endpoint and the transient
 > listener image query are in place. Click tracking and the web/mobile
-> assistant UI are implemented (T5/T6). The golden evaluation set, feedback
-> loop, media backfill for existing media, services/intent evidence,
-> stale-pending sweep, fact-edit re-ingestion, listener image-hash cache and
-> outcome metrics, and the owner-facing metrics report are not implemented
-> yet.
+> assistant UI are implemented (T5/T6). The bounded existing-media backfill
+> admin operation is implemented; staging execution is pending. The golden
+> evaluation set, feedback loop, services/intent evidence, stale-pending sweep,
+> fact-edit re-ingestion, listener image-hash cache and outcome metrics, and
+> the owner-facing metrics report are not implemented yet.
 > This document supersedes the multimodal media-retrieval sections of
 > `SPEC-support-chatbot.md`. Recommendation A is selected: D1 + Workers AI +
 > FTS5/cosine in the Worker. AI Search and a media Vectorize index are explicitly
@@ -279,8 +279,22 @@ keyword-only retrieval when the media embedding is blocked, and a retryable
 9. **Invalidation.** On photo/flyer delete, media delete, or business hide/delete,
    delete or invalidate the insight and the FTS row. Retrieval also joins
    `businesses.hidden_at IS NULL` as a second line of defense.
-10. **Backfill.** An admin-only endpoint or cron processes existing public media
-    in small batches, flyers first, and respects the daily neuron caps.
+10. **Backfill.** The admin-only
+    `POST /admin/backfill-media-insights?limit=N` operation processes existing
+    public media with no `media_insights` row in bounded batches. It selects
+    `flyer` and `product-photo` rows attached to visible businesses, reuses
+    `IngestMediaInsight`, respects the global `mediaContext` flag, stops when
+    the AI budget is exhausted, and reports attempted/ready/failed/skipped/
+    remaining counts. Failed rows are left to the existing retry cron; missing
+    rows are the backfill's responsibility.
+
+    Run it against staging only after authorization:
+
+    ```sh
+    curl -X POST \
+      -H "Authorization: Bearer $ADMIN_TOKEN" \
+      "https://<staging-worker>/admin/backfill-media-insights?limit=5"
+    ```
 
 Privacy: only public listing media is indexed. Owner-private media never enters
 the shared index; owner-scoped questions read D1/R2 directly.
