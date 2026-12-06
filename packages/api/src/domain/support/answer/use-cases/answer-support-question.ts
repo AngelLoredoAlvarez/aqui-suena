@@ -50,6 +50,7 @@ import type { BuildDirectoryEvidence } from "@aqui-suena/api/domain/support/answ
 import { buildProductMatchEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-product-match-evidence";
 import type { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-support-evidence";
 import { AiBudgetExceededError } from "@aqui-suena/api/domain/support/budget/ai-budget";
+import { contextualQuery } from "@aqui-suena/api/domain/support/conversation/follow-up";
 import type {
   MediaInsightRetrievalMatch,
   MediaInsightRetriever,
@@ -78,16 +79,24 @@ export type AnswerSupportQuestionActor = {
   readonly accountId?: string;
 };
 
+export type AnswerSupportHistoryMessage = {
+  readonly role: "user" | "assistant";
+  readonly content: string;
+};
+
 export type AnswerSupportQuestionInput = {
   readonly message: string;
   readonly locale: SupportLocale;
   readonly actor?: AnswerSupportQuestionActor;
+  readonly history?: readonly AnswerSupportHistoryMessage[];
 };
 
 export type SupportAnswer = {
   readonly reply: string;
   readonly fallback: boolean;
   readonly links: readonly SupportLink[];
+  /** False for blocked, off-topic and failed turns; conversation storage skips them. */
+  readonly persist?: boolean;
 };
 
 export type AnswerSupportQuestionDeps = {
@@ -122,37 +131,54 @@ export class AnswerSupportQuestion {
 
   async execute(input: AnswerSupportQuestionInput): Promise<SupportAnswer> {
     if (this.deps.answer === undefined) {
-      return { reply: SUPPORT_FALLBACKS.noAi[input.locale], fallback: true, links: [] };
+      return {
+        reply: SUPPORT_FALLBACKS.noAi[input.locale],
+        fallback: true,
+        links: [],
+        persist: false,
+      };
     }
 
     if (await this.isModerationBlocked(input.message, input.actor)) {
-      return { reply: SUPPORT_FALLBACKS.blocked[input.locale], fallback: true, links: [] };
+      return {
+        reply: SUPPORT_FALLBACKS.blocked[input.locale],
+        fallback: true,
+        links: [],
+        persist: false,
+      };
     }
 
-    const scope = await this.classifyScope(input.message);
+    const retrievalText = contextualQuery(input.message, this.previousUserMessage(input.history));
+
+    const scope = await this.classifyScope(retrievalText);
 
     if (scope.scope === "off_topic") {
       await this.recordScopeRejection(scope.reason);
 
-      return { reply: SUPPORT_FALLBACKS.outOfScope[input.locale], fallback: true, links: [] };
+      return {
+        reply: SUPPORT_FALLBACKS.outOfScope[input.locale],
+        fallback: true,
+        links: [],
+        persist: false,
+      };
     }
 
     const mediaEnabled = await this.mediaEnabled();
 
     const profileIntent =
-      this.deps.profile !== undefined && isProductOrServiceQuestion(input.message);
+      this.deps.profile !== undefined && isProductOrServiceQuestion(retrievalText);
 
     const directoryIntent =
       !profileIntent &&
       this.deps.directory !== undefined &&
-      isDirectoryOrHoursQuestion(input.message);
+      isDirectoryOrHoursQuestion(retrievalText);
 
     const productIntent =
       !directoryIntent &&
-      !isPlanCatalogQuestion(input.message) &&
-      isSpecificProductQuery(input.message);
+      !isPlanCatalogQuestion(retrievalText) &&
+      isSpecificProductQuery(retrievalText);
 
-    const rawProductQuery = productQuery(input.message);
+    const rawProductQuery = productQuery(retrievalText);
 
     const directoryProductQuery =
       directoryIntent && (rawProductQuery.terms.length > 0 || rawProductQuery.categories.length > 0)
@@ -162,13 +188,13 @@ export class AnswerSupportQuestion {
     const productSearchQuery = productIntent ? rawProductQuery : directoryProductQuery;
 
     const [plans, matches, profile, productResults] = await Promise.all([
-      this.plans(input.message),
-      this.matches(input.message, mediaEnabled),
-      this.profileEvidence(profileIntent, input.message),
+      this.plans(retrievalText),
+      this.matches(retrievalText, mediaEnabled),
+      this.profileEvidence(profileIntent, retrievalText),
       this.productSearch(productSearchQuery),
     ]);
 
-    const directoryDay = directoryIntent ? requestedDirectoryDay(input.message) : null;
+    const directoryDay = directoryIntent ? requestedDirectoryDay(retrievalText) : null;
 
     const directoryBusinessIds =
       directoryProductQuery === null || productResults === null
@@ -229,21 +255,42 @@ export class AnswerSupportQuestion {
     let reply: string;
 
     try {
-      reply = (await this.deps.answer.answer({ system, user })).text.trim();
+      reply = (
+        await this.deps.answer.answer({
+          system,
+          user,
+          ...(input.history === undefined ? {} : { history: input.history }),
+        })
+      ).text.trim();
     } catch (error) {
       if (error instanceof AiBudgetExceededError) {
         this.report("support-answer: AI budget exhausted", error);
 
-        return { reply: SUPPORT_FALLBACKS.budget[input.locale], fallback: true, links: [] };
+        return {
+          reply: SUPPORT_FALLBACKS.budget[input.locale],
+          fallback: true,
+          links: [],
+          persist: false,
+        };
       }
 
       this.report("support-answer: AI call failed", error);
 
-      return { reply: SUPPORT_FALLBACKS.error[input.locale], fallback: true, links: [] };
+      return {
+        reply: SUPPORT_FALLBACKS.error[input.locale],
+        fallback: true,
+        links: [],
+        persist: false,
+      };
     }
 
     if (reply.length === 0) {
-      return { reply: SUPPORT_FALLBACKS.validation[input.locale], fallback: true, links: [] };
+      return {
+        reply: SUPPORT_FALLBACKS.validation[input.locale],
+        fallback: true,
+        links: [],
+        persist: false,
+      };
     }
 
     const validation = validateSupportAnswer(reply, { evidence, plans });
@@ -251,7 +298,12 @@ export class AnswerSupportQuestion {
     if (!validation.valid) {
       this.report("support-answer: validation failed", new Error(validation.violations.join(", ")));
 
-      return { reply: SUPPORT_FALLBACKS.validation[input.locale], fallback: true, links: [] };
+      return {
+        reply: SUPPORT_FALLBACKS.validation[input.locale],
+        fallback: true,
+        links: [],
+        persist: false,
+      };
     }
 
     reply = sanitizeSupportReply(reply, {
@@ -307,6 +359,22 @@ export class AnswerSupportQuestion {
     await this.recordMetrics(evidence, highlighted);
 
     return { reply: `${reply}${block}`, fallback: false, links };
+  }
+
+  private previousUserMessage(history: AnswerSupportQuestionInput["history"]): string | undefined {
+    if (history === undefined) {
+      return undefined;
+    }
+
+    for (let index = history.length - 1; index >= 0; index -= 1) {
+      const message = history[index];
+
+      if (message !== undefined && message.role === "user" && message.content.trim().length > 0) {
+        return message.content;
+      }
+    }
+
+    return undefined;
   }
 
   private moderationScopes(actor: AnswerSupportQuestionActor | undefined): string[] {

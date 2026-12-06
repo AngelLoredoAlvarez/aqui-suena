@@ -34,6 +34,7 @@ export class WorkersAiSupportAnswerModel implements SupportAnswerModel {
       {
         messages: [
           { role: "system", content: input.system },
+          ...(input.history ?? []),
           { role: "user", content: input.user },
         ],
       },

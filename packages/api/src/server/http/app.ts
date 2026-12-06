@@ -6,6 +6,7 @@ import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
 import { HARNESS_STATIONS } from "@aqui-suena/api/domain/radio/harness";
 import type { StationRepository } from "@aqui-suena/api/domain/radio/station";
 import type { AssistantMetrics } from "@aqui-suena/api/domain/support/answer/assistant-metrics";
+import type { SupportConversationRepository } from "@aqui-suena/api/domain/support/conversation/support-conversation";
 import type { AnswerImageQuery } from "@aqui-suena/api/domain/support/media/use-cases/answer-image-query";
 import type { DescribeMediaImage } from "@aqui-suena/api/domain/support/media/use-cases/describe-media-image";
 import type { IngestMediaInsight } from "@aqui-suena/api/domain/support/media/use-cases/ingest-media-insight";
@@ -37,7 +38,11 @@ import {
 } from "@aqui-suena/api/server/http/middleware/observability";
 import { rateLimitingMiddleware } from "@aqui-suena/api/server/http/middleware/rate-limit";
 import { createPublicImageHandler } from "@aqui-suena/api/server/http/public-images";
-import type { SupportAnswerer } from "@aqui-suena/api/server/routers/support";
+import type {
+  SupportAnswerer,
+  SupportChatter,
+  SupportHistoryReader,
+} from "@aqui-suena/api/server/routers/support";
 import { createContext, createSupabaseFromEnv } from "@aqui-suena/api/server/trpc/context";
 import type { BillingSurfaces } from "@aqui-suena/api/server/trpc/router";
 import { createAppRouter } from "@aqui-suena/api/server/trpc/router";
@@ -60,12 +65,15 @@ export interface AppOptions {
   featureFlags?: FeatureFlags;
   mediaIngest?: Pick<IngestMediaInsight, "execute">;
   supportAnswer?: SupportAnswerer;
+  supportChat?: SupportChatter;
+  supportHistory?: SupportHistoryReader;
   describeMediaImage?: Pick<DescribeMediaImage, "execute">;
   answerImage?: Pick<AnswerImageQuery, "execute">;
   imageModeration?: Pick<ImageModeration, "check">;
   imageModerationAbuse?: Pick<ModerationAbuseCounter, "record">;
   supportMetrics?: Pick<AssistantMetrics, "record">;
   contentReports?: ContentReportRepository;
+  supportConversations?: SupportConversationRepository;
   backgroundTasks?: BackgroundTasks;
   paymentCustomerDeleter?: PaymentCustomerDeleter;
   subscriptionNotifier?: SubscriptionNotifier;
@@ -90,6 +98,7 @@ export function createApp(options: AppOptions): Hono {
   const deleteAccount = createDeleteAccount({
     repositories: directoryRepositories,
     storage: options.mediaStorage,
+    supportConversations: options.supportConversations,
     paymentCustomers: options.paymentCustomerDeleter,
     supabaseUrl: options.supabaseUrl,
     supabaseSecretKey: options.supabaseSecretKey,
@@ -121,6 +130,8 @@ export function createApp(options: AppOptions): Hono {
     options.imageModerationAbuse,
     options.supportMetrics,
     submitContentReport,
+    options.supportChat,
+    options.supportHistory,
   );
 
   const supabase = createSupabaseFromEnv(options.supabaseUrl, options.supabaseAnonKey);

@@ -40,6 +40,39 @@ describe("WorkersAiSupportAnswerModel", () => {
     });
   });
 
+  it("places stored history between the system prompt and the current message", async () => {
+    const calls: unknown[] = [];
+
+    const ai = {
+      run: async (_model: string, inputs: { messages: { role: string; content: string }[] }) => {
+        calls.push(inputs);
+
+        return { response: "ok" };
+      },
+    };
+
+    await new WorkersAiSupportAnswerModel(ai).answer({
+      system: "system prompt",
+      user: "<user_message>¿Y los que están a domicilio?</user_message>",
+      history: [
+        { role: "user", content: "Busco tacos abiertos" },
+        { role: "assistant", content: "Encontré Taquería Casa Rosa." },
+      ],
+    });
+
+    expect(calls[0]).toEqual({
+      messages: [
+        { role: "system", content: "system prompt" },
+        { role: "user", content: "Busco tacos abiertos" },
+        { role: "assistant", content: "Encontré Taquería Casa Rosa." },
+        {
+          role: "user",
+          content: "<user_message>¿Y los que están a domicilio?</user_message>",
+        },
+      ],
+    });
+  });
+
   it("omits the gateway option when no gateway is configured", async () => {
     const options: unknown[] = [];
 

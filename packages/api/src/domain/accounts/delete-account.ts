@@ -5,6 +5,7 @@ import type { UserDirectory } from "@aqui-suena/api/domain/accounts/user-directo
 import type { BusinessRepository } from "@aqui-suena/api/domain/directory/model/business";
 import type { MediaRepository } from "@aqui-suena/api/domain/media/media";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
+import type { SupportConversationRepository } from "@aqui-suena/api/domain/support/conversation/support-conversation";
 import { NotFoundError } from "@aqui-suena/api/shared/domain-error";
 
 export type DeleteAccountDependencies = {
@@ -13,6 +14,7 @@ export type DeleteAccountDependencies = {
   readonly media: MediaRepository;
   readonly storage: ObjectStorage;
   readonly businesses: BusinessRepository;
+  readonly supportConversations?: Pick<SupportConversationRepository, "deleteForAccount">;
   readonly paymentCustomers?: PaymentCustomerDeleter;
   readonly onPaymentCustomerError?: (error: unknown, customerId: string) => void;
   readonly onMediaPurgeError?: (error: unknown) => void;
@@ -52,6 +54,7 @@ export class DeleteAccount {
     await this.deps.users.deleteUser(accountId);
     await this.purgeMedia(accountId);
     await this.deps.businesses.deleteByAccount(accountId);
+    await this.deps.supportConversations?.deleteForAccount(accountId);
     await this.deletePaymentCustomer(account);
     await this.deps.accounts.anonymize(accountId);
   }

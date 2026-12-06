@@ -103,6 +103,9 @@ function setup(
     users?: UserDirectory;
     storage?: ObjectStorage;
     paymentCustomers?: PaymentCustomerDeleter;
+    supportConversations?: {
+      deleteForAccount(accountId: string): Promise<number>;
+    };
     onPaymentCustomerError?: (error: unknown, customerId: string) => void;
     onMediaPurgeError?: (error: unknown) => void;
   } = {},
@@ -123,6 +126,7 @@ function setup(
     media,
     storage,
     users,
+    supportConversations: overrides.supportConversations,
     paymentCustomers: overrides.paymentCustomers,
     onPaymentCustomerError: overrides.onPaymentCustomerError,
     onMediaPurgeError: overrides.onMediaPurgeError,
@@ -148,6 +152,24 @@ describe("DeleteAccount", () => {
 
     expect(anonymized?.email).toBe("deleted-acc-1@deleted.invalid");
     expect(anonymized?.deletedAt).toBeInstanceOf(Date);
+  });
+
+  it("deletes the account conversations", async () => {
+    const calls: string[] = [];
+
+    const { deleteAccount } = setup({
+      supportConversations: {
+        async deleteForAccount(accountId) {
+          calls.push(accountId);
+
+          return 1;
+        },
+      },
+    });
+
+    await deleteAccount.execute("acc-1");
+
+    expect(calls).toEqual(["acc-1"]);
   });
 
   it("purges objects left under the account prefixes without a row", async () => {

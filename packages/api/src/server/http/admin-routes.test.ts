@@ -2,6 +2,7 @@ import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-
 import { EnvFeatureFlags } from "@aqui-suena/api/infrastructure/flags/env-feature-flags";
 import { InMemoryPlanRepository } from "@aqui-suena/api/infrastructure/memory/plans/in-memory-plan-repository";
 import { InMemoryContentReports } from "@aqui-suena/api/infrastructure/memory/support/in-memory-content-reports";
+import { InMemorySupportConversations } from "@aqui-suena/api/infrastructure/memory/support/in-memory-support-conversations";
 import { createInMemoryRepositories } from "@aqui-suena/api/server/composition/repositories";
 import type { WorkerCore } from "@aqui-suena/api/server/composition/worker-app";
 import { handleAdminRequest } from "@aqui-suena/api/server/http/admin-routes";
@@ -37,6 +38,7 @@ function fakeCore(overrides: Partial<WorkerCore> = {}): WorkerCore {
     describeMediaImage: undefined,
     answerImage: undefined,
     contentReports: new InMemoryContentReports(),
+    supportConversations: new InMemorySupportConversations(),
     ...overrides,
   };
 }

@@ -1,6 +1,7 @@
 import { DeleteAccount } from "@aqui-suena/api/domain/accounts/delete-account";
 import type { PaymentCustomerDeleter } from "@aqui-suena/api/domain/accounts/payment-customer-deleter";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
+import type { SupportConversationRepository } from "@aqui-suena/api/domain/support/conversation/support-conversation";
 import { SupabaseUserDirectory } from "@aqui-suena/api/infrastructure/accounts/supabase-user-directory";
 import { createSupabaseAdminClient } from "@aqui-suena/api/server/auth/supabase";
 import type { DirectoryRepositories } from "@aqui-suena/api/server/composition/repositories";
@@ -8,6 +9,7 @@ import type { DirectoryRepositories } from "@aqui-suena/api/server/composition/r
 export type DeleteAccountWiring = {
   readonly repositories: DirectoryRepositories;
   readonly storage?: ObjectStorage;
+  readonly supportConversations?: Pick<SupportConversationRepository, "deleteForAccount">;
   readonly paymentCustomers?: PaymentCustomerDeleter;
   readonly supabaseUrl?: string;
   readonly supabaseSecretKey?: string;
@@ -32,6 +34,7 @@ export function createDeleteAccount(
     media: wiring.repositories.media,
     storage: wiring.storage,
     businesses: wiring.repositories.business,
+    supportConversations: wiring.supportConversations,
     paymentCustomers: wiring.paymentCustomers,
     onPaymentCustomerError: (error, customerId) => {
       console.error("account deletion: payment customer delete failed", {

@@ -44,4 +44,21 @@ describe("createNodeSqliteD1", () => {
 
     expect(row).toEqual({ enabled: 1, note: null });
   });
+
+  it("executes a batch in order and returns every statement result", async () => {
+    const database = new DatabaseSync(":memory:");
+    database.exec("CREATE TABLE items (id TEXT PRIMARY KEY, label TEXT NOT NULL)");
+
+    const db = createNodeSqliteD1(database);
+
+    const results = await db.batch([
+      db.prepare("INSERT INTO items (id, label) VALUES (?, ?)").bind("a", "Alpha"),
+      db.prepare("INSERT INTO items (id, label) VALUES (?, ?)").bind("b", "Beta"),
+    ]);
+
+    expect(results.map((result) => result.meta.changes)).toEqual([1, 1]);
+    expect(await db.prepare("SELECT id FROM items ORDER BY id").all()).toMatchObject({
+      results: [{ id: "a" }, { id: "b" }],
+    });
+  });
 });

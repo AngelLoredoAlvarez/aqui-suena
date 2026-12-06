@@ -37,10 +37,18 @@ function describer(result: DescribeMediaImageResult) {
   };
 }
 
-function flags(mediaContext: boolean, supportAssistant = true) {
+function flags(mediaContext: boolean, supportAssistant = true, supportConversations = false) {
   return {
     async isEnabled(key: string) {
-      return key === "mediaContext" ? mediaContext : supportAssistant;
+      if (key === "mediaContext") {
+        return mediaContext;
+      }
+
+      if (key === "supportConversations") {
+        return supportConversations;
+      }
+
+      return supportAssistant;
     },
   };
 }
@@ -86,6 +94,232 @@ function availability(enabled: boolean) {
 }
 
 describe("support.chat", () => {
+  function conversationChat(result: unknown) {
+    const calls: unknown[] = [];
+
+    return {
+      calls,
+      async execute(input: unknown) {
+        calls.push(input);
+
+        return result as never;
+      },
+    };
+  }
+
+  function historyReader(result: unknown) {
+    const calls: unknown[] = [];
+
+    return {
+      calls,
+      async execute(input: unknown) {
+        calls.push(input);
+
+        return result as never;
+      },
+    };
+  }
+
+  it("delegates a conversation turn and returns the conversation credentials", async () => {
+    const chat = conversationChat({
+      status: "ok",
+      answer: { reply: "respuesta", fallback: false, links: [] },
+      conversation: {
+        id: "conv-1",
+        token: "token-value",
+        expiresAt: new Date("2026-12-07T12:00:00Z"),
+      },
+    });
+
+    const router = createSupportRouter(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      chat,
+    );
+
+    const caller = router.createCaller({ user: null });
+
+    const result = await caller.chat({
+      message: "hola",
+      locale: "es",
+      conversationId: "conv-1",
+      conversationToken: "a".repeat(32),
+    });
+
+    expect(result).toEqual({
+      reply: "respuesta",
+      fallback: false,
+      links: [],
+      conversation: {
+        id: "conv-1",
+        token: "token-value",
+        expiresAt: "2026-12-07T12:00:00.000Z",
+      },
+    });
+    expect(chat.calls[0]).toMatchObject({
+      message: "hola",
+      locale: "es",
+      conversation: { conversationId: "conv-1", conversationToken: "a".repeat(32) },
+    });
+  });
+
+  it("maps an invalid or expired conversation to NOT_FOUND", async () => {
+    const router = createSupportRouter(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      conversationChat({ status: "not_found" }),
+    );
+
+    await expect(
+      router.createCaller({ user: null }).chat({
+        message: "hola",
+        locale: "es",
+        conversationId: "conv-1",
+      }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("maps a full conversation to TOO_MANY_REQUESTS", async () => {
+    const router = createSupportRouter(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      conversationChat({ status: "limit_reached" }),
+    );
+
+    await expect(
+      router.createCaller({ user: null }).chat({
+        message: "hola",
+        locale: "es",
+        conversationId: "conv-1",
+      }),
+    ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+  });
+
+  it("rejects a token without a conversation id", async () => {
+    const router = createSupportRouter();
+
+    await expect(
+      router.createCaller({ user: null }).chat({
+        message: "hola",
+        locale: "es",
+        conversationToken: "a".repeat(32),
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("restores the text history with ISO timestamps", async () => {
+    const reader = historyReader({
+      status: "ok",
+      messages: [
+        {
+          id: "m1",
+          role: "assistant",
+          content: "Encontré Taquería Casa Rosa.",
+          links: [],
+          createdAt: new Date("2026-12-06T12:00:00Z"),
+        },
+      ],
+    });
+    const router = createSupportRouter(
+      undefined,
+      undefined,
+      undefined,
+      flags(false, true, true),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      reader,
+    );
+
+    const result = await router.createCaller({ user: null }).history({
+      conversationId: "conv-1",
+      conversationToken: "a".repeat(32),
+    });
+
+    expect(result).toEqual({
+      messages: [
+        {
+          id: "m1",
+          role: "assistant",
+          content: "Encontré Taquería Casa Rosa.",
+          links: [],
+          createdAt: "2026-12-06T12:00:00.000Z",
+        },
+      ],
+    });
+  });
+
+  it("maps an invalid history credential to NOT_FOUND", async () => {
+    const router = createSupportRouter(
+      undefined,
+      undefined,
+      undefined,
+      flags(false, true, true),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      historyReader({ status: "not_found" }),
+    );
+
+    await expect(
+      router.createCaller({ user: null }).history({
+        conversationId: "conv-1",
+        conversationToken: "a".repeat(32),
+      }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("does not restore history while the conversation flag is off", async () => {
+    const reader = historyReader({ status: "ok", messages: [] });
+    const router = createSupportRouter(
+      undefined,
+      undefined,
+      undefined,
+      flags(false, true, false),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      reader,
+    );
+
+    await expect(
+      router.createCaller({ user: null }).history({
+        conversationId: "conv-1",
+        conversationToken: "a".repeat(32),
+      }),
+    ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+    expect(reader.calls).toEqual([]);
+  });
+
+  it("returns no-AI fallback for history when the reader is not wired", async () => {
+    const router = createSupportRouter();
+
+    await expect(
+      router.createCaller({ user: null }).history({
+        conversationId: "conv-1",
+        conversationToken: "a".repeat(32),
+      }),
+    ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+  });
+
   it("returns the no-AI fallback when no answerer is wired", async () => {
     const router = createSupportRouter();
     const caller = router.createCaller({ user: null });

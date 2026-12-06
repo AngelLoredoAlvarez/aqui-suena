@@ -19,12 +19,21 @@ export const supportChatInput = v.object({
       data: v.pipe(v.string(), v.minLength(1)),
     }),
   ),
+  conversationId: v.optional(v.pipe(v.string(), v.minLength(1), v.maxLength(128))),
+  conversationToken: v.optional(v.pipe(v.string(), v.minLength(16), v.maxLength(128))),
+});
+
+export const supportChatConversationSchema = v.object({
+  id: v.string(),
+  token: v.optional(v.string()),
+  expiresAt: v.optional(v.string()),
 });
 
 export const supportChatOutput = v.object({
   reply: v.string(),
   fallback: v.boolean(),
   links: v.array(supportLinkSchema),
+  conversation: v.optional(v.nullable(supportChatConversationSchema)),
 });
 
 export const supportLinkClickInput = v.object({

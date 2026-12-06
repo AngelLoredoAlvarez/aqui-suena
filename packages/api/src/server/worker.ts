@@ -15,6 +15,7 @@ import {
 import { MEDIA_SWEEP_CRON, runMediaMaintenance } from "@aqui-suena/api/server/jobs/media-sweep";
 import { runPaymentSweeps } from "@aqui-suena/api/server/jobs/payment-sweeps";
 import { runRenewalReminders } from "@aqui-suena/api/server/jobs/renewal-reminders";
+import { runSupportConversationCleanup } from "@aqui-suena/api/server/jobs/support-conversation-cleanup";
 import type { WorkerEnv } from "@aqui-suena/api/server/worker-env";
 
 export type { WorkerEnv } from "@aqui-suena/api/server/worker-env";
@@ -70,6 +71,8 @@ async function handleScheduled(controller: ScheduledController, env: WorkerEnv):
       `worker: media insight retries failed: ${error instanceof Error ? error.message : "unknown error"}`,
     );
   }
+
+  await runSupportConversationCleanup(env);
 }
 
 async function handleFetch(

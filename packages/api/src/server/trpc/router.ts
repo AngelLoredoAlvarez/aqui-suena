@@ -42,6 +42,8 @@ import { createSubscriptionsRouter } from "@aqui-suena/api/server/routers/subscr
 import {
   createSupportRouter,
   type SupportAnswerer,
+  type SupportChatter,
+  type SupportHistoryReader,
   type SupportReportSubmitter,
 } from "@aqui-suena/api/server/routers/support";
 import { router } from "@aqui-suena/api/server/trpc/trpc";
@@ -74,6 +76,8 @@ export function createAppRouter(
   imageModerationAbuse?: Pick<ModerationAbuseCounter, "record">,
   supportMetrics?: Pick<AssistantMetrics, "record">,
   supportReport?: SupportReportSubmitter,
+  supportChat?: SupportChatter,
+  supportHistory?: SupportHistoryReader,
 ) {
   const supportAvailability = new SupportAssistantAvailability(featureFlags);
 
@@ -160,6 +164,8 @@ export function createAppRouter(
       answerImage,
       supportMetrics,
       supportReport,
+      supportChat,
+      supportHistory,
     ),
   });
 }

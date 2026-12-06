@@ -7,6 +7,12 @@ import {
   type SupportLocale,
 } from "@aqui-suena/api/domain/support/answer/support-locale";
 import type { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/answer/use-cases/answer-support-question";
+import type { GetSupportHistory } from "@aqui-suena/api/domain/support/conversation/get-support-history";
+import type { SupportChat } from "@aqui-suena/api/domain/support/conversation/support-chat";
+import {
+  type SupportHistoryResult,
+  supportHistoryInput,
+} from "@aqui-suena/api/domain/support/conversation/support-history-contract";
 import { IMAGE_QUERY_REPLIES } from "@aqui-suena/api/domain/support/media/image-query-replies";
 import type { AnswerImageQuery } from "@aqui-suena/api/domain/support/media/use-cases/answer-image-query";
 import type {
@@ -36,7 +42,13 @@ export type SupportImage = {
   readonly data: string;
 };
 
-type SupportInput = { message: string; locale: string; image?: SupportImage };
+type SupportInput = {
+  message: string;
+  locale: string;
+  image?: SupportImage;
+  conversationId?: string;
+  conversationToken?: string;
+};
 
 const describeImageInput = v.object({
   mediaId: v.pipe(v.string(), v.minLength(1)),
@@ -98,11 +110,53 @@ function parseImage(value: unknown): SupportImage | undefined {
   return { mime: image.mime, data: image.data };
 }
 
+function parseConversation(raw: {
+  conversationId?: unknown;
+  conversationToken?: unknown;
+}): Pick<SupportInput, "conversationId" | "conversationToken"> {
+  const { conversationId, conversationToken } = raw;
+
+  if (conversationId === undefined && conversationToken === undefined) {
+    return {};
+  }
+
+  if (
+    typeof conversationId !== "string" ||
+    conversationId.length === 0 ||
+    conversationId.length > 128
+  ) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "conversationId is required when a conversationToken is sent",
+    });
+  }
+
+  if (conversationToken === undefined) {
+    return { conversationId };
+  }
+
+  if (
+    typeof conversationToken !== "string" ||
+    conversationToken.length < 16 ||
+    conversationToken.length > 128
+  ) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "conversationToken is invalid" });
+  }
+
+  return { conversationId, conversationToken };
+}
+
 function parseSupportInput(value: unknown): SupportInput {
   if (typeof value !== "object" || value === null) {
     throw new TRPCError({ code: "BAD_REQUEST", message: "input is required" });
   }
-  const raw = value as { message?: unknown; locale?: unknown; image?: unknown };
+  const raw = value as {
+    message?: unknown;
+    locale?: unknown;
+    image?: unknown;
+    conversationId?: unknown;
+    conversationToken?: unknown;
+  };
   if (typeof raw.message !== "string" || raw.message.trim().length === 0) {
     throw new TRPCError({ code: "BAD_REQUEST", message: "message is required" });
   }
@@ -112,9 +166,15 @@ function parseSupportInput(value: unknown): SupportInput {
 
   const image = parseImage(raw.image);
 
+  const conversation = parseConversation({
+    conversationId: raw.conversationId,
+    conversationToken: raw.conversationToken,
+  });
+
   return {
     message: raw.message.trim(),
     locale: typeof raw.locale === "string" && raw.locale.length > 0 ? raw.locale : "es",
+    ...conversation,
     ...(image === undefined ? {} : { image }),
   };
 }
@@ -122,6 +182,8 @@ function parseSupportInput(value: unknown): SupportInput {
 export type SupportAnswerer = Pick<AnswerSupportQuestion, "execute">;
 export type SupportImageAnswerer = Pick<AnswerImageQuery, "execute">;
 export type SupportReportSubmitter = Pick<SubmitContentReport, "execute">;
+export type SupportChatter = Pick<SupportChat, "execute">;
+export type SupportHistoryReader = Pick<GetSupportHistory, "execute">;
 
 async function assistantEnabled(
   availability?: Pick<SupportAssistantAvailability, "isEnabled">,
@@ -144,6 +206,18 @@ async function mediaContextEnabled(flags?: Pick<FeatureFlags, "isEnabled">): Pro
 
   try {
     return await flags.isEnabled("mediaContext");
+  } catch {
+    return false;
+  }
+}
+
+async function conversationEnabled(flags?: Pick<FeatureFlags, "isEnabled">): Promise<boolean> {
+  if (flags === undefined) {
+    return false;
+  }
+
+  try {
+    return await flags.isEnabled("supportConversations");
   } catch {
     return false;
   }
@@ -177,6 +251,8 @@ export function createSupportRouter(
   answerImage?: SupportImageAnswerer,
   metrics?: Pick<AssistantMetrics, "record">,
   submitReport?: SupportReportSubmitter,
+  chat?: SupportChatter,
+  history?: SupportHistoryReader,
 ) {
   return router({
     status: publicProcedure.query(async () => ({
@@ -204,6 +280,59 @@ export function createSupportRouter(
         };
       }
 
+      if (chat !== undefined) {
+        const actor = {
+          ...(ctx.clientIpHash === undefined ? {} : { ipHash: ctx.clientIpHash }),
+          ...(ctx.user === null ? {} : { accountId: ctx.user.accountId }),
+        };
+
+        const credentials =
+          input.conversationId === undefined
+            ? {}
+            : {
+                conversation: {
+                  conversationId: input.conversationId,
+                  ...(input.conversationToken === undefined
+                    ? {}
+                    : { conversationToken: input.conversationToken }),
+                },
+              };
+
+        const result = await chat.execute({
+          message: input.message,
+          locale,
+          ...(Object.keys(actor).length === 0 ? {} : { actor }),
+          ...credentials,
+        });
+
+        if (result.status === "not_found") {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Conversation not found" });
+        }
+
+        if (result.status === "limit_reached") {
+          throw new TRPCError({
+            code: "TOO_MANY_REQUESTS",
+            message: "Conversation message limit reached",
+          });
+        }
+
+        return {
+          reply: result.answer.reply,
+          fallback: result.answer.fallback,
+          links: result.answer.links,
+          conversation:
+            result.conversation === null
+              ? null
+              : {
+                  id: result.conversation.id,
+                  expiresAt: result.conversation.expiresAt.toISOString(),
+                  ...(result.conversation.token === undefined
+                    ? {}
+                    : { token: result.conversation.token }),
+                },
+        };
+      }
+
       if (answer !== undefined) {
         const actor = {
           ...(ctx.clientIpHash === undefined ? {} : { ipHash: ctx.clientIpHash }),
@@ -218,6 +347,37 @@ export function createSupportRouter(
       }
 
       return { reply: SUPPORT_FALLBACKS.noAi[locale], fallback: true, links: [] };
+    }),
+    history: publicProcedure.input(supportHistoryInput).mutation(async ({ input, ctx }) => {
+      if (history === undefined || !(await conversationEnabled(flags))) {
+        throw new TRPCError({
+          code: "SERVICE_UNAVAILABLE",
+          message: "conversation history is not available",
+        });
+      }
+
+      const result = await history.execute({
+        conversation: {
+          conversationId: input.conversationId,
+          conversationToken: input.conversationToken,
+        },
+        ...(ctx.user === null ? {} : { actor: { accountId: ctx.user.accountId } }),
+        ...(input.limit === undefined ? {} : { limit: input.limit }),
+      });
+
+      if (result.status === "not_found") {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Conversation not found" });
+      }
+
+      return {
+        messages: result.messages.map((message) => ({
+          id: message.id,
+          role: message.role,
+          content: message.content,
+          links: [...message.links],
+          createdAt: message.createdAt.toISOString(),
+        })),
+      } satisfies SupportHistoryResult;
     }),
     reportContent: publicProcedure.input(contentReportInput).mutation(async ({ input, ctx }) => {
       if (submitReport === undefined) {
