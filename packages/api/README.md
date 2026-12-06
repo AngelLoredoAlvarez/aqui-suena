@@ -254,6 +254,26 @@ chatbot API keys — runs in this process. A key embedded in a distributable
 binary is extractable, so "the backend runs inside the app" is never an option
 for a public build, no matter how convenient it looks.
 
+## Support conversation context
+
+`support.chat` accepts optional `conversationId` and `conversationToken`
+credentials and returns the conversation credentials, including the
+server-provided `expiresAt`; the UI drops an expired credential locally without
+a request. `support.history` restores the recent text turns. Conversations and
+sanitized text turns live in `support_conversations` and `support_messages`;
+listener images are never stored. The model receives at most the last 12 messages and 4,000 characters as
+role messages, and short follow-ups inherit the previous user turn for the scope
+gate and retrieval.
+
+The `supportConversations` flag (Flagship, with
+`SUPPORT_CONVERSATIONS_ENABLED` as the fallback) gates persistence and is off by
+default in production. Retention is 24 hours; the scheduled worker cleanup
+deletes expired rows and their messages, and account deletion removes the
+account's conversations. Blocked, off-topic and failed turns create no rows.
+Authentication binds a conversation to its account; anonymous conversations use
+a 32-byte token whose SHA-256 hash is the only stored form. Enabling the flag in
+production requires the privacy notice update to be approved.
+
 ## Support chatbot retrieval (Vectorize) and AI Gateway
 
 The `support.chat` router builds its plan-catalog context through the
