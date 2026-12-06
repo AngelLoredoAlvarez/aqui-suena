@@ -42,27 +42,32 @@ and `pnpm test`.
 
 - T1 — S2 — inline — language and application-name policy: es-MX prompt rules,
   configured-locale rule, explicit-app-name exception, voseo/Spain
-  post-processor, branded fallbacks, tests.
+  post-processor, branded fallbacks, tests. DONE (2026-12-04).
 - T2 — S1 — inline — scope gate: deterministic rules, embedding classifier,
-  ambiguous-pass policy, `outOfScope` fallback, metrics, tests.
+  ambiguous-pass policy, `outOfScope` fallback, metrics, tests. DONE
+  (2026-12-04).
 - T3 — S3 — inline — text moderation: OpenAI `omni-moderation-latest` adapter,
   es-MX profanity lexicon, block-before-AI flow, per-IP/account counters,
-  `blocked` fallback, tests.
+  `blocked` fallback, tests. DONE (2026-12-04).
 - T4 — S4 — inline — image moderation: owner `media.confirm` rejection with R2
   deletion, listener pre-quota rejection, fail-closed behavior, abuse counter,
-  Cloudflare CSAM tool enablement, tests.
+  Cloudflare CSAM tool enablement, tests. DONE (2026-12-04); the CSAM tool
+  remains pending.
 - T5 — S5 — inline — conversation links: `SupportLink` contract, evidence
   product/flyer IDs, cited/highlighted-only link builder, `support.chat`
-  response, tests.
+  response, tests. DONE (2026-12-05, PR #196).
 - T6 — S6 — inline — UI per designs: `WebAsistente`/`ChatAsistente`,
   `WebNegocio`/`Business`, `WebProducto`/`ProductoComida`, card navigation,
   assistant-button and sidebar-card wiring, link-click analytics, UI tests.
+  DONE (2026-12-05, PR #197).
 - T7 — S7 — inline — report content: public rate-limited endpoint with the
   designed reasons, `WReportar`/`MReportar` wiring, review queue and
-  repeat-offender block, tests. DONE (2026-12-05).
+  repeat-offender block, tests. DONE (2026-12-05, PR #198).
 - T8 — S8 — inline — docs, full checks and staging validation: off-topic,
   es-MX/voseo, profanity, sexual text, adult images, owner upload rejection,
-  links and report submissions.
+  links and report submissions. PARTIAL (2026-12-05): off-topic, language,
+  profanity, sexual text, links and reports validated; adult-image and
+  owner-upload fixtures and the CSAM tool pending.
 
 Route notes: the implementation is expected to stay inline unless a delegation
 trigger fires (parallel units with disjoint edit surfaces, or the context
@@ -142,3 +147,4 @@ in the spec.
 - L14 (2026-12-05): The web assistant now renders the persistent player through `PlayerDockLayout`: 24 px horizontal margin and 12 px vertical margin on desktop, 12 px horizontal and 16 px bottom on tablet, and the existing 12 px frame on mobile web. The player keeps its own `CardDock` margins instead of inheriting the content padding. Verified at 1440×900, 1024×768 and 390×844.
 - L15 (2026-12-05): Native emulator validation on Pixel_7. The report screen opens from the business detail, submits, and returns; the player keeps its 12 px frame and gap in both positions; auto-scroll keeps the newest answer visible; the metric chips render. Fixed two native-only defects: the suggestion chip text was clipped by a 14 px line height, and the assistant route added an extra 12 px horizontal padding on top of the player/chat margins.
 - L16 (2026-12-05): Added the native chat scrollbar. `useNativeScrollbar` tracks the ScrollView layout/content/offset, computes the same thumb geometry as the web scrollbar, and shows the shared `ScrollbarThumb` for 900 ms while scrolling; the web hover scrollbar is unchanged. Verified on Pixel_7 with overflow content.
+- L17 (2026-12-05): T8 closure reconciled. The two staging gaps from L12 (Spanish sexual lexicon and the assistant report wiring) were fixed in PR #199; the native scroll/chip/padding fixes and the staging sanitization helper shipped in PR #203. T8 remains partial only for the authenticated owner/adult-image fixtures and the CSAM tool; the rest of S8 is validated.

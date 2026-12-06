@@ -2,13 +2,15 @@
 
 ## Status
 
-Planned on 2026-12-04. Partially implemented on 2026-12-04: T1–T4 (es-MX
-language and app-name policy, scope gate, text moderation and text/image
-moderation) are merged. T5–T8 (conversation links, UI, reports/CSAM and staging
-closure) remain. The existing `support.chat` already answers from the plan
-catalog and the media-grounded evidence described in
-`SPEC-support-media-context.md`; this spec adds the conversational policy
-(scope, language, moderation) and deterministic conversation links.
+Planned on 2026-12-04; implemented T1–T7 (language and app-name policy, scope
+gate, text and image moderation, conversation links, web/mobile UI and report
+content); T8 is partial. Staging validated off-topic, es-MX/tuteo, profanity,
+sexual text, links and report submissions; adult-image and owner-upload checks
+still need an authenticated owner fixture, and the Cloudflare CSAM Scanning
+Tool still needs a custom domain attached to a zone. The existing
+`support.chat` answers from the plan catalog and the media-grounded evidence
+described in `SPEC-support-media-context.md`; this spec defines the
+conversational policy and deterministic links.
 
 ## Goal
 
@@ -31,43 +33,25 @@ generic chatbot:
 - No storage of suspected CSAM; legal handling is separate.
 - No changes to radio playback or station selection.
 
-## Current state
+## Current state (2026-12-05)
 
-- `support.chat` is defined in `packages/api/src/server/routers/support/index.ts`
-  and delegates text to `AnswerSupportQuestion`; it returns `{ reply, fallback }`.
-- `AnswerSupportQuestion` retrieves plans and media, builds the evidence pack,
-  calls the budgeted answer model, validates prices/phones/times/business IDs and
-  appends the `Destacado` block when a cited business has a paid alternative.
-- `support-prompt.ts` uses generic Spanish rules and section labels
-  "Catálogo de planes" and "Fuentes de evidencia"; the model often echoes
-  "según la evidencia" and numbered sources.
-- `support-fallbacks.ts` uses neutral Spanish, but there is no scope refusal, no
-  language guard and no moderation refusal.
+- `support.chat` returns `{ reply, fallback, links }`; text delegates to
+  `AnswerSupportQuestion`, which applies moderation, scope, plan/media
+  retrieval, evidence-only generation, validation, sanitization, the
+  plan-priority block and deterministic links.
 - `support.chat` accepts an optional listener image and delegates to
-  `AnswerImageQuery`; the image is transient and never stored.
-- `media.confirm` validates declared type, size, magic bytes and the plan, but
-  there is no content moderation.
-- `SupportLocale` is `"es" | "en"`; `es` has no regional variant rule.
-- The chat and business/product UI designs already exist under `docs/designs`,
-  but the implementation is missing:
-  - Web chat `WebAsistente` in
-    `docs/designs/screens/web/s02-busqueda-y-asistente.md` §2.10.
-  - Mobile chat `ChatAsistente` in
-    `docs/designs/screens/movil/s02-busqueda-y-asistente.md` §2.10.
-  - Web business/product `WebNegocio` and `WebProducto` in
-    `docs/designs/screens/web/s03-detalle-del-negocio-y-de-producto.md` §3.1
-    and §3.2; contractor detail in §3.4.
-  - Mobile business/product `Business`, `BusinessPremium`, `ProductoComida`,
-    `ProductoComputo`, `ProductoServicio`, `ProductoAutopartes` and
-    `NegocioOficio` in
-    `docs/designs/screens/movil/s03-detalle-del-negocio-y-de-producto.md`.
-  - Report content `WReportar`/`MReportar` in the §10.2 sections of the web and
-    mobile legal/report design files.
-- `PlayerLanding` renders the assistant button through `LandingHeader`, but the
-  `onOpenAssistant` callback is not wired; the sidebar does not pass `onPress`
-  to `BusinessCard`; the sidebar `reportContent` link is inert.
-- `BuildSupportEvidence` exposes business, media, kind, product name, work title
-  and a signed image URL, but not product/flyer IDs or navigation links.
+  `AnswerImageQuery`; the image remains transient and is never stored.
+- `media.confirm` moderates owner uploads after magic-byte validation; a
+  rejected object is deleted from R2 and no media row is created.
+- `SupportLocale` is `"es" | "en"`; `es` is es-MX with tuteo and the voseo/Spain
+  post-processor as a safety net.
+- The web and mobile chat, business/product detail and report-content screens
+  are implemented and wired from the landing, the sidebar cards and the chat
+  link cards. `support.recordLinkClick` records link clicks in
+  `assistant_stats`.
+- Remaining: T8 adult-image and owner-upload validation with an authenticated
+  owner fixture; the Cloudflare CSAM Scanning Tool requires a custom domain
+  and zone. The report reviewer and metadata retention remain open.
 
 ## Decisions
 
@@ -368,9 +352,9 @@ Implementation notes:
   `businesses.getById`, `hours.listByBusiness`, `products.listByBusiness`,
   `photos.listByBusiness`. A `flyers.getByBusiness` query may be added if the
   existing flyer list cannot filter by business.
-- The assistant button in the header must receive `onOpenAssistant`; the
-  `BusinessCard` components must receive `onPress` from the sidebar; the
-  sidebar `reportContent` link must open `WReportar`/`MReportar`.
+- The assistant button in the header receives `onOpenAssistant`; the
+  `BusinessCard` components receive `onPress` from the sidebar; the sidebar
+  `reportContent` link opens `WReportar`/`MReportar`.
 - The design's static greeting and disclaimer are UI copy; the model's answers
   must follow the language and name rules above.
 
@@ -385,7 +369,8 @@ Implementation notes:
 7. Report content, CSAM tool and review flow.
 8. Docs, tests and staging validation.
 
-The task plan lives in `odd/tasks/support-chat-guardrails.md`.
+T1–T7 shipped on 2026-12-05; T8 remains partial (see Status). The task plan
+lives in `odd/tasks/support-chat-guardrails.md`.
 
 ## Open questions
 

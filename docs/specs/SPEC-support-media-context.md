@@ -6,10 +6,12 @@
 > application-managed keyword index, public/visible hybrid retrieval service,
 > evidence-only answer path, plan-priority highlighted block, daily/monthly
 > neuron budget, `support.describeImage` owner endpoint and the transient
-> listener image query are in place. The golden evaluation set, feedback loop,
-> media backfill for existing media, services/intent evidence, stale-pending
-> sweep, fact-edit re-ingestion, listener image-hash cache/outcome metrics,
-> owner-facing metrics report, click tracking and UI are not implemented yet.
+> listener image query are in place. Click tracking and the web/mobile
+> assistant UI are implemented (T5/T6). The golden evaluation set, feedback
+> loop, media backfill for existing media, services/intent evidence,
+> stale-pending sweep, fact-edit re-ingestion, listener image-hash cache and
+> outcome metrics, and the owner-facing metrics report are not implemented
+> yet.
 > This document supersedes the multimodal media-retrieval sections of
 > `SPEC-support-chatbot.md`. Recommendation A is selected: D1 + Workers AI +
 > FTS5/cosine in the Worker. AI Search and a media Vectorize index are explicitly
@@ -370,11 +372,12 @@ alternative; it never replaces the main answer.
 Assistant metrics are daily counters in `assistant_stats`, keyed by day,
 business, kind (`citation`/`impression`/`click`) and channel
 (`organic`/`highlighted`). The answer path records organic citations for the
-evidence pack and highlighted impressions for the block. Click tracking, the
-query-category counter and the owner-facing report are follow-ups because the
-assistant has no UI yet. The `mediaContext` flag gates the media path; when it is off,
-the assistant answers from plans only. The global `supportAssistant` switch
-gates the entire assistant, including this media path and the UI entry point.
+evidence pack and highlighted impressions for the block; the assistant UI and
+`support.recordLinkClick` record clicks. The query-category counter and the
+owner-facing report remain follow-ups. The `mediaContext` flag gates the media
+path; when it is off, the assistant answers from plans only. The global
+`supportAssistant` switch gates the entire assistant, including this media path
+and the UI entry point.
 
 ### Implemented owner image descriptions (T9)
 

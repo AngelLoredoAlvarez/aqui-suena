@@ -2,9 +2,9 @@
 
 > **Status: accepted (2026-12-03); Option F implemented in T7.** The assistant
 > answers with the most exact evidence first and appends the labeled highlighted
-> block; assistant citation/impression counters are live. The owner-facing report
-> and click tracking remain follow-ups because the assistant has no UI yet. This
-> document does not change T6 retrieval scoring.
+> block; assistant citation/impression/click counters are live. The assistant UI
+> and click tracking shipped in T5/T6; the owner-facing report remains a
+> follow-up. This document does not change T6 retrieval scoring.
 
 ## Goal
 
