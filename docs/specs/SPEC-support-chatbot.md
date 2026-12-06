@@ -230,13 +230,31 @@ so invented hours are rejected. Cited open businesses produce deterministic
 `business` links; the model never supplies URLs.
 
 Day-specific questions are also supported. The intent layer extracts a weekday
-(Spanish or English, including plurals), the builder keeps only businesses with
+(Spanish or English, including plurals) or a relative day (`hoy`, `mañana`,
+`pasado mañana`, `today`, `tomorrow`), the builder keeps only businesses with
 hours that day and exposes that day's ranges, and the prompt receives a
-`requested_day` block instead of `open_now`. When the question also names a
-product ("¿qué tacos abren los domingos?"), the visible-product search filters
-the candidate business ids before the day filter; a product search failure falls
-back to all day businesses. A day with no matching hours returns "No encontré
+`requested_day` block instead of `open_now`. Relative days resolve in
+`America/Mexico_City` with an injected clock; "en la mañana", "de la mañana",
+"por la mañana" and "esta mañana" refer to today, not tomorrow. When the question
+also names a product ("¿qué tacos abren los domingos?"), the visible-product
+search filters the candidate business ids before the day filter. If the product
+search succeeds with zero matches, the assistant falls back to every business
+with hours that day, marks the evidence as a product-filter miss, and the prompt
+requires the model to say no product matched and list the day alternatives
+without claiming they sell it. A product search failure also falls back to all
+day businesses. Product matches that exist but have no hours that day keep the
+product-specific fallback. A day with no matching hours returns "No encontré
 negocios con horario ese día." rather than the current-open fallback.
+
+Common chat typos are normalized before scope, intent and retrieval: `q`, `k`
+and `ke` become `que`; `bende`/`benden`/`bendes`/`bendo` become the `vende`
+forms; `xq`, `pa` and `toy` expand to `porque`, `para` and `estoy`. Moderation
+still runs on the original message. Business-name matching folds accents, case
+and punctuation, ignores stopwords and intent words, and compares tokens with a
+bounded edit distance (plus Spanish s/z and b/v phonetic equivalence), requiring
+a minimum score and preferring the base name over a longer branch. This lets
+"q bende El zason de Ale" resolve to "El Sazón de Ale" without inventing a
+business.
 
 Directory answers do not require `media_insights`; an empty media index no
 longer turns an open-now question into a no-evidence apology. Location,

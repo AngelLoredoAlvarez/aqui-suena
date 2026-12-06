@@ -404,6 +404,41 @@ describe("buildSupportPrompt", () => {
     expect(prompt).toContain("Si requested_day está presente");
   });
 
+  it("marks a product filter miss and asks for day alternatives", () => {
+    const spanish = buildSupportPrompt({
+      locale: "es",
+      plans,
+      evidence: {
+        entries: [],
+        directory: {
+          entries: [directoryEntry()],
+          totalOpen: 1,
+          requestedDay: 0,
+          productFilterMiss: true,
+        },
+      },
+    });
+
+    const english = buildSupportPrompt({
+      locale: "en",
+      plans,
+      evidence: {
+        entries: [],
+        directory: {
+          entries: [directoryEntry()],
+          totalOpen: 1,
+          requestedDay: 0,
+          productFilterMiss: true,
+        },
+      },
+    });
+
+    expect(spanish).toContain("Filtro de producto: sin coincidencias.");
+    expect(spanish).toContain("no afirmes que venden el producto");
+    expect(english).toContain("Product filter: no matches.");
+    expect(english).toContain("do not claim they sell the product");
+  });
+
   it("keeps the assistant on the product topics", () => {
     const spanish = buildSupportPrompt({ locale: "es", plans, evidence: { entries: [] } });
 

@@ -16,6 +16,7 @@ describe("isProductOrServiceQuestion", () => {
     "¿cuánto cuesta el pastel de chocolate de Repostería La Dulce?",
     "precio del servicio de plomería",
     "dame información de Tacos El Profe",
+    "q bende El zason de Ale",
     "what does Repostería La Dulce sell?",
     "products at the bakery",
     "services of the plumber",
@@ -41,6 +42,11 @@ describe("matchesBusinessName", () => {
     expect(matchesBusinessName("información de Tacos El Profe", 'Tacos "El Profe"')).toBe(true);
   });
 
+  it("matches common typos in the business name", () => {
+    expect(matchesBusinessName("q bende el zason de ale", "El Sazón de Ale")).toBe(true);
+    expect(matchesBusinessName("que vende tacos el profe", 'Tacos "El Profe"')).toBe(true);
+  });
+
   it("does not match a shorter name inside a longer word", () => {
     expect(matchesBusinessName("la solución del problema", "Sol")).toBe(false);
   });
@@ -61,5 +67,14 @@ describe("findBestBusinessMatch", () => {
     expect(findBestBusinessMatch("qué vende la panadería", [{ name: "Repostería La Dulce" }])).toBe(
       null,
     );
+  });
+
+  it("prefers the base business over a longer branch when the name has a typo", () => {
+    expect(
+      findBestBusinessMatch("q bende el zason de ale", [
+        { name: "El Sazón de Ale — Desayunos" },
+        { name: "El Sazón de Ale" },
+      ]),
+    ).toEqual({ name: "El Sazón de Ale" });
   });
 });

@@ -17,6 +17,7 @@ export type BuildDirectoryEvidenceDeps = {
 export type BuildDirectoryEvidenceInput = {
   readonly day?: number;
   readonly businessIds?: ReadonlySet<string>;
+  readonly productFilterMiss?: boolean;
 };
 
 function categoryRank(category: SupportDirectoryEntry["businessCategory"]): number {
@@ -93,6 +94,7 @@ export class BuildDirectoryEvidence {
       entries: entries.slice(0, this.limit),
       totalOpen: entries.length,
       ...(input.day === undefined ? {} : { requestedDay: input.day }),
+      ...(input.productFilterMiss === true ? { productFilterMiss: true } : {}),
     };
   }
 }

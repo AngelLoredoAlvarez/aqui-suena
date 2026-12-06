@@ -1,43 +1,49 @@
+import {
+  BUSINESS_NAME_MATCH_THRESHOLD,
+  businessNameScore,
+  foldForMatch,
+  normalizeSupportText,
+} from "@aqui-suena/api/domain/support/answer/support-chat-text";
+
 const PRODUCT_SERVICE_PATTERNS: readonly RegExp[] = [
   /\b(vende|venden|producto|productos|servicio|servicios|catalogo|menu|precio|precios|cuesta|informacion)\b/u,
   /\b(sells?|products?|services?|catalog|menu|price|prices|cost|information|info)\b/u,
   /\bhow much\b/u,
 ];
 
-export function foldForMatch(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-    .replace(/\s+/g, " ");
-}
-
 export function isProductOrServiceQuestion(message: string): boolean {
-  const text = foldForMatch(message);
+  const text = normalizeSupportText(message);
 
   return PRODUCT_SERVICE_PATTERNS.some((pattern) => pattern.test(text));
 }
 
 export function matchesBusinessName(message: string, businessName: string): boolean {
-  const text = foldForMatch(message);
-  const name = foldForMatch(businessName);
-
-  if (name.length === 0) return false;
-
-  return ` ${text} `.includes(` ${name} `);
+  return businessNameScore(message, businessName) >= BUSINESS_NAME_MATCH_THRESHOLD;
 }
 
 export function findBestBusinessMatch<T extends { name: string }>(
   message: string,
   businesses: readonly T[],
 ): T | null {
-  const matches = businesses.filter((business) => matchesBusinessName(message, business.name));
+  let best: { business: T; score: number; nameLength: number } | null = null;
 
-  if (matches.length === 0) return null;
+  for (const business of businesses) {
+    const score = businessNameScore(message, business.name);
 
-  return matches.reduce((best, candidate) =>
-    foldForMatch(candidate.name).length > foldForMatch(best.name).length ? candidate : best,
-  );
+    if (score < BUSINESS_NAME_MATCH_THRESHOLD) {
+      continue;
+    }
+
+    const nameLength = foldForMatch(business.name).length;
+
+    if (
+      best === null ||
+      score > best.score ||
+      (score === best.score && nameLength < best.nameLength)
+    ) {
+      best = { business, score, nameLength };
+    }
+  }
+
+  return best?.business ?? null;
 }

@@ -42,7 +42,7 @@ const OFF_TOPIC_TOPICS: readonly RegExp[] = [
 ];
 
 const ALLOWED_TOPICS: readonly RegExp[] = [
-  /\b(negocio|negocios|producto|productos|servicio|servicios|catálogo|catalogo)\b/u,
+  /\b(negocio|negocios|producto|productos|servicio|servicios|vende|venden|vendes|vendo|catálogo|catalogo)\b/u,
   /\b(horario|horarios|dirección|direccion|teléfono|telefono|whatsapp|domicilio|entrega|ubicación|ubicacion)\b/u,
   /\b(flyer|flyers|foto|fotos|imagen|imágenes|imagenes)\b/u,
   /\b(plan|planes|precio|precios|cuesta|costo|suscripción|suscripcion|cuenta|pago|factura)\b/u,

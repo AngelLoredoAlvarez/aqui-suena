@@ -2,10 +2,8 @@ import { openingStateAt } from "@aqui-suena/api/domain/directory/contracts/listi
 import type { BusinessDirectoryReader } from "@aqui-suena/api/domain/directory/model/business-directory";
 import type { ProductRepository } from "@aqui-suena/api/domain/directory/model/product";
 import type { ServiceRepository } from "@aqui-suena/api/domain/directory/model/service";
-import {
-  findBestBusinessMatch,
-  foldForMatch,
-} from "@aqui-suena/api/domain/support/answer/support-business-profile-intent";
+import { findBestBusinessMatch } from "@aqui-suena/api/domain/support/answer/support-business-profile-intent";
+import { foldForMatch } from "@aqui-suena/api/domain/support/answer/support-chat-text";
 import type {
   SupportBusinessProduct,
   SupportBusinessProfileEntry,
