@@ -33,6 +33,40 @@ const DAY_PATTERNS: readonly { readonly day: number; readonly pattern: RegExp }[
   { day: 6, pattern: /\bsaturdays?\b/u },
 ];
 
+const RELATIVE_DAY_PATTERNS: readonly {
+  readonly offsetDays: number;
+  readonly pattern: RegExp;
+}[] = [
+  { offsetDays: 2, pattern: /\bpasado\s+manana\b/u },
+  { offsetDays: 0, pattern: /\b(en|de|por)\s+la\s+manana\b|\besta\s+manana\b/u },
+  { offsetDays: 1, pattern: /\bmanana\b|\btomorrow\b/u },
+  { offsetDays: 0, pattern: /\bhoy\b|\btoday\b/u },
+];
+
+export const DEFAULT_SUPPORT_TIME_ZONE = "America/Mexico_City";
+
+function localWeekday(now: Date, timeZone: string, offsetDays: number): number {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(now);
+    const value = (type: string): number =>
+      Number(parts.find((part) => part.type === type)?.value ?? "0");
+    const date = new Date(Date.UTC(value("year"), value("month") - 1, value("day") + offsetDays));
+
+    return date.getUTCDay();
+  } catch {
+    const date = new Date(now.getTime());
+
+    date.setUTCDate(date.getUTCDate() + offsetDays);
+
+    return date.getUTCDay();
+  }
+}
+
 function fold(message: string): string {
   return message
     .normalize("NFD")
@@ -40,11 +74,19 @@ function fold(message: string): string {
     .toLowerCase();
 }
 
-export function requestedDirectoryDay(message: string): number | null {
+export function requestedDirectoryDay(
+  message: string,
+  now: Date = new Date(),
+  timeZone: string = DEFAULT_SUPPORT_TIME_ZONE,
+): number | null {
   const text = fold(message);
 
   for (const { day, pattern } of DAY_PATTERNS) {
     if (pattern.test(text)) return day;
+  }
+
+  for (const { offsetDays, pattern } of RELATIVE_DAY_PATTERNS) {
+    if (pattern.test(text)) return localWeekday(now, timeZone, offsetDays);
   }
 
   return null;

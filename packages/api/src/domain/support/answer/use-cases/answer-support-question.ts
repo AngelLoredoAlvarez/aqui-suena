@@ -14,7 +14,9 @@ import type {
 import type { SupportAnswerModel } from "@aqui-suena/api/domain/support/answer/support-answer-model";
 import { validateSupportAnswer } from "@aqui-suena/api/domain/support/answer/support-answer-validation";
 import { isProductOrServiceQuestion } from "@aqui-suena/api/domain/support/answer/support-business-profile-intent";
+import { normalizeSupportText } from "@aqui-suena/api/domain/support/answer/support-chat-text";
 import {
+  DEFAULT_SUPPORT_TIME_ZONE,
   isDirectoryOrHoursQuestion,
   requestedDirectoryDay,
 } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
@@ -114,6 +116,8 @@ export type AnswerSupportQuestionDeps = {
   readonly scopeMetrics?: SupportScopeMetrics;
   readonly textModeration?: Pick<TextModeration, "check">;
   readonly moderationAbuse?: Pick<ModerationAbuseCounter, "isBlocked" | "record">;
+  readonly now?: () => Date;
+  readonly timeZone?: string;
   readonly onError?: (message: string, error: unknown) => void;
 };
 
@@ -127,7 +131,13 @@ function matchText(match: MediaInsightRetrievalMatch): string {
 }
 
 export class AnswerSupportQuestion {
-  constructor(private readonly deps: AnswerSupportQuestionDeps) {}
+  private readonly now: () => Date;
+  private readonly timeZone: string;
+
+  constructor(private readonly deps: AnswerSupportQuestionDeps) {
+    this.now = deps.now ?? (() => new Date());
+    this.timeZone = deps.timeZone ?? DEFAULT_SUPPORT_TIME_ZONE;
+  }
 
   async execute(input: AnswerSupportQuestionInput): Promise<SupportAnswer> {
     if (this.deps.answer === undefined) {
@@ -148,7 +158,14 @@ export class AnswerSupportQuestion {
       };
     }
 
-    const retrievalText = contextualQuery(input.message, this.previousUserMessage(input.history));
+    const normalizedMessage = normalizeSupportText(input.message);
+
+    const previousUserMessage = this.previousUserMessage(input.history);
+
+    const retrievalText = contextualQuery(
+      normalizedMessage,
+      previousUserMessage === undefined ? undefined : normalizeSupportText(previousUserMessage),
+    );
 
     const scope = await this.classifyScope(retrievalText);
 
@@ -194,17 +211,23 @@ export class AnswerSupportQuestion {
       this.productSearch(productSearchQuery),
     ]);
 
-    const directoryDay = directoryIntent ? requestedDirectoryDay(retrievalText) : null;
+    const directoryDay = directoryIntent
+      ? requestedDirectoryDay(retrievalText, this.now(), this.timeZone)
+      : null;
 
     const directoryBusinessIds =
-      directoryProductQuery === null || productResults === null
+      directoryProductQuery === null || productResults === null || productResults.length === 0
         ? undefined
         : new Set(productResults.map((product) => product.businessId));
+
+    const productFilterMiss =
+      directoryProductQuery !== null && productResults !== null && productResults.length === 0;
 
     const directory = await this.directoryEvidence(
       directoryIntent,
       directoryDay,
       directoryBusinessIds,
+      productFilterMiss,
     );
 
     if (directoryIntent && directory !== null) {
@@ -595,6 +618,7 @@ export class AnswerSupportQuestion {
     enabled: boolean,
     day: number | null,
     businessIds: ReadonlySet<string> | undefined,
+    productFilterMiss: boolean,
   ): Promise<SupportDirectoryEvidence | null> {
     if (!enabled || this.deps.directory === undefined) {
       return null;
@@ -604,6 +628,7 @@ export class AnswerSupportQuestion {
       return await this.deps.directory.build({
         ...(day === null ? {} : { day }),
         ...(businessIds === undefined ? {} : { businessIds }),
+        ...(productFilterMiss ? { productFilterMiss: true } : {}),
       });
     } catch (error) {
       this.report("support-answer: directory evidence build failed", error);

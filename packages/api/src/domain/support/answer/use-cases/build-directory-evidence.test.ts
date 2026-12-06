@@ -196,6 +196,19 @@ describe("BuildDirectoryEvidence", () => {
     });
   });
 
+  it("keeps the day entries and marks a product-filter miss", async () => {
+    const { builder } = fixture([
+      entry(business("biz-sunday", "Pollos Camperos", "food"), [
+        hour("h1", "biz-sunday", 0, 9 * 60, 15 * 60),
+      ]),
+    ]);
+
+    const evidence = await builder.build({ day: 0, productFilterMiss: true });
+
+    expect(evidence.entries.map((item) => item.businessName)).toEqual(["Pollos Camperos"]);
+    expect(evidence.productFilterMiss).toBe(true);
+  });
+
   it("caps the listed open businesses and reports the total open count", async () => {
     const entries = Array.from({ length: 12 }, (_, index) =>
       entry(business(`biz-${index}`, `Negocio ${String(index).padStart(2, "0")}`, "food"), [

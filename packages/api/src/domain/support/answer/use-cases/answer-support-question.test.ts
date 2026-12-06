@@ -653,6 +653,8 @@ describe("AnswerSupportQuestion", () => {
 
     const productCatalog = new FakeProductCatalog();
 
+    productCatalog.results = [visibleProduct()];
+
     const { useCase } = fixture({ directory, productCatalog });
 
     const result = await useCase.execute({
@@ -1453,6 +1455,53 @@ describe("AnswerSupportQuestion", () => {
     ]);
   });
 
+  it("understands a typo in the product question and the business name", async () => {
+    const answer = new FakeAnswer();
+    let profileMessage = "";
+
+    answer.reply = "El Sazón de Ale vende Tacos dorados a $85.00 MXN.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      profile: {
+        async build(message) {
+          profileMessage = message;
+
+          return {
+            entries: [
+              businessProfileEntry({
+                businessName: "El Sazón de Ale",
+                products: [
+                  {
+                    productId: "prod-tacos",
+                    name: "Tacos dorados",
+                    description: "Con lechuga, crema y salsa",
+                    price: 8500,
+                  },
+                ],
+                productTotal: 1,
+              }),
+            ],
+          };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "q bende El zason de Ale",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(false);
+    expect(profileMessage).toBe("que vende el zason de ale");
+    expect(answer.calls[0]?.system).toContain("El Sazón de Ale");
+    expect(answer.calls[0]?.system).toContain("Tacos dorados");
+  });
+
   it("rejects an invented product price from the business profile", async () => {
     const answer = new FakeAnswer();
 
@@ -1661,6 +1710,106 @@ describe("AnswerSupportQuestion", () => {
   });
 });
 
+describe("AnswerSupportQuestion relative days and product filter misses", () => {
+  const SUNDAY_NOON = new Date("2026-12-06T18:00:00Z");
+
+  it("uses tomorrow's weekday for a relative day question", async () => {
+    const directory = new FakeDirectory();
+
+    directory.evidence = { entries: [directoryEntry()], totalOpen: 1, requestedDay: 1 };
+
+    const products = new FakeProductCatalog();
+    const answer = new FakeAnswer();
+
+    answer.reply = "Tacos El Profe abre el lunes de 9:00 a 15:00.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory,
+      productCatalog: products,
+      answer,
+      flags: { isEnabled: async () => true },
+      now: () => SUNDAY_NOON,
+    });
+
+    const result = await useCase.execute({
+      message: "¿qué tacos abren mañana?",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(false);
+    expect(products.calls[0]?.terms).toEqual(["taco"]);
+    expect(directory.calls[0]).toMatchObject({ day: 1, productFilterMiss: true });
+    expect(answer.calls[0]?.system).toContain("Filtro de producto: sin coincidencias.");
+  });
+
+  it("keeps the product-specific fallback when products exist but none has that day", async () => {
+    const directory = new FakeDirectory();
+
+    directory.evidence = { entries: [], totalOpen: 0, requestedDay: 0 };
+
+    const products = new FakeProductCatalog();
+
+    products.results = [visibleProduct()];
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory,
+      productCatalog: products,
+      answer: new FakeAnswer(),
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "¿qué tacos abren los domingos?",
+      locale: "es",
+    });
+
+    expect(result).toEqual({
+      reply: SUPPORT_FALLBACKS.noProductOnDay.es,
+      fallback: true,
+      links: [],
+    });
+    expect(directory.calls[0]?.productFilterMiss).not.toBe(true);
+    expect(directory.calls[0]?.businessIds?.has("biz-tacos")).toBe(true);
+  });
+
+  it("uses the day fallback when the product search is empty and no business opens that day", async () => {
+    const directory = new FakeDirectory();
+
+    directory.evidence = { entries: [], totalOpen: 0, requestedDay: 0 };
+
+    const products = new FakeProductCatalog();
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory,
+      productCatalog: products,
+      answer: new FakeAnswer(),
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "¿qué tacos abren los domingos?",
+      locale: "es",
+    });
+
+    expect(result).toEqual({
+      reply: SUPPORT_FALLBACKS.noBusinessesOnDay.es,
+      fallback: true,
+      links: [],
+    });
+    expect(directory.calls[0]?.businessIds).toBeUndefined();
+    expect(directory.calls[0]?.productFilterMiss).toBe(true);
+  });
+});
+
 describe("AnswerSupportQuestion conversation context", () => {
   const history = [
     { role: "user" as const, content: "Busco tacos abiertos" },
@@ -1712,9 +1861,9 @@ describe("AnswerSupportQuestion conversation context", () => {
     });
 
     expect(result.fallback).toBe(false);
-    expect(scopeCalls).toEqual(["Busco tacos abiertos ¿Y los que están a domicilio?"]);
-    expect(mediaQueries).toEqual(["Busco tacos abiertos ¿Y los que están a domicilio?"]);
-    expect(planQueries).toEqual(["Busco tacos abiertos ¿Y los que están a domicilio?"]);
+    expect(scopeCalls).toEqual(["busco tacos abiertos y los que estan a domicilio"]);
+    expect(mediaQueries).toEqual(["busco tacos abiertos y los que estan a domicilio"]);
+    expect(planQueries).toEqual(["busco tacos abiertos y los que estan a domicilio"]);
   });
 
   it("passes the stored history to the answer model as role messages", async () => {
@@ -1778,8 +1927,8 @@ describe("AnswerSupportQuestion conversation context", () => {
       history,
     });
 
-    expect(scopeCalls).toEqual(["¿Qué tacos abren los domingos?"]);
-    expect(mediaQueries).toEqual(["¿Qué tacos abren los domingos?"]);
+    expect(scopeCalls).toEqual(["que tacos abren los domingos"]);
+    expect(mediaQueries).toEqual(["que tacos abren los domingos"]);
   });
 
   it("keeps moderation authoritative and never persists a blocked turn", async () => {

@@ -1,4 +1,4 @@
-import { foldForMatch } from "@aqui-suena/api/domain/support/answer/support-business-profile-intent";
+import { foldForMatch } from "@aqui-suena/api/domain/support/answer/support-chat-text";
 
 export const MAX_PRODUCT_QUERY_TERMS = 8;
 

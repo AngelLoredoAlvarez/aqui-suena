@@ -65,4 +65,35 @@ describe("requestedDirectoryDay", () => {
     expect(requestedDirectoryDay("¿qué negocios están abiertos ahora?")).toBeNull();
     expect(requestedDirectoryDay("¿a qué hora cierran?")).toBeNull();
   });
+
+  describe("relative days", () => {
+    const sundayNoon = new Date("2026-12-06T18:00:00Z");
+
+    it.each([
+      ["¿qué tacos abren mañana?", 1],
+      ["¿qué negocios abren hoy?", 0],
+      ["¿qué negocios abren pasado mañana?", 2],
+      ["which businesses are open tomorrow?", 1],
+      ["which businesses are open today?", 0],
+    ])("resolves %s to day %i", (message, day) => {
+      expect(requestedDirectoryDay(message, sundayNoon)).toBe(day);
+    });
+
+    it("treats morning phrasing as today, not tomorrow", () => {
+      expect(requestedDirectoryDay("¿qué tacos abren en la mañana?", sundayNoon)).toBe(0);
+      expect(requestedDirectoryDay("¿qué tacos abren esta mañana?", sundayNoon)).toBe(0);
+      expect(requestedDirectoryDay("¿qué tacos abren de la mañana?", sundayNoon)).toBe(0);
+    });
+
+    it("keeps an explicit weekday over a relative word", () => {
+      expect(requestedDirectoryDay("¿qué abre el domingo por la mañana?", sundayNoon)).toBe(0);
+    });
+
+    it("uses the configured timezone at the day boundary", () => {
+      const sundayNightInMexico = new Date("2026-12-07T02:00:00Z");
+
+      expect(requestedDirectoryDay("hoy", sundayNightInMexico)).toBe(0);
+      expect(requestedDirectoryDay("mañana", sundayNightInMexico)).toBe(1);
+    });
+  });
 });
