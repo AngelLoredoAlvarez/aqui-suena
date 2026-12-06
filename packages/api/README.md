@@ -341,7 +341,14 @@ such as `postres` match any dessert alternative; specific products such as
 `tacos de bistek` require every term.
 
 Directory questions that name a weekday read that day's hours and do not use
-`openNow`; questions without a day keep the current-open behavior.
+`openNow`; questions without a day keep the current-open behavior. Relative days
+(`hoy`, `mañana`, `pasado mañana`, `today`, `tomorrow`) resolve with an injected
+clock in `America/Mexico_City`; "en la mañana" refers to today, not tomorrow.
+When a product filter succeeds with zero matches, the answer lists the
+businesses with hours that day and says no product matched. Common chat variants
+are normalized before scope and intent, and business names match token by token
+with bounded edit distance plus Spanish s/z and b/v equivalence, so "El zason de
+Ale" resolves to the visible "El Sazón de Ale".
 
 ### AI budget caps (T8)
 
