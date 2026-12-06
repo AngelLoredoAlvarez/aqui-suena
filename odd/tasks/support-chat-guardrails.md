@@ -65,9 +65,10 @@ and `pnpm test`.
   repeat-offender block, tests. DONE (2026-12-05, PR #198).
 - T8 — S8 — inline — docs, full checks and staging validation: off-topic,
   es-MX/voseo, profanity, sexual text, adult images, owner upload rejection,
-  links and report submissions. PARTIAL (2026-12-05): off-topic, language,
-  profanity, sexual text, links and reports validated; adult-image and
-  owner-upload fixtures and the CSAM tool pending.
+  links and report submissions. DONE (2026-12-05, functional validation):
+  off-topic, language, profanity, sexual text, links, reports, listener
+  adult-image rejection and owner upload rejection validated; CSAM deferred
+  because no custom domain/zone was acquired.
 
 Route notes: the implementation is expected to stay inline unless a delegation
 trigger fires (parallel units with disjoint edit surfaces, or the context
@@ -148,3 +149,4 @@ in the spec.
 - L15 (2026-12-05): Native emulator validation on Pixel_7. The report screen opens from the business detail, submits, and returns; the player keeps its 12 px frame and gap in both positions; auto-scroll keeps the newest answer visible; the metric chips render. Fixed two native-only defects: the suggestion chip text was clipped by a 14 px line height, and the assistant route added an extra 12 px horizontal padding on top of the player/chat margins.
 - L16 (2026-12-05): Added the native chat scrollbar. `useNativeScrollbar` tracks the ScrollView layout/content/offset, computes the same thumb geometry as the web scrollbar, and shows the shared `ScrollbarThumb` for 900 ms while scrolling; the web hover scrollbar is unchanged. Verified on Pixel_7 with overflow content.
 - L17 (2026-12-05): T8 closure reconciled. The two staging gaps from L12 (Spanish sexual lexicon and the assistant report wiring) were fixed in PR #199; the native scroll/chip/padding fixes and the staging sanitization helper shipped in PR #203. T8 remains partial only for the authenticated owner/adult-image fixtures and the CSAM tool; the rest of S8 is validated.
+- L18 (2026-12-05): T8 functional staging validation complete. A disposable owner and business (`Validación T8 ...`) were created; a safe flyer upload succeeded and was later removed by account deletion. The listener adult-image request returned the deterministic blocked reply with `fallback: true` and no links; the owner adult image was rejected by `media.confirm` with 400, no media row, and the R2 object returned 404. `ai_usage` recorded `image_moderation` once for the account and once for the client IP. The Supabase user and account row were deleted; staging returned to 13 demo businesses, 13 flyers/media, 3 plans, 0 products/photos/reports/metrics. CSAM was not tested because no custom domain/zone was acquired; it remains a launch blocker.

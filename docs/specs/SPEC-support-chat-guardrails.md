@@ -4,10 +4,10 @@
 
 Planned on 2026-12-04; implemented T1–T7 (language and app-name policy, scope
 gate, text and image moderation, conversation links, web/mobile UI and report
-content); T8 is partial. Staging validated off-topic, es-MX/tuteo, profanity,
-sexual text, links and report submissions; adult-image and owner-upload checks
-still need an authenticated owner fixture, and the Cloudflare CSAM Scanning
-Tool still needs a custom domain attached to a zone. The existing
+content); T8 functional validation is complete. Staging validated off-topic,
+es-MX/tuteo, profanity, sexual text, links, report submissions and the listener
+and owner adult-image rejection paths. The Cloudflare CSAM Scanning Tool is
+deferred because no custom domain/zone was acquired. The existing
 `support.chat` answers from the plan catalog and the media-grounded evidence
 described in `SPEC-support-media-context.md`; this spec defines the
 conversational policy and deterministic links.
@@ -49,9 +49,10 @@ generic chatbot:
   are implemented and wired from the landing, the sidebar cards and the chat
   link cards. `support.recordLinkClick` records link clicks in
   `assistant_stats`.
-- Remaining: T8 adult-image and owner-upload validation with an authenticated
-  owner fixture; the Cloudflare CSAM Scanning Tool requires a custom domain
-  and zone. The report reviewer and metadata retention remain open.
+- T8 functional validation is complete, including listener and owner adult-image
+  rejection. The Cloudflare CSAM Scanning Tool remains deferred because no
+  custom domain/zone was acquired. The report reviewer and metadata retention
+  remain open.
 
 ## Decisions
 
@@ -369,7 +370,7 @@ Implementation notes:
 7. Report content, CSAM tool and review flow.
 8. Docs, tests and staging validation.
 
-T1–T7 shipped on 2026-12-05; T8 remains partial (see Status). The task plan
+T1–T8 shipped on 2026-12-05 (T8 functional; CSAM deferred). The task plan
 lives in `odd/tasks/support-chat-guardrails.md`.
 
 ## Open questions

@@ -20,8 +20,8 @@ Auth identities, per-account neuron caps, the sanitization rules for
 account, payment and invoice data, and the owner-facing assistant metrics
 report. Chat scope, language, input/image moderation, conversation links and
 the report-content queue are implemented per
-`docs/specs/SPEC-support-chat-guardrails.md` (T1–T7; T8 partial). The
-session-aware conversation history is specified in
+`docs/specs/SPEC-support-chat-guardrails.md` (T1–T8; T8 functional, CSAM
+deferred). The session-aware conversation history is specified in
 `docs/specs/SPEC-support-conversation-context.md` (planned); until it lands,
 `support.chat` remains stateless. Reply formatting (paragraphs, bullets and
 Markdown removal) is specified in
