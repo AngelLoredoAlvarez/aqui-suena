@@ -315,6 +315,14 @@ subscription-derived plan into the insight document. The block is omitted when
 the answer cites no evidence business (for example, a plan-only answer) or when
 no relevant paid alternative exists.
 
+For a product-specific question, the block is limited to paid businesses whose
+visible product catalog or media text matches the product query. Category groups
+such as `postres` match any dessert alternative; specific products such as
+`tacos de bistek` require every term.
+
+Directory questions that name a weekday read that day's hours and do not use
+`openNow`; questions without a day keep the current-open behavior.
+
 ### AI budget caps (T8)
 
 Every Workers AI call on the support paths reserves its estimated cost in
