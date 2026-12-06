@@ -64,6 +64,17 @@ describe("AdsCarousel wide details", () => {
     expect(screen.getByText("Ver negocio")).toBeTruthy();
   });
 
+  it("opens the current business from the wide Ver negocio CTA", () => {
+    const onOpenBusiness = vi.fn();
+    renderWithProviders(<AdsCarousel items={[ITEM]} onOpenBusiness={onOpenBusiness} />, {
+      locale: "es",
+    });
+
+    fireEvent.click(screen.getByTestId("ads-carousel-view-business"));
+
+    expect(onOpenBusiness).toHaveBeenCalledWith("a");
+  });
+
   it("hides the Ver negocio CTA for the community plan", () => {
     renderWithProviders(<AdsCarousel items={[{ ...ITEM, plan: "community" }]} />, {
       locale: "es",

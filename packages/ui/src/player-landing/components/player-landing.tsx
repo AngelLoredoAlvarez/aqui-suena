@@ -167,7 +167,7 @@ export function PlayerLanding({
             {isMobile ? (
               <YStack flex={1} minH={0} mx={12} gap={12}>
                 <YStack flex={1} minH={0}>
-                  <AdsCarousel items={items} />
+                  <AdsCarousel items={items} onOpenBusiness={onSelectBusiness} />
                 </YStack>
               </YStack>
             ) : (
@@ -176,11 +176,11 @@ export function PlayerLanding({
                   items={items}
                   width={isWebLayout ? 380 : 300}
                   recentSearchStore={recentSearchStore}
-                  onSelectBusiness={isWeb && isWide ? undefined : onSelectBusiness}
+                  onSelectBusiness={onSelectBusiness}
                   onOpenReport={onOpenReport}
                 />
                 <YStack flex={1} minW={0} minH={0}>
-                  <AdsCarousel items={items} />
+                  <AdsCarousel items={items} onOpenBusiness={onSelectBusiness} />
                 </YStack>
               </XStack>
             )}

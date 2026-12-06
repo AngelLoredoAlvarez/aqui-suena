@@ -47,6 +47,7 @@ export type { AdsCarouselItem } from "@aqui-suena/api/client";
 export type AdsCarouselProps = {
   readonly items?: readonly AdsCarouselItem[];
   readonly autoAdvanceMs?: number;
+  readonly onOpenBusiness?: (businessId: string) => void;
 };
 
 const DEFAULT_AUTO_ADVANCE_MS = 5000;
@@ -85,12 +86,14 @@ function AdsCarouselDetails({
   nameFontSize,
   meta,
   schedule,
+  onOpenBusiness,
 }: {
   item: AdsCarouselItem;
   isWide: boolean;
   nameFontSize: number;
   meta: string;
   schedule: string;
+  onOpenBusiness?: (businessId: string) => void;
 }) {
   const { dictionary } = useLocale();
   const scrollRef = useRef<GetRef<typeof ScrollView>>(null);
@@ -244,6 +247,7 @@ function AdsCarouselDetails({
           )}
           {showsBusinessCta ? (
             <Button
+              testID="ads-carousel-view-business"
               type="button"
               mt={8}
               rounded={999}
@@ -254,6 +258,7 @@ function AdsCarouselDetails({
               items="center"
               self="flex-start"
               shrink={0}
+              onPress={() => onOpenBusiness?.(item.id)}
             >
               <Text color="text" fontWeight="700" fontSize={14}>
                 {dictionary.viewBusiness}
@@ -265,6 +270,7 @@ function AdsCarouselDetails({
         </>
       ) : (
         <Button
+          testID="ads-carousel-view-business"
           type="button"
           mt={8}
           rounded={999}
@@ -277,6 +283,7 @@ function AdsCarouselDetails({
           gap={8}
           items="center"
           self="flex-start"
+          onPress={() => onOpenBusiness?.(item.id)}
         >
           <Text color="onAccent" fontWeight="700" fontSize={15}>
             {dictionary.viewBusiness}
@@ -291,6 +298,7 @@ function AdsCarouselDetails({
 export function AdsCarousel({
   items = [],
   autoAdvanceMs = DEFAULT_AUTO_ADVANCE_MS,
+  onOpenBusiness,
 }: AdsCarouselProps) {
   const media = useMedia();
   const { dictionary } = useLocale();
@@ -512,6 +520,7 @@ export function AdsCarousel({
           nameFontSize={nameFontSize}
           meta={meta}
           schedule={schedule}
+          onOpenBusiness={onOpenBusiness}
         />
       </YStack>
       {/* Outside the drag surface: modal fibers keep this component as their

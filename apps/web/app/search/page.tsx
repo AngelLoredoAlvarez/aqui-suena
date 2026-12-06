@@ -14,11 +14,7 @@ export default function SearchPage() {
       <MobileSearchScreen
         recentSearchStore={typeof window === "undefined" ? undefined : window.localStorage}
         onBack={() => router.back()}
-        onSelectBusiness={
-          media.md
-            ? undefined
-            : (item) => router.push(`/business?id=${encodeURIComponent(item.id)}`)
-        }
+        onSelectBusiness={(item) => router.push(`/business?id=${encodeURIComponent(item.id)}`)}
       />
     </YStack>
   );

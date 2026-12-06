@@ -1,6 +1,6 @@
 # Spec: ads-display — Aquí Suena (by 17Labs)
 
-> **Status: partial (2026-11-27).** `ads.carousel` ships ranked inventory with the designed empty state, and the shared card renders the flyer (`object-fit: contain`), the conditional delivery chip and the open-status badge, plus a fullscreen `FlyerLightbox` viewer with zoom and download. The tappable card → listing sheet (`packages/ui/src/business-sheet.tsx`) is still TBD.
+> **Status: partial (2026-12-06).** `ads.carousel` ships ranked inventory with the designed empty state, and the shared card renders the flyer (`object-fit: contain`), the conditional delivery chip and the open-status badge, plus a fullscreen `FlyerLightbox` viewer with zoom and download. The card and the "Ver negocio" CTA open the business detail route on web, mobile and desktop; the standalone business-sheet placeholder is superseded.
 
 ## Objective
 
@@ -10,7 +10,7 @@
 
 - Web: React + Next.js (App Router) + React Native Web
 - Native: React Native + Expo (managed)
-- Navigation: TBD — carousel card → `/business/[businessId]` sheet. No shared navigation package (no Solito); routes live in the apps.
+- Navigation: app-owned routes — web `/business?id=<id>`, mobile `/business/[id]`. No shared navigation package (no Solito); routes live in the apps.
 - UI: Tamagui (carousel, cards, bottom/top sheet that coexists with persistent player)
 - Data: tRPC + TanStack Query (`ads.carousel` ranked by plan priority + recency)
 - DB: Drizzle + SQLite/D1 (reads `businesses` + `subscriptions`)
@@ -33,8 +33,8 @@ Typecheck: pnpm -r typecheck
 
 ```
 packages/api/src/server/routers/ads/carousel.ts  → ads.carousel (ranked by plan priority + recency, backed by getBusinessCarousel use-case)
-packages/ui/src/ads-carousel/ads-carousel.tsx → carousel (shared, card anatomy below)
-packages/ui/src/business-sheet.tsx          → listing sheet (shared, player-safe; TBD)
+packages/ui/src/ads-carousel/components/ads-carousel.tsx → carousel (shared, card anatomy below)
+packages/ui/src/business-detail/            → shared business detail views (phone and wide)
 apps/web/app/page.tsx                  → home with carousel under/over player
 apps/mobile/app/index.tsx              → same on mobile
 ```
@@ -253,11 +253,11 @@ format for a closed business, rendered via the i18n `opensAt` formatter
 `opensAt`; the wide meta line composes category only, in one shared function
 (see below); `isOpen` drives the badge;
 `phone`, `address` and `hours` feed the wide landing contact panel (phone,
-WhatsApp, address and a compact weekly schedule); `href` links to the business
-sheet (navigation still TBD). None of these user-facing strings are hardcoded.
+WhatsApp, address and a compact weekly schedule); the card and the "Ver negocio"
+CTA open the business detail route, and `href` stays unused. None of these user-facing strings are hardcoded.
 These fields mirror what `businesses` exposes (category, delivery flag, hours,
 contact data), so the carousel card, the landing directory panel, and the
-future sheet reuse the same contract without refactoring later. The carousel
+business detail reuse the same contract without refactoring later. The carousel
 now serves real inventory from `ads.carousel` (getBusinessCarousel use-case);
 there is no static seed. When no sponsors are eligible, the carousel renders
 the empty state ("No sponsored businesses yet").
@@ -290,10 +290,9 @@ The compact flyer chip uses the shorter `deliveryBadge` copy ("A domicilio" /
 The "card anatomy" unit owns the flyer card (image, badge, navigation arrows, name, meta
 and CTA) rendered responsively across all three breakpoints. The landing shell
 renders the tablet/web **read-only contact panel** (phone/WhatsApp/address/
-schedule + inert Call/WhatsApp/Get directions actions) from the carousel item's
-contact fields; see `SPEC-landing.md`. The full directory **list route and
-detail sheet** remain in `SPEC-business-directory.md` and are implemented
-there, not here.
+schedule plus wired Call/WhatsApp/Get directions actions) from the carousel item's
+contact fields; see `SPEC-landing.md`. The full directory **detail route** is
+specified in `SPEC-business-directory.md` and implemented there, not here.
 
 ## Decisions (resolved)
 

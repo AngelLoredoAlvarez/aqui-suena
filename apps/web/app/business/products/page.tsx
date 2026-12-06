@@ -10,18 +10,14 @@ function BusinessProductsPageContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { dictionary } = useLocale();
-  const isBlocked = useViewportAtLeast(768);
+  const isWide = useViewportAtLeast(768);
   const businessId = params.get("id") ?? "";
 
   useEffect(() => {
-    if (isBlocked === true) {
-      router.replace("/");
+    if (isWide === true && businessId.length > 0) {
+      router.replace(`/business?id=${encodeURIComponent(businessId)}`);
     }
-  }, [isBlocked, router]);
-
-  if (isBlocked === null || isBlocked) {
-    return <YStack flex={1} minH="100vh" bg="bg" />;
-  }
+  }, [businessId, isWide, router]);
 
   if (businessId.length === 0) {
     return (
@@ -31,6 +27,10 @@ function BusinessProductsPageContent() {
         </Text>
       </YStack>
     );
+  }
+
+  if (isWide === null || isWide) {
+    return <YStack flex={1} minH="100vh" bg="bg" />;
   }
 
   return (

@@ -1,6 +1,6 @@
 # Spec: business-directory — Aquí Suena (by 17Labs)
 
-> **Status: partial (2026-11-23).** Backend complete: directory routers, D1 repositories, ownership guards, visibility and pagination ship in `packages/api`. The landing shell renders a read-only sponsored business list and contact panel from `ads.carousel` (see `SPEC-landing.md`); the directory listing route, detail sheet and owner UI remain unbuilt in `apps/web` and `apps/mobile`.
+> **Status: partial (2026-12-06).** Backend complete: directory routers, D1 repositories, ownership guards, visibility and pagination ship in `packages/api`. The landing shell renders a read-only sponsored business list and contact panel from `ads.carousel` (see `SPEC-landing.md`). The public detail route ships on web (`/business?id=<id>`, phone layout below 768 px and the wide two-column layout from 768 px) and mobile (`/business/[id]`), opened from the carousel CTA, the sidebar directory, search and the assistant. The owner UI remains unbuilt.
 
 ## Objective
 
@@ -10,7 +10,7 @@ Single source of truth for Aquí Suena small-business listings (restaurants, clo
 
 - Web: React + Next.js (App Router) + React Native Web
 - Native: React Native + Expo (managed)
-- Navigation: TBD — routes `/business/[businessId]`. No shared navigation package (no Solito); routes live in the apps.
+- Navigation: app-owned routes — web `/business?id=<id>` (query route so the static export keeps the page), mobile `/business/[id]`. No shared navigation package (no Solito); routes live in the apps.
 - UI: Tamagui (universal cards, sheets, image lists)
 - Data: tRPC + TanStack Query (list/get with cache), valibot validation
 - DB: Drizzle + SQLite/D1 (`businesses`, `services`, `products`, `photos`, `work_entries`, `flyers`, `hours`). `businesses` stores `category`, `subcategory`, `category_other` and `subcategory_other` as text; the API validates the taxonomy and the database keeps no enum or catalog table.
@@ -39,14 +39,17 @@ database; delete the local file to reset it.
 ## Project Structure
 
 ```
-apps/web/app/business/[businessId]/page.tsx → listing route (web)
-apps/mobile/app/business/[businessId].tsx    → listing route (mobile)
+apps/web/app/business/page.tsx               → listing route (web: phone and wide layouts)
+apps/web/app/business/products/page.tsx      → products route (web phone; wide redirects to the detail)
+apps/mobile/app/business/[id]/index.tsx      → listing route (mobile)
+apps/mobile/app/business/[id]/products.tsx   → products route (mobile)
 packages/db/src/schema/directory.ts          → businesses, services, products, work_entries, hours
 packages/db/src/schema/media.ts              → photos, flyers
 packages/api/src/server/routers/directory/   → directory CRUD routers (public child lists scoped per business, offset paginated)
 packages/api/src/domain/directory/*.ts       → Business, Service, Product, Photo, WorkEntry, Flyer, Hour entities + InMemory repos + authorization/visibility guards
 packages/api/src/infrastructure/directory/d1-*-repository.ts → D1 adapters for all 7 entities (full CRUD, deterministic created_at/id ordering)
-packages/ui/src/business-card.tsx            → shared card + sheet
+packages/ui/src/business-detail/             → shared detail, products and responsive views
+packages/ui/src/player-landing/components/sidebar/business-card.tsx → shared list card
 ```
 
 ## Code Style
