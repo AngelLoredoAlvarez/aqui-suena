@@ -24,9 +24,7 @@ import { useImagePrefetch } from "@aqui-suena/ui/optimized-image/use-image-prefe
 import { Icon } from "@aqui-suena/ui/shared";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
-import { callUrl, mapsUrl, whatsappUrl } from "@aqui-suena/ui/shared/utils/contact-links";
 import { fitNameFontSize } from "@aqui-suena/ui/shared/utils/fit-name-font-size";
-import { openExternal } from "@aqui-suena/ui/shared/utils/open-external";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import {
@@ -159,35 +157,12 @@ function AdsCarouselDetails({
                 showsVerticalScrollIndicator={false}
               >
                 <YStack width="100%">
+                  {item.phone ? <ContactRow label={dictionary.phone} value={item.phone} /> : null}
                   {item.phone ? (
-                    <ContactRow
-                      label={dictionary.phone}
-                      value={item.phone}
-                      onPress={() => {
-                        const url = callUrl(item.phone ?? null);
-                        if (url !== null) openExternal(url);
-                      }}
-                    />
-                  ) : null}
-                  {item.phone ? (
-                    <ContactRow
-                      label={dictionary.whatsapp}
-                      value={item.phone}
-                      onPress={() => {
-                        const url = whatsappUrl(item.phone ?? null);
-                        if (url !== null) openExternal(url);
-                      }}
-                    />
+                    <ContactRow label={dictionary.whatsapp} value={item.phone} />
                   ) : null}
                   {item.address ? (
-                    <ContactRow
-                      label={dictionary.address}
-                      value={item.address}
-                      onPress={() => {
-                        const url = mapsUrl(item.address ?? null);
-                        if (url !== null) openExternal(url);
-                      }}
-                    />
+                    <ContactRow label={dictionary.address} value={item.address} />
                   ) : null}
                   {schedule ? <ContactRow label={dictionary.schedule} value={schedule} /> : null}
                 </YStack>
@@ -211,35 +186,10 @@ function AdsCarouselDetails({
               showsVerticalScrollIndicator={false}
             >
               <YStack width="100%">
-                {item.phone ? (
-                  <ContactRow
-                    label={dictionary.phone}
-                    value={item.phone}
-                    onPress={() => {
-                      const url = callUrl(item.phone ?? null);
-                      if (url !== null) openExternal(url);
-                    }}
-                  />
-                ) : null}
-                {item.phone ? (
-                  <ContactRow
-                    label={dictionary.whatsapp}
-                    value={item.phone}
-                    onPress={() => {
-                      const url = whatsappUrl(item.phone ?? null);
-                      if (url !== null) openExternal(url);
-                    }}
-                  />
-                ) : null}
+                {item.phone ? <ContactRow label={dictionary.phone} value={item.phone} /> : null}
+                {item.phone ? <ContactRow label={dictionary.whatsapp} value={item.phone} /> : null}
                 {item.address ? (
-                  <ContactRow
-                    label={dictionary.address}
-                    value={item.address}
-                    onPress={() => {
-                      const url = mapsUrl(item.address ?? null);
-                      if (url !== null) openExternal(url);
-                    }}
-                  />
+                  <ContactRow label={dictionary.address} value={item.address} />
                 ) : null}
                 {schedule ? <ContactRow label={dictionary.schedule} value={schedule} /> : null}
               </YStack>

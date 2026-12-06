@@ -1,44 +1,20 @@
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { Icon } from "@aqui-suena/ui/shared";
+import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
 import { callUrl, mapsUrl, whatsappUrl } from "@aqui-suena/ui/shared/utils/contact-links";
 import { openExternal } from "@aqui-suena/ui/shared/utils/open-external";
-import { Button, Text, XStack, YStack } from "tamagui";
+import { Button, isWeb, Text, XStack, YStack } from "tamagui";
 
-export function ContactRow({
-  label,
-  value,
-  onPress,
-}: {
-  label: string;
-  value: string;
-  onPress?: () => void;
-}) {
+export function ContactRow({ label, value }: { label: string; value: string }) {
   return (
-    <Button
-      type="button"
-      width="100%"
-      minH={52}
-      p={0}
-      bg="transparent"
-      borderWidth={0}
-      borderBottomWidth={1}
-      borderColor="borderColor"
-      flexDirection="row"
-      items="center"
-      justify="flex-start"
-      gap={12}
-      onPress={onPress}
-    >
-      <YStack flex={1} minW={0} items="flex-start" gap={2}>
-        <Text color="muted" fontSize={12}>
-          {label}
-        </Text>
-        <Text color="text" fontWeight="700" fontSize={14} numberOfLines={2}>
-          {value}
-        </Text>
-      </YStack>
-      <Icon name="chevron-right" size={18} tone="text" />
-    </Button>
+    <YStack width="100%" minH={52} py={10} gap={2} borderBottomWidth={1} borderColor="borderColor">
+      <XStack width="100%" minW={0}>
+        <FittedText text={label} maxFontSize={12} minFontSize={9} color="muted" />
+      </XStack>
+      <XStack width="100%" minW={0}>
+        <FittedText text={value} maxFontSize={14} minFontSize={9} color="text" fontWeight="700" />
+      </XStack>
+    </YStack>
   );
 }
 
@@ -56,25 +32,27 @@ export function ContactActions({
 
   return (
     <XStack gap={8} mt="auto" pt={8}>
-      <Button
-        flex={1}
-        minH={48}
-        rounded={999}
-        bg="accent"
-        p={0}
-        px={6}
-        items="center"
-        justify="center"
-        disabled={call === null}
-        opacity={call === null ? 0.4 : 1}
-        onPress={() => {
-          if (call !== null) openExternal(call);
-        }}
-      >
-        <Text color="onAccent" fontWeight="700" fontSize={12} numberOfLines={1}>
-          {dictionary.call}
-        </Text>
-      </Button>
+      {isWeb ? null : (
+        <Button
+          flex={1}
+          minH={48}
+          rounded={999}
+          bg="accent"
+          p={0}
+          px={6}
+          items="center"
+          justify="center"
+          disabled={call === null}
+          opacity={call === null ? 0.4 : 1}
+          onPress={() => {
+            if (call !== null) openExternal(call);
+          }}
+        >
+          <Text color="onAccent" fontWeight="700" fontSize={12} numberOfLines={1}>
+            {dictionary.call}
+          </Text>
+        </Button>
+      )}
       <Button
         flex={1}
         minH={48}

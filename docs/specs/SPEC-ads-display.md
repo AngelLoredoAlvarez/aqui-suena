@@ -208,13 +208,17 @@ Every string below is quoted verbatim from the designs; do not reword UI copy.
   - category chips + the "Negocios" list; the right detail panel
     (`border-radius:28`, overflow hidden) holds the **flyer image panel
   (330px wide)** with badge + navigation arrows overlaid, and an info column: name (`fs:24`, fits one line; the font shrinks for long names),
-    meta (`fs:14`, e.g. `"Comida"`), contact rows
+    meta (`fs:14`, e.g. `"Comida"`), informational contact rows
     (phone / WhatsApp / address / hours, each `min-height:52` with a
-    bottom border) and actions **Call / WhatsApp / Get directions**.
+    bottom border; they are not links, and their labels and values use the
+    shared fitted-text sizing to adapt to the available width) and actions
+    **WhatsApp / Get directions**
+    on web and desktop plus **Call / WhatsApp / Get directions** on native.
 - The info column is a flex column: name and meta stay fixed, the contact rows
   scroll when the panel is shorter than its content, and the "Ver negocio" CTA
-  (paid plans only) plus the Call/WhatsApp/Get directions actions stay pinned
-  below the scroll area, so they are never clipped.
+  (paid plans only) plus the WhatsApp/Get directions actions stay pinned
+  below the scroll area, so they are never clipped. The Call action is omitted
+  on web and desktop, where the browser cannot place a call.
 - The "Ver negocio" CTA is rendered only for the `trades` and `commerce` plans;
   community items show the contact rows and the action chips without it.
 - On web, the contact-list scrollbar stays invisible until the pointer enters
@@ -227,7 +231,7 @@ Every string below is quoted verbatim from the designs; do not reword UI copy.
 
 - Same two-column directory as tablet, scaled up: header 64px, sidebar 380px,
   **flyer image panel 480px wide**, name `fs:26` (fits one line; the font shrinks for long names), and the same scrollable
-  contact list with the paid-plan CTA and pinned actions. Player dock is a
+  informational contact list with the paid-plan CTA and pinned actions. Player dock is a
   full-width bar at the bottom with the extra control "Mover reproductor arriba
   o abajo".
 
@@ -253,8 +257,9 @@ format for a closed business, rendered via the i18n `opensAt` formatter
 `opensAt`; the wide meta line composes category only, in one shared function
 (see below); `isOpen` drives the badge;
 `phone`, `address` and `hours` feed the wide landing contact panel (phone,
-WhatsApp, address and a compact weekly schedule); the card and the "Ver negocio"
-CTA open the business detail route, and `href` stays unused. None of these user-facing strings are hardcoded.
+WhatsApp, address and a compact weekly schedule); the contact rows are
+informational, not links, and the card and the "Ver negocio" CTA open the
+business detail route. `href` stays unused. None of these user-facing strings are hardcoded.
 These fields mirror what `businesses` exposes (category, delivery flag, hours,
 contact data), so the carousel card, the landing directory panel, and the
 business detail reuse the same contract without refactoring later. The carousel
@@ -290,7 +295,8 @@ The compact flyer chip uses the shorter `deliveryBadge` copy ("A domicilio" /
 The "card anatomy" unit owns the flyer card (image, badge, navigation arrows, name, meta
 and CTA) rendered responsively across all three breakpoints. The landing shell
 renders the tablet/web **read-only contact panel** (phone/WhatsApp/address/
-schedule plus wired Call/WhatsApp/Get directions actions) from the carousel item's
+schedule as display-only rows, plus WhatsApp/Get directions actions on web and
+desktop and Call/WhatsApp/Get directions on native) from the carousel item's
 contact fields; see `SPEC-landing.md`. The full directory **detail route** is
 specified in `SPEC-business-directory.md` and implemented there, not here.
 
@@ -311,5 +317,5 @@ specified in `SPEC-business-directory.md` and implemented there, not here.
   requires it.
 - The wide "Ver negocio" CTA is limited to the `trades` and `commerce` plans
   because those sheets expose more business information. Community items keep
-  the contact rows and the call/WhatsApp/directions actions; the mobile CTA is
-  unchanged.
+  the contact rows and the WhatsApp/Get directions actions (Call stays
+  native-only); the mobile CTA is unchanged.

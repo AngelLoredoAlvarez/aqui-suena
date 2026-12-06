@@ -106,8 +106,9 @@ the directory/carousel is used, and no station screen is introduced.
   natively. Native lists already drag on touch through their ScrollViews,
   so nothing is wired there.
 - Right panel: flyer panel (330 px) with badge + navigation arrows, business name, meta,
-  contact rows (phone, WhatsApp, address, schedule), "Ver negocio" (`trades` and
-  `commerce` plans only), and call/WhatsApp/directions actions.
+  informational contact rows (phone, WhatsApp, address, schedule), "Ver negocio" (`trades` and
+  `commerce` plans only), and WhatsApp/Get directions actions on web and desktop
+  (Call only on native; web and desktop cannot place calls).
 - Player dock at the bottom.
 
 ### Web (1440×900) — `WebLanding`
@@ -164,7 +165,9 @@ carousel labels ship in `es` and `en` with key parity.
   auto-advance, arrows and drag, station selector, play/pause, move-player
   control, the assistant route, business cards and the carousel "Ver negocio"
   CTA opening the business detail on web (phone, tablet and wide layouts) and
-  native, and call/WhatsApp/directions opening the system handlers.
+  native, the card contact rows as informational data, and WhatsApp/Get
+  directions opening the system handlers on every platform (Call only on
+  native).
 - Inert: my businesses, the privacy notice and the terms and conditions links.
 
 ## Non-goals

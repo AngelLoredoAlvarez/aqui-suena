@@ -14,11 +14,12 @@ describe("ContactRow", () => {
     cleanup();
   });
 
-  it("renders the label and value", () => {
+  it("renders the label and value without an action", () => {
     renderWithProviders(<ContactRow label="Phone" value="+54 9 11 5555-1234" />);
 
     expect(screen.getByText("Phone")).toBeTruthy();
     expect(screen.getByText("+54 9 11 5555-1234")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
 
@@ -27,42 +28,40 @@ describe("ContactActions", () => {
     cleanup();
   });
 
-  it("renders the call, whatsapp and directions actions in English", () => {
+  it("renders the whatsapp and directions actions on web", () => {
     renderWithProviders(<ContactActions />, { locale: "en" });
 
-    expect(screen.getByText("Call")).toBeTruthy();
+    expect(screen.queryByText("Call")).toBeNull();
     expect(screen.getByText("WhatsApp")).toBeTruthy();
     expect(screen.getByText("Get directions")).toBeTruthy();
   });
 
-  it("renders the actions localized in Spanish", () => {
+  it("hides the call action on web in Spanish", () => {
     renderWithProviders(<ContactActions />, { locale: "es" });
 
-    expect(screen.getByText("Llamar")).toBeTruthy();
+    expect(screen.queryByText("Llamar")).toBeNull();
     expect(screen.getByText("WhatsApp")).toBeTruthy();
     expect(screen.getByText("Cómo llegar")).toBeTruthy();
   });
 
-  it("opens the phone, WhatsApp and maps actions", () => {
+  it("opens the WhatsApp and maps actions", () => {
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
 
     renderWithProviders(<ContactActions phone="4871078749" address="Calle Hidalgo 214" />, {
       locale: "en",
     });
 
-    fireEvent.click(screen.getByText("Call"));
     fireEvent.click(screen.getByText("WhatsApp"));
     fireEvent.click(screen.getByText("Get directions"));
 
-    expect(open).toHaveBeenNthCalledWith(1, "tel:4871078749", "_blank", "noopener,noreferrer");
     expect(open).toHaveBeenNthCalledWith(
-      2,
+      1,
       "https://wa.me/524871078749",
       "_blank",
       "noopener,noreferrer",
     );
     expect(open).toHaveBeenNthCalledWith(
-      3,
+      2,
       "https://www.google.com/maps/search/?api=1&query=Calle%20Hidalgo%20214",
       "_blank",
       "noopener,noreferrer",
