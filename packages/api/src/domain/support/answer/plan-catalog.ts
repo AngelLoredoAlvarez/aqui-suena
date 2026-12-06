@@ -26,6 +26,7 @@ export interface SeedPlanVectorsOptions {
  */
 export interface PlanCatalogRetriever {
   retrieve(query: string): Promise<Plan[]>;
+  retrieveAll?(): Promise<Plan[]>;
 }
 
 /**
@@ -57,6 +58,10 @@ export class FullCatalogRetriever implements PlanCatalogRetriever {
     void query; // the full catalog ignores the query by design
     return this.planRepository.list();
   }
+
+  async retrieveAll(): Promise<Plan[]> {
+    return this.planRepository.list();
+  }
 }
 
 export interface VectorPlanCatalogRetrieverOptions {
@@ -80,6 +85,10 @@ export class VectorPlanCatalogRetriever implements PlanCatalogRetriever {
   constructor(private readonly options: VectorPlanCatalogRetrieverOptions) {
     this.fallback = new FullCatalogRetriever(options.planRepository);
     this.logger = options.logger ?? { error: console.error.bind(console) };
+  }
+
+  async retrieveAll(): Promise<Plan[]> {
+    return this.options.planRepository.list();
   }
 
   async retrieve(query: string): Promise<Plan[]> {

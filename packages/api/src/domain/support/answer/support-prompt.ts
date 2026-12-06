@@ -1,5 +1,6 @@
 import type { Plan } from "@aqui-suena/api/domain/plans/plans";
 import type {
+  SupportBusinessProfileEntry,
   SupportDirectoryEntry,
   SupportEvidenceEntry,
   SupportEvidencePack,
@@ -27,7 +28,9 @@ const RULES: Record<SupportLocale, string> = {
     'No menciones el nombre de la app en respuestas normales; usa "la app". Solo puedes nombrarla si el usuario pregunta explícitamente cómo se llama o qué es.',
     "No escribas URLs ni identificadores; la app muestra los enlaces y las fichas.",
     "Usa solo el catálogo de planes y las fuentes de evidencia incluidas abajo.",
+    "Cuando la pregunta sea sobre planes o membresías, explica cada plan del catálogo: nombre, para quién es, beneficios individuales y precio mensual. No omitas planes ni inventes uno.",
     "Si hay evidencia de directorio, usa open_now como única fuente de verdad sobre si un negocio está abierto; no calcules la hora ni el estado. Lista solo los negocios con open_now: true.",
+    "Si hay evidencia de ficha de negocio, responde con toda la información disponible: nombre, categoría, dirección, teléfono, horarios y open_now; incluye cada producto o servicio listado con su descripción y precio. Si una lista está vacía, dilo; no inventes productos, servicios, precios ni horarios.",
     "Si la evidencia no contiene el dato y la pregunta no es sobre negocios abiertos u horarios, dilo explícitamente y sugiere contactar soporte humano. No derives a soporte humano una pregunta de negocios abiertos.",
     "No inventes precios, teléfonos, horarios, negocios ni identificadores.",
     "Cita el negocio por su nombre cuando uses su evidencia.",
@@ -43,7 +46,9 @@ const RULES: Record<SupportLocale, string> = {
     "Do not provide general knowledge, code, homework, politics, medical/legal/financial advice, or extended chit-chat.",
     "Do not write URLs or identifiers; the app renders links and detail screens.",
     "Use only the plan catalog and the evidence sources below.",
+    "When the question is about plans or memberships, explain every plan in the catalog: name, intended audience, individual benefits and monthly price. Do not omit or invent plans.",
     "When directory evidence is present, use open_now as the only source of truth for whether a business is open; do not calculate the time or the state. List only businesses with open_now: true.",
+    "When business profile evidence is present, answer with all available information: name, category, address, phone, hours and open_now; include every listed product or service with its description and price. If a list is empty, say so; do not invent products, services, prices or hours.",
     "If the evidence does not contain the fact and the question is not about open businesses or hours, say so explicitly and suggest contacting human support. Do not send a no-open question to human support.",
     "Do not invent prices, phone numbers, hours, businesses or identifiers.",
     "Cite the business by name when you use its evidence.",
@@ -185,10 +190,93 @@ function directorySources(
     .join("\n\n")}${overflow}`;
 }
 
+function businessProfileSource(
+  entry: SupportBusinessProfileEntry,
+  index: number,
+  locale: SupportLocale,
+): string {
+  const lines = [
+    `[B${index}] business: ${entry.businessName}`,
+    `    category: ${entry.businessCategory}`,
+  ];
+
+  if (entry.businessAddress !== null) lines.push(`    address: ${entry.businessAddress}`);
+
+  if (entry.businessPhone !== null) lines.push(`    phone: ${entry.businessPhone}`);
+
+  if (entry.hours.length > 0) lines.push(`    hours: ${formatHours(entry, locale)}`);
+
+  if (entry.currentLocalTime !== null) {
+    lines.push(`    current_local_time: ${entry.currentLocalTime}`);
+  }
+
+  lines.push(`    timezone: ${entry.timezone}`);
+  lines.push(`    open_now: ${entry.openNow === null ? "unknown" : entry.openNow}`);
+
+  if (entry.closesAt !== null) lines.push(`    closes_at: ${entry.closesAt}`);
+
+  if (entry.products.length === 0) {
+    lines.push("    products: none");
+  } else {
+    lines.push("    products:");
+
+    for (const product of entry.products) {
+      const description = product.description ?? "no description";
+      lines.push(
+        `      - ${product.name}: ${description} | price: ${formatMoney(product.price, "MXN")}`,
+      );
+    }
+  }
+
+  lines.push(`    product_total: ${entry.productTotal}`);
+
+  const omittedProducts = Math.max(0, entry.productTotal - entry.products.length);
+
+  if (omittedProducts > 0) lines.push(`    products_not_listed: ${omittedProducts}`);
+
+  if (entry.services.length === 0) {
+    lines.push("    services: none");
+  } else {
+    lines.push("    services:");
+
+    for (const service of entry.services) {
+      const description = service.description ?? "no description";
+
+      const price =
+        service.basePrice === null
+          ? "price: not set"
+          : `price: ${formatMoney(service.basePrice, "MXN")}`;
+
+      lines.push(`      - ${service.name}: ${description} | ${price}`);
+    }
+  }
+
+  lines.push(`    service_total: ${entry.serviceTotal}`);
+
+  const omittedServices = Math.max(0, entry.serviceTotal - entry.services.length);
+
+  if (omittedServices > 0) lines.push(`    services_not_listed: ${omittedServices}`);
+
+  return lines.join("\n");
+}
+
+function businessProfilesSources(
+  profiles: SupportEvidencePack["businessProfiles"],
+  locale: SupportLocale,
+): string {
+  if (profiles === undefined || profiles.entries.length === 0) return "";
+
+  return profiles.entries
+    .map((entry, index) => businessProfileSource(entry, index + 1, locale))
+    .join("\n\n");
+}
+
 export function buildSupportPrompt(input: BuildSupportPromptInput): string {
   const catalog = planCatalog(input.plans, input.locale);
 
   const hasDirectory = (input.evidence.directory?.entries.length ?? 0) > 0;
+
+  const hasBusinessProfile = (input.evidence.businessProfiles?.entries.length ?? 0) > 0;
 
   let sources = "";
 
@@ -196,7 +284,7 @@ export function buildSupportPrompt(input: BuildSupportPromptInput): string {
     sources = input.evidence.entries
       .map((entry, index) => evidenceSource(entry, index + 1, input.locale))
       .join("\n\n");
-  } else if (!hasDirectory) {
+  } else if (!hasDirectory && !hasBusinessProfile) {
     sources = noEvidence(input.locale);
   }
 
@@ -205,12 +293,17 @@ export function buildSupportPrompt(input: BuildSupportPromptInput): string {
   const directoryTitle =
     input.locale === "es" ? "Directorio de negocios abiertos:" : "Open business directory:";
 
+  const profiles = businessProfilesSources(input.evidence.businessProfiles, input.locale);
+
+  const profilesTitle = input.locale === "es" ? "Fichas de negocios:" : "Business profiles:";
+
   return [
     RULES[input.locale],
     "",
     input.locale === "es" ? "Catálogo de planes:" : "Plan catalog:",
     catalog,
     ...(directory.length > 0 ? ["", directoryTitle, directory] : []),
+    ...(profiles.length > 0 ? ["", profilesTitle, profiles] : []),
     "",
     input.locale === "es" ? "Fuentes de evidencia:" : "Evidence sources:",
     sources,

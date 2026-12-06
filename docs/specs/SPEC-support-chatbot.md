@@ -13,8 +13,12 @@ budget with deterministic fallbacks, owner on-demand image descriptions and
 transient listener image queries. Directory and hours questions are also
 grounded in D1: visible businesses and their weekly hours are read in bounded
 queries, `openNow` is computed on the server with the business IANA timezone,
-and the answer receives a capped open-business evidence block. The router and
-the web/mobile assistant UI are live for unauthenticated listeners. The multimodal media-retrieval section
+and the answer receives a capped open-business evidence block. Plan-catalog
+questions receive the complete active plan catalog so every plan can be
+explained, and product/service questions about a named business receive a
+bounded business profile with its products, services, hours and contact data.
+The router and the web/mobile assistant UI are live for unauthenticated
+listeners. The multimodal media-retrieval section
 below is a historical design note and its 512-dimension and AI Search
 assumptions are not current; the
 listener image-query section is implemented (T10) and keeps its original design
@@ -115,6 +119,47 @@ malformed values default on, so a flag-backend failure does not remove the
 shipped assistant. `mediaContext` remains a nested media-only flag; with
 `supportAssistant` on and `mediaContext` off, the assistant answers from plans
 only.
+
+### Plan catalog answers (implemented)
+
+Plan-catalog questions are detected from terms such as "plan", "planes",
+"membresía", "suscripción", "plans", "membership" and "subscription". For those
+questions the assistant uses `PlanCatalogRetriever.retrieveAll()` and injects
+the complete active plan catalog instead of the vector-search top-K subset.
+Other plan questions keep the existing relevance retrieval.
+
+The prompt includes each plan's name, audience, description, benefits and
+monthly price, and instructs the model to explain every plan with its intended
+audience, individual benefits and price. The model must not omit or invent
+plans. This fixes count and list questions that previously saw only two of the
+three active plans because `RETRIEVAL_TOP_K` was two.
+
+### Business profile answers (implemented)
+
+When a message names a visible business and asks what it sells, its products,
+services, catalog, description, price or information, the assistant builds a
+business-profile evidence entry. Business-name matching folds accents, case and
+punctuation, requires the whole normalized name, and selects the most specific
+matching visible business.
+
+The profile includes the business id, name, category, address, phone, weekly
+hours, current local time, timezone, `openNow`, `closesAt`, products and
+services. Products carry name, description and price; services carry name,
+description and base price. Evidence is bounded to 10 products and 10 services
+per business, with total and omitted counts, and a product or service explicitly
+named in the question is prioritized first. A business with no products or
+services still produces a profile so the assistant can answer with its category,
+address, phone and hours instead of claiming the business is unknown. When a
+profile is present, the separate open-now directory pack is skipped to avoid
+duplicating the same business data.
+
+The prompt instructs the model to answer with all available profile information,
+include every listed product or service with description and price, and never
+invent products, services, prices or hours. Post-generation validation extends
+its allowed prices, phones, business ids and times with the profile evidence.
+Cited profile businesses produce deterministic `business` links and cited
+products produce deterministic `product` links; the model never supplies URLs.
+The public `support.chat` contract and feature flags are unchanged.
 
 ### Directory and open-now answers (implemented)
 

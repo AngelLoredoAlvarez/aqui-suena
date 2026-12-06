@@ -44,7 +44,43 @@ export type SupportDirectoryEvidence = {
   readonly totalOpen: number;
 };
 
+export type SupportBusinessProduct = {
+  readonly productId: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly price: number;
+};
+
+export type SupportBusinessService = {
+  readonly serviceId: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly basePrice: number | null;
+};
+
+export type SupportBusinessProfileEntry = {
+  readonly businessId: string;
+  readonly businessName: string;
+  readonly businessCategory: BusinessCategory;
+  readonly businessAddress: string | null;
+  readonly businessPhone: string | null;
+  readonly hours: readonly Hour[];
+  readonly currentLocalTime: string | null;
+  readonly timezone: string;
+  readonly openNow: boolean | null;
+  readonly closesAt: string | null;
+  readonly products: readonly SupportBusinessProduct[];
+  readonly productTotal: number;
+  readonly services: readonly SupportBusinessService[];
+  readonly serviceTotal: number;
+};
+
+export type SupportBusinessProfileEvidence = {
+  readonly entries: readonly SupportBusinessProfileEntry[];
+};
+
 export type SupportEvidencePack = {
   readonly entries: readonly SupportEvidenceEntry[];
   readonly directory?: SupportDirectoryEvidence;
+  readonly businessProfiles?: SupportBusinessProfileEvidence;
 };

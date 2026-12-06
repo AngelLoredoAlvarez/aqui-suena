@@ -1,5 +1,6 @@
 import { D1ServiceRepository } from "@aqui-suena/api/infrastructure/directory/d1-service-repository";
 import { FakeD1Database } from "@aqui-suena/api/testing/d1";
+import { normalizeSql } from "@aqui-suena/api/testing/sql";
 import { describe, expect, it } from "vitest";
 
 const sampleRow = {
@@ -25,6 +26,19 @@ describe("D1ServiceRepository", () => {
     expect(page.items[0]?.name).toBe("Corte de cabello");
     expect(page.items[0]?.basePrice).toBe(15000);
     expect(page.items[0]?.createdAt).toBeInstanceOf(Date);
+  });
+
+  it("lists all services for a business without pagination", async () => {
+    const fake = new FakeD1Database(() => ({ all: [sampleRow] }));
+    const repository = new D1ServiceRepository(fake.db);
+
+    const services = await repository.listAllByBusiness("biz-1");
+
+    expect(services).toHaveLength(1);
+    expect(services[0]?.name).toBe("Corte de cabello");
+    expect(normalizeSql(fake.statements[0]?.sql)).toMatch(
+      /WHERE business_id = \? ORDER BY created_at, id/u,
+    );
   });
 
   it("returns null when getById finds nothing", async () => {

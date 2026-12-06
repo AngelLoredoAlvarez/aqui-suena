@@ -32,6 +32,7 @@ export type ListServicesByBusinessInput = {
 export interface ServiceRepository {
   getById(id: string): Promise<Service | null>;
   listByBusiness(input: ListServicesByBusinessInput): Promise<OffsetPage<Service>>;
+  listAllByBusiness(businessId: string): Promise<Service[]>;
   create(input: CreateServiceInput): Promise<Service>;
   update(id: string, input: UpdateServiceInput): Promise<Service | null>;
   delete(id: string): Promise<boolean>;

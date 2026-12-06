@@ -1,4 +1,5 @@
 import type {
+  SupportBusinessProfileEvidence,
   SupportDirectoryEntry,
   SupportDirectoryEvidence,
   SupportEvidenceEntry,
@@ -22,6 +23,7 @@ export type BuildSupportLinksInput = {
   readonly cited: readonly SupportEvidenceEntry[];
   readonly highlighted: readonly SupportEvidenceEntry[];
   readonly directory?: readonly SupportDirectoryEntry[];
+  readonly profileLinks?: readonly SupportLink[];
 };
 
 export function citedEntries(evidence: SupportEvidencePack, reply: string): SupportEvidenceEntry[] {
@@ -33,6 +35,48 @@ export function citedDirectoryEntries(
   reply: string,
 ): SupportDirectoryEntry[] {
   return directory.entries.filter((entry) => reply.includes(entry.businessName));
+}
+
+export function buildBusinessProfileLinks(
+  profiles: SupportBusinessProfileEvidence,
+  reply: string,
+): SupportLink[] {
+  const links: SupportLink[] = [];
+  const seen = new Set<string>();
+
+  const push = (link: SupportLink): void => {
+    const key = linkKey(link);
+
+    if (seen.has(key)) return;
+
+    seen.add(key);
+    links.push(link);
+  };
+
+  for (const entry of profiles.entries) {
+    if (!reply.includes(entry.businessName)) continue;
+
+    push({
+      kind: "business",
+      businessId: entry.businessId,
+      label: entry.businessName,
+      channel: "organic",
+    });
+
+    for (const product of entry.products) {
+      if (!reply.includes(product.name)) continue;
+
+      push({
+        kind: "product",
+        businessId: entry.businessId,
+        productId: product.productId,
+        label: product.name,
+        channel: "organic",
+      });
+    }
+  }
+
+  return links;
 }
 
 function linkForEntry(entry: SupportEvidenceEntry, channel: SupportLinkChannel): SupportLink {
@@ -89,6 +133,15 @@ export function buildSupportLinks(input: BuildSupportLinksInput): SupportLink[] 
     if (seen.has(key)) {
       continue;
     }
+
+    seen.add(key);
+    links.push(link);
+  }
+
+  for (const link of input.profileLinks ?? []) {
+    const key = linkKey(link);
+
+    if (seen.has(key)) continue;
 
     seen.add(key);
     links.push(link);

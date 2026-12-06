@@ -63,6 +63,12 @@ describe("FullCatalogRetriever", () => {
     const result = await retriever.retrieve("any question");
     expect(result).toEqual(PLANS);
   });
+
+  it("returns every plan through retrieveAll", async () => {
+    const retriever = new FullCatalogRetriever(makeRepository(PLANS));
+
+    expect(await retriever.retrieveAll()).toEqual(PLANS);
+  });
 });
 
 describe("VectorPlanCatalogRetriever", () => {
@@ -87,6 +93,24 @@ describe("VectorPlanCatalogRetriever", () => {
     expect(embeddingCalls).toEqual([{ texts: ["quiero mostrar mi catálogo"] }]);
     expect(queryCalls).toEqual([{ vector: [0.1, 0.2, 0.3], topK: 2 }]);
     expect(result).toEqual([PLANS[1], PLANS[2]]); // higher score first (0.9 trades, 0.42 commerce)
+  });
+
+  it("returns the full catalog through retrieveAll without embedding", async () => {
+    const embeddingCalls: EmbeddingCall[] = [];
+    const queryCalls: QueryCall[] = [];
+
+    const retriever = new VectorPlanCatalogRetriever({
+      planRepository: makeRepository(PLANS),
+      embeddingModel: makeEmbeddingModel([1], embeddingCalls),
+      vectorIndex: makeVectorIndex([{ id: "trades", score: 1 }], queryCalls),
+      topK: 2,
+    });
+
+    const result = await retriever.retrieveAll();
+
+    expect(result).toEqual(PLANS);
+    expect(embeddingCalls).toEqual([]);
+    expect(queryCalls).toEqual([]);
   });
 
   it("skips matches whose id is not a known plan", async () => {
