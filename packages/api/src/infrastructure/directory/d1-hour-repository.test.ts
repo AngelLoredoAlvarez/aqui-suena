@@ -44,6 +44,40 @@ describe("D1HourRepository", () => {
     expect(normalizeSql(fake.statements[0]?.sql)).toMatch(/WHERE business_id = \? ORDER BY day/);
   });
 
+  it("lists hours for several businesses in one query", async () => {
+    const fake = new FakeD1Database(() => ({ all: [sampleRow] }));
+    const repository = new D1HourRepository(fake.db);
+
+    const hours = await repository.listByBusinesses(["biz-1", "biz-2"]);
+
+    expect(hours).toHaveLength(1);
+    expect(fake.statements).toHaveLength(1);
+    expect(normalizeSql(fake.statements[0]?.sql)).toMatch(
+      /WHERE business_id IN \(\?, \?\) ORDER BY business_id, day/,
+    );
+    expect(fake.statements[0]?.params).toEqual(["biz-1", "biz-2"]);
+  });
+
+  it("chunks business ids to stay within D1 bound-parameter limits", async () => {
+    const fake = new FakeD1Database(() => ({ all: [] }));
+    const repository = new D1HourRepository(fake.db);
+    const businessIds = Array.from({ length: 101 }, (_, index) => `biz-${index}`);
+
+    await repository.listByBusinesses(businessIds);
+
+    expect(fake.statements).toHaveLength(2);
+    expect(fake.statements[0]?.params).toHaveLength(100);
+    expect(fake.statements[1]?.params).toHaveLength(1);
+  });
+
+  it("returns no hours without querying when the business list is empty", async () => {
+    const fake = new FakeD1Database(() => ({ all: [sampleRow] }));
+    const repository = new D1HourRepository(fake.db);
+
+    expect(await repository.listByBusinesses([])).toEqual([]);
+    expect(fake.statements).toHaveLength(0);
+  });
+
   it("creates an hour and returns it with generated id", async () => {
     const fake = new FakeD1Database(() => ({ run: { success: true } }));
     const repository = new D1HourRepository(fake.db);

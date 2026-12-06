@@ -22,6 +22,7 @@ export type UpdateHourInput = {
 export interface HourRepository {
   getById(id: string): Promise<Hour | null>;
   listByBusiness(businessId: string): Promise<Hour[]>;
+  listByBusinesses(businessIds: readonly string[]): Promise<Hour[]>;
   create(input: CreateHourInput): Promise<Hour>;
   update(id: string, input: UpdateHourInput): Promise<Hour | null>;
   delete(id: string): Promise<boolean>;

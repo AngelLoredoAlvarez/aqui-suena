@@ -1,10 +1,12 @@
 import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import type {
+  SupportDirectoryEntry,
   SupportEvidenceEntry,
   SupportEvidencePack,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import {
   buildSupportLinks,
+  citedDirectoryEntries,
   citedEntries,
   type SupportLink,
 } from "@aqui-suena/api/domain/support/answer/support-links";
@@ -39,6 +41,25 @@ function entry(
   };
 }
 
+function directoryEntry(
+  businessId: string,
+  overrides: Partial<SupportDirectoryEntry> = {},
+): SupportDirectoryEntry {
+  return {
+    businessId,
+    businessName: businessId,
+    businessCategory: "food",
+    businessAddress: null,
+    businessPhone: null,
+    hours: [],
+    currentLocalTime: "2026-12-05 12:00",
+    timezone: "America/Mexico_City",
+    openNow: true,
+    closesAt: "15:00",
+    ...overrides,
+  };
+}
+
 function pack(entries: readonly SupportEvidenceEntry[]): SupportEvidencePack {
   return { entries };
 }
@@ -59,7 +80,51 @@ describe("citedEntries", () => {
   });
 });
 
+describe("citedDirectoryEntries", () => {
+  it("keeps only the open directory entries whose name appears in the reply", () => {
+    const cited = directoryEntry("biz-1", { businessName: "Tacos El Profe" });
+    const other = directoryEntry("biz-2", { businessName: "Pizzeria Napoli" });
+
+    expect(
+      citedDirectoryEntries(
+        { entries: [cited, other], totalOpen: 2 },
+        "Tacos El Profe está abierto ahora.",
+      ),
+    ).toEqual([cited]);
+  });
+});
+
 describe("buildSupportLinks", () => {
+  it("links cited directory entries as business links without media ids", () => {
+    const links = buildSupportLinks({
+      cited: [],
+      highlighted: [],
+      directory: [directoryEntry("biz-1", { businessName: "Tacos El Profe" })],
+    });
+
+    expect(links).toEqual<SupportLink[]>([
+      {
+        kind: "business",
+        businessId: "biz-1",
+        label: "Tacos El Profe",
+        channel: "organic",
+      },
+    ]);
+  });
+
+  it("does not repeat a directory business link", () => {
+    const links = buildSupportLinks({
+      cited: [],
+      highlighted: [],
+      directory: [
+        directoryEntry("biz-1", { businessName: "Tacos El Profe" }),
+        directoryEntry("biz-1", { businessName: "Tacos El Profe" }),
+      ],
+    });
+
+    expect(links).toHaveLength(1);
+  });
+
   it("links a cited business to the business detail", () => {
     const links = buildSupportLinks({
       cited: [entry("biz-1", { businessName: "Taqueria Casa Rosa" })],

@@ -13,6 +13,8 @@ type HourRow = {
   close_minute: number;
 };
 
+const D1_BOUND_PARAMETER_LIMIT = 100;
+
 export class D1HourRepository implements HourRepository {
   constructor(private readonly db: D1Database) {}
 
@@ -34,6 +36,31 @@ export class D1HourRepository implements HourRepository {
       .all();
 
     return results.results.map((row) => this.mapRow(row as HourRow));
+  }
+
+  async listByBusinesses(businessIds: readonly string[]): Promise<Hour[]> {
+    if (businessIds.length === 0) return [];
+
+    const hours: Hour[] = [];
+
+    for (let index = 0; index < businessIds.length; index += D1_BOUND_PARAMETER_LIMIT) {
+      const chunk = businessIds.slice(index, index + D1_BOUND_PARAMETER_LIMIT);
+      const placeholders = chunk.map(() => "?").join(", ");
+
+      const results = await this.db
+        .prepare(
+          `SELECT id, business_id, day, open_minute, close_minute
+          FROM hours
+          WHERE business_id IN (${placeholders})
+          ORDER BY business_id, day`,
+        )
+        .bind(...chunk)
+        .all();
+
+      hours.push(...results.results.map((row) => this.mapRow(row as HourRow)));
+    }
+
+    return hours;
   }
 
   async create(input: CreateHourInput): Promise<Hour> {

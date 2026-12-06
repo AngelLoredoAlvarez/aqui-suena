@@ -1,7 +1,10 @@
 import { ENTITLEMENTS } from "@aqui-suena/api/domain/plans/entitlements";
 import type { Plan } from "@aqui-suena/api/domain/plans/plans";
 import { validateSupportAnswer } from "@aqui-suena/api/domain/support/answer/support-answer-validation";
-import type { SupportEvidenceEntry } from "@aqui-suena/api/domain/support/answer/support-evidence";
+import type {
+  SupportDirectoryEntry,
+  SupportEvidenceEntry,
+} from "@aqui-suena/api/domain/support/answer/support-evidence";
 import { describe, expect, it } from "vitest";
 
 const plans: Plan[] = [
@@ -45,8 +48,34 @@ function entry(overrides: Partial<SupportEvidenceEntry> = {}): SupportEvidenceEn
   };
 }
 
+function directoryEntry(overrides: Partial<SupportDirectoryEntry> = {}): SupportDirectoryEntry {
+  return {
+    businessId: "biz-open",
+    businessName: "Tacos El Profe",
+    businessCategory: "food",
+    businessAddress: "Calle Reforma 10",
+    businessPhone: "+525512345678",
+    hours: [{ id: "hour-open", businessId: "biz-open", day: 1, openMinute: 540, closeMinute: 900 }],
+    currentLocalTime: "2026-12-05 12:00",
+    timezone: "America/Mexico_City",
+    openNow: true,
+    closesAt: "15:00",
+    ...overrides,
+  };
+}
+
 function validate(reply: string, entries: SupportEvidenceEntry[] = [entry()]) {
   return validateSupportAnswer(reply, { evidence: { entries }, plans });
+}
+
+function validateDirectory(reply: string, directoryEntryValue = directoryEntry()) {
+  return validateSupportAnswer(reply, {
+    evidence: {
+      entries: [],
+      directory: { entries: [directoryEntryValue], totalOpen: 1 },
+    },
+    plans,
+  });
 }
 
 describe("validateSupportAnswer", () => {
@@ -98,6 +127,42 @@ describe("validateSupportAnswer", () => {
 
     expect(result.valid).toBe(false);
     expect(result.violations).toContain("time:20:00");
+  });
+
+  it("accepts directory hours, the current local time and the closing time", () => {
+    const result = validateDirectory(
+      "Tacos El Profe está abierto ahora. Son las 12:00 y cierra a las 15:00; su horario es de 9:00 a 15:00. Llama al +52 55 1234 5678.",
+    );
+
+    expect(result.valid).toBe(true);
+    expect(result.violations).toEqual([]);
+  });
+
+  it("rejects a directory closing time that is not in the evidence", () => {
+    const result = validateDirectory("Tacos El Profe cierra a las 18:00.");
+
+    expect(result.valid).toBe(false);
+    expect(result.violations).toContain("time:18:00");
+  });
+
+  it("rejects a directory opening time that is not in the evidence", () => {
+    const result = validateDirectory("Tacos El Profe abre a las 8:00.");
+
+    expect(result.valid).toBe(false);
+    expect(result.violations).toContain("time:8:00");
+  });
+
+  it("rejects an invented directory phone", () => {
+    const result = validateDirectory("Llama a Tacos El Profe al +52 55 9999 9999.");
+
+    expect(result.valid).toBe(false);
+    expect(result.violations).toContain("phone:525599999999");
+  });
+
+  it("accepts the directory business id from the evidence", () => {
+    const result = validateDirectory("El negocio biz-open está abierto ahora.");
+
+    expect(result.valid).toBe(true);
   });
 
   it("rejects a plan price that is not in the catalog", () => {

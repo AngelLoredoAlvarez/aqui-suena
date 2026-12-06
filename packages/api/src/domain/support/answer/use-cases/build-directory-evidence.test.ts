@@ -1,0 +1,152 @@
+import type { Business } from "@aqui-suena/api/domain/directory/model/business";
+import type {
+  BusinessDirectoryEntry,
+  BusinessDirectoryReader,
+} from "@aqui-suena/api/domain/directory/model/business-directory";
+import type { Hour } from "@aqui-suena/api/domain/directory/model/hour";
+import { BuildDirectoryEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-directory-evidence";
+import { describe, expect, it } from "vitest";
+
+const NOW = new Date("2026-12-05T18:00:00Z");
+
+function business(
+  id: string,
+  name: string,
+  category: Business["category"],
+  timezone = "America/Mexico_City",
+): Business {
+  return {
+    id,
+    accountId: `acc-${id}`,
+    name,
+    category,
+    subcategory: null,
+    categoryOther: null,
+    subcategoryOther: null,
+    phone: "+525512345678",
+    email: null,
+    address: "Calle Reforma 10",
+    timezone,
+    delivery: true,
+    hiddenAt: null,
+    retainedUntil: null,
+    createdAt: new Date("2026-01-01T00:00:00Z"),
+    updatedAt: new Date("2026-01-01T00:00:00Z"),
+  };
+}
+
+function hour(id: string, businessId: string, day: number, open: number, close: number): Hour {
+  return { id, businessId, day, openMinute: open, closeMinute: close };
+}
+
+function entry(businessValue: Business, hours: Hour[] = []): BusinessDirectoryEntry {
+  return { business: businessValue, hours };
+}
+
+class FakeReader implements BusinessDirectoryReader {
+  calls = 0;
+
+  constructor(private readonly entries: BusinessDirectoryEntry[]) {}
+
+  async listVisible(): Promise<BusinessDirectoryEntry[]> {
+    this.calls += 1;
+
+    return this.entries;
+  }
+}
+
+function fixture(entries: BusinessDirectoryEntry[]) {
+  const reader = new FakeReader(entries);
+
+  let clockCalls = 0;
+
+  const builder = new BuildDirectoryEvidence({
+    directory: reader,
+    now: () => {
+      clockCalls += 1;
+
+      return NOW;
+    },
+  });
+
+  return { builder, reader, clockCalls: () => clockCalls };
+}
+
+describe("BuildDirectoryEvidence", () => {
+  it("keeps only open businesses ordered by category and name", async () => {
+    const entries = [
+      entry(business("biz-trades", "Plomeria Ruiz", "trades"), [
+        hour("h1", "biz-trades", 6, 10 * 60, 14 * 60),
+      ]),
+      entry(business("biz-food-2", "Tacos El Profe", "food"), [
+        hour("h2", "biz-food-2", 6, 9 * 60, 15 * 60),
+      ]),
+      entry(business("biz-health", "Veterinaria Norte", "health"), [
+        hour("h3", "biz-health", 6, 8 * 60, 20 * 60),
+      ]),
+      entry(business("biz-food-1", "Pizzeria Napoli", "food"), [
+        hour("h4", "biz-food-1", 6, 11 * 60, 23 * 60),
+      ]),
+      entry(business("biz-hardware", "Ferreteria Lopez", "hardware"), [
+        hour("h5", "biz-hardware", 1, 9 * 60, 18 * 60),
+      ]),
+      entry(business("biz-empty", "Sin Horario", "other")),
+      entry(business("biz-bad-zone", "Zona Remota", "other", "Not/AZone"), [
+        hour("h6", "biz-bad-zone", 6, 0, 60),
+      ]),
+    ];
+
+    const { builder, reader, clockCalls } = fixture(entries);
+
+    const evidence = await builder.build();
+
+    expect(reader.calls).toBe(1);
+    expect(clockCalls()).toBe(1);
+    expect(evidence.totalOpen).toBe(4);
+    expect(evidence.entries.map((item) => item.businessName)).toEqual([
+      "Pizzeria Napoli",
+      "Tacos El Profe",
+      "Veterinaria Norte",
+      "Plomeria Ruiz",
+    ]);
+    expect(evidence.entries[0]).toEqual({
+      businessId: "biz-food-1",
+      businessName: "Pizzeria Napoli",
+      businessCategory: "food",
+      businessAddress: "Calle Reforma 10",
+      businessPhone: "+525512345678",
+      hours: [hour("h4", "biz-food-1", 6, 11 * 60, 23 * 60)],
+      currentLocalTime: "2026-12-05 12:00",
+      timezone: "America/Mexico_City",
+      openNow: true,
+      closesAt: "23:00",
+    });
+  });
+
+  it("returns an empty pack when no visible business is open", async () => {
+    const { builder } = fixture([
+      entry(business("biz-closed", "Ferreteria Lopez", "hardware"), [
+        hour("h1", "biz-closed", 1, 9 * 60, 18 * 60),
+      ]),
+      entry(business("biz-empty", "Sin Horario", "other")),
+    ]);
+
+    await expect(builder.build()).resolves.toEqual({ entries: [], totalOpen: 0 });
+  });
+
+  it("caps the listed open businesses and reports the total open count", async () => {
+    const entries = Array.from({ length: 12 }, (_, index) =>
+      entry(business(`biz-${index}`, `Negocio ${String(index).padStart(2, "0")}`, "food"), [
+        hour(`hour-${index}`, `biz-${index}`, 6, 0, 24 * 60 - 1),
+      ]),
+    );
+
+    const { builder } = fixture(entries);
+
+    const evidence = await builder.build();
+
+    expect(evidence.totalOpen).toBe(12);
+    expect(evidence.entries).toHaveLength(10);
+    expect(evidence.entries.at(-1)?.businessName).toBe("Negocio 09");
+  });
+});

@@ -1,4 +1,6 @@
 import type {
+  SupportDirectoryEntry,
+  SupportDirectoryEvidence,
   SupportEvidenceEntry,
   SupportEvidencePack,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
@@ -19,10 +21,18 @@ export type SupportLink = {
 export type BuildSupportLinksInput = {
   readonly cited: readonly SupportEvidenceEntry[];
   readonly highlighted: readonly SupportEvidenceEntry[];
+  readonly directory?: readonly SupportDirectoryEntry[];
 };
 
 export function citedEntries(evidence: SupportEvidencePack, reply: string): SupportEvidenceEntry[] {
   return evidence.entries.filter((entry) => reply.includes(entry.businessName));
+}
+
+export function citedDirectoryEntries(
+  directory: SupportDirectoryEvidence,
+  reply: string,
+): SupportDirectoryEntry[] {
+  return directory.entries.filter((entry) => reply.includes(entry.businessName));
 }
 
 function linkForEntry(entry: SupportEvidenceEntry, channel: SupportLinkChannel): SupportLink {
@@ -79,6 +89,22 @@ export function buildSupportLinks(input: BuildSupportLinksInput): SupportLink[] 
     if (seen.has(key)) {
       continue;
     }
+
+    seen.add(key);
+    links.push(link);
+  }
+
+  for (const entry of input.directory ?? []) {
+    const link: SupportLink = {
+      kind: "business",
+      businessId: entry.businessId,
+      label: entry.businessName,
+      channel: "organic",
+    };
+
+    const key = linkKey(link);
+
+    if (seen.has(key)) continue;
 
     seen.add(key);
     links.push(link);

@@ -18,6 +18,16 @@ export class InMemoryHourRepository implements HourRepository {
       .sort((a, b) => a.day - b.day);
   }
 
+  async listByBusinesses(businessIds: readonly string[]): Promise<Hour[]> {
+    const ids = new Set(businessIds);
+
+    return this.hours
+      .filter((hour) => ids.has(hour.businessId))
+      .sort((a, b) =>
+        a.businessId === b.businessId ? a.day - b.day : a.businessId.localeCompare(b.businessId),
+      );
+  }
+
   async create(input: CreateHourInput): Promise<Hour> {
     const hour: Hour = {
       id: crypto.randomUUID(),

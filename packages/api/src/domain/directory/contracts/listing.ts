@@ -105,24 +105,117 @@ const DAY_MAP: Readonly<Record<string, number>> = {
   Sat: 6,
 };
 
-function zonedDayAndMinute(timezone: string, now: Date): { day: number; minute: number } | null {
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-  const parts = formatter.formatToParts(now);
-  const weekday = parts.find((p) => p.type === "weekday")?.value ?? "";
-  const day = DAY_MAP[weekday];
+function formatClock(hour: number, minute: number): string {
+  return `${hour}:${String(minute).padStart(2, "0")}`;
+}
 
-  if (day === undefined) return null;
+export type ZonedTime = {
+  readonly day: number;
+  readonly minute: number;
+  readonly date: string;
+  readonly clock: string;
+};
 
-  const hour = Number(parts.find((p) => p.type === "hour")?.value ?? "0");
-  const minute = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
+/** Resolves an instant in a business timezone, or null for an invalid or empty timezone. */
+export function localTimeAt(timezone: string, now: Date): ZonedTime | null {
+  if (timezone.length === 0) return null;
 
-  return { day, minute: hour * 60 + minute };
+  try {
+    const formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      weekday: "short",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    const parts = formatter.formatToParts(now);
+    const weekday = parts.find((p) => p.type === "weekday")?.value ?? "";
+    const day = DAY_MAP[weekday];
+
+    if (day === undefined) return null;
+
+    const hour = Number(parts.find((p) => p.type === "hour")?.value ?? "0");
+    const minute = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
+    const year = parts.find((p) => p.type === "year")?.value ?? "";
+    const month = parts.find((p) => p.type === "month")?.value ?? "";
+    const dayOfMonth = parts.find((p) => p.type === "day")?.value ?? "";
+
+    return {
+      day,
+      minute: hour * 60 + minute,
+      date: `${year}-${month}-${dayOfMonth}`,
+      clock: formatClock(hour, minute),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export type OpeningStatus = "open" | "closed" | "unknown";
+
+export type OpeningState = {
+  readonly status: OpeningStatus;
+  readonly currentLocalTime: string | null;
+  readonly closesAt: string | null;
+};
+
+export function openingStateAt(
+  hours: readonly { day: number; openMinute: number; closeMinute: number }[],
+  timezone: string,
+  now: Date,
+): OpeningState {
+  const local = localTimeAt(timezone, now);
+
+  if (local === null) {
+    return { status: "unknown", currentLocalTime: null, closesAt: null };
+  }
+
+  const currentLocalTime = `${local.date} ${local.clock}`;
+
+  if (hours.length === 0) {
+    return { status: "unknown", currentLocalTime, closesAt: null };
+  }
+
+  const candidates: { delta: number; closeMinute: number }[] = [];
+
+  for (const h of hours) {
+    if (h.openMinute === h.closeMinute) continue;
+
+    if (h.closeMinute > h.openMinute) {
+      if (h.day === local.day && local.minute >= h.openMinute && local.minute < h.closeMinute) {
+        candidates.push({ delta: h.closeMinute - local.minute, closeMinute: h.closeMinute });
+      }
+
+      continue;
+    }
+
+    // Overnight range: [openMinute, 1440) on h.day and [0, closeMinute) on the next day.
+    if (h.day === local.day && local.minute >= h.openMinute) {
+      candidates.push({
+        delta: 1440 - local.minute + h.closeMinute,
+        closeMinute: h.closeMinute,
+      });
+    }
+
+    if ((h.day + 1) % 7 === local.day && local.minute < h.closeMinute) {
+      candidates.push({ delta: h.closeMinute - local.minute, closeMinute: h.closeMinute });
+    }
+  }
+
+  const nearest = candidates.sort((left, right) => left.delta - right.delta)[0];
+
+  if (nearest === undefined) {
+    return { status: "closed", currentLocalTime, closesAt: null };
+  }
+
+  return {
+    status: "open",
+    currentLocalTime,
+    closesAt: formatMinute(nearest.closeMinute),
+  };
 }
 
 export function isOpenNow(
@@ -130,24 +223,7 @@ export function isOpenNow(
   timezone: string,
   now: Date,
 ): boolean {
-  const current = zonedDayAndMinute(timezone, now);
-
-  if (current === null) return false;
-
-  return hours.some((h) => {
-    if (h.closeMinute > h.openMinute) {
-      // Normal range within a single day.
-      return (
-        h.day === current.day && current.minute >= h.openMinute && current.minute < h.closeMinute
-      );
-    }
-    // Overnight range: [openMinute, 1440) on h.day ∪ [0, closeMinute) on the next day.
-    if (h.day === current.day && current.minute >= h.openMinute) return true;
-
-    if ((h.day + 1) % 7 === current.day && current.minute < h.closeMinute) return true;
-
-    return false;
-  });
+  return openingStateAt(hours, timezone, now).status === "open";
 }
 
 /** Formats a minute-of-day as the design shows it: 8:00, 9:30, 18:30. */
@@ -168,7 +244,7 @@ export function nextOpeningTime(
   timezone: string,
   now: Date,
 ): string | null {
-  const current = zonedDayAndMinute(timezone, now);
+  const current = localTimeAt(timezone, now);
 
   if (current === null || hours.length === 0) return null;
 

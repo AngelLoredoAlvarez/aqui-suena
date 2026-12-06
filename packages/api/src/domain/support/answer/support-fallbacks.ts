@@ -21,6 +21,10 @@ export const SUPPORT_FALLBACKS = {
     es: "El asistente alcanzó su límite de uso. Intenta más tarde o contacta soporte humano.",
     en: "The assistant reached its usage limit. Try again later or contact human support.",
   },
+  noOpenBusinesses: {
+    es: "No encontré negocios abiertos ahora.",
+    en: "I couldn't find any businesses open right now.",
+  },
   outOfScope: {
     es: "Solo puedo ayudarte con negocios, productos, servicios, horarios, direcciones, planes y soporte de la app. ¿Qué negocio o producto buscas?",
     en: "I can only help with businesses, products, services, hours, addresses, plans, and app support. What business or product are you looking for?",

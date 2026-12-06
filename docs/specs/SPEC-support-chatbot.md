@@ -10,8 +10,11 @@ media-grounded path from `docs/specs/SPEC-support-media-context.md`
 evidence-only bilingual prompt, post-generation validation, the accepted
 plan-priority highlighted block, a fail-closed global daily/monthly neuron
 budget with deterministic fallbacks, owner on-demand image descriptions and
-transient listener image queries. The router and the web/mobile assistant UI
-are live for unauthenticated listeners. The multimodal media-retrieval section
+transient listener image queries. Directory and hours questions are also
+grounded in D1: visible businesses and their weekly hours are read in bounded
+queries, `openNow` is computed on the server with the business IANA timezone,
+and the answer receives a capped open-business evidence block. The router and
+the web/mobile assistant UI are live for unauthenticated listeners. The multimodal media-retrieval section
 below is a historical design note and its 512-dimension and AI Search
 assumptions are not current; the
 listener image-query section is implemented (T10) and keeps its original design
@@ -112,6 +115,43 @@ malformed values default on, so a flag-backend failure does not remove the
 shipped assistant. `mediaContext` remains a nested media-only flag; with
 `supportAssistant` on and `mediaContext` off, the assistant answers from plans
 only.
+
+### Directory and open-now answers (implemented)
+
+`support.chat` detects directory and hours intent from the user message. The
+assistant then reads every visible business with its weekly hours through a
+dedicated `BusinessDirectoryReader` port. The D1 adapter uses two bounded
+queries (visible businesses, then hours for those ids) so the answer path never
+issues one query per business; hidden businesses are excluded by the business
+repository.
+
+A pure `openingStateAt` policy receives the injected server clock and the
+business IANA timezone. It returns `open`, `closed`, or `unknown`:
+`openMinute <= local minute < closeMinute` is open; an overnight range
+(`closeMinute < openMinute`) stays open across midnight and closes on the next
+day; a weekday without an hours row is closed; `openMinute === closeMinute` is
+closed; no hours or an invalid/empty timezone is unknown. Unknown and closed
+businesses are excluded from open-now evidence. `openMinute === closeMinute` is
+not treated as 24 hours because no explicit all-day case exists.
+
+Directory evidence is separate from media evidence. Each entry carries business
+id, name, category, address, phone, weekly hours, current local time, timezone,
+`openNow`, and `closesAt`. The prompt receives at most 10 open businesses,
+ordered by the category taxonomy and then by name, plus the total open count so
+it can disclose omitted entries. The model receives `current_local_time`,
+`open_now`, and `closes_at` as facts; it must not calculate the current time,
+the opening state, or new hours. When no visible business is open, the
+deterministic fallback is "No encontré negocios abiertos ahora." (or the English
+equivalent) and it never redirects to human support. Post-generation validation
+extends its allowed times, phones, and business ids with the directory evidence,
+so invented hours are rejected. Cited open businesses produce deterministic
+`business` links; the model never supplies URLs.
+
+Directory answers do not require `media_insights`; an empty media index no
+longer turns an open-now question into a no-evidence apology. Location,
+distance, and geocoding remain out of scope. Business-name invention in
+free-form prose is still prompt-enforced rather than post-validated, the same
+known limit as the media path.
 
 ## Data access mechanism
 
