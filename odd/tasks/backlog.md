@@ -470,14 +470,26 @@ explains.
   reanimated 4.8.0 against 4.7.1 and react-native-svg 15.16.1 against
   15.16.0. Mobile dev/release builds must be rebuilt to match the bumped
   native modules.
-- Pinned ahead of `expo install --check` (SDK 58), all deliberate: `typescript`
-  7.0.2 (expected `~6.0.3`), `react`/`react-dom` 19.3.1 (expected 19.3.0),
-  `@react-native-async-storage/async-storage` 3.1.1 (expected 2.2.0; the
-  Expo Go block is obsolete now that mobile runs development/release builds),
-  `react-native-gesture-handler` 3.5.0 (expected `~3.3.0`),
-  `react-native-reanimated` 4.8.0 (expected 4.7.1; brings
-  `react-native-worklets` 0.14.0), `react-native-svg` 15.16.1 (expected
-  15.16.0). `@types/node` is 26.6.6. Rust side: nothing pending.
+- Expo SDK alignment (2026-11-27, `a6b5497`): `typescript` stays `~6.0.3`
+  (the SDK 58 table), and `react`/`react-dom` 19.3.0,
+  `@react-native-async-storage/async-storage` 2.2.0,
+  `react-native-gesture-handler` 3.3.0, `react-native-reanimated` 4.7.1,
+  `react-native-worklets` 0.13.0, `react-native-screens` 4.30.1 and
+  `react-native-svg` 15.16.0 stay at the Expo SDK 58.1.x pins. The earlier
+  "pinned ahead" versions were reverted because `expo-doctor` and
+  `expo install --check` must stay clean; npm latest is not the target for
+  these packages.
+- Patch/minor bumps applied 2026-12-05 (`chore/update-dependencies-2026-12`),
+  from a fresh `pnpm outdated -r`: expo 58.1.1, expo-router 58.0.34,
+  expo-file-system 58.0.16, babel-preset-expo 58.0.28, next 16.5.0,
+  @trpc/client/server 11.36.3, valibot 1.6.0, jotai 3.1.0, wrangler 4.171.0,
+  @biomejs/biome 2.6.10, @infisical/cli 0.45.19,
+  @cloudflare/workers-types 5.20261203.1, @playwright/test 1.65.2 and
+  pnpm 12.26.0. Verified with `expo install --check` (clean), `expo-doctor`
+  20/20, `pnpm test`, `pnpm -r test:coverage`, typecheck, Biome,
+  dependency-cruiser, `check:singletons` and `pnpm build`. The optional
+  package skills for `@trpc/client`, `@trpc/server` and `varlock` are denied
+  in `pnpm-workspace.yaml` so installs stay non-interactive.
 
 ## Discarded (T4 parity — not Turbopack-compatible, checked 2026-11-18)
 
