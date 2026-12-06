@@ -311,4 +311,72 @@ describe("validateSupportAnswer", () => {
 
     expect(result.valid).toBe(true);
   });
+
+  it("accepts prices and phones from product search evidence", () => {
+    const result = validateSupportAnswer(
+      "Tacos El Profe tiene Taco de pastor a $25.00 MXN. Llama al 555 1234.",
+      {
+        evidence: {
+          entries: [],
+          productMatches: {
+            entries: [
+              {
+                businessId: "biz-tacos",
+                businessName: "Tacos El Profe",
+                businessCategory: "food",
+                businessAddress: null,
+                businessPhone: "555-1234",
+                products: [
+                  {
+                    productId: "prod-pastor",
+                    name: "Taco de pastor",
+                    description: "Con piña",
+                    price: 2500,
+                  },
+                ],
+                totalProducts: 1,
+              },
+            ],
+            totalBusinesses: 1,
+          },
+        },
+        plans,
+      },
+    );
+
+    expect(result.valid).toBe(true);
+  });
+
+  it("rejects a price absent from product search evidence", () => {
+    const result = validateSupportAnswer("Tacos El Profe tiene Taco de pastor a $99.00 MXN.", {
+      evidence: {
+        entries: [],
+        productMatches: {
+          entries: [
+            {
+              businessId: "biz-tacos",
+              businessName: "Tacos El Profe",
+              businessCategory: "food",
+              businessAddress: null,
+              businessPhone: null,
+              products: [
+                {
+                  productId: "prod-pastor",
+                  name: "Taco de pastor",
+                  description: "Con piña",
+                  price: 2500,
+                },
+              ],
+              totalProducts: 1,
+            },
+          ],
+          totalBusinesses: 1,
+        },
+      },
+      plans,
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.violations).toContain("price:99");
+  });
 });

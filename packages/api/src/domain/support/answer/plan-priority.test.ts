@@ -114,4 +114,20 @@ describe("selectHighlightedMatches", () => {
 
     expect(selected.map((entry) => entry.mediaId)).toEqual(["med-c", "med-a"]);
   });
+
+  it("limits selection to eligible businesses when product matching is active", () => {
+    const matches = [
+      match("med-c", "commerce", 0.9, { businessId: "biz-commerce" }),
+      match("med-pizza", "commerce", 0.8, { businessId: "biz-pizza" }),
+      match("med-t", "trades", 0.7, { businessId: "biz-trades" }),
+    ];
+
+    const selected = selectHighlightedMatches(matches, {
+      categories: new Set(["food"]),
+      citedBusinessIds: new Set(),
+      eligibleBusinessIds: new Set(["biz-commerce", "biz-trades"]),
+    });
+
+    expect(selected.map((entry) => entry.businessId)).toEqual(["biz-commerce", "biz-trades"]);
+  });
 });

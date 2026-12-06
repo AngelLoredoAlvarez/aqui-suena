@@ -46,6 +46,7 @@ import { D1MediaInsightCandidates } from "@aqui-suena/api/infrastructure/support
 import { D1MediaInsightKeywordIndex } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insight-keyword-index";
 import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insights-repository";
 import { D1ModerationAbuseCounter } from "@aqui-suena/api/infrastructure/support/d1/d1-moderation-abuse-counter";
+import { D1ProductCatalogSearch } from "@aqui-suena/api/infrastructure/support/d1/d1-product-catalog-search";
 import { D1SupportScopeMetrics } from "@aqui-suena/api/infrastructure/support/d1/d1-support-scope-metrics";
 import {
   OpenAiImageModeration,
@@ -343,6 +344,8 @@ export function createWorkerApp(
 
   const businessDirectoryReader = new D1BusinessDirectoryReader(env.aqui_suena_db);
 
+  const productCatalogSearch = new D1ProductCatalogSearch(env.aqui_suena_db);
+
   const supportDirectory = new BuildDirectoryEvidence({
     directory: businessDirectoryReader,
     now: () => new Date(),
@@ -364,6 +367,7 @@ export function createWorkerApp(
           evidence: core.supportEvidence,
           directory: supportDirectory,
           profile: supportProfile,
+          productCatalog: productCatalogSearch,
           answer: new BudgetedSupportAnswerModel(
             new WorkersAiSupportAnswerModel(ai, undefined, gatewayId),
             core.aiBudget,

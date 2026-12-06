@@ -1,6 +1,7 @@
 import { ENTITLEMENTS } from "@aqui-suena/api/domain/plans/entitlements";
 import type { Plan } from "@aqui-suena/api/domain/plans/plans";
 import type { AssistantMetricEvent } from "@aqui-suena/api/domain/support/answer/assistant-metrics";
+import type { VisibleProduct } from "@aqui-suena/api/domain/support/answer/product-catalog";
 import type {
   SupportAnswerModel,
   SupportAnswerModelResult,
@@ -228,7 +229,40 @@ class FakeMetrics {
   }
 }
 
-function fixture(options: { flag?: boolean; withMedia?: boolean } = {}) {
+class FakeProductCatalog {
+  readonly calls: string[][] = [];
+  results: VisibleProduct[] = [];
+  error: Error | null = null;
+
+  async searchVisible(terms: readonly string[]): Promise<VisibleProduct[]> {
+    this.calls.push([...terms]);
+
+    if (this.error !== null) {
+      throw this.error;
+    }
+
+    return this.results;
+  }
+}
+
+function visibleProduct(overrides: Partial<VisibleProduct> = {}): VisibleProduct {
+  return {
+    businessId: "biz-tacos",
+    businessName: "Tacos El Profe",
+    businessCategory: "food",
+    businessAddress: "Calle Reforma 10",
+    businessPhone: "+525512345678",
+    productId: "prod-pastor",
+    productName: "Taco de pastor",
+    productDescription: "Con piña",
+    productPrice: 2500,
+    ...overrides,
+  };
+}
+
+function fixture(
+  options: { flag?: boolean; withMedia?: boolean; productCatalog?: FakeProductCatalog } = {},
+) {
   const communityMatch = match("med-community", "biz-community", "community", 0.95);
   const commerceMatch = match("med-commerce", "biz-commerce", "commerce", 0.8);
   const tradesMatch = match("med-trades", "biz-trades", "trades", 0.7);
@@ -280,6 +314,7 @@ function fixture(options: { flag?: boolean; withMedia?: boolean } = {}) {
     flags: {
       isEnabled: async () => options.flag ?? true,
     },
+    productCatalog: options.productCatalog,
     metrics,
     onError: (message) => {
       errors.push(message);
@@ -366,7 +401,7 @@ describe("AnswerSupportQuestion", () => {
     const { useCase, answer, metrics } = fixture();
     answer.reply = "En Taqueria Casa Rosa hay tacos al pastor a $120.00 MXN.";
 
-    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+    const result = await useCase.execute({ message: "¿dónde hay comida?", locale: "es" });
 
     expect(result.fallback).toBe(false);
     expect(result.reply).toContain("Otras opciones destacadas");
@@ -411,10 +446,87 @@ describe("AnswerSupportQuestion", () => {
     );
   });
 
+  it("limits the highlighted block to businesses that sell the queried product", async () => {
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [
+      visibleProduct({
+        businessId: "biz-commerce",
+        businessName: "Pizzeria Napoli",
+        productId: "prod-taco",
+        productName: "Taco de pastor",
+      }),
+    ];
+
+    const { useCase, answer } = fixture({ productCatalog });
+    answer.reply = "En Taqueria Casa Rosa hay tacos al pastor a $120.00 MXN.";
+
+    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+
+    expect(productCatalog.calls).toEqual([["taco"]]);
+    expect(result.reply).toContain("Otras opciones destacadas");
+    expect(result.reply).toContain("Pizzeria Napoli");
+    expect(result.reply).toContain("Taco de pastor");
+    expect(result.reply).not.toContain("Plomeria Ruiz");
+  });
+
+  it("omits the highlighted block when no candidate sells the queried product", async () => {
+    const productCatalog = new FakeProductCatalog();
+
+    const { useCase, answer } = fixture({ productCatalog });
+    answer.reply = "En Taqueria Casa Rosa hay tacos al pastor a $120.00 MXN.";
+
+    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+
+    expect(productCatalog.calls).toEqual([["taco"]]);
+    expect(result.reply).not.toContain("Otras opciones destacadas");
+  });
+
+  it("lists businesses from product search evidence", async () => {
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [visibleProduct()];
+
+    const { useCase, answer } = fixture({ productCatalog });
+    answer.reply = "Tacos El Profe vende Taco de pastor a $25.00 MXN.";
+
+    const result = await useCase.execute({
+      message: "dame la lista de negocios que vendan tacos",
+      locale: "es",
+    });
+
+    expect(productCatalog.calls).toEqual([["taco"]]);
+    expect(answer.calls[0]?.system).toContain("Productos encontrados");
+    expect(answer.calls[0]?.system).toContain("Tacos El Profe");
+    expect(result.reply).toContain("Tacos El Profe");
+    expect(result.reply).not.toContain("Otras opciones destacadas");
+    expect(result.links).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: "product",
+          businessId: "biz-tacos",
+          productId: "prod-pastor",
+          channel: "organic",
+        }),
+      ]),
+    );
+  });
+
+  it("continues when product search fails", async () => {
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.error = new Error("db down");
+
+    const { useCase, answer, errors } = fixture({ productCatalog });
+    answer.reply = "En Taqueria Casa Rosa hay tacos al pastor a $120.00 MXN.";
+
+    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+
+    expect(result.fallback).toBe(false);
+    expect(errors).toContain("support-answer: product search failed");
+    expect(result.reply).not.toContain("Otras opciones destacadas");
+  });
+
   it("links a cited product and ignores uncited candidates", async () => {
     const productMatch = match("med-product", "biz-product", "commerce", 0.9);
     const uncitedMatch = match("med-uncited", "biz-uncited", "community", 0.6);
-
     const answer = new FakeAnswer();
     answer.reply = "En Taqueria Casa Rosa hay tacos al pastor a $120.00 MXN.";
 
@@ -449,7 +561,7 @@ describe("AnswerSupportQuestion", () => {
       metrics: new FakeMetrics(),
     });
 
-    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+    const result = await useCase.execute({ message: "¿dónde hay comida?", locale: "es" });
 
     expect(result.links).toEqual([
       {
@@ -506,7 +618,7 @@ describe("AnswerSupportQuestion", () => {
       metrics: new FakeMetrics(),
     });
 
-    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+    const result = await useCase.execute({ message: "¿dónde hay comida?", locale: "es" });
 
     expect(result.reply).toContain("Otras opciones destacadas");
     expect(result.reply).toContain("Pizzeria Napoli");
@@ -573,7 +685,7 @@ describe("AnswerSupportQuestion", () => {
       metrics: new FakeMetrics(),
     });
 
-    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+    const result = await useCase.execute({ message: "¿dónde hay comida?", locale: "es" });
 
     expect(result.reply).not.toContain("Otras opciones destacadas");
   });
@@ -616,7 +728,7 @@ describe("AnswerSupportQuestion", () => {
     const { useCase, answer, metrics, errors } = fixture();
     answer.error = new AiBudgetExceededError("chat");
 
-    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+    const result = await useCase.execute({ message: "¿dónde hay comida?", locale: "es" });
 
     expect(result).toEqual({ reply: SUPPORT_FALLBACKS.budget.es, fallback: true, links: [] });
     expect(result.reply).not.toContain("Otras opciones destacadas");
@@ -688,7 +800,7 @@ describe("AnswerSupportQuestion", () => {
     answer.reply = "En Taqueria Casa Rosa hay tacos al pastor a $120.00 MXN.";
     metrics.error = new Error("stats unavailable");
 
-    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+    const result = await useCase.execute({ message: "¿dónde hay comida?", locale: "es" });
 
     expect(result.fallback).toBe(false);
     expect(result.reply).toContain("Otras opciones destacadas");
@@ -726,7 +838,7 @@ describe("AnswerSupportQuestion", () => {
     const { useCase, answer } = fixture();
     answer.reply = "Podés ver Taqueria Casa Rosa y sus tacos al pastor a $120.00 MXN.";
 
-    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+    const result = await useCase.execute({ message: "¿dónde hay comida?", locale: "es" });
 
     expect(result.reply).toContain("Puedes ver Taqueria Casa Rosa");
     expect(result.reply).not.toContain("Podés");

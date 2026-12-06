@@ -7,6 +7,10 @@ import type {
 } from "@aqui-suena/api/domain/support/answer/assistant-metrics";
 import type { PlanCatalogRetriever } from "@aqui-suena/api/domain/support/answer/plan-catalog";
 import { selectHighlightedMatches } from "@aqui-suena/api/domain/support/answer/plan-priority";
+import type {
+  ProductCatalogSearch,
+  VisibleProduct,
+} from "@aqui-suena/api/domain/support/answer/product-catalog";
 import type { SupportAnswerModel } from "@aqui-suena/api/domain/support/answer/support-answer-model";
 import { validateSupportAnswer } from "@aqui-suena/api/domain/support/answer/support-answer-validation";
 import { isProductOrServiceQuestion } from "@aqui-suena/api/domain/support/answer/support-business-profile-intent";
@@ -20,12 +24,18 @@ import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/answer/support
 import type { SupportLink } from "@aqui-suena/api/domain/support/answer/support-links";
 import {
   buildBusinessProfileLinks,
+  buildProductMatchLinks,
   buildSupportLinks,
   citedDirectoryEntries,
   citedEntries,
 } from "@aqui-suena/api/domain/support/answer/support-links";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
 import { isPlanCatalogQuestion } from "@aqui-suena/api/domain/support/answer/support-plan-catalog-intent";
+import {
+  isSpecificProductQuery,
+  matchesProductTerms,
+  productQueryTerms,
+} from "@aqui-suena/api/domain/support/answer/support-product-query";
 import { buildSupportPrompt } from "@aqui-suena/api/domain/support/answer/support-prompt";
 import {
   isExplicitAppNameQuestion,
@@ -33,6 +43,7 @@ import {
 } from "@aqui-suena/api/domain/support/answer/support-reply";
 import type { BuildBusinessProfileEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-business-profile-evidence";
 import type { BuildDirectoryEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-directory-evidence";
+import { buildProductMatchEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-product-match-evidence";
 import type { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-support-evidence";
 import { AiBudgetExceededError } from "@aqui-suena/api/domain/support/budget/ai-budget";
 import type {
@@ -81,6 +92,7 @@ export type AnswerSupportQuestionDeps = {
   readonly evidence?: Pick<BuildSupportEvidence, "build">;
   readonly directory?: Pick<BuildDirectoryEvidence, "build">;
   readonly profile?: Pick<BuildBusinessProfileEvidence, "build">;
+  readonly productCatalog?: Pick<ProductCatalogSearch, "searchVisible">;
   readonly answer?: SupportAnswerModel;
   readonly plan?: Pick<AccountPlanResolver, "resolve">;
   readonly flags?: Pick<FeatureFlags, "isEnabled">;
@@ -91,6 +103,15 @@ export type AnswerSupportQuestionDeps = {
   readonly moderationAbuse?: Pick<ModerationAbuseCounter, "isBlocked" | "record">;
   readonly onError?: (message: string, error: unknown) => void;
 };
+
+type ProductFilter = {
+  readonly terms: readonly string[];
+  readonly businessIds: ReadonlySet<string>;
+};
+
+function matchText(match: MediaInsightRetrievalMatch): string {
+  return [match.document, match.ocrText ?? "", match.caption ?? ""].join(" ");
+}
 
 export class AnswerSupportQuestion {
   constructor(private readonly deps: AnswerSupportQuestionDeps) {}
@@ -122,11 +143,19 @@ export class AnswerSupportQuestion {
       this.deps.directory !== undefined &&
       isDirectoryOrHoursQuestion(input.message);
 
-    const [plans, matches, directory, profile] = await Promise.all([
+    const productIntent =
+      !directoryIntent &&
+      !isPlanCatalogQuestion(input.message) &&
+      isSpecificProductQuery(input.message);
+
+    const productTerms = productIntent ? productQueryTerms(input.message) : [];
+
+    const [plans, matches, directory, profile, productResults] = await Promise.all([
       this.plans(input.message),
       this.matches(input.message, mediaEnabled),
       this.directoryEvidence(directoryIntent),
       this.profileEvidence(profileIntent, input.message),
+      this.productSearch(productTerms),
     ]);
 
     if (directoryIntent && directory !== null && directory.totalOpen === 0) {
@@ -137,10 +166,16 @@ export class AnswerSupportQuestion {
 
     const mediaEvidence = await this.buildEvidence(plannedMatches, MAIN_EVIDENCE_LIMIT);
 
+    const hasProfile = profile !== null && profile.entries.length > 0;
+
+    const productMatches =
+      productIntent && !hasProfile ? buildProductMatchEvidence(productResults ?? []) : null;
+
     const evidence: SupportEvidencePack = {
       ...mediaEvidence,
       ...(directory === null ? {} : { directory }),
       ...(profile === null ? {} : { businessProfiles: profile }),
+      ...(productMatches === null ? {} : { productMatches }),
     };
 
     const system = buildSupportPrompt({ locale: input.locale, plans, evidence });
@@ -180,20 +215,48 @@ export class AnswerSupportQuestion {
       locale: input.locale,
     });
 
-    const highlighted = await this.highlighted(plannedMatches, evidence, reply);
+    const productNameByBusiness = new Map<string, string>();
 
-    const block = this.highlightedBlock(highlighted, input.locale);
+    if (productIntent && !hasProfile) {
+      for (const product of productResults ?? []) {
+        if (!productNameByBusiness.has(product.businessId)) {
+          productNameByBusiness.set(product.businessId, product.productName);
+        }
+      }
+    }
+
+    const productFilter =
+      productIntent && !hasProfile && !directoryIntent
+        ? {
+            terms: productTerms,
+            businessIds: new Set((productResults ?? []).map((product) => product.businessId)),
+          }
+        : null;
+
+    const highlighted = await this.highlighted(plannedMatches, evidence, reply, productFilter);
+
+    const block = this.highlightedBlock(
+      highlighted,
+      input.locale,
+      productFilter === null ? undefined : productNameByBusiness,
+    );
 
     const profileLinks =
       evidence.businessProfiles === undefined
         ? []
         : buildBusinessProfileLinks(evidence.businessProfiles, reply);
 
+    const productLinks =
+      evidence.productMatches === undefined
+        ? []
+        : buildProductMatchLinks(evidence.productMatches, reply);
+
     const links = buildSupportLinks({
       cited: citedEntries(evidence, reply),
       directory:
         evidence.directory === undefined ? [] : citedDirectoryEntries(evidence.directory, reply),
       profileLinks,
+      productLinks,
       highlighted: highlighted.entries,
     });
 
@@ -381,6 +444,20 @@ export class AnswerSupportQuestion {
     }
   }
 
+  private async productSearch(terms: readonly string[]): Promise<VisibleProduct[] | null> {
+    if (terms.length === 0 || this.deps.productCatalog === undefined) {
+      return null;
+    }
+
+    try {
+      return await this.deps.productCatalog.searchVisible(terms);
+    } catch (error) {
+      this.report("support-answer: product search failed", error);
+
+      return null;
+    }
+  }
+
   private async profileEvidence(
     enabled: boolean,
     message: string,
@@ -433,13 +510,20 @@ export class AnswerSupportQuestion {
     matches: readonly MediaInsightRetrievalMatch[],
     evidence: SupportEvidencePack,
     reply: string,
+    productFilter: ProductFilter | null = null,
   ): Promise<SupportEvidencePack> {
     const categories = new Set(evidence.entries.map((entry) => entry.businessCategory));
-    const citedBusinessIds = new Set(
-      evidence.entries
+    const citedBusinessIds = new Set([
+      ...evidence.entries
         .filter((entry) => reply.includes(entry.businessName))
         .map((entry) => entry.businessId),
-    );
+      ...(evidence.businessProfiles?.entries ?? [])
+        .filter((entry) => reply.includes(entry.businessName))
+        .map((entry) => entry.businessId),
+      ...(evidence.productMatches?.entries ?? [])
+        .filter((entry) => reply.includes(entry.businessName))
+        .map((entry) => entry.businessId),
+    ]);
 
     // "Other options" only make sense after citing one of the evidence businesses;
     // a plan-only answer (or any answer that ignored the evidence) gets no block.
@@ -447,12 +531,30 @@ export class AnswerSupportQuestion {
       return { entries: [] };
     }
 
-    const selected = selectHighlightedMatches(matches, { categories, citedBusinessIds });
+    const eligibleBusinessIds =
+      productFilter === null
+        ? undefined
+        : new Set([
+            ...productFilter.businessIds,
+            ...matches
+              .filter((match) => matchesProductTerms(matchText(match), productFilter.terms))
+              .map((match) => match.businessId),
+          ]);
+
+    const selected = selectHighlightedMatches(matches, {
+      categories,
+      citedBusinessIds,
+      ...(eligibleBusinessIds === undefined ? {} : { eligibleBusinessIds }),
+    });
 
     return this.buildEvidence(selected, HIGHLIGHTED_EVIDENCE_LIMIT);
   }
 
-  private highlightedBlock(evidence: SupportEvidencePack, locale: SupportLocale): string {
+  private highlightedBlock(
+    evidence: SupportEvidencePack,
+    locale: SupportLocale,
+    productNames?: ReadonlyMap<string, string>,
+  ): string {
     if (evidence.entries.length === 0) {
       return "";
     }
@@ -461,7 +563,12 @@ export class AnswerSupportQuestion {
     const label = locale === "es" ? "Destacado" : "Featured";
 
     const lines = evidence.entries.map((entry) => {
-      const summary = entry.productName ?? entry.workTitle ?? entry.ocrText ?? entry.caption;
+      const summary =
+        productNames?.get(entry.businessId) ??
+        entry.productName ??
+        entry.workTitle ??
+        entry.ocrText ??
+        entry.caption;
 
       if (summary === null) {
         return `- ${entry.businessName} · ${label}`;

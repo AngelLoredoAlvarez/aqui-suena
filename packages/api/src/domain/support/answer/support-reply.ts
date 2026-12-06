@@ -47,6 +47,37 @@ const VOSEO_PATTERN = new RegExp(
 
 const APP_NAME_PATTERN = /(?<![\p{L}\p{N}])aquí suena(?![\p{L}\p{N}])/giu;
 
+const META_EVIDENCE_NOUN =
+  "(?:la|el|los|las|the)?\\s*(?:available\\s+)?(?:evidencia|información|informacion|datos|evidence|information|data)(?:\\s+disponibles?)?";
+
+const META_EVIDENCE_LEAD_PATTERN = new RegExp(
+  `(^|[.!?]\\s+)(?:según|segun|de acuerdo con|de acuerdo a|con base en|en base a|conforme a|according to|based on|as per)\\s+${META_EVIDENCE_NOUN}\\s*(?:[,:;]\\s*|[.!?](?=\\s|$)\\s*|$)`,
+  "giu",
+);
+
+const META_EVIDENCE_INLINE_PATTERN = new RegExp(
+  `,\\s*(?:según|segun|de acuerdo con|de acuerdo a|con base en|en base a|conforme a|according to|based on|as per)\\s+${META_EVIDENCE_NOUN}\\s*(?=[,.;!?]|$)`,
+  "giu",
+);
+
+const META_EVIDENCE_MARKER = "\u0000";
+
+function stripMetaEvidence(value: string): string {
+  const stripped = value
+    .replace(
+      META_EVIDENCE_LEAD_PATTERN,
+      (_match, boundary: string) => `${boundary}${META_EVIDENCE_MARKER}`,
+    )
+    .replace(META_EVIDENCE_INLINE_PATTERN, "");
+
+  const capitalized = stripped.replace(
+    new RegExp(`${META_EVIDENCE_MARKER}(.)`, "gu"),
+    (_match, next: string) => next.toUpperCase(),
+  );
+
+  return capitalized.replaceAll(META_EVIDENCE_MARKER, "").replace(/[ \t]{2,}/g, " ");
+}
+
 const MARKDOWN_LINK_PATTERN = /\[([^\]]+)\]\(\s*(?:https?:\/\/|www\.)[^)]*\)/giu;
 
 const URL_PATTERN = /(?:https?:\/\/|www\.)[^\s<>()[\]]*[^\s<>()[\].,;:!?]/giu;
@@ -104,7 +135,10 @@ export function sanitizeSupportReply(
     withoutUrls,
   );
 
-  const replacedLanguage = withPhrases.replace(VOSEO_PATTERN, (match) => {
+  const withoutMeta = stripMetaEvidence(withPhrases);
+  const cleaned = withoutMeta.trim().length === 0 ? withPhrases : withoutMeta;
+
+  const replacedLanguage = cleaned.replace(VOSEO_PATTERN, (match) => {
     const replacement = VOSEO_FORMS[match.toLowerCase()];
 
     return replacement === undefined ? match : matchCase(match, replacement);

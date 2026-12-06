@@ -7,6 +7,7 @@ import type {
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import {
   buildBusinessProfileLinks,
+  buildProductMatchLinks,
   buildSupportLinks,
   citedDirectoryEntries,
   citedEntries,
@@ -313,5 +314,79 @@ describe("buildSupportLinks", () => {
 
     expect(links).toHaveLength(1);
     expect(links[0]?.channel).toBe("organic");
+  });
+
+  it("links cited product search businesses and products", () => {
+    const productLinks = buildProductMatchLinks(
+      {
+        entries: [
+          {
+            businessId: "biz-tacos",
+            businessName: "Tacos El Profe",
+            businessCategory: "food",
+            businessAddress: null,
+            businessPhone: null,
+            products: [
+              {
+                productId: "prod-pastor",
+                name: "Taco de pastor",
+                description: "Con piña",
+                price: 2500,
+              },
+            ],
+            totalProducts: 1,
+          },
+        ],
+        totalBusinesses: 1,
+      },
+      "Tacos El Profe vende Taco de pastor.",
+    );
+
+    const links = buildSupportLinks({ cited: [], highlighted: [], productLinks });
+
+    expect(links).toEqual<SupportLink[]>([
+      {
+        kind: "business",
+        businessId: "biz-tacos",
+        label: "Tacos El Profe",
+        channel: "organic",
+      },
+      {
+        kind: "product",
+        businessId: "biz-tacos",
+        productId: "prod-pastor",
+        label: "Taco de pastor",
+        channel: "organic",
+      },
+    ]);
+  });
+
+  it("does not link product search entries absent from the reply", () => {
+    const productLinks = buildProductMatchLinks(
+      {
+        entries: [
+          {
+            businessId: "biz-tacos",
+            businessName: "Tacos El Profe",
+            businessCategory: "food",
+            businessAddress: null,
+            businessPhone: null,
+            products: [
+              {
+                productId: "prod-pastor",
+                name: "Taco de pastor",
+                description: "Con piña",
+                price: 2500,
+              },
+            ],
+            totalProducts: 1,
+          },
+        ],
+        totalBusinesses: 1,
+      },
+      "No encontré ese producto.",
+    );
+
+    expect(productLinks).toEqual([]);
   });
 });
