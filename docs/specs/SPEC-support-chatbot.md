@@ -10,16 +10,18 @@ media-grounded path from `docs/specs/SPEC-support-media-context.md`
 evidence-only bilingual prompt, post-generation validation, the accepted
 plan-priority highlighted block, a fail-closed global daily/monthly neuron
 budget with deterministic fallbacks, owner on-demand image descriptions and
-transient listener image queries. The router is live for unauthenticated
-listeners. The multimodal media-retrieval section below is a historical design
-note and its 512-dimension and AI Search assumptions are not current; the
+transient listener image queries. The router and the web/mobile assistant UI
+are live for unauthenticated listeners. The multimodal media-retrieval section
+below is a historical design note and its 512-dimension and AI Search
+assumptions are not current; the
 listener image-query section is implemented (T10) and keeps its original design
 intent. Still pending before it can cover the authenticated scope: Supabase
 Auth identities, per-account neuron caps, the sanitization rules for
 account, payment and invoice data, and the owner-facing assistant metrics
-report. Chat scope, language, input/image moderation and conversation links are
-specified in `docs/specs/SPEC-support-chat-guardrails.md` (planned). The
-session-aware conversation history is specified in
+report. Chat scope, language, input/image moderation, conversation links and
+the report-content queue are implemented per
+`docs/specs/SPEC-support-chat-guardrails.md` (T1–T8; T8 functional, CSAM
+deferred). The session-aware conversation history is specified in
 `docs/specs/SPEC-support-conversation-context.md` (planned); until it lands,
 `support.chat` remains stateless. Reply formatting (paragraphs, bullets and
 Markdown removal) is specified in
