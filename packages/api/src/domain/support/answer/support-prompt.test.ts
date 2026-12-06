@@ -378,4 +378,43 @@ describe("buildSupportPrompt", () => {
     expect(spanish).toContain("conocimiento general");
     expect(spanish).toContain("consejos médicos, legales o financieros");
   });
+
+  it("includes product search evidence and listing instructions", () => {
+    const prompt = buildSupportPrompt({
+      locale: "es",
+      plans,
+      evidence: {
+        entries: [],
+        productMatches: {
+          entries: [
+            {
+              businessId: "biz-tacos",
+              businessName: "Tacos El Profe",
+              businessCategory: "food",
+              businessAddress: "Calle Reforma 10",
+              businessPhone: "+525512345678",
+              products: [
+                {
+                  productId: "prod-pastor",
+                  name: "Taco de pastor",
+                  description: "Con piña",
+                  price: 2500,
+                },
+              ],
+              totalProducts: 1,
+            },
+          ],
+          totalBusinesses: 3,
+        },
+      },
+    });
+
+    expect(prompt).toContain("Productos encontrados");
+    expect(prompt).toContain("Tacos El Profe");
+    expect(prompt).toContain("Taco de pastor");
+    expect(prompt).toContain("$25.00 MXN");
+    expect(prompt).toContain("lista todos los negocios y productos");
+    expect(prompt).toContain("2 negocios más sin listar");
+    expect(prompt).not.toContain("No se encontró evidencia de media");
+  });
 });

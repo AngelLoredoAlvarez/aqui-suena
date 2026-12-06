@@ -4,6 +4,7 @@ import type {
   SupportDirectoryEntry,
   SupportEvidenceEntry,
   SupportEvidencePack,
+  SupportProductMatchEntry,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
 
@@ -31,6 +32,7 @@ const RULES: Record<SupportLocale, string> = {
     "Cuando la pregunta sea sobre planes o membresías, explica cada plan del catálogo: nombre, para quién es, beneficios individuales y precio mensual. No omitas planes ni inventes uno.",
     "Si hay evidencia de directorio, usa open_now como única fuente de verdad sobre si un negocio está abierto; no calcules la hora ni el estado. Lista solo los negocios con open_now: true.",
     "Si hay evidencia de ficha de negocio, responde con toda la información disponible: nombre, categoría, dirección, teléfono, horarios y open_now; incluye cada producto o servicio listado con su descripción y precio. Si una lista está vacía, dilo; no inventes productos, servicios, precios ni horarios.",
+    "Si hay evidencia de productos encontrados, lista todos los negocios y productos de esa evidencia con su precio; no agregues negocios que no aparezcan. Si la lista está vacía, dilo.",
     "Si la evidencia no contiene el dato y la pregunta no es sobre negocios abiertos u horarios, dilo explícitamente y sugiere contactar soporte humano. No derives a soporte humano una pregunta de negocios abiertos.",
     "No inventes precios, teléfonos, horarios, negocios ni identificadores.",
     "Cita el negocio por su nombre cuando uses su evidencia.",
@@ -49,6 +51,7 @@ const RULES: Record<SupportLocale, string> = {
     "When the question is about plans or memberships, explain every plan in the catalog: name, intended audience, individual benefits and monthly price. Do not omit or invent plans.",
     "When directory evidence is present, use open_now as the only source of truth for whether a business is open; do not calculate the time or the state. List only businesses with open_now: true.",
     "When business profile evidence is present, answer with all available information: name, category, address, phone, hours and open_now; include every listed product or service with its description and price. If a list is empty, say so; do not invent products, services, prices or hours.",
+    "When product search evidence is present, list every business and product from that evidence with its price; do not add businesses that are not listed. If the list is empty, say so.",
     "If the evidence does not contain the fact and the question is not about open businesses or hours, say so explicitly and suggest contacting human support. Do not send a no-open question to human support.",
     "Do not invent prices, phone numbers, hours, businesses or identifiers.",
     "Cite the business by name when you use its evidence.",
@@ -271,6 +274,60 @@ function businessProfilesSources(
     .join("\n\n");
 }
 
+function productMatchSource(entry: SupportProductMatchEntry, index: number): string {
+  const lines = [
+    `[P${index}] business: ${entry.businessName}`,
+    `    category: ${entry.businessCategory}`,
+  ];
+
+  if (entry.businessAddress !== null) lines.push(`    address: ${entry.businessAddress}`);
+
+  if (entry.businessPhone !== null) lines.push(`    phone: ${entry.businessPhone}`);
+
+  if (entry.products.length === 0) {
+    lines.push("    products: none");
+  } else {
+    lines.push("    products:");
+
+    for (const product of entry.products) {
+      const description = product.description ?? "no description";
+      lines.push(
+        `      - ${product.name}: ${description} | price: ${formatMoney(product.price, "MXN")}`,
+      );
+    }
+  }
+
+  lines.push(`    product_total: ${entry.totalProducts}`);
+
+  const omitted = Math.max(0, entry.totalProducts - entry.products.length);
+
+  if (omitted > 0) lines.push(`    products_not_listed: ${omitted}`);
+
+  return lines.join("\n");
+}
+
+function productMatchesSources(
+  productMatches: SupportEvidencePack["productMatches"],
+  locale: SupportLocale,
+): string {
+  if (productMatches === undefined || productMatches.entries.length === 0) return "";
+
+  const omitted = Math.max(0, productMatches.totalBusinesses - productMatches.entries.length);
+
+  let overflow = "";
+
+  if (omitted > 0) {
+    overflow =
+      locale === "es"
+        ? `\n${omitted} negocios más sin listar.`
+        : `\n${omitted} more businesses were not listed.`;
+  }
+
+  return `${productMatches.entries
+    .map((entry, index) => productMatchSource(entry, index + 1))
+    .join("\n\n")}${overflow}`;
+}
+
 export function buildSupportPrompt(input: BuildSupportPromptInput): string {
   const catalog = planCatalog(input.plans, input.locale);
 
@@ -278,13 +335,15 @@ export function buildSupportPrompt(input: BuildSupportPromptInput): string {
 
   const hasBusinessProfile = (input.evidence.businessProfiles?.entries.length ?? 0) > 0;
 
+  const hasProductMatches = (input.evidence.productMatches?.entries.length ?? 0) > 0;
+
   let sources = "";
 
   if (input.evidence.entries.length > 0) {
     sources = input.evidence.entries
       .map((entry, index) => evidenceSource(entry, index + 1, input.locale))
       .join("\n\n");
-  } else if (!hasDirectory && !hasBusinessProfile) {
+  } else if (!hasDirectory && !hasBusinessProfile && !hasProductMatches) {
     sources = noEvidence(input.locale);
   }
 
@@ -297,6 +356,11 @@ export function buildSupportPrompt(input: BuildSupportPromptInput): string {
 
   const profilesTitle = input.locale === "es" ? "Fichas de negocios:" : "Business profiles:";
 
+  const productMatches = productMatchesSources(input.evidence.productMatches, input.locale);
+
+  const productMatchesTitle =
+    input.locale === "es" ? "Productos encontrados:" : "Product search results:";
+
   return [
     RULES[input.locale],
     "",
@@ -304,6 +368,7 @@ export function buildSupportPrompt(input: BuildSupportPromptInput): string {
     catalog,
     ...(directory.length > 0 ? ["", directoryTitle, directory] : []),
     ...(profiles.length > 0 ? ["", profilesTitle, profiles] : []),
+    ...(productMatches.length > 0 ? ["", productMatchesTitle, productMatches] : []),
     "",
     input.locale === "es" ? "Fuentes de evidencia:" : "Evidence sources:",
     sources,

@@ -4,6 +4,7 @@ import type {
   SupportDirectoryEntry,
   SupportEvidenceEntry,
   SupportEvidencePack,
+  SupportProductMatchEntry,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
 
 export type SupportAnswerValidationInput = {
@@ -121,9 +122,23 @@ function businessProfileText(entry: SupportBusinessProfileEntry): string {
   ].join(" ");
 }
 
+function productMatchText(entry: SupportProductMatchEntry): string {
+  const productText = entry.products
+    .map((product) => `${product.name} ${product.description ?? ""}`)
+    .join(" ");
+
+  return [
+    entry.businessName,
+    entry.businessAddress ?? "",
+    entry.businessPhone ?? "",
+    productText,
+  ].join(" ");
+}
+
 function evidenceAmounts(
   entries: readonly SupportEvidenceEntry[],
   profiles: readonly SupportBusinessProfileEntry[],
+  productMatches: readonly SupportProductMatchEntry[],
   plans: readonly Plan[],
 ): Set<number> {
   const result = new Set<number>();
@@ -157,6 +172,16 @@ function evidenceAmounts(
     }
   }
 
+  for (const match of productMatches) {
+    for (const product of match.products) {
+      result.add(product.price / 100);
+    }
+
+    for (const amount of amounts(productMatchText(match))) {
+      result.add(amount);
+    }
+  }
+
   return result;
 }
 
@@ -168,6 +193,7 @@ function evidencePhones(
   entries: readonly SupportEvidenceEntry[],
   directory: readonly SupportDirectoryEntry[],
   profiles: readonly SupportBusinessProfileEntry[],
+  productMatches: readonly SupportProductMatchEntry[],
 ): string[] {
   const result: string[] = [];
 
@@ -193,6 +219,14 @@ function evidencePhones(
     }
 
     result.push(...phoneDigits(businessProfileText(profile)));
+  }
+
+  for (const match of productMatches) {
+    if (match.businessPhone !== null) {
+      result.push(match.businessPhone.replace(/\D/g, ""));
+    }
+
+    result.push(...phoneDigits(productMatchText(match)));
   }
 
   return result;
@@ -269,6 +303,7 @@ function evidenceBusinessIds(
   entries: readonly SupportEvidenceEntry[],
   directory: readonly SupportDirectoryEntry[],
   profiles: readonly SupportBusinessProfileEntry[],
+  productMatches: readonly SupportProductMatchEntry[],
 ): Set<string> {
   const result = new Set<string>();
 
@@ -293,6 +328,14 @@ function evidenceBusinessIds(
     }
   }
 
+  for (const match of productMatches) {
+    result.add(match.businessId.toLowerCase());
+
+    for (const product of match.products) {
+      result.add(product.productId.toLowerCase());
+    }
+  }
+
   return result;
 }
 
@@ -301,12 +344,30 @@ export function validateSupportAnswer(
   input: SupportAnswerValidationInput,
 ): SupportAnswerValidation {
   const violations: string[] = [];
+
   const directory = input.evidence.directory?.entries ?? [];
+
   const profiles = input.evidence.businessProfiles?.entries ?? [];
-  const allowedAmounts = evidenceAmounts(input.evidence.entries, profiles, input.plans);
-  const allowedPhones = evidencePhones(input.evidence.entries, directory, profiles);
+
+  const productMatches = input.evidence.productMatches?.entries ?? [];
+
+  const allowedAmounts = evidenceAmounts(
+    input.evidence.entries,
+    profiles,
+    productMatches,
+    input.plans,
+  );
+
+  const allowedPhones = evidencePhones(input.evidence.entries, directory, profiles, productMatches);
+
   const allowedTimes = evidenceTimes(input.evidence.entries, directory, profiles);
-  const allowedBusinessIds = evidenceBusinessIds(input.evidence.entries, directory, profiles);
+
+  const allowedBusinessIds = evidenceBusinessIds(
+    input.evidence.entries,
+    directory,
+    profiles,
+    productMatches,
+  );
 
   for (const amount of amounts(reply)) {
     if (!allowedAmounts.has(amount)) {

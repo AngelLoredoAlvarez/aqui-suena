@@ -4,6 +4,7 @@ import type {
   SupportDirectoryEvidence,
   SupportEvidenceEntry,
   SupportEvidencePack,
+  SupportProductMatchEvidence,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
 
 export type SupportLinkKind = "business" | "product" | "flyer";
@@ -24,6 +25,7 @@ export type BuildSupportLinksInput = {
   readonly highlighted: readonly SupportEvidenceEntry[];
   readonly directory?: readonly SupportDirectoryEntry[];
   readonly profileLinks?: readonly SupportLink[];
+  readonly productLinks?: readonly SupportLink[];
 };
 
 export function citedEntries(evidence: SupportEvidencePack, reply: string): SupportEvidenceEntry[] {
@@ -66,6 +68,51 @@ export function buildBusinessProfileLinks(
     for (const product of entry.products) {
       if (!reply.includes(product.name)) continue;
 
+      push({
+        kind: "product",
+        businessId: entry.businessId,
+        productId: product.productId,
+        label: product.name,
+        channel: "organic",
+      });
+    }
+  }
+
+  return links;
+}
+
+export function buildProductMatchLinks(
+  productMatches: SupportProductMatchEvidence,
+  reply: string,
+): SupportLink[] {
+  const links: SupportLink[] = [];
+
+  const seen = new Set<string>();
+
+  const push = (link: SupportLink): void => {
+    const key = linkKey(link);
+
+    if (seen.has(key)) return;
+
+    seen.add(key);
+    links.push(link);
+  };
+
+  for (const entry of productMatches.entries) {
+    const citesBusiness = reply.includes(entry.businessName);
+
+    const citedProducts = entry.products.filter((product) => reply.includes(product.name));
+
+    if (!citesBusiness && citedProducts.length === 0) continue;
+
+    push({
+      kind: "business",
+      businessId: entry.businessId,
+      label: entry.businessName,
+      channel: "organic",
+    });
+
+    for (const product of citedProducts) {
       push({
         kind: "product",
         businessId: entry.businessId,
@@ -139,6 +186,15 @@ export function buildSupportLinks(input: BuildSupportLinksInput): SupportLink[] 
   }
 
   for (const link of input.profileLinks ?? []) {
+    const key = linkKey(link);
+
+    if (seen.has(key)) continue;
+
+    seen.add(key);
+    links.push(link);
+  }
+
+  for (const link of input.productLinks ?? []) {
     const key = linkKey(link);
 
     if (seen.has(key)) continue;

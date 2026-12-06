@@ -79,8 +79,24 @@ export type SupportBusinessProfileEvidence = {
   readonly entries: readonly SupportBusinessProfileEntry[];
 };
 
+export type SupportProductMatchEntry = {
+  readonly businessId: string;
+  readonly businessName: string;
+  readonly businessCategory: BusinessCategory;
+  readonly businessAddress: string | null;
+  readonly businessPhone: string | null;
+  readonly products: readonly SupportBusinessProduct[];
+  readonly totalProducts: number;
+};
+
+export type SupportProductMatchEvidence = {
+  readonly entries: readonly SupportProductMatchEntry[];
+  readonly totalBusinesses: number;
+};
+
 export type SupportEvidencePack = {
   readonly entries: readonly SupportEvidenceEntry[];
   readonly directory?: SupportDirectoryEvidence;
   readonly businessProfiles?: SupportBusinessProfileEvidence;
+  readonly productMatches?: SupportProductMatchEvidence;
 };

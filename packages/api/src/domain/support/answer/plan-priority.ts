@@ -15,6 +15,7 @@ export const HIGHLIGHTED_PLAN_LIMITS: HighlightedPlanLimits = {
 export type SelectHighlightedMatchesOptions = {
   readonly categories: ReadonlySet<BusinessCategory>;
   readonly citedBusinessIds: ReadonlySet<string>;
+  readonly eligibleBusinessIds?: ReadonlySet<string>;
   readonly limits?: HighlightedPlanLimits;
 };
 
@@ -36,6 +37,11 @@ export function selectHighlightedMatches(
     .filter((match) => match.planId !== "community")
     .filter((match) => !options.citedBusinessIds.has(match.businessId))
     .filter((match) => options.categories.has(match.category))
+    .filter(
+      (match) =>
+        options.eligibleBusinessIds === undefined ||
+        options.eligibleBusinessIds.has(match.businessId),
+    )
     .slice()
     .sort(
       (left, right) =>
