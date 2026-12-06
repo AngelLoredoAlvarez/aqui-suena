@@ -149,3 +149,6 @@ allowed only with disjoint surfaces and the parent owning git.
   `expiresAt`, the credential store persists it and drops the entry when it has
   passed, and credentials without a valid expiry keep working until the server
   answers 404. Verified with focused tests; no commits.
+- L10 (2026-12-06): Delivered in commits `a186204` (DB), `624649b` (API),
+  `9f9b37c` (UI) and `c58c61a` (docs); PR #213. Staging validation and privacy
+  approval remain pending.
