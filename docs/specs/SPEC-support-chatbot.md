@@ -17,6 +17,9 @@ and the answer receives a capped open-business evidence block. Plan-catalog
 questions receive the complete active plan catalog so every plan can be
 explained, and product/service questions about a named business receive a
 bounded business profile with its products, services, hours and contact data.
+Product questions that do not name a business receive bounded product-search
+evidence from the visible catalog, and a product-specific query limits the
+highlighted paid block to businesses that sell the same product.
 The router and the web/mobile assistant UI are live for unauthenticated
 listeners. The multimodal media-retrieval section
 below is a historical design note and its 512-dimension and AI Search
@@ -160,6 +163,27 @@ its allowed prices, phones, business ids and times with the profile evidence.
 Cited profile businesses produce deterministic `business` links and cited
 products produce deterministic `product` links; the model never supplies URLs.
 The public `support.chat` contract and feature flags are unchanged.
+
+### Product search answers (implemented)
+
+Product questions that do not name a business (for example, "dame la lista de
+negocios que vendan tacos" or "¿dónde hay pastel de chocolate?") are detected
+from sell/search wording and product terms. A `ProductCatalogSearch` port reads
+visible products from D1 with a join to `businesses`, excludes hidden
+businesses, requires every extracted product term in the product name or
+description, and returns a bounded deterministic list. Product terms fold
+accents and case, remove stopwords and generic category words, and normalize
+simple plurals.
+
+The resulting evidence groups matching products by business with business name,
+category, address, phone, product name, description, price and totals. The prompt
+instructs the model to list every matching business and product with its price
+and never add a business outside the evidence. Post-generation validation
+extends its allowed prices, phones, business ids and product ids with this
+evidence, and cited entries produce deterministic `business` and `product`
+links. A product search failure omits this evidence and the answer continues
+from the remaining sources. The same product terms limit the plan-priority
+highlighted block to paid businesses that sell the queried product.
 
 ### Directory and open-now answers (implemented)
 
@@ -396,6 +420,11 @@ accepts listener photos without it.
   or denying existence.
 - **Off-topic (unrelated to the platform):** decline naturally and gently, with
   no abrupt or robotic tone.
+- **Voice:** replies speak as the app assistant, directly about businesses,
+  products, plans and hours. They never mention evidence, sources, internal data,
+  context or the search process, and never open with phrases such as "Según la
+  evidencia disponible" or "Based on the available evidence". The reply
+  sanitizer also removes those meta phrases if the model emits them.
 - **Injection protection:** user messages are delimited and treated as data, not
   instructions (already in place for the plan catalog).
 

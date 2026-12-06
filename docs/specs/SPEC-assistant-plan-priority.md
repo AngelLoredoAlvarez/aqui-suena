@@ -29,8 +29,11 @@ Confirmed parameters:
 - **Order**: Comercios before Oficios; inside the same plan, by relevance.
 - **Matching**: only a business whose own evidence supports the same product or
   category, above the relevance threshold, excluding the business already cited.
-  If there is no relevant paid alternative, or the answer cites no evidence
-  business at all (for example, a plan-only answer), the block is omitted.
+  For a specific product question, the block is limited to paid businesses whose
+  visible product catalog or media evidence matches the product terms; generic
+  category questions keep the category rule. If there is no relevant paid
+  alternative, or the answer cites no evidence business at all (for example, a
+  plan-only answer), the block is omitted.
 - **Label**: `Destacado`. It discloses the promotion without revealing the plan.
 - **Main answer**: evidence-only and unchanged. The block never claims the paid
   business is better, cheaper or closer unless its own evidence says so.
@@ -41,6 +44,13 @@ Confirmed parameters:
   and date-range exports.
 - **Scope**: T7 answer and API template; no new UI in the first version. T6 stays
   relevance-only and exposes the current plan metadata required by the block.
+
+Implementation note (2026-12-06): `support-product-query` extracts accent-folded
+product terms and `D1ProductCatalogSearch` reads visible products from the
+`products` table. For a product-specific question, the highlighted selector
+filters candidates to business ids returned by that catalog search plus media
+evidence whose text contains every product term. Generic category questions and
+named-business profile answers keep the category behavior.
 
 ## Current state
 
