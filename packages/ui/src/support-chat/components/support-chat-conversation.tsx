@@ -1,4 +1,4 @@
-import { sendSupportChat } from "@aqui-suena/api/client";
+import { fetchSupportHistory, sendSupportChat } from "@aqui-suena/api/client";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { Icon, type IconName } from "@aqui-suena/ui/shared";
 import { BackButton } from "@aqui-suena/ui/shared/back-button";
@@ -7,9 +7,11 @@ import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scr
 import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
 import { ChipsScroller } from "@aqui-suena/ui/support-chat/components/chips-scroller";
 import { scrollChatToEnd } from "@aqui-suena/ui/support-chat/components/support-chat-scroll";
+import type { SupportCredentialStore } from "@aqui-suena/ui/support-chat/credential-store";
 import type {
   ChatLink,
   SupportChatController,
+  SupportChatHistoryLoader,
   SupportChatImage,
   SupportChatSend,
 } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
@@ -41,6 +43,8 @@ export type SupportChatConversationProps = {
   send?: SupportChatSend;
   pickImage?: () => Promise<SupportChatImage | null>;
   chat?: SupportChatController;
+  credentials?: SupportCredentialStore;
+  loadHistory?: SupportChatHistoryLoader;
 };
 
 function initials(label: string): string {
@@ -121,6 +125,8 @@ export function SupportChatConversation({
   send = (input) => sendSupportChat(input),
   pickImage,
   chat: injectedChat,
+  credentials,
+  loadHistory = (input) => fetchSupportHistory(input),
 }: SupportChatConversationProps) {
   const { dictionary, locale } = useLocale();
   const media = useMedia();
@@ -129,6 +135,8 @@ export function SupportChatConversation({
     send,
     greeting: dictionary.assistantGreeting,
     locale,
+    ...(credentials === undefined ? {} : { credentials }),
+    loadHistory,
   });
   const chat = injectedChat ?? ownChat;
   const { messages, pending, error, sendMessage } = chat;

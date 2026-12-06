@@ -1,8 +1,13 @@
 "use client";
 
-import { recordSupportLinkClick, sendSupportChat } from "@aqui-suena/api/client";
+import {
+  fetchSupportHistory,
+  recordSupportLinkClick,
+  sendSupportChat,
+} from "@aqui-suena/api/client";
 import {
   type ChatLink,
+  createSyncSupportCredentialStore,
   LandingSidebar,
   PersistentPlayer,
   PlayerDockLayout,
@@ -28,10 +33,20 @@ export default function AssistantPage() {
   const isMobile = !media.md;
   const [mounted, setMounted] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  // Recreated per render on purpose: during the static prerender `window` is
+  // absent, and the client render must hand the hook a store backed by
+  // localStorage. The hook keeps it in a ref and restores once.
+  const credentials = createSyncSupportCredentialStore(
+    typeof window === "undefined" ? undefined : window.localStorage,
+  );
+
   const chat = useSupportChat({
     send: sendSupportChat,
     greeting: dictionary.assistantGreeting,
     locale,
+    credentials,
+    loadHistory: fetchSupportHistory,
   });
 
   useEffect(() => {

@@ -172,6 +172,7 @@ describe("SupportChatScreen", () => {
         },
       ],
       pending: false,
+      restoring: false,
       error: false,
       sendMessage: vi.fn(async () => {}),
     };

@@ -6,10 +6,21 @@ export {
   SupportChatScreen,
   type SupportChatScreenProps,
 } from "@aqui-suena/ui/support-chat/components/support-chat-screen";
+export {
+  createAsyncSupportCredentialStore,
+  createSyncSupportCredentialStore,
+  SUPPORT_CREDENTIAL_STORAGE_KEY,
+  type SupportConversationCredential,
+  type SupportCredentialStore,
+} from "@aqui-suena/ui/support-chat/credential-store";
 export type {
   ChatLink,
   ChatMessage,
   SupportChatController,
+  SupportChatHistory,
+  SupportChatHistoryInput,
+  SupportChatHistoryLoader,
+  SupportChatHistoryMessage,
   SupportChatImage,
   SupportChatSend,
 } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";

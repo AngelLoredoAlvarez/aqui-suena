@@ -15,7 +15,7 @@ import { ScrollView, Text, YStack } from "tamagui";
 
 export type SupportChatScreenProps = Pick<
   SupportChatConversationProps,
-  "onClose" | "onOpenLink" | "send" | "pickImage" | "chat"
+  "onClose" | "onOpenLink" | "send" | "pickImage" | "chat" | "credentials" | "loadHistory"
 > & {
   onSelectBusiness?: (businessId: string) => void;
 };
@@ -26,6 +26,8 @@ export function SupportChatScreen({
   send,
   pickImage,
   chat,
+  credentials,
+  loadHistory,
   onSelectBusiness,
 }: SupportChatScreenProps) {
   const { dictionary } = useLocale();
@@ -62,6 +64,8 @@ export function SupportChatScreen({
             send={send}
             pickImage={pickImage}
             chat={chat}
+            credentials={credentials}
+            loadHistory={loadHistory}
           />
         </YStack>
 
