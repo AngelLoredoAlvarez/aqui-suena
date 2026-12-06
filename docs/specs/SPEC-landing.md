@@ -1,17 +1,18 @@
 # Spec: landing — Aquí Suena (by 17Labs)
 
-> **Status: partial (2026-12-01).** The shared responsive shell ships: mobile
+> **Status: partial (2026-12-06).** The shared responsive shell ships: mobile
 > header/search pill/assistant/language/menu + carousel + player dock; tablet/web
 > header + sponsored directory (300/380 px) + carousel detail panel with contact
 > rows/actions + dock; the web theme toggle works and persists. The tablet/web
 > sidebar search queries `search.businesses` with a 300 ms debounce and keeps the
 > last five searches locally; the mobile search pill opens the `/search` route
 > on native and web with categories, recent searches and results. Playback is
-> provided above the router, so the stream keeps running across navigation. The assistant, directory
-> detail routes and contact actions remain inert until they land. The web shell is verified at 390×844,
-> 1024×768 and 1440×900; the Android tablet build is verified headed on the
-> Pixel Tablet emulator (landing and `/search`), and the phone shares the same
-> components and is typechecked.
+> provided above the router, so the stream keeps running across navigation. The
+> assistant, directory detail routes and contact actions open their app routes;
+> on web the business detail renders its wide two-column layout from 768 px. The
+> web shell is verified at 390×844, 1024×768 and 1440×900; the Android tablet
+> build is verified headed on the Pixel Tablet emulator (landing and `/search`),
+> and the phone shares the same components and is typechecked.
 
 ## Objective
 
@@ -161,9 +162,10 @@ carousel labels ship in `es` and `en` with key parity.
   search screen (`/search`: categories, recents, filters, results, empty state;
   routed on native and web, with playback surviving the navigation), carousel
   auto-advance, arrows and drag, station selector, play/pause, move-player
-  control.
-- Inert until their routes land: assistant, assistant CTA, my businesses, legal
-  links, business cards, "Ver negocio", call/WhatsApp/directions.
+  control, the assistant route, business cards and the carousel "Ver negocio"
+  CTA opening the business detail on web (phone, tablet and wide layouts) and
+  native, and call/WhatsApp/directions opening the system handlers.
+- Inert: my businesses, the privacy notice and the terms and conditions links.
 
 ## Non-goals
 
