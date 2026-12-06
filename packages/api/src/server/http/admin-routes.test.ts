@@ -32,6 +32,7 @@ function fakeCore(overrides: Partial<WorkerCore> = {}): WorkerCore {
       media: directoryRepositories.media,
     }),
     mediaIngest: undefined,
+    mediaBackfill: undefined,
     mediaInsightRetriever: undefined,
     describeMediaImage: undefined,
     answerImage: undefined,
@@ -289,5 +290,128 @@ describe("handleAdminRequest content reports", () => {
     );
 
     expect(response?.status).toBe(400);
+  });
+});
+
+describe("handleAdminRequest media insight backfill", () => {
+  const ADMIN = { ADMIN_TOKEN: "secret" } as unknown as WorkerEnv;
+
+  function request(path: string, init: RequestInit = {}): Request {
+    return new Request(`https://worker.test${path}`, {
+      ...init,
+      headers: {
+        authorization: "Bearer secret",
+        ...init.headers,
+      },
+    });
+  }
+
+  function summary(overrides: Record<string, unknown> = {}) {
+    return {
+      attempted: 2,
+      ready: 1,
+      failed: 1,
+      skipped: 0,
+      remaining: 3,
+      budgetExhausted: false,
+      disabled: false,
+      ...overrides,
+    };
+  }
+
+  function backfill(result = summary()) {
+    const limits: Array<number | undefined> = [];
+
+    return {
+      limits,
+      async execute(input: { limit?: number } = {}) {
+        limits.push(input.limit);
+
+        return result;
+      },
+    };
+  }
+
+  it("returns 404 without a matching admin token", async () => {
+    const response = await handleAdminRequest(
+      new Request("https://worker.test/admin/backfill-media-insights", { method: "POST" }),
+      ADMIN,
+      fakeCore({ mediaBackfill: backfill() }),
+    );
+
+    expect(response?.status).toBe(404);
+  });
+
+  it("rejects non-POST requests", async () => {
+    const response = await handleAdminRequest(
+      request("/admin/backfill-media-insights"),
+      ADMIN,
+      fakeCore({ mediaBackfill: backfill() }),
+    );
+
+    expect(response?.status).toBe(405);
+  });
+
+  it("returns 503 when the backfill is not configured", async () => {
+    const response = await handleAdminRequest(
+      request("/admin/backfill-media-insights", { method: "POST" }),
+      ADMIN,
+      fakeCore(),
+    );
+
+    expect(response?.status).toBe(503);
+  });
+
+  it("runs the backfill with a valid limit", async () => {
+    const job = backfill();
+
+    const response = await handleAdminRequest(
+      request("/admin/backfill-media-insights?limit=3", { method: "POST" }),
+      ADMIN,
+      fakeCore({ mediaBackfill: job }),
+    );
+
+    expect(response?.status).toBe(200);
+    expect(await response?.json()).toEqual(summary());
+    expect(job.limits).toEqual([3]);
+  });
+
+  it("uses the default limit when none is given", async () => {
+    const job = backfill();
+
+    const response = await handleAdminRequest(
+      request("/admin/backfill-media-insights", { method: "POST" }),
+      ADMIN,
+      fakeCore({ mediaBackfill: job }),
+    );
+
+    expect(response?.status).toBe(200);
+    expect(job.limits).toEqual([undefined]);
+  });
+
+  it.each(["0", "21", "1.5", "abc", "-1"])("rejects an invalid limit of %s", async (limit) => {
+    const job = backfill();
+
+    const response = await handleAdminRequest(
+      request(`/admin/backfill-media-insights?limit=${limit}`, { method: "POST" }),
+      ADMIN,
+      fakeCore({ mediaBackfill: job }),
+    );
+
+    expect(response?.status).toBe(400);
+    expect(job.limits).toEqual([]);
+  });
+
+  it("returns 409 when the media context flag is disabled", async () => {
+    const job = backfill(summary({ disabled: true, attempted: 0, remaining: 13 }));
+
+    const response = await handleAdminRequest(
+      request("/admin/backfill-media-insights", { method: "POST" }),
+      ADMIN,
+      fakeCore({ mediaBackfill: job }),
+    );
+
+    expect(response?.status).toBe(409);
+    expect(await response?.json()).toMatchObject({ disabled: true, remaining: 13 });
   });
 });
