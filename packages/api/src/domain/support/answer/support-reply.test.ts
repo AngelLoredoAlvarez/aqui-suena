@@ -87,4 +87,45 @@ describe("sanitizeSupportReply", () => {
       "Encuentra la ferretería abierta en la app.",
     );
   });
+
+  it("removes evidence meta phrases from the start of the reply", () => {
+    expect(
+      sanitizeSupportReply("Según la evidencia disponible, en Taquería Casa Rosa venden tacos."),
+    ).toBe("En Taquería Casa Rosa venden tacos.");
+    expect(
+      sanitizeSupportReply("De acuerdo con la información disponible, Tacos El Profe vende tacos."),
+    ).toBe("Tacos El Profe vende tacos.");
+    expect(sanitizeSupportReply("Con base en los datos disponibles, hay tres taquerías.")).toBe(
+      "Hay tres taquerías.",
+    );
+    expect(
+      sanitizeSupportReply("Based on the available evidence, Tacos El Profe sells tacos."),
+    ).toBe("Tacos El Profe sells tacos.");
+    expect(
+      sanitizeSupportReply("According to the available information, three taquerías sell tacos."),
+    ).toBe("Three taquerías sell tacos.");
+  });
+
+  it("removes evidence meta phrases after a sentence boundary", () => {
+    expect(
+      sanitizeSupportReply(
+        "Los tacos están en Taquería Casa Rosa. Según la evidencia disponible, también hay pastor.",
+      ),
+    ).toBe("Los tacos están en Taquería Casa Rosa. También hay pastor.");
+  });
+
+  it("removes comma-delimited evidence meta phrases", () => {
+    expect(
+      sanitizeSupportReply("En Taquería Casa Rosa, según la evidencia disponible, venden tacos."),
+    ).toBe("En Taquería Casa Rosa, venden tacos.");
+  });
+
+  it("keeps factual uses that are not evidence meta phrases", () => {
+    expect(sanitizeSupportReply("Según el horario, abre a las 9.")).toBe(
+      "Según el horario, abre a las 9.",
+    );
+    expect(sanitizeSupportReply("La evidencia está en el flyer.")).toBe(
+      "La evidencia está en el flyer.",
+    );
+  });
 });

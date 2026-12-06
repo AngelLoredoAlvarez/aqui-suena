@@ -417,4 +417,14 @@ describe("buildSupportPrompt", () => {
     expect(prompt).toContain("2 negocios más sin listar");
     expect(prompt).not.toContain("No se encontró evidencia de media");
   });
+
+  it("forbids evidence meta phrases in the reply voice", () => {
+    const spanish = buildSupportPrompt({ locale: "es", plans, evidence: { entries: [] } });
+    const english = buildSupportPrompt({ locale: "en", plans, evidence: { entries: [] } });
+
+    expect(spanish).toContain("No menciones evidencia");
+    expect(spanish).toContain("según la evidencia disponible");
+    expect(english).toContain("Do not mention evidence");
+    expect(english).toContain("based on the available evidence");
+  });
 });
