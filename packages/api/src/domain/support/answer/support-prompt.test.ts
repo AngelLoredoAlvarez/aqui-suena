@@ -1,6 +1,7 @@
 import { ENTITLEMENTS } from "@aqui-suena/api/domain/plans/entitlements";
 import type { Plan } from "@aqui-suena/api/domain/plans/plans";
 import type {
+  SupportBusinessProfileEntry,
   SupportDirectoryEntry,
   SupportEvidenceEntry,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
@@ -46,6 +47,44 @@ function directoryEntry(overrides: Partial<SupportDirectoryEntry> = {}): Support
     timezone: "America/Mexico_City",
     openNow: true,
     closesAt: "15:00",
+    ...overrides,
+  };
+}
+
+function businessProfileEntry(
+  overrides: Partial<SupportBusinessProfileEntry> = {},
+): SupportBusinessProfileEntry {
+  return {
+    businessId: "biz-bakery",
+    businessName: "Repostería La Dulce",
+    businessCategory: "food",
+    businessAddress: "Calle Reforma 10",
+    businessPhone: "+525512345678",
+    hours: [
+      { id: "hour-bakery", businessId: "biz-bakery", day: 6, openMinute: 540, closeMinute: 900 },
+    ],
+    currentLocalTime: "2026-12-05 12:00",
+    timezone: "America/Mexico_City",
+    openNow: true,
+    closesAt: "15:00",
+    products: [
+      {
+        productId: "prod-cake",
+        name: "Pastel de chocolate",
+        description: "Pastel húmedo de chocolate",
+        price: 25000,
+      },
+    ],
+    productTotal: 1,
+    services: [
+      {
+        serviceId: "svc-delivery",
+        name: "Entrega a domicilio",
+        description: "Entrega en Rioverde",
+        basePrice: 5000,
+      },
+    ],
+    serviceTotal: 1,
     ...overrides,
   };
 }
@@ -148,6 +187,112 @@ describe("buildSupportPrompt", () => {
     expect(english).toContain("even if the user writes in another language");
     expect(english).toContain('use "the app"');
     expect(english).toContain("Do not write URLs");
+  });
+
+  it("instructs the model to explain every plan with audience, benefits and price", () => {
+    const spanish = buildSupportPrompt({ locale: "es", plans, evidence: { entries: [] } });
+    const english = buildSupportPrompt({ locale: "en", plans, evidence: { entries: [] } });
+
+    expect(spanish).toContain("explica cada plan");
+    expect(spanish).toContain("para quién es");
+    expect(spanish).toContain("beneficios");
+    expect(spanish).toContain("precio mensual");
+    expect(english).toContain("explain every plan");
+    expect(english).toContain("intended audience");
+    expect(english).toContain("benefits");
+    expect(english).toContain("monthly price");
+  });
+
+  it("includes the business profile with products, services, prices and hours", () => {
+    const prompt = buildSupportPrompt({
+      locale: "es",
+      plans,
+      evidence: {
+        entries: [],
+        businessProfiles: { entries: [businessProfileEntry()] },
+      },
+    });
+
+    expect(prompt).toContain("Repostería La Dulce");
+    expect(prompt).toContain("category: food");
+    expect(prompt).toContain("Calle Reforma 10");
+    expect(prompt).toContain("+525512345678");
+    expect(prompt).toContain("sáb 9:00–15:00");
+    expect(prompt).toContain("current_local_time: 2026-12-05 12:00");
+    expect(prompt).toContain("open_now: true");
+    expect(prompt).toContain("closes_at: 15:00");
+    expect(prompt).toContain("Pastel de chocolate");
+    expect(prompt).toContain("Pastel húmedo de chocolate");
+    expect(prompt).toContain("$250.00 MXN");
+    expect(prompt).toContain("Entrega a domicilio");
+    expect(prompt).toContain("Entrega en Rioverde");
+    expect(prompt).toContain("$50.00 MXN");
+  });
+
+  it("marks empty product and service lists instead of omitting them", () => {
+    const prompt = buildSupportPrompt({
+      locale: "es",
+      plans,
+      evidence: {
+        entries: [],
+        businessProfiles: {
+          entries: [
+            businessProfileEntry({ products: [], productTotal: 0, services: [], serviceTotal: 0 }),
+          ],
+        },
+      },
+    });
+
+    expect(prompt).toContain("products: none");
+    expect(prompt).toContain("services: none");
+  });
+
+  it("reports products and services left out by the cap", () => {
+    const prompt = buildSupportPrompt({
+      locale: "es",
+      plans,
+      evidence: {
+        entries: [],
+        businessProfiles: { entries: [businessProfileEntry({ productTotal: 12 })] },
+      },
+    });
+
+    expect(prompt).toContain("product_total: 12");
+    expect(prompt).toContain("products_not_listed: 11");
+  });
+
+  it("does not claim there is no evidence when a business profile exists", () => {
+    const prompt = buildSupportPrompt({
+      locale: "es",
+      plans,
+      evidence: {
+        entries: [],
+        businessProfiles: { entries: [businessProfileEntry()] },
+      },
+    });
+
+    expect(prompt).not.toContain("No se encontró evidencia de media");
+  });
+
+  it("instructs the model to use every listed product and service without inventing", () => {
+    const spanish = buildSupportPrompt({
+      locale: "es",
+      plans,
+      evidence: { entries: [], businessProfiles: { entries: [businessProfileEntry()] } },
+    });
+
+    const english = buildSupportPrompt({
+      locale: "en",
+      plans,
+      evidence: { entries: [], businessProfiles: { entries: [businessProfileEntry()] } },
+    });
+
+    expect(spanish).toContain("ficha de negocio");
+    expect(spanish).toContain("incluye cada producto o servicio");
+    expect(spanish).toContain("no inventes productos");
+    expect(english).toContain("business profile");
+    expect(english).toContain("include every listed product or service");
+    expect(english).toContain("do not invent products");
   });
 
   it("includes directory evidence with local time, open_now and closing time", () => {

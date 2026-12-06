@@ -7,6 +7,7 @@ import {
   VectorPlanCatalogRetriever,
 } from "@aqui-suena/api/domain/support/answer/plan-catalog";
 import { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/answer/use-cases/answer-support-question";
+import { BuildBusinessProfileEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-business-profile-evidence";
 import { BuildDirectoryEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-directory-evidence";
 import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-support-evidence";
 import type { AiBudgetPolicy } from "@aqui-suena/api/domain/support/budget/ai-budget";
@@ -326,8 +327,17 @@ export function createWorkerApp(
 
   const assistantMetrics = new D1AssistantMetrics(env.aqui_suena_db);
 
+  const businessDirectoryReader = new D1BusinessDirectoryReader(env.aqui_suena_db);
+
   const supportDirectory = new BuildDirectoryEvidence({
-    directory: new D1BusinessDirectoryReader(env.aqui_suena_db),
+    directory: businessDirectoryReader,
+    now: () => new Date(),
+  });
+
+  const supportProfile = new BuildBusinessProfileEvidence({
+    directory: businessDirectoryReader,
+    products: directoryRepositories.product,
+    services: directoryRepositories.service,
     now: () => new Date(),
   });
 
@@ -339,6 +349,7 @@ export function createWorkerApp(
           media: core.mediaInsightRetriever,
           evidence: core.supportEvidence,
           directory: supportDirectory,
+          profile: supportProfile,
           answer: new BudgetedSupportAnswerModel(
             new WorkersAiSupportAnswerModel(ai, undefined, gatewayId),
             core.aiBudget,

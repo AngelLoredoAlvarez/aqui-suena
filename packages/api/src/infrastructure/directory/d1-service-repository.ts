@@ -53,6 +53,20 @@ export class D1ServiceRepository implements ServiceRepository {
     );
   }
 
+  async listAllByBusiness(businessId: string): Promise<Service[]> {
+    const results = await this.db
+      .prepare(
+        `SELECT id, business_id, name, description, base_price, created_at, updated_at
+        FROM services
+        WHERE business_id = ?
+        ORDER BY created_at, id`,
+      )
+      .bind(businessId)
+      .all();
+
+    return results.results.map((row) => this.mapRow(row as ServiceRow));
+  }
+
   async create(data: CreateServiceInput): Promise<Service> {
     const id = crypto.randomUUID();
     const now = toEpoch(new Date());

@@ -2,6 +2,7 @@ import { ENTITLEMENTS } from "@aqui-suena/api/domain/plans/entitlements";
 import type { Plan } from "@aqui-suena/api/domain/plans/plans";
 import { validateSupportAnswer } from "@aqui-suena/api/domain/support/answer/support-answer-validation";
 import type {
+  SupportBusinessProfileEntry,
   SupportDirectoryEntry,
   SupportEvidenceEntry,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
@@ -66,6 +67,51 @@ function directoryEntry(overrides: Partial<SupportDirectoryEntry> = {}): Support
 
 function validate(reply: string, entries: SupportEvidenceEntry[] = [entry()]) {
   return validateSupportAnswer(reply, { evidence: { entries }, plans });
+}
+
+function businessProfileEntry(
+  overrides: Partial<SupportBusinessProfileEntry> = {},
+): SupportBusinessProfileEntry {
+  return {
+    businessId: "biz-bakery",
+    businessName: "Repostería La Dulce",
+    businessCategory: "food",
+    businessAddress: "Calle Reforma 10",
+    businessPhone: "+525512345678",
+    hours: [
+      { id: "hour-bakery", businessId: "biz-bakery", day: 6, openMinute: 540, closeMinute: 900 },
+    ],
+    currentLocalTime: "2026-12-05 12:00",
+    timezone: "America/Mexico_City",
+    openNow: true,
+    closesAt: "15:00",
+    products: [
+      {
+        productId: "prod-cake",
+        name: "Pastel de chocolate",
+        description: "Pastel húmedo de chocolate",
+        price: 25000,
+      },
+    ],
+    productTotal: 1,
+    services: [
+      {
+        serviceId: "svc-delivery",
+        name: "Entrega a domicilio",
+        description: "Entrega en Rioverde",
+        basePrice: 5000,
+      },
+    ],
+    serviceTotal: 1,
+    ...overrides,
+  };
+}
+
+function validateBusinessProfile(reply: string, profile = businessProfileEntry()) {
+  return validateSupportAnswer(reply, {
+    evidence: { entries: [], businessProfiles: { entries: [profile] } },
+    plans,
+  });
 }
 
 function validateDirectory(reply: string, directoryEntryValue = directoryEntry()) {
@@ -157,6 +203,45 @@ describe("validateSupportAnswer", () => {
 
     expect(result.valid).toBe(false);
     expect(result.violations).toContain("phone:525599999999");
+  });
+
+  it("accepts product and service prices from the business profile", () => {
+    const result = validateBusinessProfile(
+      "Repostería La Dulce vende Pastel de chocolate a $250.00 MXN y Entrega a domicilio desde $50.00 MXN.",
+    );
+
+    expect(result.valid).toBe(true);
+    expect(result.violations).toEqual([]);
+  });
+
+  it("rejects an invented business-profile product price", () => {
+    const result = validateBusinessProfile("El Pastel de chocolate cuesta $300.00 MXN.");
+
+    expect(result.valid).toBe(false);
+    expect(result.violations).toContain("price:300");
+  });
+
+  it("rejects an invented business-profile service price", () => {
+    const result = validateBusinessProfile("La Entrega a domicilio cuesta $80.00 MXN.");
+
+    expect(result.valid).toBe(false);
+    expect(result.violations).toContain("price:80");
+  });
+
+  it("accepts business-profile contact, hours and current local time", () => {
+    const result = validateBusinessProfile(
+      "Repostería La Dulce, Calle Reforma 10, +52 55 1234 5678, abre de 9:00 a 15:00; son las 12:00.",
+    );
+
+    expect(result.valid).toBe(true);
+    expect(result.violations).toEqual([]);
+  });
+
+  it("rejects an invented business-profile time", () => {
+    const result = validateBusinessProfile("Repostería La Dulce cierra a las 18:00.");
+
+    expect(result.valid).toBe(false);
+    expect(result.violations).toContain("time:18:00");
   });
 
   it("accepts the directory business id from the evidence", () => {

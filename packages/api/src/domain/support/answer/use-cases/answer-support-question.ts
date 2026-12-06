@@ -9,24 +9,29 @@ import type { PlanCatalogRetriever } from "@aqui-suena/api/domain/support/answer
 import { selectHighlightedMatches } from "@aqui-suena/api/domain/support/answer/plan-priority";
 import type { SupportAnswerModel } from "@aqui-suena/api/domain/support/answer/support-answer-model";
 import { validateSupportAnswer } from "@aqui-suena/api/domain/support/answer/support-answer-validation";
+import { isProductOrServiceQuestion } from "@aqui-suena/api/domain/support/answer/support-business-profile-intent";
 import { isDirectoryOrHoursQuestion } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
 import type {
+  SupportBusinessProfileEvidence,
   SupportDirectoryEvidence,
   SupportEvidencePack,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/answer/support-fallbacks";
 import type { SupportLink } from "@aqui-suena/api/domain/support/answer/support-links";
 import {
+  buildBusinessProfileLinks,
   buildSupportLinks,
   citedDirectoryEntries,
   citedEntries,
 } from "@aqui-suena/api/domain/support/answer/support-links";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
+import { isPlanCatalogQuestion } from "@aqui-suena/api/domain/support/answer/support-plan-catalog-intent";
 import { buildSupportPrompt } from "@aqui-suena/api/domain/support/answer/support-prompt";
 import {
   isExplicitAppNameQuestion,
   sanitizeSupportReply,
 } from "@aqui-suena/api/domain/support/answer/support-reply";
+import type { BuildBusinessProfileEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-business-profile-evidence";
 import type { BuildDirectoryEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-directory-evidence";
 import type { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-support-evidence";
 import { AiBudgetExceededError } from "@aqui-suena/api/domain/support/budget/ai-budget";
@@ -75,6 +80,7 @@ export type AnswerSupportQuestionDeps = {
   readonly media?: Pick<MediaInsightRetriever, "retrieve">;
   readonly evidence?: Pick<BuildSupportEvidence, "build">;
   readonly directory?: Pick<BuildDirectoryEvidence, "build">;
+  readonly profile?: Pick<BuildBusinessProfileEvidence, "build">;
   readonly answer?: SupportAnswerModel;
   readonly plan?: Pick<AccountPlanResolver, "resolve">;
   readonly flags?: Pick<FeatureFlags, "isEnabled">;
@@ -107,13 +113,20 @@ export class AnswerSupportQuestion {
     }
 
     const mediaEnabled = await this.mediaEnabled();
-    const directoryIntent =
-      this.deps.directory !== undefined && isDirectoryOrHoursQuestion(input.message);
 
-    const [plans, matches, directory] = await Promise.all([
+    const profileIntent =
+      this.deps.profile !== undefined && isProductOrServiceQuestion(input.message);
+
+    const directoryIntent =
+      !profileIntent &&
+      this.deps.directory !== undefined &&
+      isDirectoryOrHoursQuestion(input.message);
+
+    const [plans, matches, directory, profile] = await Promise.all([
       this.plans(input.message),
       this.matches(input.message, mediaEnabled),
       this.directoryEvidence(directoryIntent),
+      this.profileEvidence(profileIntent, input.message),
     ]);
 
     if (directoryIntent && directory !== null && directory.totalOpen === 0) {
@@ -121,10 +134,17 @@ export class AnswerSupportQuestion {
     }
 
     const plannedMatches = await this.withAccountPlans(matches);
+
     const mediaEvidence = await this.buildEvidence(plannedMatches, MAIN_EVIDENCE_LIMIT);
-    const evidence: SupportEvidencePack =
-      directory === null ? mediaEvidence : { ...mediaEvidence, directory };
+
+    const evidence: SupportEvidencePack = {
+      ...mediaEvidence,
+      ...(directory === null ? {} : { directory }),
+      ...(profile === null ? {} : { businessProfiles: profile }),
+    };
+
     const system = buildSupportPrompt({ locale: input.locale, plans, evidence });
+
     const user = `<user_message>${input.message}</user_message>`;
 
     let reply: string;
@@ -161,12 +181,19 @@ export class AnswerSupportQuestion {
     });
 
     const highlighted = await this.highlighted(plannedMatches, evidence, reply);
+
     const block = this.highlightedBlock(highlighted, input.locale);
+
+    const profileLinks =
+      evidence.businessProfiles === undefined
+        ? []
+        : buildBusinessProfileLinks(evidence.businessProfiles, reply);
 
     const links = buildSupportLinks({
       cited: citedEntries(evidence, reply),
       directory:
         evidence.directory === undefined ? [] : citedDirectoryEntries(evidence.directory, reply),
+      profileLinks,
       highlighted: highlighted.entries,
     });
 
@@ -325,6 +352,10 @@ export class AnswerSupportQuestion {
 
   private async plans(message: string) {
     try {
+      if (this.deps.plans.retrieveAll !== undefined && isPlanCatalogQuestion(message)) {
+        return await this.deps.plans.retrieveAll();
+      }
+
       return await this.deps.plans.retrieve(message);
     } catch (error) {
       this.report("support-answer: plan retrieval failed", error);
@@ -347,6 +378,23 @@ export class AnswerSupportQuestion {
       this.report("support-answer: media retrieval failed", error);
 
       return [];
+    }
+  }
+
+  private async profileEvidence(
+    enabled: boolean,
+    message: string,
+  ): Promise<SupportBusinessProfileEvidence | null> {
+    if (!enabled || this.deps.profile === undefined) {
+      return null;
+    }
+
+    try {
+      return await this.deps.profile.build(message);
+    } catch (error) {
+      this.report("support-answer: business profile build failed", error);
+
+      return { entries: [] };
     }
   }
 

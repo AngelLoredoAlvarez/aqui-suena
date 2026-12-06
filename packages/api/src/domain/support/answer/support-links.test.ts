@@ -1,10 +1,12 @@
 import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import type {
+  SupportBusinessProfileEntry,
   SupportDirectoryEntry,
   SupportEvidenceEntry,
   SupportEvidencePack,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import {
+  buildBusinessProfileLinks,
   buildSupportLinks,
   citedDirectoryEntries,
   citedEntries,
@@ -60,6 +62,35 @@ function directoryEntry(
   };
 }
 
+function businessProfileEntry(
+  overrides: Partial<SupportBusinessProfileEntry> = {},
+): SupportBusinessProfileEntry {
+  return {
+    businessId: "biz-bakery",
+    businessName: "Repostería La Dulce",
+    businessCategory: "food",
+    businessAddress: null,
+    businessPhone: null,
+    hours: [],
+    currentLocalTime: "2026-12-05 12:00",
+    timezone: "America/Mexico_City",
+    openNow: true,
+    closesAt: "15:00",
+    products: [
+      {
+        productId: "prod-cake",
+        name: "Pastel de chocolate",
+        description: "Pastel húmedo de chocolate",
+        price: 25000,
+      },
+    ],
+    productTotal: 1,
+    services: [],
+    serviceTotal: 0,
+    ...overrides,
+  };
+}
+
 function pack(entries: readonly SupportEvidenceEntry[]): SupportEvidencePack {
   return { entries };
 }
@@ -94,7 +125,66 @@ describe("citedDirectoryEntries", () => {
   });
 });
 
+describe("buildBusinessProfileLinks", () => {
+  it("links a cited business and its cited product", () => {
+    const links = buildBusinessProfileLinks(
+      { entries: [businessProfileEntry()] },
+      "Repostería La Dulce vende Pastel de chocolate a $250.00 MXN.",
+    );
+
+    expect(links).toEqual<SupportLink[]>([
+      {
+        kind: "business",
+        businessId: "biz-bakery",
+        label: "Repostería La Dulce",
+        channel: "organic",
+      },
+      {
+        kind: "product",
+        businessId: "biz-bakery",
+        productId: "prod-cake",
+        label: "Pastel de chocolate",
+        channel: "organic",
+      },
+    ]);
+  });
+
+  it("does not link a product the answer did not cite", () => {
+    const links = buildBusinessProfileLinks(
+      { entries: [businessProfileEntry()] },
+      "Repostería La Dulce está en Rioverde.",
+    );
+
+    expect(links).toEqual([
+      {
+        kind: "business",
+        businessId: "biz-bakery",
+        label: "Repostería La Dulce",
+        channel: "organic",
+      },
+    ]);
+  });
+});
+
 describe("buildSupportLinks", () => {
+  it("merges and deduplicates profile links", () => {
+    const links = buildSupportLinks({
+      cited: [],
+      highlighted: [],
+      profileLinks: [
+        {
+          kind: "business",
+          businessId: "biz-bakery",
+          label: "Repostería La Dulce",
+          channel: "organic",
+        },
+      ],
+    });
+
+    expect(links).toHaveLength(1);
+    expect(links[0]?.businessId).toBe("biz-bakery");
+  });
+
   it("links cited directory entries as business links without media ids", () => {
     const links = buildSupportLinks({
       cited: [],

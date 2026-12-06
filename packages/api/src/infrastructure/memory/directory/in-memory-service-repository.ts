@@ -26,6 +26,10 @@ export class InMemoryServiceRepository implements ServiceRepository {
     return paginateOffsetRows(owned, input, toServicePoint);
   }
 
+  async listAllByBusiness(businessId: string): Promise<Service[]> {
+    return this.services.filter((service) => service.businessId === businessId);
+  }
+
   async create(input: CreateServiceInput): Promise<Service> {
     const service: Service = {
       id: crypto.randomUUID(),

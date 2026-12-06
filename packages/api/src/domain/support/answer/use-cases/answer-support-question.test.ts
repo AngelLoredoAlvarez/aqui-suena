@@ -6,6 +6,7 @@ import type {
   SupportAnswerModelResult,
 } from "@aqui-suena/api/domain/support/answer/support-answer-model";
 import type {
+  SupportBusinessProfileEntry,
   SupportDirectoryEntry,
   SupportEvidenceEntry,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
@@ -114,6 +115,37 @@ function directoryEntry(overrides: Partial<SupportDirectoryEntry> = {}): Support
     timezone: "America/Mexico_City",
     openNow: true,
     closesAt: "15:00",
+    ...overrides,
+  };
+}
+
+function businessProfileEntry(
+  overrides: Partial<SupportBusinessProfileEntry> = {},
+): SupportBusinessProfileEntry {
+  return {
+    businessId: "biz-bakery",
+    businessName: "Repostería La Dulce",
+    businessCategory: "food",
+    businessAddress: "Calle Reforma 10",
+    businessPhone: "+525512345678",
+    hours: [
+      { id: "hour-bakery", businessId: "biz-bakery", day: 6, openMinute: 540, closeMinute: 900 },
+    ],
+    currentLocalTime: "2026-12-05 12:00",
+    timezone: "America/Mexico_City",
+    openNow: true,
+    closesAt: "15:00",
+    products: [
+      {
+        productId: "prod-cake",
+        name: "Pastel de chocolate",
+        description: "Pastel húmedo de chocolate",
+        price: 25000,
+      },
+    ],
+    productTotal: 1,
+    services: [],
+    serviceTotal: 0,
     ...overrides,
   };
 }
@@ -269,6 +301,65 @@ describe("AnswerSupportQuestion", () => {
     expect(result.links).toEqual([]);
     expect(evidence.calls).toEqual([]);
     expect(metrics.events).toEqual([]);
+  });
+
+  it("uses the full plan catalog for a plan-catalog question", async () => {
+    const tradesPlan: Plan = {
+      id: "trades",
+      name: "Oficios & Servicios",
+      audience: "Prestadores de servicios.",
+      description: "Consigue clientes para tus servicios.",
+      benefits: ["Perfil de servicios", "Contacto directo"],
+      priceMonthly: 9900,
+      priceAnnual: 99000,
+      currency: "MXN",
+      active: true,
+      entitlements: ENTITLEMENTS.trades,
+    };
+
+    const catalog = [...plans, tradesPlan];
+
+    const answer = new FakeAnswer();
+
+    let retrieveCalls = 0;
+
+    let retrieveAllCalls = 0;
+
+    answer.reply =
+      "La app maneja tres planes: Comunidad, Oficios & Servicios y Comercios & Catálogo.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: {
+        async retrieve() {
+          retrieveCalls += 1;
+
+          return plans;
+        },
+        async retrieveAll() {
+          retrieveAllCalls += 1;
+
+          return catalog;
+        },
+      },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({ message: "¿cuántos planes manejan?", locale: "es" });
+
+    const system = answer.calls[0]?.system ?? "";
+
+    expect(result.fallback).toBe(false);
+    expect(retrieveAllCalls).toBe(1);
+    expect(retrieveCalls).toBe(0);
+    expect(system).toContain("Comunidad");
+    expect(system).toContain("Oficios & Servicios");
+    expect(system).toContain("Comercios & Catálogo");
+    expect(system).toContain("Contacto directo");
+    expect(system).toContain("Perfil de servicios");
+    expect(system).toContain("Catálogo");
   });
 
   it("builds media evidence and appends the highlighted paid block", async () => {
@@ -950,6 +1041,127 @@ describe("AnswerSupportQuestion", () => {
     expect(answer.calls[0]?.system).toContain("open_now: true");
     expect(answer.calls[0]?.system).not.toContain("No se encontró evidencia de media");
     expect(metrics.events).toEqual([]);
+  });
+
+  it("answers a product question from the named business profile", async () => {
+    const answer = new FakeAnswer();
+    let directoryCalls = 0;
+    let profileCalls = 0;
+
+    answer.reply =
+      "Repostería La Dulce vende Pastel de chocolate a $250.00 MXN. Está en Calle Reforma 10 y cierra a las 15:00.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory: {
+        async build() {
+          directoryCalls += 1;
+
+          return { entries: [], totalOpen: 0 };
+        },
+      },
+      profile: {
+        async build() {
+          profileCalls += 1;
+
+          return { entries: [businessProfileEntry()] };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "¿qué vende Repostería La Dulce?",
+      locale: "es",
+    });
+
+    const system = answer.calls[0]?.system ?? "";
+
+    expect(result.fallback).toBe(false);
+    expect(directoryCalls).toBe(0);
+    expect(profileCalls).toBe(1);
+    expect(system).toContain("Repostería La Dulce");
+    expect(system).toContain("Pastel de chocolate");
+    expect(system).toContain("$250.00 MXN");
+    expect(system).toContain("Calle Reforma 10");
+    expect(system).toContain("open_now: true");
+    expect(result.links).toEqual([
+      {
+        kind: "business",
+        businessId: "biz-bakery",
+        label: "Repostería La Dulce",
+        channel: "organic",
+      },
+      {
+        kind: "product",
+        businessId: "biz-bakery",
+        productId: "prod-cake",
+        label: "Pastel de chocolate",
+        channel: "organic",
+      },
+    ]);
+  });
+
+  it("rejects an invented product price from the business profile", async () => {
+    const answer = new FakeAnswer();
+
+    answer.reply = "Repostería La Dulce vende Pastel de chocolate a $300.00 MXN.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      profile: {
+        async build() {
+          return { entries: [businessProfileEntry()] };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "¿qué vende Repostería La Dulce?",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(true);
+    expect(result.reply).toContain("No tengo evidencia suficiente");
+    expect(result.links).toEqual([]);
+  });
+
+  it("does not build a business profile for a plan question", async () => {
+    const answer = new FakeAnswer();
+    let profileCalls = 0;
+
+    answer.reply =
+      "La app maneja tres planes: Comunidad, Oficios & Servicios y Comercios & Catálogo.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: {
+        retrieve: async () => plans,
+        retrieveAll: async () => plans,
+      },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      profile: {
+        async build() {
+          profileCalls += 1;
+
+          return { entries: [] };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({ message: "¿cuántos planes manejan?", locale: "es" });
+
+    expect(result.fallback).toBe(false);
+    expect(profileCalls).toBe(0);
   });
 
   it("returns the deterministic no-open fallback without calling the model", async () => {
