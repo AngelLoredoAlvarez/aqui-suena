@@ -10,7 +10,7 @@ import { PlayerDockLayout } from "@aqui-suena/ui/player-landing/components/playe
 import { Icon } from "@aqui-suena/ui/shared";
 import { BackButton } from "@aqui-suena/ui/shared/back-button";
 import { openExternal } from "@aqui-suena/ui/shared/utils/open-external";
-import { Button, ScrollView, Text, XStack, YStack } from "tamagui";
+import { Button, isWeb, ScrollView, Text, XStack, YStack } from "tamagui";
 
 export type BusinessProductsScreenProps = {
   businessId: string;
@@ -89,7 +89,7 @@ export function BusinessProductsScreen({
                 {dictionary.productsTitle}
               </Text>
             </YStack>
-            {call !== null ? (
+            {isWeb || call === null ? null : (
               <Button
                 testID="business-products-call"
                 type="button"
@@ -103,7 +103,7 @@ export function BusinessProductsScreen({
               >
                 <Icon name="phone" size={20} tone="text" />
               </Button>
-            ) : null}
+            )}
             {wa !== null ? (
               <Button
                 testID="business-products-whatsapp"

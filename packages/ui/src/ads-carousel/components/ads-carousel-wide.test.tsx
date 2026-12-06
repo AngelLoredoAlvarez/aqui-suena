@@ -3,7 +3,7 @@
 import type { AdsCarouselItem } from "@aqui-suena/api/client";
 import { AdsCarousel } from "@aqui-suena/ui/ads-carousel/components/ads-carousel";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("tamagui", async (importOriginal) => {
@@ -33,7 +33,9 @@ describe("AdsCarousel wide details", () => {
     cleanup();
   });
 
-  it("keeps the contact list scrollable and the actions outside the scroll area", () => {
+  it("keeps the contact list static and the actions outside the scroll area", () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+
     renderWithProviders(<AdsCarousel items={[ITEM]} />, { locale: "es" });
 
     const scroll = screen.getByTestId("ads-carousel-details-scroll") as HTMLElement;
@@ -41,8 +43,15 @@ describe("AdsCarousel wide details", () => {
     expect(scroll.classList.contains("hide-native-scrollbar")).toBe(true);
     expect(scroll.contains(screen.getByText("Teléfono"))).toBe(true);
     expect(scroll.contains(screen.getByText("Ver negocio"))).toBe(false);
-    expect(scroll.contains(screen.getByText("Llamar"))).toBe(false);
     expect(scroll.contains(screen.getByText("Cómo llegar"))).toBe(false);
+    expect(screen.queryByText("Llamar")).toBeNull();
+
+    const phoneValue = within(scroll).getAllByText("487 107 8749")[0];
+    expect(phoneValue).toBeTruthy();
+    if (phoneValue !== undefined) {
+      fireEvent.click(phoneValue);
+    }
+    expect(open).not.toHaveBeenCalled();
 
     Object.defineProperty(scroll, "clientHeight", { configurable: true, value: 150 });
     Object.defineProperty(scroll, "scrollHeight", { configurable: true, value: 500 });
@@ -56,6 +65,8 @@ describe("AdsCarousel wide details", () => {
     expect(thumb.getAttribute("data-visible")).toBe("true");
     fireEvent(area, new Event("pointerleave"));
     expect(thumb.getAttribute("data-visible")).toBe("false");
+
+    open.mockRestore();
   });
 
   it.each(["trades", "commerce"] as const)("shows the Ver negocio CTA for the %s plan", (plan) => {
@@ -81,7 +92,8 @@ describe("AdsCarousel wide details", () => {
     });
 
     expect(screen.queryByText("Ver negocio")).toBeNull();
-    expect(screen.getByText("Llamar")).toBeTruthy();
+    expect(screen.queryByText("Llamar")).toBeNull();
+    expect(screen.getByText("Cómo llegar")).toBeTruthy();
     expect(screen.getByText("Teléfono")).toBeTruthy();
   });
 });

@@ -17,8 +17,9 @@ import { useLocale } from "@aqui-suena/ui/i18n";
 import { OptimizedImage } from "@aqui-suena/ui/optimized-image";
 import { Icon } from "@aqui-suena/ui/shared";
 import { BackButton } from "@aqui-suena/ui/shared/back-button";
+import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
 import { openExternal } from "@aqui-suena/ui/shared/utils/open-external";
-import { Button, ScrollView, Text, XStack, YStack } from "tamagui";
+import { Button, isWeb, ScrollView, Text, XStack, YStack } from "tamagui";
 
 export type BusinessDetailVariant = "web" | "mobile";
 
@@ -82,19 +83,13 @@ function ContactRow({
       >
         <Icon name={icon} size={20} tone="accent" />
       </YStack>
-      <YStack flex={1} minW={0} gap={2} items="flex-start">
-        <Text color="muted" fontSize={12}>
-          {label}
-        </Text>
-        <Text
-          color="text"
-          fontWeight="700"
-          fontSize={14}
-          numberOfLines={2}
-          style={{ textAlign: "left" }}
-        >
-          {value}
-        </Text>
+      <YStack flex={1} minW={0} gap={2}>
+        <XStack width="100%" minW={0}>
+          <FittedText text={label} maxFontSize={12} minFontSize={9} color="muted" />
+        </XStack>
+        <XStack width="100%" minW={0}>
+          <FittedText text={value} maxFontSize={14} minFontSize={9} color="text" fontWeight="700" />
+        </XStack>
       </YStack>
       <Icon name="chevron-right" size={18} tone="muted" />
     </Button>
@@ -197,7 +192,7 @@ export function BusinessDetailView({
   const { dictionary } = useLocale();
   const hero = businessPhoto(photos);
   const heroHeight = variant === "web" ? 220 : 100;
-  const isWeb = variant === "web";
+  const isWebLayout = variant === "web";
   const call = callUrl(business.phone);
   const wa = whatsappUrl(business.phone);
   const maps = mapsUrl(business.address);
@@ -236,13 +231,19 @@ export function BusinessDetailView({
       ) : null}
       {hours.length > 0 ? (
         <YStack testID="business-detail-hours" gap={2} py={10}>
-          <Text color="muted" fontSize={12}>
-            {dictionary.schedule}
-          </Text>
+          <XStack width="100%" minW={0}>
+            <FittedText text={dictionary.schedule} maxFontSize={12} minFontSize={9} color="muted" />
+          </XStack>
           {hourLines(hours, dictionary.weekdays).map((line) => (
-            <Text key={line} color="text" fontWeight="700" fontSize={14}>
-              {line}
-            </Text>
+            <XStack key={line} width="100%" minW={0}>
+              <FittedText
+                text={line}
+                maxFontSize={14}
+                minFontSize={9}
+                color="text"
+                fontWeight="700"
+              />
+            </XStack>
           ))}
         </YStack>
       ) : null}
@@ -251,7 +252,7 @@ export function BusinessDetailView({
 
   const nameRow = (
     <XStack shrink={0} gap={8} items="center">
-      {isWeb && onBack !== undefined ? (
+      {isWebLayout && onBack !== undefined ? (
         <BackButton testID="business-detail-back" label={dictionary.back} onPress={onBack} />
       ) : null}
       <Text color="text" fontWeight="700" fontSize={22} flex={1} numberOfLines={2}>
@@ -304,7 +305,7 @@ export function BusinessDetailView({
     </YStack>
   );
 
-  if (!isWeb) {
+  if (!isWebLayout) {
     return (
       <YStack testID="business-detail" flex={1} minH={0} bg="bg" px={12} gap={12}>
         <XStack height={48} gap={8} items="center">
@@ -387,27 +388,29 @@ export function BusinessDetailView({
               </Button>
             ) : null}
             <XStack shrink={0} gap={8} pt={4}>
-              <Button
-                testID="business-detail-action-call"
-                type="button"
-                flex={1}
-                minH={56}
-                p={0}
-                rounded={18}
-                bg="accent"
-                disabled={call === null}
-                opacity={call === null ? 0.4 : 1}
-                onPress={() => {
-                  if (call !== null) openExternal(call);
-                }}
-              >
-                <YStack items="center" justify="center" gap={4}>
-                  <Icon name="phone" size={20} tone="onAccent" />
-                  <Text color="onAccent" fontWeight="700" fontSize={13}>
-                    {dictionary.call}
-                  </Text>
-                </YStack>
-              </Button>
+              {isWeb ? null : (
+                <Button
+                  testID="business-detail-action-call"
+                  type="button"
+                  flex={1}
+                  minH={56}
+                  p={0}
+                  rounded={18}
+                  bg="accent"
+                  disabled={call === null}
+                  opacity={call === null ? 0.4 : 1}
+                  onPress={() => {
+                    if (call !== null) openExternal(call);
+                  }}
+                >
+                  <YStack items="center" justify="center" gap={4}>
+                    <Icon name="phone" size={20} tone="onAccent" />
+                    <Text color="onAccent" fontWeight="700" fontSize={13}>
+                      {dictionary.call}
+                    </Text>
+                  </YStack>
+                </Button>
+              )}
               <Button
                 testID="business-detail-action-whatsapp"
                 type="button"

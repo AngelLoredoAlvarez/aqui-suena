@@ -57,6 +57,8 @@ describe("BusinessDetailView", () => {
   });
 
   it("renders the business, contact, hours and products", () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+
     renderWithProviders(
       <BusinessDetailView
         variant="web"
@@ -76,9 +78,14 @@ describe("BusinessDetailView", () => {
     expect(screen.getByText("Hot cakes (3 pz)")).toBeTruthy();
     expect(screen.getByText("$30.00")).toBeTruthy();
     expect(screen.getByText("1 producto")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("business-detail-phone"));
+    expect(open).toHaveBeenCalledWith("tel:4871078749", "_blank", "noopener,noreferrer");
+
+    open.mockRestore();
   });
 
-  it("renders the mobile call, WhatsApp and directions actions", () => {
+  it("renders the mobile WhatsApp and directions actions without the call action on web", () => {
     renderWithProviders(
       <BusinessDetailView
         variant="mobile"
@@ -91,10 +98,10 @@ describe("BusinessDetailView", () => {
       { locale: "es" },
     );
 
-    expect(screen.getByTestId("business-detail-action-call")).toBeTruthy();
+    expect(screen.queryByTestId("business-detail-action-call")).toBeNull();
+    expect(screen.queryByText("Llamar")).toBeNull();
     expect(screen.getByTestId("business-detail-action-whatsapp")).toBeTruthy();
     expect(screen.getByTestId("business-detail-action-directions")).toBeTruthy();
-    expect(screen.getByText("Llamar")).toBeTruthy();
     expect(screen.getByText("Cómo llegar")).toBeTruthy();
   });
 
@@ -215,6 +222,7 @@ describe("BusinessProductsScreen", () => {
     );
 
     expect(await screen.findByText("Hot cakes (3 pz)")).toBeTruthy();
+    expect(screen.queryByTestId("business-products-call")).toBeNull();
     fireEvent.click(screen.getByTestId("business-detail-product-prod-1"));
 
     expect(onOpenProduct).toHaveBeenCalledWith("prod-1");
