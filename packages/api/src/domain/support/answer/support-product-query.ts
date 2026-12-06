@@ -54,6 +54,8 @@ const STOPWORDS = new Set([
   "dime",
   "direccion",
   "domicilio",
+  "domingo",
+  "domingos",
   "donde",
   "dos",
   "economico",
@@ -75,7 +77,17 @@ const STOPWORDS = new Set([
   "este",
   "esto",
   "favor",
+  "friday",
+  "fridays",
   "gracias",
+  "hoy",
+  "jueves",
+  "lunes",
+  "manana",
+  "martes",
+  "miercoles",
+  "monday",
+  "mondays",
   "porfa",
   "please",
   "buenas",
@@ -135,6 +147,10 @@ const STOPWORDS = new Set([
   "quiero",
   "recomienda",
   "recomiendan",
+  "sabado",
+  "sabados",
+  "saturday",
+  "saturdays",
   "se",
   "saber",
   "servicio",
@@ -142,6 +158,8 @@ const STOPWORDS = new Set([
   "sobre",
   "son",
   "su",
+  "sunday",
+  "sundays",
   "suscripcion",
   "suscripciones",
   "sus",
@@ -149,12 +167,16 @@ const STOPWORDS = new Set([
   "tarjetas",
   "te",
   "telefono",
+  "thursday",
+  "thursdays",
   "tienda",
   "tiendas",
   "tiene",
   "tienen",
   "tienes",
   "tu",
+  "tuesday",
+  "tuesdays",
   "tus",
   "un",
   "una",
@@ -166,6 +188,9 @@ const STOPWORDS = new Set([
   "venden",
   "vendes",
   "vendo",
+  "viernes",
+  "wednesday",
+  "wednesdays",
   "whatsapp",
   "y",
   "ya",
@@ -260,8 +285,6 @@ const GENERIC_PRODUCT_TERMS = new Set([
   "pizzeria",
   "plomero",
   "plomeros",
-  "postre",
-  "postres",
   "restaurante",
   "restaurantes",
   "salud",
@@ -272,8 +295,6 @@ const GENERIC_PRODUCT_TERMS = new Set([
   "veterinaria",
   "bakery",
   "dentist",
-  "dessert",
-  "desserts",
   "doctor",
   "drink",
   "drinks",
@@ -307,6 +328,42 @@ const PRODUCT_INTENT_PATTERNS: readonly RegExp[] = [
   /\b(buy|find|have|has|sell|sells|selling|where)\b/u,
 ];
 
+export type ProductQueryCategory = {
+  readonly name: "dessert";
+  readonly alternatives: readonly string[];
+};
+
+export type ProductQuery = {
+  readonly terms: readonly string[];
+  readonly categories: readonly ProductQueryCategory[];
+};
+
+const PRODUCT_CATEGORY_GROUPS: readonly {
+  readonly keywords: readonly string[];
+  readonly category: ProductQueryCategory;
+}[] = [
+  {
+    keywords: ["postre", "postres", "dessert", "desserts"],
+    category: {
+      name: "dessert",
+      alternatives: [
+        "postre",
+        "pastel",
+        "tarta",
+        "flan",
+        "chocoflan",
+        "carlota",
+        "pay",
+        "galleta",
+        "concha",
+        "helado",
+        "reposteria",
+        "dessert",
+      ],
+    },
+  },
+];
+
 function tokenize(text: string): string[] {
   return foldForMatch(text).match(/[a-z0-9]+/gu) ?? [];
 }
@@ -331,10 +388,33 @@ function canonicalTerm(term: string): string {
   );
 }
 
-export function productQueryTerms(message: string): string[] {
+function categoryForToken(token: string): ProductQueryCategory | null {
+  const variants = termVariants(token);
+
+  for (const group of PRODUCT_CATEGORY_GROUPS) {
+    if (group.keywords.some((keyword) => variants.includes(keyword))) {
+      return group.category;
+    }
+  }
+
+  return null;
+}
+
+export function productQuery(message: string): ProductQuery {
   const terms: string[] = [];
+  const categories: ProductQueryCategory[] = [];
 
   for (const token of tokenize(message)) {
+    const category = categoryForToken(token);
+
+    if (category !== null) {
+      if (!categories.some((existing) => existing.name === category.name)) {
+        categories.push(category);
+      }
+
+      continue;
+    }
+
     const variants = termVariants(token);
 
     if (variants.some((variant) => STOPWORDS.has(variant))) continue;
@@ -352,33 +432,40 @@ export function productQueryTerms(message: string): string[] {
     if (terms.length >= MAX_PRODUCT_QUERY_TERMS) break;
   }
 
-  return terms;
+  return { terms, categories };
 }
 
 export function isSpecificProductQuery(message: string): boolean {
-  const terms = productQueryTerms(message);
+  const query = productQuery(message);
 
-  if (terms.length === 0) {
+  if (query.terms.length === 0 && query.categories.length === 0) {
     return false;
   }
 
   const text = foldForMatch(message);
 
   const words = tokenize(message);
+  const itemCount = query.terms.length + query.categories.length;
 
-  if (words.length <= 2 && terms.length <= 2) {
+  if (words.length <= 2 && itemCount <= 2) {
     return true;
   }
 
   return PRODUCT_INTENT_PATTERNS.some((pattern) => pattern.test(text));
 }
 
-export function matchesProductTerms(text: string, terms: readonly string[]): boolean {
-  if (terms.length === 0) {
+export function matchesProductQuery(text: string, query: ProductQuery): boolean {
+  if (query.terms.length === 0 && query.categories.length === 0) {
     return false;
   }
 
   const tokens = new Set(tokenize(text).flatMap(termVariants));
 
-  return terms.every((term) => tokens.has(term));
+  if (!query.terms.every((term) => tokens.has(term))) {
+    return false;
+  }
+
+  return query.categories.every((category) =>
+    category.alternatives.some((alternative) => tokens.has(alternative)),
+  );
 }

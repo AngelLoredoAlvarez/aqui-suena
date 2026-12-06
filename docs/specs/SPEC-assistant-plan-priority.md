@@ -49,7 +49,9 @@ Implementation note (2026-12-06): `support-product-query` extracts accent-folded
 product terms and `D1ProductCatalogSearch` reads visible products from the
 `products` table. For a product-specific question, the highlighted selector
 filters candidates to business ids returned by that catalog search plus media
-evidence whose text contains every product term. Generic category questions and
+evidence whose text contains every product term. Product-category groups, such
+as "postres", match any dessert alternative in the catalog or media text while
+specific products keep all-term matching. Generic category questions and
 named-business profile answers keep the category behavior.
 
 ## Current state

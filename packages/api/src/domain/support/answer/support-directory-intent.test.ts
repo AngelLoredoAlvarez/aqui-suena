@@ -1,4 +1,7 @@
-import { isDirectoryOrHoursQuestion } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
+import {
+  isDirectoryOrHoursQuestion,
+  requestedDirectoryDay,
+} from "@aqui-suena/api/domain/support/answer/support-directory-intent";
 import { describe, expect, it } from "vitest";
 
 describe("isDirectoryOrHoursQuestion", () => {
@@ -38,5 +41,28 @@ describe("isDirectoryOrHoursQuestion", () => {
   it("folds accents and case before matching", () => {
     expect(isDirectoryOrHoursQuestion("¿QUÉ NEGOCIOS ESTÁN ABIERTOS AHORA?")).toBe(true);
     expect(isDirectoryOrHoursQuestion("HORARIO")).toBe(true);
+  });
+});
+
+describe("requestedDirectoryDay", () => {
+  it.each([
+    ["¿qué tacos abren los domingos?", 0],
+    ["¿qué negocios abren el domingo?", 0],
+    ["¿qué ferreterías abren los lunes?", 1],
+    ["horario de los martes", 2],
+    ["¿qué abre los miércoles?", 3],
+    ["¿qué abre los jueves?", 4],
+    ["¿qué abre los viernes?", 5],
+    ["¿qué abre los sábados?", 6],
+    ["which businesses are open on Sunday?", 0],
+    ["which businesses are open on Mondays?", 1],
+    ["which businesses are open on Saturdays?", 6],
+  ])("extracts the day from %s", (message, day) => {
+    expect(requestedDirectoryDay(message)).toBe(day);
+  });
+
+  it("returns null when the question is about the current state", () => {
+    expect(requestedDirectoryDay("¿qué negocios están abiertos ahora?")).toBeNull();
+    expect(requestedDirectoryDay("¿a qué hora cierran?")).toBeNull();
   });
 });

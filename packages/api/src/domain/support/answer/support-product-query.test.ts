@@ -1,38 +1,63 @@
 import {
   isSpecificProductQuery,
-  matchesProductTerms,
-  productQueryTerms,
+  matchesProductQuery,
+  productQuery,
 } from "@aqui-suena/api/domain/support/answer/support-product-query";
 import { describe, expect, it } from "vitest";
 
-describe("productQueryTerms", () => {
+const dessert = {
+  name: "dessert" as const,
+  alternatives: expect.arrayContaining(["pastel", "flan", "chocoflan", "carlota", "pay"]),
+};
+
+describe("productQuery", () => {
   it("removes list and sell wording", () => {
-    expect(productQueryTerms("dame la lista de negocios que vendan tacos")).toEqual(["taco"]);
+    expect(productQuery("dame la lista de negocios que vendan tacos")).toMatchObject({
+      terms: ["taco"],
+      categories: [],
+    });
   });
 
   it("keeps the full product phrase", () => {
-    expect(productQueryTerms("¿Dónde hay tacos de bistek?")).toEqual(["taco", "bistek"]);
+    expect(productQuery("¿Dónde hay tacos de bistek?")).toMatchObject({
+      terms: ["taco", "bistek"],
+      categories: [],
+    });
   });
 
   it("folds accents and plural forms", () => {
-    expect(productQueryTerms("¿Cuánto cuestan los pasteles de chocolate?")).toEqual([
-      "pastel",
-      "chocolate",
-    ]);
+    expect(productQuery("¿Cuánto cuestan los pasteles de chocolate?")).toMatchObject({
+      terms: ["pastel", "chocolate"],
+      categories: [],
+    });
   });
 
   it("deduplicates singular and plural forms", () => {
-    expect(productQueryTerms("taco tacos")).toEqual(["taco"]);
+    expect(productQuery("taco tacos")).toMatchObject({ terms: ["taco"], categories: [] });
+  });
+
+  it("detects the dessert category", () => {
+    const query = productQuery("dame los negocios que vendan postres");
+
+    expect(query.terms).toEqual([]);
+    expect(query.categories).toHaveLength(1);
+    expect(query.categories[0]).toMatchObject(dessert);
+  });
+
+  it("detects the dessert category in English", () => {
+    expect(productQuery("which businesses sell desserts").categories).toHaveLength(1);
   });
 
   it("ignores generic category words", () => {
-    expect(productQueryTerms("¿Dónde hay comida?")).toEqual([]);
-    expect(productQueryTerms("postres")).toEqual([]);
+    expect(productQuery("¿Dónde hay comida?")).toMatchObject({ terms: [], categories: [] });
   });
 
   it("ignores messages without product content", () => {
-    expect(productQueryTerms("hola")).toEqual([]);
-    expect(productQueryTerms("¿Dónde hay negocios abiertos?")).toEqual([]);
+    expect(productQuery("hola")).toMatchObject({ terms: [], categories: [] });
+    expect(productQuery("¿Dónde hay negocios abiertos?")).toMatchObject({
+      terms: [],
+      categories: [],
+    });
   });
 });
 
@@ -41,6 +66,11 @@ describe("isSpecificProductQuery", () => {
     expect(isSpecificProductQuery("dame la lista de negocios que vendan tacos")).toBe(true);
     expect(isSpecificProductQuery("negocios con tacos")).toBe(true);
     expect(isSpecificProductQuery("lista de tacos")).toBe(true);
+  });
+
+  it("detects category questions", () => {
+    expect(isSpecificProductQuery("dame los negocios que vendan postres")).toBe(true);
+    expect(isSpecificProductQuery("postres")).toBe(true);
   });
 
   it("detects where questions and price questions", () => {
@@ -59,22 +89,51 @@ describe("isSpecificProductQuery", () => {
   });
 });
 
-describe("matchesProductTerms", () => {
-  it("requires every product term", () => {
-    expect(matchesProductTerms("Tacos de bistek con salsa", ["taco", "bistek"])).toBe(true);
-    expect(matchesProductTerms("Taco de pastor", ["taco", "bistek"])).toBe(false);
+describe("matchesProductQuery", () => {
+  it("requires every specific product term", () => {
+    expect(matchesProductQuery("Tacos de bistek con salsa", productQuery("tacos de bistek"))).toBe(
+      true,
+    );
+    expect(matchesProductQuery("Taco de pastor", productQuery("tacos de bistek"))).toBe(false);
   });
 
   it("matches singular queries against plural catalog names", () => {
-    expect(matchesProductTerms("Tacos dorados", ["taco"])).toBe(true);
-    expect(matchesProductTerms("Galletas de nuez", ["galleta", "nuez"])).toBe(true);
+    expect(matchesProductQuery("Tacos dorados", productQuery("taco"))).toBe(true);
+    expect(matchesProductQuery("Galletas de nuez", productQuery("galleta de nuez"))).toBe(true);
   });
 
   it("folds accents and case", () => {
-    expect(matchesProductTerms("PASTELES DE CHOCOLATE", ["pastel", "chocolate"])).toBe(true);
+    expect(matchesProductQuery("PASTELES DE CHOCOLATE", productQuery("pastel de chocolate"))).toBe(
+      true,
+    );
   });
 
-  it("returns false without product terms", () => {
-    expect(matchesProductTerms("Tacos de bistek", [])).toBe(false);
+  it("matches any dessert alternative for a category query", () => {
+    const query = productQuery("postres");
+
+    expect(
+      matchesProductQuery(
+        "Repostería La Dulce · Carlota Tamaño Individual · Chocoflan · Pay de Elote · Pastel de chocolate",
+        query,
+      ),
+    ).toBe(true);
+    expect(matchesProductQuery("Pollos Camperos El Gordo · Flan Napolitano", query)).toBe(true);
+    expect(
+      matchesProductQuery(
+        "Tacos El Profe · Bistec · Barbacoa · Pastor · Chorizo · Volcanes",
+        query,
+      ),
+    ).toBe(false);
+  });
+
+  it("combines category and specific terms", () => {
+    const query = productQuery("postres de chocolate");
+
+    expect(matchesProductQuery("Pastel de chocolate", query)).toBe(true);
+    expect(matchesProductQuery("Flan Napolitano", query)).toBe(false);
+  });
+
+  it("returns false without a product query", () => {
+    expect(matchesProductQuery("Tacos de bistek", productQuery("hola"))).toBe(false);
   });
 });

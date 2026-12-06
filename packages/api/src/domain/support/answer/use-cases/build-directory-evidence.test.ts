@@ -134,6 +134,68 @@ describe("BuildDirectoryEvidence", () => {
     await expect(builder.build()).resolves.toEqual({ entries: [], totalOpen: 0 });
   });
 
+  it("lists businesses with hours on the requested day", async () => {
+    const entries = [
+      entry(business("biz-sunday", "Tacos El Profe", "food"), [
+        hour("h1", "biz-sunday", 0, 9 * 60, 15 * 60),
+      ]),
+      entry(business("biz-monday", "Ferreteria Lopez", "hardware"), [
+        hour("h2", "biz-monday", 1, 9 * 60, 18 * 60),
+      ]),
+      entry(business("biz-sunday-2", "Reposteria La Dulce", "food"), [
+        hour("h3", "biz-sunday-2", 0, 10 * 60, 14 * 60),
+        hour("h4", "biz-sunday-2", 1, 10 * 60, 14 * 60),
+      ]),
+    ];
+
+    const { builder } = fixture(entries);
+
+    const evidence = await builder.build({ day: 0 });
+
+    expect(evidence.requestedDay).toBe(0);
+    expect(evidence.totalOpen).toBe(2);
+    expect(evidence.entries.map((item) => item.businessName)).toEqual([
+      "Reposteria La Dulce",
+      "Tacos El Profe",
+    ]);
+    expect(evidence.entries[0]?.hours).toEqual([hour("h3", "biz-sunday-2", 0, 10 * 60, 14 * 60)]);
+    expect(evidence.entries[0]?.openNow).toBe(false);
+    expect(evidence.entries[0]?.currentLocalTime).toBeNull();
+    expect(evidence.entries[0]?.closesAt).toBeNull();
+  });
+
+  it("filters the requested day by business ids", async () => {
+    const entries = [
+      entry(business("biz-sunday", "Tacos El Profe", "food"), [
+        hour("h1", "biz-sunday", 0, 9 * 60, 15 * 60),
+      ]),
+      entry(business("biz-sunday-2", "Reposteria La Dulce", "food"), [
+        hour("h2", "biz-sunday-2", 0, 10 * 60, 14 * 60),
+      ]),
+    ];
+
+    const { builder } = fixture(entries);
+
+    const evidence = await builder.build({ day: 0, businessIds: new Set(["biz-sunday"]) });
+
+    expect(evidence.entries.map((item) => item.businessName)).toEqual(["Tacos El Profe"]);
+    expect(evidence.totalOpen).toBe(1);
+  });
+
+  it("returns an empty requested-day pack when no business has hours that day", async () => {
+    const { builder } = fixture([
+      entry(business("biz-monday", "Ferreteria Lopez", "hardware"), [
+        hour("h1", "biz-monday", 1, 9 * 60, 18 * 60),
+      ]),
+    ]);
+
+    await expect(builder.build({ day: 0 })).resolves.toEqual({
+      entries: [],
+      totalOpen: 0,
+      requestedDay: 0,
+    });
+  });
+
   it("caps the listed open businesses and reports the total open count", async () => {
     const entries = Array.from({ length: 12 }, (_, index) =>
       entry(business(`biz-${index}`, `Negocio ${String(index).padStart(2, "0")}`, "food"), [

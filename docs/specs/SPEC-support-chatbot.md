@@ -18,8 +18,11 @@ questions receive the complete active plan catalog so every plan can be
 explained, and product/service questions about a named business receive a
 bounded business profile with its products, services, hours and contact data.
 Product questions that do not name a business receive bounded product-search
-evidence from the visible catalog, and a product-specific query limits the
-highlighted paid block to businesses that sell the same product.
+evidence from the visible catalog, including category queries such as
+"postres", and a product-specific query limits the highlighted paid block to
+businesses that sell the same product or category. Directory and hours
+questions that name a weekday return that day's schedule instead of the
+current-open state.
 The router and the web/mobile assistant UI are live for unauthenticated
 listeners. The multimodal media-retrieval section
 below is a historical design note and its 512-dimension and AI Search
@@ -170,10 +173,18 @@ Product questions that do not name a business (for example, "dame la lista de
 negocios que vendan tacos" or "¿dónde hay pastel de chocolate?") are detected
 from sell/search wording and product terms. A `ProductCatalogSearch` port reads
 visible products from D1 with a join to `businesses`, excludes hidden
-businesses, requires every extracted product term in the product name or
+businesses, requires every specific product term in the product name or
 description, and returns a bounded deterministic list. Product terms fold
 accents and case, remove stopwords and generic category words, and normalize
 simple plurals.
+
+Product categories are modeled separately from specific terms. "Postre" and
+"postres" map to a dessert category that matches any of pastel, tarta, flan,
+chocoflan, carlota, pay, galleta, concha, helado or repostería. A
+category requires at least one alternative; specific terms such as "tacos de
+bistek" keep requiring every term. The catalog search and the highlighted
+filter share this matcher, so a dessert question highlights a bakery and not a
+taco stand.
 
 The resulting evidence groups matching products by business with business name,
 category, address, phone, product name, description, price and totals. The prompt
@@ -182,8 +193,8 @@ and never add a business outside the evidence. Post-generation validation
 extends its allowed prices, phones, business ids and product ids with this
 evidence, and cited entries produce deterministic `business` and `product`
 links. A product search failure omits this evidence and the answer continues
-from the remaining sources. The same product terms limit the plan-priority
-highlighted block to paid businesses that sell the queried product.
+from the remaining sources. The same product query limits the plan-priority
+highlighted block to paid businesses that sell the queried product or category.
 
 ### Directory and open-now answers (implemented)
 
@@ -215,6 +226,15 @@ equivalent) and it never redirects to human support. Post-generation validation
 extends its allowed times, phones, and business ids with the directory evidence,
 so invented hours are rejected. Cited open businesses produce deterministic
 `business` links; the model never supplies URLs.
+
+Day-specific questions are also supported. The intent layer extracts a weekday
+(Spanish or English, including plurals), the builder keeps only businesses with
+hours that day and exposes that day's ranges, and the prompt receives a
+`requested_day` block instead of `open_now`. When the question also names a
+product ("¿qué tacos abren los domingos?"), the visible-product search filters
+the candidate business ids before the day filter; a product search failure falls
+back to all day businesses. A day with no matching hours returns "No encontré
+negocios con horario ese día." rather than the current-open fallback.
 
 Directory answers do not require `media_insights`; an empty media index no
 longer turns an open-now question into a no-evidence apology. Location,

@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { DatabaseSync as Sqlite } from "node:sqlite";
+import { productQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
 import { D1ProductCatalogSearch } from "@aqui-suena/api/infrastructure/support/d1/d1-product-catalog-search";
 import { applyLocalMigrations } from "@aqui-suena/api/server/local/local-database";
 import { createNodeSqliteD1 } from "@aqui-suena/api/server/local/node-sqlite-d1";
@@ -36,13 +37,27 @@ describe("D1ProductCatalogSearch local SQLite", () => {
   it("returns visible matches only", async () => {
     const { search } = fixture();
 
-    const results = await search.searchVisible(["taco"]);
+    const results = await search.searchVisible(productQuery("taco"));
 
     expect(results.map((result) => result.productId)).toEqual(["prod-taco"]);
     expect(results[0]?.businessName).toBe("Tacos El Profe");
     expect(results[0]?.businessCategory).toBe("food");
     expect(results[0]?.businessAddress).toBeNull();
     expect(results[0]?.businessPhone).toBeNull();
+  });
+
+  it("matches dessert products by category", async () => {
+    const { database, search } = fixture();
+
+    database
+      .prepare(
+        "INSERT INTO products (id, business_id, name, description, price, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .run("prod-cake", "biz-pizza", "Pastel de chocolate", "Con cacao", 25000, 1700000000);
+
+    const results = await search.searchVisible(productQuery("postres"));
+
+    expect(results.map((result) => result.productId)).toEqual(["prod-cake"]);
   });
 
   it("orders results by business and product name", async () => {
@@ -54,7 +69,7 @@ describe("D1ProductCatalogSearch local SQLite", () => {
       )
       .run("prod-taco-a", "biz-pizza", "Taco de suadero", null, 2800, 1700000000);
 
-    const results = await search.searchVisible(["taco"]);
+    const results = await search.searchVisible(productQuery("taco"));
 
     expect(results.map((result) => result.productId)).toEqual(["prod-taco-a", "prod-taco"]);
   });

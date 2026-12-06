@@ -14,6 +14,11 @@ export type BuildDirectoryEvidenceDeps = {
   readonly limit?: number;
 };
 
+export type BuildDirectoryEvidenceInput = {
+  readonly day?: number;
+  readonly businessIds?: ReadonlySet<string>;
+};
+
 function categoryRank(category: SupportDirectoryEntry["businessCategory"]): number {
   const rank = BUSINESS_CATEGORY_ORDER.indexOf(category);
 
@@ -27,17 +32,42 @@ export class BuildDirectoryEvidence {
     this.limit = deps.limit ?? DIRECTORY_EVIDENCE_LIMIT;
   }
 
-  async build(): Promise<SupportDirectoryEvidence> {
+  async build(input: BuildDirectoryEvidenceInput = {}): Promise<SupportDirectoryEvidence> {
     const now = this.deps.now();
     const listings = await this.deps.directory.listVisible();
-    const open: SupportDirectoryEntry[] = [];
+    const entries: SupportDirectoryEntry[] = [];
 
     for (const { business, hours } of listings) {
+      if (input.businessIds !== undefined && !input.businessIds.has(business.id)) {
+        continue;
+      }
+
+      if (input.day !== undefined) {
+        const dayHours = hours.filter((hour) => hour.day === input.day);
+
+        if (dayHours.length === 0) continue;
+
+        entries.push({
+          businessId: business.id,
+          businessName: business.name,
+          businessCategory: business.category,
+          businessAddress: business.address,
+          businessPhone: business.phone,
+          hours: dayHours,
+          currentLocalTime: null,
+          timezone: business.timezone,
+          openNow: false,
+          closesAt: null,
+        });
+
+        continue;
+      }
+
       const state = openingStateAt(hours, business.timezone, now);
 
       if (state.status !== "open") continue;
 
-      open.push({
+      entries.push({
         businessId: business.id,
         businessName: business.name,
         businessCategory: business.category,
@@ -51,7 +81,7 @@ export class BuildDirectoryEvidence {
       });
     }
 
-    open.sort((left, right) => {
+    entries.sort((left, right) => {
       const byCategory = categoryRank(left.businessCategory) - categoryRank(right.businessCategory);
 
       return byCategory !== 0
@@ -60,8 +90,9 @@ export class BuildDirectoryEvidence {
     });
 
     return {
-      entries: open.slice(0, this.limit),
-      totalOpen: open.length,
+      entries: entries.slice(0, this.limit),
+      totalOpen: entries.length,
+      ...(input.day === undefined ? {} : { requestedDay: input.day }),
     };
   }
 }
