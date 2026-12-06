@@ -1,0 +1,91 @@
+import { D1ProductCatalogSearch } from "@aqui-suena/api/infrastructure/support/d1/d1-product-catalog-search";
+import { FakeD1Database } from "@aqui-suena/api/testing/d1";
+import { normalizeSql } from "@aqui-suena/api/testing/sql";
+import { describe, expect, it } from "vitest";
+
+const sampleRow = {
+  id: "prod-taco",
+  business_id: "biz-tacos",
+  name: "Taco de pastor",
+  description: "Con piña, cebolla y cilantro",
+  price: 2500,
+  business_name: "Tacos El Profe",
+  category: "food",
+  address: "Calle Reforma 10",
+  phone: "+525512345678",
+};
+
+describe("D1ProductCatalogSearch", () => {
+  it("searches visible products and requires every term", async () => {
+    const fake = new FakeD1Database(() => ({ all: [sampleRow] }));
+    const search = new D1ProductCatalogSearch(fake.db);
+
+    expect(await search.searchVisible(["taco"])).toHaveLength(1);
+    expect(await search.searchVisible(["taco", "bistek"])).toEqual([]);
+
+    const sql = normalizeSql(fake.statements[0]?.sql);
+
+    expect(sql).toContain("JOIN businesses b ON b.id = p.business_id");
+    expect(sql).toContain("b.hidden_at IS NULL");
+    expect(sql).toContain("ORDER BY b.name COLLATE NOCASE, p.name COLLATE NOCASE, p.id");
+    expect(fake.statements[0]?.params).toEqual([1000]);
+  });
+
+  it("matches plural product names and accent-folded terms", async () => {
+    const fake = new FakeD1Database(() => ({
+      all: [
+        {
+          ...sampleRow,
+          id: "prod-cake",
+          name: "Pasteles de chocolate",
+          description: "Pastel húmedo",
+        },
+      ],
+    }));
+
+    const search = new D1ProductCatalogSearch(fake.db);
+
+    expect(await search.searchVisible(["pastel", "chocolate"])).toHaveLength(1);
+  });
+
+  it("matches terms in the product description", async () => {
+    const fake = new FakeD1Database(() => ({
+      all: [
+        {
+          ...sampleRow,
+          id: "prod-special",
+          name: "Especial de la casa",
+          description: "Tacos de bistek",
+        },
+      ],
+    }));
+
+    const search = new D1ProductCatalogSearch(fake.db);
+
+    expect(await search.searchVisible(["taco", "bistek"])).toHaveLength(1);
+  });
+
+  it("returns no rows and skips the query without terms", async () => {
+    const fake = new FakeD1Database(() => ({ all: [sampleRow] }));
+    const search = new D1ProductCatalogSearch(fake.db);
+
+    expect(await search.searchVisible([])).toEqual([]);
+    expect(fake.statements).toEqual([]);
+  });
+
+  it("bounds the result list", async () => {
+    const rows = Array.from({ length: 5 }, (_, index) => ({
+      ...sampleRow,
+      id: `prod-${index}`,
+      name: `Taco ${index}`,
+    }));
+
+    const fake = new FakeD1Database(() => ({ all: rows }));
+
+    const search = new D1ProductCatalogSearch(fake.db);
+
+    const results = await search.searchVisible(["taco"], 2);
+
+    expect(results.map((result) => result.productId)).toEqual(["prod-0", "prod-1"]);
+  });
+});
