@@ -56,6 +56,7 @@ describe("createWorkerCore", () => {
 
     expect(core.featureFlags).toBeDefined();
     expect(core.mediaIngest).toBeDefined();
+    expect(core.mediaBackfill).toBeDefined();
   });
 
   it("wires the AI budget policy only when the AI binding is present", () => {
@@ -109,6 +110,7 @@ describe("createWorkerCore", () => {
 
     expect(core.aiBudget).toBeUndefined();
     expect(core.mediaIngest).toBeUndefined();
+    expect(core.mediaBackfill).toBeUndefined();
   });
 
   it("omits AI when the master switch is off", () => {
