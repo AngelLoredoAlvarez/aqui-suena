@@ -59,6 +59,34 @@ describe("productQuery", () => {
       categories: [],
     });
   });
+
+  it("removes desire and recommendation wording", () => {
+    expect(productQuery("quiero una torta de milanesa")).toMatchObject({
+      terms: ["torta", "milanesa"],
+      categories: [],
+    });
+    expect(productQuery("quisiera una torta de milanesa")).toMatchObject({
+      terms: ["torta", "milanesa"],
+      categories: [],
+    });
+    expect(productQuery("se me antoja una torta de milanesa")).toMatchObject({
+      terms: ["torta", "milanesa"],
+      categories: [],
+    });
+    expect(productQuery("me gustaria una torta de milanesa")).toMatchObject({
+      terms: ["torta", "milanesa"],
+      categories: [],
+    });
+    expect(productQuery("recomiendame una torta de milanesa")).toMatchObject({
+      terms: ["torta", "milanesa"],
+      categories: [],
+    });
+  });
+
+  it("ignores billing wording", () => {
+    expect(productQuery("quiero mi factura")).toMatchObject({ terms: [], categories: [] });
+    expect(productQuery("quisiera un recibo")).toMatchObject({ terms: [], categories: [] });
+  });
 });
 
 describe("isSpecificProductQuery", () => {
@@ -80,6 +108,22 @@ describe("isSpecificProductQuery", () => {
 
   it("detects short product queries", () => {
     expect(isSpecificProductQuery("tacos")).toBe(true);
+  });
+
+  it("detects desire and recommendation phrasing", () => {
+    expect(isSpecificProductQuery("quiero una torta de milanesa")).toBe(true);
+    expect(isSpecificProductQuery("quisiera una torta de milanesa")).toBe(true);
+    expect(isSpecificProductQuery("se me antoja una torta de milanesa")).toBe(true);
+    expect(isSpecificProductQuery("me gustaria una torta de milanesa")).toBe(true);
+    expect(isSpecificProductQuery("recomiendame una torta de milanesa")).toBe(true);
+  });
+
+  it("keeps billing questions out of product search", () => {
+    expect(isSpecificProductQuery("quiero mi factura")).toBe(false);
+    expect(isSpecificProductQuery("quiero pagar mi suscripcion")).toBe(false);
+    expect(isSpecificProductQuery("quisiera un recibo")).toBe(false);
+    expect(isSpecificProductQuery("quiero mi reembolso")).toBe(false);
+    expect(isSpecificProductQuery("quiero cancelar mi cuenta")).toBe(false);
   });
 
   it("ignores generic, operational and empty messages", () => {
@@ -131,6 +175,12 @@ describe("matchesProductQuery", () => {
 
     expect(matchesProductQuery("Pastel de chocolate", query)).toBe(true);
     expect(matchesProductQuery("Flan Napolitano", query)).toBe(false);
+  });
+
+  it("matches a desire-phrased query against a real catalog product", () => {
+    expect(
+      matchesProductQuery("Torta de milanesa", productQuery("quiero una torta de milanesa")),
+    ).toBe(true);
   });
 
   it("returns false without a product query", () => {
