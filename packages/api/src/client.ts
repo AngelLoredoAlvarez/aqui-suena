@@ -105,6 +105,10 @@ export function resolveApiBaseUrl(): string {
   return "";
 }
 
+export function parseAdsCarousel(data: unknown): AdsCarouselItem[] {
+  return v.parse(adsCarouselOutput, data);
+}
+
 // Client-safe fetcher for the ads carousel. Calls the tRPC endpoint and
 // validates the response with the shared valibot schema. Throws on HTTP,
 // network, or schema errors so the caller (TanStack Query) can retry/show
@@ -112,7 +116,7 @@ export function resolveApiBaseUrl(): string {
 export async function fetchAdsCarousel(baseUrl?: string): Promise<AdsCarouselItem[]> {
   const base = baseUrl ?? resolveApiBaseUrl();
 
-  return v.parse(adsCarouselOutput, await trpcQuery("ads.carousel", undefined, base));
+  return parseAdsCarousel(await trpcQuery("ads.carousel", undefined, base));
 }
 
 export async function fetchSupportStatus(baseUrl?: string): Promise<SupportStatus> {

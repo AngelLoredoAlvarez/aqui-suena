@@ -40,6 +40,53 @@ describe("OptimizedImage", () => {
     expect(screen.getByAltText("test").getAttribute("src")).toBe("https://example.com/img.png");
   });
 
+  it("marks a priority image as high fetch priority", () => {
+    render(
+      <OptimizedImage
+        src="https://example.com/img.png"
+        alt="test"
+        width={100}
+        height={100}
+        priority
+      />,
+      { wrapper },
+    );
+
+    expect(screen.getByAltText("test").getAttribute("fetchpriority")).toBe("high");
+  });
+
+  it("does not raise the fetch priority for a lazy image", () => {
+    let callback: IntersectionObserverCallback | null = null;
+    class FakeIO {
+      constructor(next: IntersectionObserverCallback) {
+        callback = next;
+      }
+      observe = vi.fn();
+      disconnect = vi.fn();
+      unobserve = vi.fn();
+      takeRecords = () => [];
+      root = null;
+      rootMargin = "";
+      thresholds = [];
+    }
+    // @ts-expect-error jsdom
+    global.IntersectionObserver = FakeIO;
+
+    render(
+      <OptimizedImage src="https://example.com/img.png" alt="test" width={100} height={100} />,
+      { wrapper },
+    );
+
+    act(() => {
+      callback?.(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      );
+    });
+
+    expect(screen.getByAltText("test").getAttribute("fetchpriority")).toBeNull();
+  });
+
   it("keeps the object position on the rendered image", () => {
     render(
       <OptimizedImage
