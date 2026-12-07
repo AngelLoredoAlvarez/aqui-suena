@@ -3,7 +3,7 @@ import { Icon } from "@aqui-suena/ui/shared";
 import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
 import { callUrl, mapsUrl, whatsappUrl } from "@aqui-suena/ui/shared/utils/contact-links";
 import { openExternal } from "@aqui-suena/ui/shared/utils/open-external";
-import { Button, isWeb, Text, XStack, YStack } from "tamagui";
+import { Button, isWeb, XStack, YStack } from "tamagui";
 
 export function ContactRow({ label, value }: { label: string; value: string }) {
   return (
@@ -29,6 +29,7 @@ export function ContactActions({
   const call = callUrl(phone);
   const wa = whatsappUrl(phone);
   const maps = mapsUrl(address);
+  const whatsappPrimary = isWeb;
 
   return (
     <XStack gap={8} mt="auto" pt={8}>
@@ -48,16 +49,21 @@ export function ContactActions({
             if (call !== null) openExternal(call);
           }}
         >
-          <Text color="onAccent" fontWeight="700" fontSize={12} numberOfLines={1}>
-            {dictionary.call}
-          </Text>
+          <FittedText
+            text={dictionary.call}
+            maxFontSize={12}
+            minFontSize={8}
+            color="onAccent"
+            fontWeight="700"
+            textAlign="center"
+          />
         </Button>
       )}
       <Button
         flex={1}
         minH={48}
         rounded={999}
-        bg="surface2"
+        bg={whatsappPrimary ? "accent" : "surface2"}
         p={0}
         px={6}
         items="center"
@@ -68,9 +74,14 @@ export function ContactActions({
           if (wa !== null) openExternal(wa);
         }}
       >
-        <Text color="text" fontWeight="700" fontSize={12} numberOfLines={1}>
-          {dictionary.whatsapp}
-        </Text>
+        <FittedText
+          text={dictionary.whatsapp}
+          maxFontSize={12}
+          minFontSize={8}
+          color={whatsappPrimary ? "onAccent" : "text"}
+          fontWeight="700"
+          textAlign="center"
+        />
       </Button>
       <Button
         flex={1}
@@ -87,9 +98,14 @@ export function ContactActions({
           if (maps !== null) openExternal(maps);
         }}
       >
-        <Text color="text" fontWeight="700" fontSize={12} numberOfLines={1}>
-          {dictionary.directions}
-        </Text>
+        <FittedText
+          text={dictionary.directions}
+          maxFontSize={12}
+          minFontSize={8}
+          color="text"
+          fontWeight="700"
+          textAlign="center"
+        />
       </Button>
     </XStack>
   );

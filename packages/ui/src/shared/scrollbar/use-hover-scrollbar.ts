@@ -31,21 +31,43 @@ export function useHoverScrollbar({
   hoverRef,
   orientation,
   enabled = true,
+  refreshKey,
 }: {
   scrollRef: RefObject<unknown>;
   hoverRef: RefObject<unknown>;
   orientation: ScrollbarOrientation;
   enabled?: boolean;
+  refreshKey?: unknown;
 }) {
   const thumbRef = useRef<TamaguiElement | null>(null);
   const dragRef = useRef<DragState | null>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [hovered, setHovered] = useState(false);
+  const [scrolling, setScrolling] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [geometry, setGeometry] = useState<ThumbGeometry>({
     offset: 0,
     size: 0,
     visible: false,
   });
+
+  const clearHideTimer = useCallback(() => {
+    if (hideTimer.current !== null) {
+      clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
+  }, []);
+
+  const showWhileScrolling = useCallback(() => {
+    setScrolling(true);
+    clearHideTimer();
+    hideTimer.current = setTimeout(() => {
+      setScrolling(false);
+      hideTimer.current = null;
+    }, 900);
+  }, [clearHideTimer]);
+
+  useEffect(() => clearHideTimer, [clearHideTimer]);
 
   const readMetrics = useCallback(() => {
     const node = asDomElement(scrollRef.current);
@@ -73,17 +95,25 @@ export function useHoverScrollbar({
     if (!isWeb || !enabled) return;
 
     const hover = asDomElement(hoverRef.current);
+
     const scroll = asDomElement(scrollRef.current);
+
     if (!hover || !scroll) return;
 
     const show = (): void => setHovered(true);
+
     const hide = (): void => {
       if (!dragRef.current) setHovered(false);
     };
 
+    const onScroll = (): void => {
+      update();
+      showWhileScrolling();
+    };
+
     hover.addEventListener("pointerenter", show);
     hover.addEventListener("pointerleave", hide);
-    scroll.addEventListener("scroll", update, { passive: true });
+    scroll.addEventListener("scroll", onScroll, { passive: true });
 
     const observer =
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => update());
@@ -97,10 +127,10 @@ export function useHoverScrollbar({
     return () => {
       hover.removeEventListener("pointerenter", show);
       hover.removeEventListener("pointerleave", hide);
-      scroll.removeEventListener("scroll", update);
+      scroll.removeEventListener("scroll", onScroll);
       observer?.disconnect();
     };
-  }, [enabled, hoverRef, scrollRef, update]);
+  }, [enabled, hoverRef, refreshKey, scrollRef, showWhileScrolling, update]);
 
   useEffect(() => {
     if (!isWeb || !enabled) return;
@@ -167,11 +197,11 @@ export function useHoverScrollbar({
       thumb.removeEventListener("pointerup", onPointerUp);
       thumb.removeEventListener("pointercancel", onPointerUp);
     };
-  }, [enabled, hoverRef, orientation, scrollRef]);
+  }, [enabled, hoverRef, orientation, refreshKey, scrollRef]);
 
   return {
     geometry,
-    visible: isWeb && hovered && geometry.visible,
+    visible: isWeb && (hovered || scrolling) && geometry.visible,
     dragging,
     thumbRef,
   };
