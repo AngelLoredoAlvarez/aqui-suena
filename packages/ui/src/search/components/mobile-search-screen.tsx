@@ -25,6 +25,7 @@ import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-s
 import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
 import { deviceFontScale } from "@aqui-suena/ui/shared/utils/device-font-scale";
 import { fitNameFontSize } from "@aqui-suena/ui/shared/utils/fit-name-font-size";
+import { mobileScreenTopPadding } from "@aqui-suena/ui/shared/utils/mobile-screen-top-padding";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
@@ -34,6 +35,7 @@ import {
   type TamaguiElement,
   type TamaguiTextElement,
   Text,
+  useMedia,
   XStack,
   YStack,
 } from "tamagui";
@@ -106,6 +108,8 @@ export function MobileSearchScreen({
 }) {
   const { dictionary } = useLocale();
   const insets = usePlayerInsets();
+  const media = useMedia();
+  const isMobile = !media.md;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
@@ -200,7 +204,15 @@ export function MobileSearchScreen({
   };
 
   return (
-    <YStack testID="mobile-search" flex={1} bg="bg" px={12} pt={8} pb={insets.bottom + 16} gap={12}>
+    <YStack
+      testID="mobile-search"
+      flex={1}
+      bg="bg"
+      px={12}
+      pt={mobileScreenTopPadding(insets.top, isMobile)}
+      pb={insets.bottom + 16}
+      gap={12}
+    >
       <XStack height={52} gap={8} items="center">
         <Button
           testID="mobile-search-back"

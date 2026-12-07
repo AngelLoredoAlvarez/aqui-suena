@@ -3,6 +3,7 @@ import {
   ContactActions,
   ContactRow,
   FlyerNavButton,
+  ViewBusinessCta,
 } from "@aqui-suena/ui/ads-carousel/components/carousel-parts";
 import { FlyerStrip } from "@aqui-suena/ui/ads-carousel/components/flyer-strip";
 import type { FlyerStripMotion } from "@aqui-suena/ui/ads-carousel/components/flyer-strip-slots";
@@ -12,6 +13,8 @@ import { formatSchedule } from "@aqui-suena/ui/ads-carousel/utils/format-schedul
 import {
   getResponsiveCarouselMaxW,
   getResponsiveFlyerWidth,
+  getViewBusinessFontSize,
+  getViewBusinessLabelWidth,
 } from "@aqui-suena/ui/ads-carousel/utils/responsive";
 import {
   commitOffset,
@@ -20,7 +23,6 @@ import {
 } from "@aqui-suena/ui/ads-carousel/utils/strip-motion";
 import { FlyerLightbox } from "@aqui-suena/ui/flyer-lightbox/flyer-lightbox";
 import { useLocale } from "@aqui-suena/ui/i18n";
-import { useImagePrefetch } from "@aqui-suena/ui/optimized-image/use-image-prefetch";
 import { Icon } from "@aqui-suena/ui/shared";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
@@ -112,6 +114,7 @@ function AdsCarouselDetails({
   item,
   isWide,
   nameFontSize,
+  ctaFontSize,
   meta,
   schedule,
   onOpenBusiness,
@@ -119,6 +122,7 @@ function AdsCarouselDetails({
   item: AdsCarouselItem;
   isWide: boolean;
   nameFontSize: number;
+  ctaFontSize: number;
   meta: string;
   schedule: string;
   onOpenBusiness?: (businessId: string) => void;
@@ -139,6 +143,7 @@ function AdsCarouselDetails({
     ? fitNameFontSize(item.name, nameWidth, nameFontSize)
     : nameFontSize;
   const nameLineHeight = Math.round(displayedNameFontSize * 1.2);
+  const ctaLabelWidth = getViewBusinessLabelWidth(detailsWidth, isWide);
 
   return (
     <YStack
@@ -146,11 +151,7 @@ function AdsCarouselDetails({
       minH={isWide ? 0 : undefined}
       p={isWide ? 24 : 16}
       gap={6}
-      onLayout={
-        isWide
-          ? (event: LayoutChangeEvent) => setDetailsWidth(event.nativeEvent.layout.width)
-          : undefined
-      }
+      onLayout={(event: LayoutChangeEvent) => setDetailsWidth(event.nativeEvent.layout.width)}
     >
       <Text
         testID="ads-carousel-business-name"
@@ -226,50 +227,24 @@ function AdsCarouselDetails({
             </ScrollView>
           )}
           {showsBusinessCta ? (
-            <Button
-              testID="ads-carousel-view-business"
-              type="button"
-              mt={8}
-              rounded={999}
-              bg="surface2"
-              minH={48}
-              px={18}
-              gap={8}
-              items="center"
-              self="flex-start"
-              shrink={0}
+            <ViewBusinessCta
+              label={dictionary.viewBusiness}
+              isWide
+              fontSize={ctaFontSize}
+              availableWidth={ctaLabelWidth}
               onPress={() => onOpenBusiness?.(item.id)}
-            >
-              <Text color="text" fontWeight="700" fontSize={14}>
-                {dictionary.viewBusiness}
-              </Text>
-              <Icon name="arrow-right" size={18} tone="text" />
-            </Button>
+            />
           ) : null}
           <ContactActions phone={item.phone} address={item.address} />
         </>
       ) : (
-        <Button
-          testID="ads-carousel-view-business"
-          type="button"
-          mt={8}
-          rounded={999}
-          bg="accent"
-          color="onAccent"
-          fontWeight="700"
-          fontSize={15}
-          minH={52}
-          px={22}
-          gap={8}
-          items="center"
-          self="flex-start"
+        <ViewBusinessCta
+          label={dictionary.viewBusiness}
+          isWide={false}
+          fontSize={ctaFontSize}
+          availableWidth={ctaLabelWidth}
           onPress={() => onOpenBusiness?.(item.id)}
-        >
-          <Text color="onAccent" fontWeight="700" fontSize={15}>
-            {dictionary.viewBusiness}
-          </Text>
-          <Icon name="arrow-right" size={18} tone="onAccent" />
-        </Button>
+        />
       )}
     </YStack>
   );
@@ -341,17 +316,6 @@ export function AdsCarousel({
     return () => clearInterval(id);
   }, [hasItems, isPaused, autoAdvanceMs, advance, safeIndex]);
 
-  const nearbyImageUrls = hasItems
-    ? [
-        ...new Set([
-          items[(safeIndex + 1) % items.length]?.imageUrl,
-          items[(safeIndex - 1 + items.length) % items.length]?.imageUrl,
-        ]),
-      ].filter((url): url is string => url !== undefined)
-    : [];
-
-  useImagePrefetch(nearbyImageUrls);
-
   if (!hasItems) {
     return loading ? <AdsCarouselSkeleton /> : <AdsCarouselPlaceholder maxW={maxW} />;
   }
@@ -386,6 +350,8 @@ export function AdsCarousel({
   } else if (isWide) {
     nameFontSize = 24;
   }
+
+  const ctaFontSize = getViewBusinessFontSize(media);
 
   return (
     <>
@@ -499,6 +465,7 @@ export function AdsCarousel({
           item={current}
           isWide={isWide}
           nameFontSize={nameFontSize}
+          ctaFontSize={ctaFontSize}
           meta={meta}
           schedule={schedule}
           onOpenBusiness={onOpenBusiness}

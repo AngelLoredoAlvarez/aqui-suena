@@ -101,7 +101,7 @@ describe("MobileAppHeader", () => {
     expect(router.push).toHaveBeenNthCalledWith(2, "/assistant");
   });
 
-  it.each(["/product/abc", "/business/abc/products"])(
+  it.each(["/product/abc", "/business/abc/products", "/search", "/assistant"])(
     "hides the header on a phone for %s",
     (pathname) => {
       navigation.pathname = pathname;
@@ -111,6 +111,20 @@ describe("MobileAppHeader", () => {
       expect(container.firstChild).toBeNull();
     },
   );
+
+  it("keeps the tablet header on the search route", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    navigation.pathname = "/search";
+
+    render(<MobileAppHeader />);
+
+    expect(screen.getByTestId("landing-header").getAttribute("data-variant")).toBe("tablet");
+  });
 
   it("keeps the tablet header on the product route", () => {
     vi.mocked(useWindowDimensions).mockReturnValue({
@@ -142,6 +156,44 @@ describe("MobileAppHeader", () => {
 
   it("applies the safe-area top padding", () => {
     vi.mocked(useSafeAreaInsets).mockReturnValue({ top: 24, bottom: 0, left: 0, right: 0 });
+    navigation.pathname = "/report";
+
+    render(<MobileAppHeader />);
+
+    expect(screen.getByTestId("header-shell").getAttribute("data-pt")).toBe("24");
+  });
+
+  it("keeps the tablet header on the assistant route", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    navigation.pathname = "/assistant";
+
+    render(<MobileAppHeader />);
+
+    expect(screen.getByTestId("landing-header").getAttribute("data-variant")).toBe("tablet");
+  });
+
+  it("adds the designed top margin above the business detail header", () => {
+    vi.mocked(useSafeAreaInsets).mockReturnValue({ top: 24, bottom: 0, left: 0, right: 0 });
+    navigation.pathname = "/business/abc";
+
+    render(<MobileAppHeader />);
+
+    expect(screen.getByTestId("header-shell").getAttribute("data-pt")).toBe("32");
+  });
+
+  it("keeps the extra top margin out of the tablet business detail", () => {
+    vi.mocked(useSafeAreaInsets).mockReturnValue({ top: 24, bottom: 0, left: 0, right: 0 });
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
     navigation.pathname = "/business/abc";
 
     render(<MobileAppHeader />);

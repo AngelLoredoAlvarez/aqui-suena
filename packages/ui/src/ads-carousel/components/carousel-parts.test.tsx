@@ -4,6 +4,7 @@ import {
   ContactActions,
   ContactRow,
   FlyerNavButton,
+  ViewBusinessCta,
 } from "@aqui-suena/ui/ads-carousel/components/carousel-parts";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
@@ -68,6 +69,55 @@ describe("ContactActions", () => {
     );
 
     open.mockRestore();
+  });
+});
+
+describe("ViewBusinessCta", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("renders the label at the responsive size", () => {
+    renderWithProviders(
+      <ViewBusinessCta label="Ver negocio" isWide={false} fontSize={17} availableWidth={600} />,
+      { locale: "es" },
+    );
+
+    expect(getComputedStyle(screen.getByText("Ver negocio")).fontSize).toBe("17px");
+  });
+
+  it("shrinks the label when the available width is narrow", () => {
+    renderWithProviders(
+      <ViewBusinessCta label="Ver negocio" isWide={false} fontSize={17} availableWidth={60} />,
+      { locale: "es" },
+    );
+
+    const fontSize = Number.parseInt(
+      getComputedStyle(screen.getByText("Ver negocio")).fontSize,
+      10,
+    );
+
+    expect(fontSize).toBeLessThan(17);
+    expect(fontSize).toBeGreaterThanOrEqual(11);
+  });
+
+  it("opens the business from the CTA", () => {
+    const onPress = vi.fn();
+
+    renderWithProviders(
+      <ViewBusinessCta
+        label="Ver negocio"
+        isWide
+        fontSize={16}
+        availableWidth={490}
+        onPress={onPress}
+      />,
+      { locale: "es" },
+    );
+
+    fireEvent.click(screen.getByTestId("ads-carousel-view-business"));
+
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -6,12 +6,6 @@ import { act, cleanup, fireEvent, screen, within } from "@testing-library/react"
 import { Theme } from "tamagui";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const prefetchImages = vi.hoisted(() => vi.fn());
-
-vi.mock("@aqui-suena/ui/optimized-image/use-image-prefetch", () => ({
-  useImagePrefetch: prefetchImages,
-}));
-
 const ITEMS: readonly AdsCarouselItem[] = [
   {
     id: "a",
@@ -114,6 +108,12 @@ describe("AdsCarousel", () => {
     expect(screen.getByText("Ver negocio")).toBeTruthy();
   });
 
+  it("sizes the Ver negocio label for the mobile breakpoint", () => {
+    renderWithProviders(<AdsCarousel items={ITEMS} />, { locale: "es" });
+
+    expect(getComputedStyle(screen.getByText("Ver negocio")).fontSize).toBe("15px");
+  });
+
   it("opens the current business from the view-business CTA", () => {
     const onOpenBusiness = vi.fn();
     renderWithProviders(<AdsCarousel items={ITEMS} onOpenBusiness={onOpenBusiness} />, {
@@ -196,16 +196,15 @@ describe("AdsCarousel", () => {
     expect(screen.getByAltText("Ad B")).toBeTruthy();
   });
 
-  it("prefetches the adjacent flyer while the current one is visible", () => {
-    prefetchImages.mockClear();
+  it("does not prefetch adjacent flyers at full size", () => {
+    const prefetch = vi.fn();
+    vi.stubGlobal("Image", prefetch);
 
     renderWithProviders(<AdsCarousel items={ITEMS} />, { locale: "es" });
-
-    expect(prefetchImages).toHaveBeenLastCalledWith([ITEMS[1]?.imageUrl]);
-
     fireEvent.click(screen.getByRole("button", { name: "Anuncio siguiente" }));
 
-    expect(prefetchImages).toHaveBeenLastCalledWith([ITEMS[0]?.imageUrl]);
+    expect(prefetch).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it("renders the flyer strip and swaps its current slide on navigation", () => {

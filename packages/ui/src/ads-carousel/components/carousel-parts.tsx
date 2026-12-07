@@ -111,6 +111,50 @@ export function ContactActions({
   );
 }
 
+export function ViewBusinessCta({
+  label,
+  isWide,
+  fontSize,
+  availableWidth,
+  onPress,
+}: {
+  label: string;
+  isWide: boolean;
+  fontSize: number;
+  availableWidth?: number;
+  onPress?: () => void;
+}) {
+  return (
+    <Button
+      testID="ads-carousel-view-business"
+      type="button"
+      mt={8}
+      rounded={999}
+      bg={isWide ? "surface2" : "accent"}
+      color={isWide ? undefined : "onAccent"}
+      fontWeight={isWide ? undefined : "700"}
+      minH={isWide ? 48 : 52}
+      px={isWide ? 18 : 22}
+      gap={8}
+      items="center"
+      self="flex-start"
+      shrink={isWide ? 0 : undefined}
+      onPress={onPress}
+    >
+      <FittedText
+        text={label}
+        maxFontSize={fontSize}
+        minFontSize={11}
+        color={isWide ? "text" : "onAccent"}
+        fontWeight="700"
+        fill={false}
+        availableWidth={availableWidth}
+      />
+      <Icon name="arrow-right" size={18} tone={isWide ? "text" : "onAccent"} />
+    </Button>
+  );
+}
+
 export function FlyerNavButton({
   direction,
   label,

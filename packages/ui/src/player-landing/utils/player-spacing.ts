@@ -13,6 +13,10 @@ export function landingTopPadding(position: PlayerCardPosition, isWebLayout: boo
   return position === "top" ? 12 : contentTopPadding(isWebLayout);
 }
 
+export function landingShellTopPadding(insetsTop: number, isWebLayout: boolean): number {
+  return insetsTop + (isWebLayout ? 0 : 8);
+}
+
 export function playerSpacing(isWide: boolean, insets: PlayerInsets) {
   return {
     paddingTop: (isWide ? 24 : 20) + insets.top,

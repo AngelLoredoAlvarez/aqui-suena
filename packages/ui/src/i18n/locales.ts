@@ -54,6 +54,7 @@ export type Dictionary = {
   readonly assistant: string;
   readonly assistantAria: string;
   readonly changeLanguage: string;
+  readonly languageLabel: string;
   readonly openMenu: string;
   readonly changeTheme: string;
   readonly advertisements: string;
@@ -267,6 +268,7 @@ export const es: Dictionary = {
   assistant: "Asistente",
   assistantAria: "Asistente de negocios con IA",
   changeLanguage: "Cambiar idioma",
+  languageLabel: "Idioma",
   openMenu: "Abrir menú",
   changeTheme: "Cambiar tema",
   advertisements: "Anuncios",
@@ -400,6 +402,7 @@ export const en: Dictionary = {
   assistant: "Assistant",
   assistantAria: "AI business assistant",
   changeLanguage: "Change language",
+  languageLabel: "Language",
   openMenu: "Open menu",
   changeTheme: "Change theme",
   advertisements: "Advertisements",

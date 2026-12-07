@@ -24,13 +24,21 @@ describe("LanguageButton", () => {
     cleanup();
   });
 
-  it("shows the current locale and the change-language label", () => {
+  it("names the visible locale in the accessible label", () => {
     renderButton("es");
 
     const trigger = screen.getByTestId("landing-language");
-    expect(trigger.getAttribute("aria-label")).toBe("Cambiar idioma");
+    expect(trigger.getAttribute("aria-label")).toBe("Idioma: ES. Cambiar idioma");
     expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
     expect(trigger.textContent).toContain("ES");
+  });
+
+  it("uses the active language for the accessible label", () => {
+    renderButton("en");
+
+    expect(screen.getByTestId("landing-language").getAttribute("aria-label")).toBe(
+      "Language: EN. Change language",
+    );
   });
 
   it("shows EN under the en locale", () => {

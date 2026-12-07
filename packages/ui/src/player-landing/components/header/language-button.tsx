@@ -18,7 +18,7 @@ export function LanguageButton() {
         <Button
           testID="landing-language"
           type="button"
-          aria-label={dictionary.changeLanguage}
+          aria-label={`${dictionary.languageLabel}: ${locale.toUpperCase()}. ${dictionary.changeLanguage}`}
           aria-haspopup="menu"
           aria-expanded={open}
           height={44}
