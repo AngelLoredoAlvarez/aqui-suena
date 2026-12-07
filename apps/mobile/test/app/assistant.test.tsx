@@ -100,7 +100,32 @@ vi.mock("@aqui-suena/ui", () => ({
         "business",
       ),
     ),
-  SupportChatPanel: () => React.createElement("div", { "data-testid": "tablet-chat-panel" }),
+  SupportChatPanel: ({
+    onClose,
+    onOpenLink,
+  }: {
+    onClose?: () => void;
+    onOpenLink?: (link: Record<string, unknown>) => void;
+  }) =>
+    React.createElement(
+      "div",
+      { "data-testid": "tablet-chat-panel" },
+      React.createElement("button", { type: "button", onClick: onClose }, "tablet-close"),
+      React.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: () =>
+            onOpenLink?.({
+              kind: "product",
+              businessId: "b1",
+              productId: "p1",
+              channel: "chat",
+            }),
+        },
+        "tablet-product",
+      ),
+    ),
   LandingSidebar: () => React.createElement("div", { "data-testid": "tablet-sidebar" }),
   PersistentPlayer: () => React.createElement("div", null, "player"),
   PlayerDockLayout: ({
@@ -156,6 +181,12 @@ describe("AssistantScreen", () => {
     expect(screen.getByTestId("tablet-sidebar")).toBeTruthy();
     expect(screen.getByTestId("tablet-chat-panel")).toBeTruthy();
     expect(screen.queryByTestId("phone-chat-screen")).toBeNull();
+
+    fireEvent.click(screen.getByText("tablet-close"));
+    expect(router.back).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText("tablet-product"));
+    expect(router.push).toHaveBeenCalledWith("/product/p1");
   });
 
   it("wraps the screen in a keyboard-avoiding view", () => {
