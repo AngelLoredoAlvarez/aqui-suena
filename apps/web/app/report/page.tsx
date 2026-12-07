@@ -19,11 +19,11 @@ function ReportPageContent() {
   }, []);
 
   if (!mounted || atLeastTablet === null) {
-    return <YStack flex={1} minH="100vh" bg="bg" />;
+    return <YStack flex={1} minH={0} bg="bg" />;
   }
 
   return (
-    <YStack flex={1} minH="100vh" bg="bg">
+    <YStack flex={1} minH={0} bg="bg">
       <ReportContentScreen
         variant={atLeastTablet ? "web" : "mobile"}
         target={target}

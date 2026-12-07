@@ -1,4 +1,5 @@
 import "@aqui-suena/web/app/ads-carousel.css";
+import "@aqui-suena/web/app/app-chrome.css";
 import { BootSplash } from "@aqui-suena/web/app/boot-splash";
 import { Providers } from "@aqui-suena/web/app/providers";
 import { Plus_Jakarta_Sans } from "next/font/google";

@@ -1,3 +1,4 @@
+import { MobileAppHeader } from "@aqui-suena/mobile/components/app-header";
 import {
   type AsyncLocaleStore,
   detectNativeLocale,
@@ -20,6 +21,7 @@ import { getLocales } from "expo-localization";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useCallback, useEffect, useState } from "react";
+import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 void SplashScreen.preventAutoHideAsync();
@@ -80,16 +82,18 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <UiProvider queryClient={queryClient}>
         <LocaleProvider locale={locale} onChange={handleChange}>
-          {/* Screen backdrop mirrors $nocheBg, same as web body style. The
-                header stays hidden: the landing is the whole screen, and
-                expo-router 58 shows it by default. */}
           <PlaybackProvider>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: "#0F1720" },
-              }}
-            />
+            <View style={{ flex: 1, backgroundColor: "#0F1720" }}>
+              <MobileAppHeader />
+              <View style={{ flex: 1 }}>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: "#0F1720" },
+                  }}
+                />
+              </View>
+            </View>
           </PlaybackProvider>
         </LocaleProvider>
       </UiProvider>

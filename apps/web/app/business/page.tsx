@@ -1,7 +1,13 @@
 "use client";
 
 import { fetchFlyer } from "@aqui-suena/api/client";
-import { BusinessDetailScreen, FlyerLightbox, reportContentRoute, useLocale } from "@aqui-suena/ui";
+import {
+  BusinessDetailLoading,
+  BusinessDetailScreen,
+  FlyerLightbox,
+  reportContentRoute,
+  useLocale,
+} from "@aqui-suena/ui";
 import { useViewportAtLeast } from "@aqui-suena/web/app/use-viewport-at-least";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -30,7 +36,7 @@ function BusinessPageContent() {
 
   if (businessId.length === 0) {
     return (
-      <YStack flex={1} minH="100vh" bg="bg" items="center" justify="center" p={24}>
+      <YStack flex={1} minH={0} bg="bg" items="center" justify="center" p={24}>
         <Text color="error" fontSize={14}>
           {dictionary.businessNotFound}
         </Text>
@@ -39,7 +45,15 @@ function BusinessPageContent() {
   }
 
   if (!mounted || isWide === null) {
-    return <YStack flex={1} minH="100vh" bg="bg" />;
+    const loadingVariant = isWide === true ? "web" : "mobile";
+
+    return (
+      <YStack flex={1} minH={0} bg="bg">
+        <YStack width="100%" maxW={isWide === true ? 1440 : 390} flex={1} mx="auto">
+          <BusinessDetailLoading variant={loadingVariant} />
+        </YStack>
+      </YStack>
+    );
   }
 
   const flyerItem =
@@ -53,7 +67,7 @@ function BusinessPageContent() {
       : null;
 
   return (
-    <YStack flex={1} minH="100vh" bg="bg">
+    <YStack flex={1} minH={0} bg="bg">
       <YStack width="100%" maxW={isWide ? 1440 : 390} flex={1} mx="auto">
         <BusinessDetailScreen
           businessId={businessId}

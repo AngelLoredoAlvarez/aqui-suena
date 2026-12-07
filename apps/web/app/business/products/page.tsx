@@ -1,6 +1,6 @@
 "use client";
 
-import { BusinessProductsScreen, useLocale } from "@aqui-suena/ui";
+import { BusinessProductsLoading, BusinessProductsScreen, useLocale } from "@aqui-suena/ui";
 import { useViewportAtLeast } from "@aqui-suena/web/app/use-viewport-at-least";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
@@ -21,7 +21,7 @@ function BusinessProductsPageContent() {
 
   if (businessId.length === 0) {
     return (
-      <YStack flex={1} minH="100vh" bg="bg" items="center" justify="center" p={24}>
+      <YStack flex={1} minH={0} bg="bg" items="center" justify="center" p={24}>
         <Text color="error" fontSize={14}>
           {dictionary.businessNotFound}
         </Text>
@@ -29,12 +29,22 @@ function BusinessProductsPageContent() {
     );
   }
 
-  if (isWide === null || isWide) {
-    return <YStack flex={1} minH="100vh" bg="bg" />;
+  if (isWide === null) {
+    return (
+      <YStack flex={1} minH={0} bg="bg" pt={8}>
+        <YStack width="100%" maxW={390} flex={1} mx="auto">
+          <BusinessProductsLoading />
+        </YStack>
+      </YStack>
+    );
+  }
+
+  if (isWide) {
+    return <YStack flex={1} minH={0} bg="bg" />;
   }
 
   return (
-    <YStack flex={1} minH="100vh" bg="bg" pt={8}>
+    <YStack flex={1} minH={0} bg="bg" pt={8}>
       <YStack width="100%" maxW={390} flex={1} mx="auto">
         <BusinessProductsScreen
           businessId={businessId}
