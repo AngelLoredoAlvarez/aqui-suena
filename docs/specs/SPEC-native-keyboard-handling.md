@@ -2,7 +2,16 @@
 
 ## Status
 
-Planned on 2026-12-05. Not implemented. This spec covers keeping native text
+Implemented on 2026-12-07. The native assistant route wraps its safe-area
+content in `KeyboardAvoidingView` with `behavior="padding"` (disabled on web),
+the chat log uses `keyboardShouldPersistTaps="handled"`, and the bottom
+safe-area padding collapses while the keyboard is visible to avoid a double gap.
+Pixel_7 (Android 17) device verification passed. Pixel_Tablet composer passed,
+but Gboard's tablet toolbar strip covers the bottom player because the reported
+IME inset excludes it; the product decision keeps the player in flow and accepts
+that IME limitation. iOS remains pending.
+
+This spec covers keeping native text
 inputs visible above the Android and iOS software keyboard.
 
 ## Goal
@@ -14,14 +23,15 @@ work while the keyboard is open.
 
 ## Current state
 
-- `apps/mobile/app/assistant.tsx` renders `SupportChatScreen` inside a
-  safe-area `YStack`; there is no `KeyboardAvoidingView`.
-- `SupportChatScreen` places the search field, chat log and composer in a
-  full-height flex column. The composer is the input that ends up behind the
-  keyboard.
+Before this change:
+
+- `apps/mobile/app/assistant.tsx` rendered `SupportChatScreen` inside a
+  safe-area `YStack`; there was no `KeyboardAvoidingView`.
+- `SupportChatScreen` placed the search field, chat log and composer in a
+  full-height flex column. The composer ended up behind the keyboard.
 - `AndroidManifest.xml` uses `adjustResize`, but Expo runs Android
   edge-to-edge, so the window no longer resizes for the keyboard.
-- `app.json` does not set `android.softwareKeyboardLayoutMode`; the Expo default
+- `app.json` did not set `android.softwareKeyboardLayoutMode`; the Expo default
   is `resize`.
 - The report form has no text input. The search field is at the top of the
   assistant screen and is not covered by the keyboard.
@@ -66,7 +76,7 @@ the safe-area content:
 
 ```tsx
 <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-  <YStack flex={1} bg="bg" pt={insets.top + 8} pb={insets.bottom + 16}>
+  <YStack flex={1} minH={0} bg="bg" pt={insets.top + 8} pb={insets.bottom + 16}>
     <SupportChatScreen ... />
   </YStack>
 </KeyboardAvoidingView>
@@ -76,6 +86,8 @@ Rules:
 
 - The wrapper owns the keyboard offset; `keyboardVerticalOffset` is `0` while
   the native stack header is hidden.
+- The route `YStack` sets `minH={0}` so the flex column can shrink; without it
+  the content overflows under the keyboard on shorter screens.
 - If a navigation header is introduced later, pass `useHeaderHeight()` as
   `keyboardVerticalOffset`.
 - The chat log keeps `flex: 1` and `minH: 0`, so it shrinks before the composer.
@@ -88,9 +100,10 @@ Rules:
   delivered while the keyboard is open.
 - KAV handles the inset; do not also enable automatic keyboard insets on the
   chat scroll view.
-- Bottom safe-area padding may need to collapse while the keyboard is visible
-  if measurement shows a double gap; the acceptance check requires the
-  composer to sit directly above the keyboard.
+- The bottom safe-area padding collapses while the keyboard is visible
+  (`useKeyboardVisible`, `apps/mobile/lib/use-keyboard-visible.ts`) and is
+  restored when it hides, so the composer sits directly above the keyboard
+  without a double gap.
 - The player position toggle and the 12 px player frame must keep working with
   the keyboard open and closed.
 
@@ -119,10 +132,24 @@ Rules:
 | Search field             | Focus and type; stays at top                              | Same                              |
 | Web                      | No regression                                             | No regression                     |
 
+## Known limitations
+
+- Gboard on tablets reports an IME inset that excludes its floating
+  toolbar/suggestion strip, so the bottom player can sit under that strip while
+  the keyboard is open. The composer, caret and Send stay usable, and the player
+  returns when the keyboard closes. The app does not add extra padding to
+  compensate: it is IME-specific and would regress keyboards that report the
+  full inset.
+
 ## Open decisions
 
-1. Whether the player should hide while the keyboard is open when vertical space
-   is tight; v1 keeps it in flow and shrinks the chat log.
+1. Resolved (2026-12-07): the player stays in flow and the chat log shrinks
+   first; no extra padding compensates for IME overlays. On tablets, hiding the
+   player while typing would conflict with the persistent-player invariant and
+   remove playback controls exactly while composing. If usage shows the control
+   is needed on tablets, the candidate is a compact player bar above the
+   composer while the keyboard is open; that is a design change, not part of
+   this fix.
 2. Whether to adopt `react-native-keyboard-controller` later for interactive
    dismissal or more precise insets.
 3. Whether other future native forms should reuse a shared

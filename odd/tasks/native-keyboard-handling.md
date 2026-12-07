@@ -6,10 +6,10 @@ keyboard is open.
 
 Design source: `docs/specs/SPEC-native-keyboard-handling.md`.
 
-Branch: `docs/native-keyboard-handling` (planning only).
+Branch: `fix/native-keyboard-handling` (implementation).
 
-Delivery: documentation only in this branch. Implementation commits, pushes,
-deploys and PRs require explicit authorization.
+Delivery: implementation in the working tree; commits, pushes, deploys and PRs
+require explicit authorization.
 
 Test runner: `pnpm --filter mobile test`, `pnpm --filter @aqui-suena/ui test`,
 `pnpm -r typecheck`, `pnpm exec biome check .`, `pnpm arch`,
@@ -34,19 +34,23 @@ Test runner: `pnpm --filter mobile test`, `pnpm --filter @aqui-suena/ui test`,
 
 ## Tasks
 
-- T1 — S1/S3 — inline — add the `KeyboardAvoidingView` wrapper at
-  `apps/mobile/app/assistant.tsx`, keep `keyboardVerticalOffset` at 0 for the
-  hidden header and document the future header rule.
-- T2 — S2 — inline — make
-  `android.softwareKeyboardLayoutMode: "resize"` explicit in `app.json` and
-  verify it does not conflict with `behavior="padding"`.
-- T3 — S4 — inline — add `keyboardShouldPersistTaps="handled"` to the chat
-  `ScrollView`, verify the log shrinks and Send works with the keyboard open.
-- T4 — S5 — inline — check safe-area padding, player margins/toggle and native
-  scrollbar with the keyboard open and closed; adjust only if measurement shows
-  a double inset.
-- T5 — S6 — inline — run focused and full checks, validate on Pixel_7 and any
-  available iOS target, and update this log.
+- T1 — S1/S3 — inline — DONE: `KeyboardAvoidingView` added at
+  `apps/mobile/app/assistant.tsx` with `behavior="padding"`, offset 0 and
+  `enabled` off on web; the future-header rule stays documented.
+- T2 — S2 — inline — DONE: `android.softwareKeyboardLayoutMode: "resize"` is
+  explicit in `app.json`; the manifest keeps `adjustResize` and `"pan"` is not
+  used.
+- T3 — S4 — inline — DONE: `keyboardShouldPersistTaps="handled"` on the chat
+  `ScrollView`; the log keeps `flex: 1` / `minH: 0`.
+- T4 — S5 — inline — DONE: `useKeyboardVisible` collapses the bottom safe-area
+  padding while the keyboard is visible and restores it on hide; the route
+  `YStack` sets `minH={0}` so the column can shrink. The player stays in flow
+  and the log shrinks first on the phone; on the tablet Gboard's toolbar strip
+  still covers the bottom player (IME inset excludes that strip).
+- T5 — S6 — inline — automated checks pass (focused mobile and UI tests,
+  typecheck, Biome, dependency-cruiser, static web build). Pixel_7 device
+  verification passed; Pixel_Tablet composer passed with the Gboard toolbar
+  follow-up; iOS remains pending.
 
 Route notes: keep the work inline; the change touches one route, one shared
 chat component and the app config. No parallel writers are needed.
@@ -74,3 +78,27 @@ chat component and the app config. No parallel writers are needed.
   forms share one wrapper.
 - L4 (2026-12-05): Planning created on branch `docs/native-keyboard-handling`.
   No implementation or commits yet.
+- L5 (2026-12-07): Implemented on branch `fix/native-keyboard-handling` with
+  strict TDD: the route KAV wrapper and the keyboard-visibility hook were
+  covered by mobile tests (including listener cleanup), and the chat scroll
+  prop by a focused UI test. `useKeyboardVisible` collapses the bottom
+  safe-area padding while the keyboard is visible. Automated verification:
+  mobile and UI suites, typecheck, Biome, dependency-cruiser and static web
+  build.
+- L6 (2026-12-07): Device verification. Pixel_7 (Android 17, Expo Go): the
+  composer stays above the QWERTY keyboard, long text scrolls inside the input,
+  Send submits with the keyboard open, the player toggle works in both
+  positions, and closing the keyboard restores the bottom padding. During this
+  pass the route `YStack` was found to overflow on shorter screens, so
+  `minH={0}` was added and covered by a structural test. Pixel_Tablet (Android
+  15, Expo Go): the composer and padding restore pass; the bottom player is
+  covered by Gboard's tablet toolbar/suggestion strip because the IME inset
+  reported to the app (440) excludes that strip (visual keyboard 737). The
+  stale debug APK crashes on `ExpoImageManipulator`, so testing used Expo Go;
+  a fresh dev build is still needed for a standalone check.
+- L7 (2026-12-07): Decision on player visibility. Keep the player in flow and
+  accept the Gboard tablet overlay: it is IME-specific, the composer and Send
+  work, and hiding the player would remove playback controls and conflict with
+  the persistent-player invariant. A compact player above the composer while
+  typing remains the future design candidate if usage shows the control is
+  needed on tablets.
