@@ -3,7 +3,7 @@
 import AssistantScreen from "@aqui-suena/mobile/app/assistant";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { Keyboard } from "react-native";
+import { Keyboard, useWindowDimensions } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const emitKeyboard = (event: string): void => {
@@ -17,15 +17,31 @@ vi.mock("expo-router", () => ({ useRouter: () => router }));
 
 vi.mock("@aqui-suena/api/client", () => ({
   recordSupportLinkClick: clicks.record,
+  sendSupportChat: vi.fn(),
+  fetchSupportHistory: vi.fn(),
 }));
 
 vi.mock("@aqui-suena/mobile/lib/support-image", () => ({
   pickSupportImage: vi.fn(),
 }));
 
+vi.mock("@aqui-suena/ui/ads-carousel", () => ({
+  useAdsCarousel: () => ({ data: [], isPending: false }),
+}));
+
 vi.mock("tamagui", () => ({
+  XStack: ({ children }: { children?: React.ReactNode }) =>
+    React.createElement("div", null, children),
   YStack: ({ children, pb, minH }: { children?: React.ReactNode; pb?: number; minH?: number }) =>
     React.createElement("div", { "data-pb": pb, "data-minh": minH }, children),
+}));
+
+const chat = vi.hoisted(() => ({
+  messages: [],
+  pending: false,
+  restoring: false,
+  error: false,
+  sendMessage: vi.fn(async () => {}),
 }));
 
 vi.mock("@aqui-suena/ui", () => ({
@@ -34,6 +50,8 @@ vi.mock("@aqui-suena/ui", () => ({
     save: async () => {},
     clear: async () => {},
   }),
+  useSupportChat: () => chat,
+  useLocale: () => ({ dictionary: { assistantGreeting: "Hola" }, locale: "es" }),
   SupportChatScreen: ({
     onClose,
     onOpenLink,
@@ -45,7 +63,7 @@ vi.mock("@aqui-suena/ui", () => ({
   }) =>
     React.createElement(
       "div",
-      null,
+      { "data-testid": "phone-chat-screen" },
       React.createElement("button", { type: "button", onClick: onClose }, "close"),
       React.createElement(
         "button",
@@ -82,6 +100,41 @@ vi.mock("@aqui-suena/ui", () => ({
         "business",
       ),
     ),
+  SupportChatPanel: ({
+    onClose,
+    onOpenLink,
+  }: {
+    onClose?: () => void;
+    onOpenLink?: (link: Record<string, unknown>) => void;
+  }) =>
+    React.createElement(
+      "div",
+      { "data-testid": "tablet-chat-panel" },
+      React.createElement("button", { type: "button", onClick: onClose }, "tablet-close"),
+      React.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: () =>
+            onOpenLink?.({
+              kind: "product",
+              businessId: "b1",
+              productId: "p1",
+              channel: "chat",
+            }),
+        },
+        "tablet-product",
+      ),
+    ),
+  LandingSidebar: () => React.createElement("div", { "data-testid": "tablet-sidebar" }),
+  PersistentPlayer: () => React.createElement("div", null, "player"),
+  PlayerDockLayout: ({
+    children,
+    player,
+  }: {
+    children?: React.ReactNode;
+    player?: React.ReactNode;
+  }) => React.createElement("div", null, children, player),
 }));
 
 afterEach(cleanup);
@@ -90,9 +143,52 @@ beforeEach(() => {
   router.back.mockClear();
   router.push.mockClear();
   clicks.record.mockClear();
+  (
+    useWindowDimensions as unknown as {
+      mockReturnValue: (value: {
+        width: number;
+        height: number;
+        scale: number;
+        fontScale: number;
+      }) => void;
+    }
+  ).mockReturnValue({ width: 375, height: 812, scale: 1, fontScale: 1 });
 });
 
 describe("AssistantScreen", () => {
+  it("keeps the phone layout with the search above the chat", () => {
+    render(<AssistantScreen />);
+
+    expect(screen.getByTestId("phone-chat-screen")).toBeTruthy();
+    expect(screen.queryByTestId("tablet-sidebar")).toBeNull();
+    expect(screen.queryByTestId("tablet-chat-panel")).toBeNull();
+  });
+
+  it("uses the tablet layout with the business sidebar and the chat panel", () => {
+    (
+      useWindowDimensions as unknown as {
+        mockReturnValue: (value: {
+          width: number;
+          height: number;
+          scale: number;
+          fontScale: number;
+        }) => void;
+      }
+    ).mockReturnValue({ width: 1024, height: 1366, scale: 2, fontScale: 1 });
+
+    render(<AssistantScreen />);
+
+    expect(screen.getByTestId("tablet-sidebar")).toBeTruthy();
+    expect(screen.getByTestId("tablet-chat-panel")).toBeTruthy();
+    expect(screen.queryByTestId("phone-chat-screen")).toBeNull();
+
+    fireEvent.click(screen.getByText("tablet-close"));
+    expect(router.back).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText("tablet-product"));
+    expect(router.push).toHaveBeenCalledWith("/product/p1");
+  });
+
   it("wraps the screen in a keyboard-avoiding view", () => {
     render(<AssistantScreen />);
 
