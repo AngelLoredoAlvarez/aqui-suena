@@ -203,6 +203,29 @@ export function ProductRow({
   );
 }
 
+function useDetailScrollbar() {
+  const scrollRef = useRef<GetRef<typeof ScrollView>>(null);
+  const hoverRef = useRef<TamaguiElement>(null);
+  const web = useHoverScrollbar({
+    scrollRef,
+    hoverRef,
+    orientation: "vertical",
+    enabled: isWeb,
+  });
+  const native = useNativeScrollbar({ enabled: !isWeb });
+  const state = isWeb ? web : native;
+
+  return {
+    scrollRef,
+    hoverRef,
+    geometry: state.geometry,
+    visible: state.visible,
+    dragging: state.dragging,
+    thumbRef: state.thumbRef,
+    handlers: isWeb ? {} : native.handlers,
+  };
+}
+
 export function BusinessDetailView({
   variant,
   business,
@@ -226,42 +249,17 @@ export function BusinessDetailView({
   const wa = whatsappUrl(business.phone);
   const maps = mapsUrl(business.address);
 
-  let heroHeight = 100;
+  const spacious = isXl && !compact;
 
-  if (isXl && !compact) {
-    heroHeight = 220;
-  }
+  const heroHeight = spacious ? 220 : 100;
+  const cardPadding = spacious ? 20 : 16;
+  const contentGap = spacious ? 10 : 8;
+  const layoutGap = spacious ? 20 : 12;
+  const layoutPaddingX = spacious ? 24 : 12;
+  const layoutPaddingTop = spacious ? 20 : 12;
 
-  const cardPadding = isXl && !compact ? 20 : 16;
-  const contentGap = isXl && !compact ? 10 : 8;
-  const layoutGap = isXl && !compact ? 20 : 12;
-  const layoutPaddingX = isXl && !compact ? 24 : 12;
-  const layoutPaddingTop = isXl && !compact ? 20 : 12;
-
-  const contactScrollRef = useRef<GetRef<typeof ScrollView>>(null);
-  const contactHoverRef = useRef<TamaguiElement>(null);
-  const contactWebScrollbar = useHoverScrollbar({
-    scrollRef: contactScrollRef,
-    hoverRef: contactHoverRef,
-    orientation: "vertical",
-    enabled: isWeb,
-  });
-  const contactNativeScrollbar = useNativeScrollbar({
-    enabled: !isWeb,
-  });
-  const contactScrollbar = isWeb ? contactWebScrollbar : contactNativeScrollbar;
-  const productsScrollRef = useRef<GetRef<typeof ScrollView>>(null);
-  const productsHoverRef = useRef<TamaguiElement>(null);
-  const productsWebScrollbar = useHoverScrollbar({
-    scrollRef: productsScrollRef,
-    hoverRef: productsHoverRef,
-    orientation: "vertical",
-    enabled: isWeb,
-  });
-  const productsNativeScrollbar = useNativeScrollbar({
-    enabled: !isWeb,
-  });
-  const productsScrollbar = isWeb ? productsWebScrollbar : productsNativeScrollbar;
+  const contactScroll = useDetailScrollbar();
+  const productsScroll = useDetailScrollbar();
 
   let cardWidth: number | "100%" = "100%";
   let cardMaxW: number | undefined;
@@ -524,29 +522,29 @@ export function BusinessDetailView({
           {nameRow}
           {badges}
           <YStack
-            ref={contactHoverRef}
+            ref={contactScroll.hoverRef}
             position="relative"
             flex={1}
             minH={0}
             style={{ paddingRight: 8 }}
           >
             <ScrollView
-              ref={contactScrollRef}
+              ref={contactScroll.scrollRef}
               testID="business-detail-info-scroll"
               flex={1}
               minH={0}
               showsVerticalScrollIndicator={false}
-              {...(isWeb ? {} : contactNativeScrollbar.handlers)}
+              {...contactScroll.handlers}
             >
               {contact}
             </ScrollView>
             <ScrollbarThumb
               testID="business-detail-contact-scroll-thumb"
               orientation="vertical"
-              geometry={contactScrollbar.geometry}
-              visible={contactScrollbar.visible}
-              dragging={contactScrollbar.dragging}
-              thumbRef={contactScrollbar.thumbRef}
+              geometry={contactScroll.geometry}
+              visible={contactScroll.visible}
+              dragging={contactScroll.dragging}
+              thumbRef={contactScroll.thumbRef}
             />
           </YStack>
           {products.length > 0 && onOpenProducts !== undefined ? (
@@ -650,28 +648,28 @@ export function BusinessDetailView({
           {nameRow}
           {badges}
           <YStack
-            ref={contactHoverRef}
+            ref={contactScroll.hoverRef}
             position="relative"
             flex={1}
             minH={0}
             style={{ paddingRight: 8 }}
           >
             <ScrollView
-              ref={contactScrollRef}
+              ref={contactScroll.scrollRef}
               flex={1}
               minH={0}
               showsVerticalScrollIndicator={false}
-              {...(isWeb ? {} : contactNativeScrollbar.handlers)}
+              {...contactScroll.handlers}
             >
               {contact}
             </ScrollView>
             <ScrollbarThumb
               testID="business-detail-contact-scroll-thumb"
               orientation="vertical"
-              geometry={contactScrollbar.geometry}
-              visible={contactScrollbar.visible}
-              dragging={contactScrollbar.dragging}
-              thumbRef={contactScrollbar.thumbRef}
+              geometry={contactScroll.geometry}
+              visible={contactScroll.visible}
+              dragging={contactScroll.dragging}
+              thumbRef={contactScroll.thumbRef}
             />
           </YStack>
           {contactActions}
@@ -697,19 +695,19 @@ export function BusinessDetailView({
               />
             </XStack>
             <YStack
-              ref={productsHoverRef}
+              ref={productsScroll.hoverRef}
               position="relative"
               flex={1}
               minH={0}
               style={{ paddingRight: 8 }}
             >
               <ScrollView
-                ref={productsScrollRef}
+                ref={productsScroll.scrollRef}
                 testID="business-detail-products-scroll"
                 flex={1}
                 minH={0}
                 showsVerticalScrollIndicator={false}
-                {...(isWeb ? {} : productsNativeScrollbar.handlers)}
+                {...productsScroll.handlers}
               >
                 <YStack>
                   {products.map((product) => (
@@ -726,10 +724,10 @@ export function BusinessDetailView({
               <ScrollbarThumb
                 testID="business-detail-products-scroll-thumb"
                 orientation="vertical"
-                geometry={productsScrollbar.geometry}
-                visible={productsScrollbar.visible}
-                dragging={productsScrollbar.dragging}
-                thumbRef={productsScrollbar.thumbRef}
+                geometry={productsScroll.geometry}
+                visible={productsScroll.visible}
+                dragging={productsScroll.dragging}
+                thumbRef={productsScroll.thumbRef}
               />
             </YStack>
           </YStack>
