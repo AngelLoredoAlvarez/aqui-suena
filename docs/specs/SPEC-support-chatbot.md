@@ -42,7 +42,7 @@ deferred). The session-aware conversation history is implemented behind the
 bounded role-message context, follow-up retrieval, history restore and
 retention. Reply formatting (paragraphs, bullets and
 Markdown removal) is specified in
-`docs/specs/SPEC-support-reply-formatting.md` (planned). This document remains
+`docs/specs/SPEC-support-reply-formatting.md` (implemented). This document remains
 the source for the agreed scope and its architectural constraints.
 
 ## Goal
@@ -308,7 +308,7 @@ Two mechanisms, chosen by data type:
 Private data never enters the vector index. It is injected into the prompt only
 when the authenticated owner requests it, and only their own.
 
-### Multimodal media retrieval (planned, free tier)
+### Multimodal media retrieval (implemented, free tier; superseded by SPEC-support-media-context.md)
 
 Owners upload photos and flyers; the assistant should be able to find relevant
 public media ("fotos de tacos", "el flyer de la promo") and, for the owner,
