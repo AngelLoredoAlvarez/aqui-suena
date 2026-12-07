@@ -218,7 +218,9 @@ Every string below is quoted verbatim from the designs; do not reword UI copy.
   scroll when the panel is shorter than its content, and the "Ver negocio" CTA
   (paid plans only) plus the WhatsApp/Get directions actions stay pinned
   below the scroll area, so they are never clipped. The Call action is omitted
-  on web and desktop, where the browser cannot place a call.
+  on web and desktop, where the browser cannot place a call; WhatsApp carries
+  the primary accent there while Get directions stays a pill. Native keeps
+  Call primary, WhatsApp and Get directions as pills.
 - The "Ver negocio" CTA is rendered only for the `trades` and `commerce` plans;
   community items show the contact rows and the action chips without it.
 - On web, the contact-list scrollbar stays invisible until the pointer enters
@@ -237,6 +239,9 @@ Every string below is quoted verbatim from the designs; do not reword UI copy.
 
 ### Empty state — `LandingVacio`
 
+- While `ads.carousel` is pending, the carousel and the landing sidebar render
+  skeleton cards. The empty state appears only once the query settles with no
+  sponsors.
 - Centered in the card: title **"No sponsored businesses yet"** (`fs:22`)
   and hint **"Check back soon: you will see businesses near you."** (`fs:14`,
   muted), both via i18n.

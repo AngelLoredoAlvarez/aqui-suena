@@ -20,8 +20,9 @@ generic chatbot:
 - keep it on the application's topics;
 - answer in the configured locale, with Mexican Spanish when Spanish is selected;
 - refuse abusive or sexual input before any retrieval or model call;
-- surface deterministic links/cards to the business, product and flyer screens
-  that already exist in the product design.
+- surface deterministic links/cards to the existing business, product and flyer
+  evidence; business and flyer cards open the business detail, product cards
+  open the product detail.
 
 ## Non-goals
 
@@ -183,7 +184,7 @@ that the answer actually used:
 
 - business cited or highlighted → business detail;
 - product cited → product detail;
-- flyer cited → flyer viewer;
+- flyer cited → business detail (the flyer is not opened automatically);
 - no signed R2 URLs in the chat; the detail screens fetch their own media.
 
 Proposed response shape:
@@ -259,7 +260,8 @@ needs a link, the backend appends a deterministic line after the model reply.
   provider.
 - **S5 — Links.** `support.chat` returns structured links only for cited or
   highlighted evidence; the model never authors URLs; the UI renders the design
-  cards and navigates to the business, product or flyer view.
+  cards and navigates to the business detail (business and flyer links) or the
+  product detail.
 - **S6 — UI.** The existing `WebAsistente`, `ChatAsistente`, `WebNegocio`,
   `Business`, `WebProducto`, `ProductoComida`, `WReportar` and `MReportar`
   designs are implemented and wired: assistant button, business cards from the
@@ -326,7 +328,7 @@ the resolved business, the reason, optional details and a SHA-256 hash of the
 client IP; it never stores the reported content. Reports are reviewed through the
 admin endpoints documented in `packages/api/README.md`; resolving a report as
 `actioned` can hide the offending business. The report screens are wired on web
-and mobile from the business detail action and the landing report link. The
+and mobile from the business detail action. The
 Cloudflare CSAM Scanning Tool remains a manual step and cannot be enabled on the
 current `*.pages.dev` deployment because no custom domain is attached to a zone.
 
