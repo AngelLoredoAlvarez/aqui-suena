@@ -17,12 +17,16 @@
 > on native and web with categories, recent searches and results. Playback is
 > provided above the router, so the stream keeps running across navigation. The
 > assistant, directory detail routes and contact actions open their app routes;
-> on web the business detail renders its wide two-column layout from 768 px and
+> on native tablets the `/assistant` route uses the shared wide composition from
+> 768 px: sidebar search with the sponsored business list on the left and the
+> chat panel on the right, while phones keep the full-width assistant screen
+> with the search above the chat. On web the business detail renders its wide
+> two-column layout from 768 px and
 > the product detail its photo/info split from the same breakpoint. The web
 > shell is verified at 390×844, 1024×768 and 1440×900; the Android tablet build
-> is verified headed on the Pixel Tablet emulator (landing, `/search`, business
-> and product detail), and the phone shares the same components and is
-> typechecked.
+> is verified headed on the Pixel Tablet emulator (landing, `/search`, assistant
+> sidebar layout, business and product detail), and the phone shares the same
+> components and is typechecked.
 
 ## Objective
 
