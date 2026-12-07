@@ -29,6 +29,10 @@ export const SUPPORT_FALLBACKS = {
     es: "No encontré negocios con horario ese día.",
     en: "I couldn't find any businesses with hours that day.",
   },
+  noBusinesses: {
+    es: "No encontré negocios en el directorio.",
+    en: "I couldn't find any businesses in the directory.",
+  },
   noProductOnDay: {
     es: "Ninguno de los negocios que venden ese producto tiene horario ese día.",
     en: "None of the businesses selling that product has hours that day.",

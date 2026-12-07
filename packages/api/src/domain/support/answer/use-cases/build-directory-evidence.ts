@@ -17,6 +17,7 @@ export type BuildDirectoryEvidenceDeps = {
 export type BuildDirectoryEvidenceInput = {
   readonly day?: number;
   readonly businessIds?: ReadonlySet<string>;
+  readonly listing?: boolean;
   readonly productFilterMiss?: boolean;
 };
 
@@ -66,7 +67,7 @@ export class BuildDirectoryEvidence {
 
       const state = openingStateAt(hours, business.timezone, now);
 
-      if (state.status !== "open") continue;
+      if (input.listing !== true && state.status !== "open") continue;
 
       entries.push({
         businessId: business.id,
@@ -77,7 +78,7 @@ export class BuildDirectoryEvidence {
         hours: [...hours],
         currentLocalTime: state.currentLocalTime,
         timezone: business.timezone,
-        openNow: true,
+        openNow: state.status === "open",
         closesAt: state.closesAt,
       });
     }
@@ -94,6 +95,7 @@ export class BuildDirectoryEvidence {
       entries: entries.slice(0, this.limit),
       totalOpen: entries.length,
       ...(input.day === undefined ? {} : { requestedDay: input.day }),
+      ...(input.listing === true ? { listing: true } : {}),
       ...(input.productFilterMiss === true ? { productFilterMiss: true } : {}),
     };
   }

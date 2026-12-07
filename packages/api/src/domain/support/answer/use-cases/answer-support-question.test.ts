@@ -627,6 +627,81 @@ describe("AnswerSupportQuestion", () => {
     expect(result.reply).not.toContain("Otras opciones destacadas");
   });
 
+  it("answers a listing question with the full directory", async () => {
+    const answer = new FakeAnswer();
+    const directory = new FakeDirectory();
+
+    directory.evidence = {
+      entries: [directoryEntry({ businessId: "biz-loncheria", businessName: "Lonchería Sofía" })],
+      totalOpen: 1,
+      listing: true,
+    };
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory,
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    answer.reply = "Estos son los negocios del directorio: Lonchería Sofía.";
+
+    const result = await useCase.execute({ message: "¿qué negocios hay?", locale: "es" });
+
+    expect(directory.calls[0]).toMatchObject({ listing: true });
+    expect(answer.calls[0]?.system).toContain("listing: true");
+    expect(result.fallback).toBe(false);
+  });
+
+  it("returns the empty-directory fallback for a listing", async () => {
+    const answer = new FakeAnswer();
+    const directory = new FakeDirectory();
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory,
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({ message: "¿qué negocios existen?", locale: "es" });
+
+    expect(result.reply).toBe("No encontré negocios en el directorio.");
+    expect(result.fallback).toBe(true);
+    expect(answer.calls).toHaveLength(0);
+  });
+
+  it("answers a calendar-date question with that day's schedule", async () => {
+    const answer = new FakeAnswer();
+    const directory = new FakeDirectory();
+
+    directory.evidence = { entries: [directoryEntry()], totalOpen: 1, requestedDay: 4 };
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory,
+      answer,
+      flags: { isEnabled: async () => true },
+      now: () => new Date("2026-12-07T18:00:00Z"),
+    });
+
+    answer.reply = "El 24 de diciembre abren Tacos El Profe de 9:00 a 15:00.";
+
+    const result = await useCase.execute({
+      message: "¿qué negocios abren el 24 de diciembre?",
+      locale: "es",
+    });
+
+    expect(directory.calls[0]).toMatchObject({ day: 4 });
+    expect(result.fallback).toBe(false);
+  });
+
   it("answers a requested day with schedules instead of the current-open fallback", async () => {
     const directory = new FakeDirectory();
     directory.evidence = {

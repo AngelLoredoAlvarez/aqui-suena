@@ -17,6 +17,7 @@ import { isProductOrServiceQuestion } from "@aqui-suena/api/domain/support/answe
 import { normalizeSupportText } from "@aqui-suena/api/domain/support/answer/support-chat-text";
 import {
   DEFAULT_SUPPORT_TIME_ZONE,
+  isDirectoryListingQuestion,
   isDirectoryOrHoursQuestion,
   requestedDirectoryDay,
 } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
@@ -188,6 +189,9 @@ export class AnswerSupportQuestion {
     const wantsDirectory =
       this.deps.directory !== undefined && isDirectoryOrHoursQuestion(retrievalText);
 
+    const directoryListing =
+      this.deps.directory !== undefined && isDirectoryListingQuestion(retrievalText);
+
     const productIntent =
       !wantsDirectory &&
       !isPlanCatalogQuestion(retrievalText) &&
@@ -217,6 +221,8 @@ export class AnswerSupportQuestion {
       ? requestedDirectoryDay(retrievalText, this.now(), this.timeZone)
       : null;
 
+    const listing = directoryIntent && directoryDay === null && directoryListing;
+
     const directoryBusinessIds =
       directoryProductQuery === null || productResults === null || productResults.length === 0
         ? undefined
@@ -230,6 +236,7 @@ export class AnswerSupportQuestion {
       directoryDay,
       directoryBusinessIds,
       productFilterMiss,
+      listing,
     );
 
     if (directoryIntent && directory !== null) {
@@ -249,7 +256,9 @@ export class AnswerSupportQuestion {
       }
 
       if (directoryDay === null && directory.totalOpen === 0) {
-        const fallback = SUPPORT_FALLBACKS.noOpenBusinesses;
+        const fallback = listing
+          ? SUPPORT_FALLBACKS.noBusinesses
+          : SUPPORT_FALLBACKS.noOpenBusinesses;
 
         return {
           reply: fallback[input.locale],
@@ -621,6 +630,7 @@ export class AnswerSupportQuestion {
     day: number | null,
     businessIds: ReadonlySet<string> | undefined,
     productFilterMiss: boolean,
+    listing = false,
   ): Promise<SupportDirectoryEvidence | null> {
     if (!enabled || this.deps.directory === undefined) {
       return null;
@@ -631,6 +641,7 @@ export class AnswerSupportQuestion {
         ...(day === null ? {} : { day }),
         ...(businessIds === undefined ? {} : { businessIds }),
         ...(productFilterMiss ? { productFilterMiss: true } : {}),
+        ...(listing ? { listing: true } : {}),
       });
     } catch (error) {
       this.report("support-answer: directory evidence build failed", error);

@@ -87,6 +87,26 @@ describe("productQuery", () => {
     expect(productQuery("quiero mi factura")).toMatchObject({ terms: [], categories: [] });
     expect(productQuery("quisiera un recibo")).toMatchObject({ terms: [], categories: [] });
   });
+
+  it("ignores listing and calendar wording", () => {
+    expect(productQuery("¿qué negocios existen?")).toMatchObject({ terms: [], categories: [] });
+    expect(productQuery("lista de negocios")).toMatchObject({ terms: [], categories: [] });
+    expect(productQuery("directorio de negocios")).toMatchObject({ terms: [], categories: [] });
+    expect(productQuery("todos los negocios")).toMatchObject({ terms: [], categories: [] });
+    expect(productQuery("¿cuáles son los negocios?")).toMatchObject({ terms: [], categories: [] });
+    expect(productQuery("¿qué negocios hay el 24 de diciembre?")).toMatchObject({
+      terms: [],
+      categories: [],
+    });
+    expect(productQuery("which businesses are there?")).toMatchObject({
+      terms: [],
+      categories: [],
+    });
+    expect(productQuery("which businesses are open on December 24?")).toMatchObject({
+      terms: [],
+      categories: [],
+    });
+  });
 });
 
 describe("isSpecificProductQuery", () => {
