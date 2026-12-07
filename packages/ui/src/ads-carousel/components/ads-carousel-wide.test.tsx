@@ -79,6 +79,12 @@ describe("AdsCarousel wide details", () => {
     expect(screen.getByText("Ver negocio")).toBeTruthy();
   });
 
+  it("sizes the Ver negocio label for the web breakpoint", () => {
+    renderWithProviders(<AdsCarousel items={[ITEM]} />, { locale: "es" });
+
+    expect(getComputedStyle(screen.getByText("Ver negocio")).fontSize).toBe("17px");
+  });
+
   it("opens the current business from the wide Ver negocio CTA", () => {
     const onOpenBusiness = vi.fn();
     renderWithProviders(<AdsCarousel items={[ITEM]} onOpenBusiness={onOpenBusiness} />, {

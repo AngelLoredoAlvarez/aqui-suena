@@ -1,15 +1,14 @@
 "use client";
 
+import { LocaleProvider } from "@aqui-suena/ui/i18n/locale-context";
 import {
-  defaultLocale,
   detectWebLocale,
-  LocaleProvider,
   loadPersistedLocale,
-  PlaybackProvider,
-  type SupportedLocale,
   savePersistedLocale,
-  UiProvider,
-} from "@aqui-suena/ui";
+} from "@aqui-suena/ui/i18n/locale-storage";
+import { defaultLocale, type SupportedLocale } from "@aqui-suena/ui/i18n/locales";
+import { PlaybackProvider } from "@aqui-suena/ui/playback";
+import { UiProvider } from "@aqui-suena/ui/shared";
 import { AppChrome } from "@aqui-suena/web/app/app-chrome";
 import { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";

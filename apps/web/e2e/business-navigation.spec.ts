@@ -118,6 +118,15 @@ test.beforeEach(async ({ page }) => {
 test.describe("mobile web business navigation", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
+  test("leaves the designed top margin above the business detail header", async ({ page }) => {
+    await page.goto("/business?id=biz-casa");
+
+    await expect(page.getByTestId("business-detail")).toBeVisible();
+    const header = await page.getByTestId("landing-header").boundingBox();
+
+    expect(header?.y).toBe(8);
+  });
+
   test("opens the business and its products from the landing CTA", async ({ page }) => {
     await page.goto("/");
 

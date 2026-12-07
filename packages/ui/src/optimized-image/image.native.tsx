@@ -67,6 +67,7 @@ export function Image({
   objectPosition,
   onLoad,
   draggable: _draggable,
+  fetchPriority: _fetchPriority,
   transition: _transition,
   ...props
 }: ImageProps) {

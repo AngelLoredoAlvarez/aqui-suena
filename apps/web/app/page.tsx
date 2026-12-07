@@ -1,6 +1,6 @@
 "use client";
 
-import { PlayerLanding } from "@aqui-suena/ui";
+import { PlayerLanding } from "@aqui-suena/ui/player-landing";
 import type { PlayerCardPosition, ThemePreference } from "@aqui-suena/ui/state";
 import {
   loadPersistedPlayerCardPosition,

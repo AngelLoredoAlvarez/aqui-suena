@@ -70,6 +70,26 @@ describe("FlyerStrip (web)", () => {
     expect(within(screen.getByTestId("flyer-strip-slide-next")).getByAltText("Ad C")).toBeTruthy();
   });
 
+  it("gives the first flyer the high fetch priority hint", () => {
+    renderWithProviders(
+      <FlyerStrip
+        items={ITEMS}
+        index={0}
+        width={300}
+        dragging={false}
+        offset={0}
+        motion={AT_REST_MOTION}
+      />,
+    );
+
+    expect(
+      within(screen.getByTestId("flyer-strip-slide-current"))
+        .getByAltText("Ad A")
+        .getAttribute("fetchpriority"),
+    ).toBe("high");
+    expect(screen.getByAltText("Ad B").getAttribute("fetchpriority")).toBeNull();
+  });
+
   it("wraps the first item's previous neighbor to the last flyer", () => {
     renderWithProviders(
       <FlyerStrip

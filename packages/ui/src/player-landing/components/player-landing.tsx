@@ -11,7 +11,10 @@ import { StationPlayer } from "@aqui-suena/ui/player-landing/components/station-
 import { useListenerStatus } from "@aqui-suena/ui/player-landing/hooks/use-listener-status";
 import { useSupportStatus } from "@aqui-suena/ui/player-landing/hooks/use-support-status";
 import { usePlayerInsets } from "@aqui-suena/ui/player-landing/player-insets";
-import { landingTopPadding } from "@aqui-suena/ui/player-landing/utils/player-spacing";
+import {
+  landingShellTopPadding,
+  landingTopPadding,
+} from "@aqui-suena/ui/player-landing/utils/player-spacing";
 import { selectListenerStatus } from "@aqui-suena/ui/player-landing/utils/select-listener-status";
 import { channelById } from "@aqui-suena/ui/player-landing/utils/test-channels";
 import type { RecentSearchStore } from "@aqui-suena/ui/search/recent-searches";
@@ -191,7 +194,7 @@ export function PlayerLanding({
         mx="auto"
         bg="bg"
         overflow="hidden"
-        pt={insets.top + (isMobile ? 8 : 0)}
+        pt={landingShellTopPadding(insets.top, isWebLayout)}
         pb={insets.bottom + (isMobile ? 16 : 12)}
       >
         <LandingHeader

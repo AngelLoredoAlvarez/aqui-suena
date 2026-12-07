@@ -102,6 +102,17 @@ is searched and returns untouched. Directory detail routes (`/business`,
 `/product`), the assistant (`/assistant`), contact actions and report content
 (`/report`) are built on web and mobile, and the landing links open them.
 
+## Web performance
+
+The web landing ships a static export that starts its data and image work before hydration:
+
+- An inline bootstrap runs only on `/`: it fetches `ads.carousel` and prefetches the first flyer, and the carousel query consumes that payload once. A failed or invalid payload falls back to a normal request.
+- The root layout preconnects to the deployed API origin (plain and anonymous CORS) when `NEXT_PUBLIC_API_BASE_URL` is absolute.
+- The first flyer requests `fetchpriority="high"`; adjacent flyers are not prefetched at full size by the carousel.
+- The shell imports shared UI through package subpaths, so assistant, search, support chat and detail panels stay out of the landing's first-load JavaScript.
+
+The carousel keeps its approved 5 s auto-advance. Lighthouse LCP on the landing is bounded by that rotation because a later flyer with a larger contained area renews the LCP candidate; changing it is a product decision.
+
 ## Docs and planning
 
 | Doc                                               | Purpose                                                                |

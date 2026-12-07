@@ -14,6 +14,7 @@
     "./station-sheet": "./src/station-sheet/index.ts",
     "./state": "./src/state/index.ts",
     "./shared": "./src/shared/index.ts",
+    "./shared/utils/mobile-screen-top-padding": "./src/shared/utils/mobile-screen-top-padding.ts",
     "./optimized-image": "./src/optimized-image/index.ts"
   },
   "scripts": {

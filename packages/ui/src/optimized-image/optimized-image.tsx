@@ -116,6 +116,7 @@ export function OptimizedImage({
           alt={alt}
           cacheKey={cacheKey}
           draggable={draggable}
+          fetchPriority={priority ? "high" : undefined}
           width={fill ? "100%" : width}
           height={fill ? "100%" : height}
           objectFit={objectFit}

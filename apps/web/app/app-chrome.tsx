@@ -1,6 +1,9 @@
 "use client";
 
-import { LandingHeader, LandingHeaderSkeleton } from "@aqui-suena/ui";
+import {
+  LandingHeader,
+  LandingHeaderSkeleton,
+} from "@aqui-suena/ui/player-landing/components/landing-header";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { useMedia, YStack } from "tamagui";
@@ -19,7 +22,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
   }, []);
 
   if (pathname === "/") {
-    return <>{children}</>;
+    return <main style={{ display: "contents" }}>{children}</main>;
   }
 
   let variant: "mobile" | "tablet" | "web" = "mobile";
@@ -28,7 +31,13 @@ export function AppChrome({ children }: { children: ReactNode }) {
   } else if (isTablet) {
     variant = "tablet";
   }
-  const hideHeader = !isTablet && (pathname === "/product" || pathname === "/business/products");
+  const hideHeader =
+    !isTablet &&
+    (pathname === "/product" ||
+      pathname === "/business/products" ||
+      pathname === "/search" ||
+      pathname === "/assistant");
+  const headerTopPadding = !isTablet && pathname === "/business" ? 8 : undefined;
 
   const goBack = (): void => {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -43,7 +52,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
   return (
     <YStack flex={1} minH="100vh" bg="bg">
       {hideHeader ? null : (
-        <YStack className="app-shell-width" width="100%" mx="auto" bg="bg">
+        <YStack className="app-shell-width" width="100%" mx="auto" bg="bg" pt={headerTopPadding}>
           {mounted ? (
             <LandingHeader
               variant={variant}
@@ -56,9 +65,9 @@ export function AppChrome({ children }: { children: ReactNode }) {
           )}
         </YStack>
       )}
-      <YStack flex={1} minH={0}>
+      <main style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
         {children}
-      </YStack>
+      </main>
     </YStack>
   );
 }

@@ -1,6 +1,6 @@
 # Spec: ads-display — Aquí Suena (by 17Labs)
 
-> **Status: partial (2026-12-06).** `ads.carousel` ships ranked inventory with the designed empty state, and the shared card renders the flyer (`object-fit: contain`), the conditional delivery chip and the open-status badge, plus a fullscreen `FlyerLightbox` viewer with zoom and download. The card and the "Ver negocio" CTA open the business detail route on web, mobile and desktop; the standalone business-sheet placeholder is superseded.
+> **Status: partial (2026-12-07).** `ads.carousel` ships ranked inventory with the designed empty state, and the shared card renders the flyer (`object-fit: contain`), the conditional delivery chip and the open-status badge, plus a fullscreen `FlyerLightbox` viewer with zoom and download. The card and the "Ver negocio" CTA open the business detail route on web, mobile and desktop; the standalone business-sheet placeholder is superseded. Flyer delivery marks the first carousel image as high fetch priority, starts the ads request and the first flyer download from an inline bootstrap before hydration, and no longer issues a full-size prefetch for adjacent flyers. The approved 5 s auto-advance is unchanged; a later flyer with a larger contained area renews the LCP candidate, so Lighthouse LCP on the landing reflects the rotation rather than the initial flyer download.
 
 ## Objective
 
@@ -87,6 +87,10 @@ Conventions: sheet overlays content but never unmounts the player; carousel auto
   or pan short.
 - Carousel visible on home during playback on web and native from shared code.
 - Carousel navigation: previous/next buttons and horizontal drag move exactly one flyer in either direction, wrap around, and are hidden when only one flyer exists. Manual navigation restarts the auto-advance timer; the old pagination dots are gone.
+- The "Ver negocio" label uses the shared fitted-text helper: it scales with the breakpoint (15 px mobile, 16 px tablet, 17 px web) and shrinks to fit the details panel width when space is tight, never below 11 px.
+- The first carousel flyer renders with `fetchpriority="high"` and never uses `loading="lazy"`; later flyers keep the normal priority. The carousel no longer issues an explicit full-size prefetch for adjacent flyers.
+- The web landing consumes the inline `ads.carousel` payload exactly once and falls back to a normal request when it fails or fails validation, so the browser never issues a duplicate ads request.
+- The approved 5 s auto-advance stays as designed. Because a newly visible flyer with a larger contained area becomes a new LCP candidate, Lighthouse LCP is bounded by the rotation; reaching the mobile LCP target requires a product decision to defer auto-advance until interaction.
 - Tap card → sheet with name, products + prices, phone, address, open/closed, delivery flag; audio continues.
 - Delivery flag in the sheet is informational only; tap resolves to a phone/WhatsApp + address contact handoff, never to dispatch or tracking in V1.
 - Sheet delivery flag display is conditional (rendered only when delivery is true, absent when false with no negative badge) via i18n dictionary: ES "Servicio a domicilio" / EN "Home delivery", no hardcoded UI copy.

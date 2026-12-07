@@ -8,9 +8,10 @@
 > shared app shell; on mobile non-landing views it shows a back button and the
 > "Aquí Suena" label instead of the search pill, while the landing keeps its own.
 > On web mobile and native phones the shared header is hidden on the business
-> products list and the product detail, where the designs use their own back +
-> business name + section header; tablet and desktop keep the shared header.
-> The tablet/web
+> products list, the product detail, `/search` and `/assistant`, where the
+> designs use their own back + business name + section header; the search and
+> assistant screens keep their own back control and absorb the safe-area top
+> inset. Tablet and desktop keep the shared header. The tablet/web
 > sidebar search queries `search.businesses` with a 300 ms debounce and keeps the
 > last five searches locally; the mobile search pill opens the `/search` route
 > on native and web with categories, recent searches and results. Playback is
@@ -70,7 +71,7 @@ the directory/carousel is used, and no station screen is introduced.
 
 ### Tablet (1024×768) — `TabletLanding`
 
-- Header: brand lockup (logo mark + "Aquí Suena"), assistant pill, language pill, menu icon.
+- Header: brand lockup (logo mark + "Aquí Suena"), assistant pill, language pill, menu icon, with the design's 8 px top padding above the row.
 - Left column (300 px): search field with a 300 ms debounce and a clear action,
   a chip for every taxonomy category plus open/delivery in a single horizontally
   scrollable row, "Negocios" list of unique sponsored businesses (initials
@@ -160,14 +161,38 @@ the directory/carousel is used, and no station screen is introduced.
 - Moving the dock changes the layout order without remounting the player, so
   playback never restarts as a second audio element.
 
+## Performance (web landing)
+
+- The static landing embeds an inline bootstrap that runs only on `/`:
+  it starts `ads.carousel` and prefetches the first flyer before the client
+  bundle hydrates. The carousel query consumes that payload once; a failed or
+  invalid payload falls back to a normal request, so the ads endpoint is not
+  fetched twice.
+- The root layout emits plain and anonymous-CORS preconnect hints for the API
+  origin whenever `NEXT_PUBLIC_API_BASE_URL` is absolute.
+- The first flyer is marked with `fetchpriority="high"`; the carousel no longer
+  issues an explicit full-size prefetch for its neighbors.
+- The web shell imports shared UI modules through their package subpaths, so
+  route-specific panels (assistant, search, support chat, business and product
+  detail) stay out of the landing's first-load graph.
+- The shell exposes one `<main>` landmark on every route. The language button
+  keeps its visible `ES`/`EN` label and names it in the accessible label
+  (`Idioma: ES. Cambiar idioma` / `Language: EN. Change language`).
+- The approved 5 s carousel auto-advance is unchanged. Lighthouse LCP on the
+  landing is bounded by the rotation because a later flyer with a larger
+  contained area renews the LCP candidate; reaching LCP < 2.5 s requires a
+  product decision to defer auto-advance until interaction.
+
 ## i18n
 
 Search (placeholder, clear, result count, match source, paid-first, empty and
 product labels, recent searches and their Nombre/Categoría badges, categories
 and back), assistant, language, menu, theme, my businesses, businesses, filters,
 contact labels, call/WhatsApp/directions, weekdays, and the existing
-carousel labels ship in `es` and `en` with key parity. The landing no longer
-renders the privacy/terms/report footer; those links move to a separate screen.
+carousel labels ship in `es` and `en` with key parity. The language button's
+accessible name includes the visible locale and the localized language label.
+The landing no longer renders the privacy/terms/report footer; those links move
+to a separate screen.
 
 ## Interactions
 
@@ -208,4 +233,5 @@ renders the privacy/terms/report footer; those links move to a separate screen.
 - E2E: 390×844 mobile shell, the mobile search route (open, query, back and
   browser back, playback continuity, no autoplay on a direct `/search` load),
   1024×768 two-column shell, 1440×900 web shell, theme toggle + reload
-  persistence, and the existing player/splash specs.
+  persistence, one `<main>` landmark on the landing and on a non-landing route,
+  and the existing player/splash specs.

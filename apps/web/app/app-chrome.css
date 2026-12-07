@@ -65,7 +65,7 @@
   }
 
   .app-shell-padding {
-    padding-top: 0;
+    padding-top: 8px;
     padding-bottom: 12px;
   }
 
@@ -96,6 +96,10 @@
 }
 
 @media (min-width: 1280px) {
+  .app-shell-padding {
+    padding-top: 0;
+  }
+
   .landing-header-skeleton {
     height: 64px;
     padding-inline: 24px;
