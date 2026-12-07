@@ -14,7 +14,7 @@ import { OptimizedImage } from "@aqui-suena/ui/optimized-image";
 import { Icon } from "@aqui-suena/ui/shared";
 import { BackButton } from "@aqui-suena/ui/shared/back-button";
 import { openExternal } from "@aqui-suena/ui/shared/utils/open-external";
-import { Button, ScrollView, Text, XStack, YStack } from "tamagui";
+import { Button, ScrollView, Text, useMedia, XStack, YStack } from "tamagui";
 
 export type ProductDetailVariant = "web" | "mobile";
 
@@ -34,8 +34,10 @@ export function ProductDetailView({
   onBack,
 }: ProductDetailViewProps) {
   const { dictionary } = useLocale();
+  const media = useMedia();
   const photo = productPhoto(photos, product.id);
   const isWeb = variant === "web";
+  const isWide = media.xl;
   const wa = whatsappUrl(business.phone);
   const cta = whatsappActionLabel(business.category, {
     order: dictionary.orderWhatsApp,
@@ -72,8 +74,8 @@ export function ProductDetailView({
       </YStack>
     );
 
-  const info = (
-    <YStack flex={1} minW={0} gap={10}>
+  const summary = (
+    <>
       <XStack justify="space-between" items="flex-start" gap={10}>
         <Text color="text" fontWeight="700" fontSize={isWeb ? 26 : 22} flex={1} numberOfLines={3}>
           {product.name}
@@ -90,25 +92,34 @@ export function ProductDetailView({
       <Text color="muted" fontSize={12}>
         {dictionary.productDisclaimer}
       </Text>
-      {wa !== null ? (
-        <Button
-          testID="product-detail-whatsapp"
-          type="button"
-          mt="auto"
-          minH={48}
-          gap={8}
-          items="center"
-          justify="center"
-          bg="accent"
-          rounded={999}
-          onPress={() => openExternal(wa)}
-        >
-          <Icon name="message-circle" size={20} tone="onAccent" />
-          <Text color="onAccent" fontWeight="700" fontSize={14}>
-            {cta}
-          </Text>
-        </Button>
-      ) : null}
+    </>
+  );
+
+  const whatsappAction =
+    wa !== null ? (
+      <Button
+        testID="product-detail-whatsapp"
+        type="button"
+        mt={isWeb ? "auto" : undefined}
+        minH={48}
+        gap={8}
+        items="center"
+        justify="center"
+        bg="accent"
+        rounded={999}
+        onPress={() => openExternal(wa)}
+      >
+        <Icon name="message-circle" size={20} tone="onAccent" />
+        <Text color="onAccent" fontWeight="700" fontSize={14}>
+          {cta}
+        </Text>
+      </Button>
+    ) : null;
+
+  const info = (
+    <YStack flex={isWeb ? 1 : undefined} minW={0} gap={10}>
+      {summary}
+      {whatsappAction}
     </YStack>
   );
 
@@ -118,36 +129,47 @@ export function ProductDetailView({
         <XStack height={56} gap={8} items="center">
           {header}
         </XStack>
-        <ScrollView flex={1} minH={0} showsVerticalScrollIndicator={false}>
-          <YStack
-            mb={16}
-            bg="surface"
-            borderWidth={1}
-            borderColor="borderColor"
-            rounded={28}
-            overflow="hidden"
-          >
-            <YStack testID="product-detail-photo" height={200}>
-              {photoContent(0)}
-            </YStack>
-            <YStack gap={10} p={16}>
-              {info}
-            </YStack>
+        <YStack
+          flex={1}
+          minH={0}
+          bg="surface"
+          borderWidth={1}
+          borderColor="borderColor"
+          rounded={28}
+          overflow="hidden"
+        >
+          <YStack testID="product-detail-photo" height={200} shrink={0}>
+            {photoContent(0)}
           </YStack>
-        </ScrollView>
+          <YStack flex={1} minH={0} gap={10} p={16}>
+            <ScrollView flex={1} minH={0} showsVerticalScrollIndicator={false}>
+              <YStack gap={10}>{summary}</YStack>
+            </ScrollView>
+            {whatsappAction}
+          </YStack>
+        </YStack>
       </YStack>
     );
   }
 
   return (
-    <YStack testID="product-detail" flex={1} minH={0} bg="bg" gap={10} px={24} py={12}>
-      <XStack shrink={0} gap={10} items="center">
+    <YStack
+      testID="product-detail"
+      flex={1}
+      minH={0}
+      bg="bg"
+      gap={10}
+      px={isWide ? 24 : 12}
+      pt={isWide ? 12 : 8}
+      pb={isWide ? 12 : 16}
+    >
+      <XStack shrink={0} height={isWide ? undefined : 48} gap={10} items="center">
         {header}
       </XStack>
-      <XStack flex={1} minH={0} gap={20}>
+      <XStack flex={1} minH={0} gap={isWide ? 20 : 16}>
         <YStack
           testID="product-detail-photo"
-          width={560}
+          width={isWide ? 560 : 400}
           shrink={0}
           self="stretch"
           rounded={28}

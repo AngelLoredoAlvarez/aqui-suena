@@ -21,13 +21,10 @@ export function buildSearchStatus({
   dictionary,
   results,
   categoryLabel = null,
-  waiting,
-  isPending,
   isError,
 }: {
   dictionary: Pick<
     Dictionary,
-    | "searching"
     | "searchError"
     | "searchNoResults"
     | "searchResults"
@@ -40,12 +37,8 @@ export function buildSearchStatus({
   >;
   results: readonly BusinessSearchItem[];
   categoryLabel?: string | null;
-  waiting: boolean;
-  isPending: boolean;
   isError: boolean;
 }): string {
-  if (waiting || isPending) return dictionary.searching;
-
   if (isError) return dictionary.searchError;
 
   if (results.length === 0) return dictionary.searchNoResults;

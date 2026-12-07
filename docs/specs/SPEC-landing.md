@@ -3,16 +3,25 @@
 > **Status: partial (2026-12-06).** The shared responsive shell ships: mobile
 > header/search pill/assistant/language/menu + carousel + player dock; tablet/web
 > header + sponsored directory (300/380 px) + carousel detail panel with contact
-> rows/actions + dock; the web theme toggle works and persists. The tablet/web
+> rows/actions + dock; the web theme toggle works and persists. The top header
+> is persistent on every non-landing route on web and native, rendered by the
+> shared app shell; on mobile non-landing views it shows a back button and the
+> "Aquí Suena" label instead of the search pill, while the landing keeps its own.
+> On web mobile and native phones the shared header is hidden on the business
+> products list and the product detail, where the designs use their own back +
+> business name + section header; tablet and desktop keep the shared header.
+> The tablet/web
 > sidebar search queries `search.businesses` with a 300 ms debounce and keeps the
 > last five searches locally; the mobile search pill opens the `/search` route
 > on native and web with categories, recent searches and results. Playback is
 > provided above the router, so the stream keeps running across navigation. The
 > assistant, directory detail routes and contact actions open their app routes;
-> on web the business detail renders its wide two-column layout from 768 px. The
-> web shell is verified at 390×844, 1024×768 and 1440×900; the Android tablet
-> build is verified headed on the Pixel Tablet emulator (landing and `/search`),
-> and the phone shares the same components and is typechecked.
+> on web the business detail renders its wide two-column layout from 768 px and
+> the product detail its photo/info split from the same breakpoint. The web
+> shell is verified at 390×844, 1024×768 and 1440×900; the Android tablet build
+> is verified headed on the Pixel Tablet emulator (landing, `/search`, business
+> and product detail), and the phone shares the same components and is
+> typechecked.
 
 ## Objective
 
@@ -67,14 +76,19 @@ the directory/carousel is used, and no station screen is introduced.
   scrollable row, "Negocios" list of unique sponsored businesses (initials
   avatar, full name, localized category chip and open/closed badge on one
   vertically centered row; the name shrinks its font size to fit the available
-  width), legal links. With a term, the field queries `search.businesses` and
+  width). With a term, the field queries `search.businesses` and
   replaces the sponsored list with the results: the name highlights the match,
   a product hit shows its name and price, and the subcategory label replaces the
   giro when present. The cards do not surface the business plan; paid plans only
-  affect ranking and the status line. The status line reads
-  "N negocios · <source> · planes de pago primero" (or "Buscando…" while the
-  request is in flight), and an empty result shows "Sin resultados para «…»"
-  with a clear action. An empty term restores the sponsored list; selecting a
+  affect ranking and the status line. While the request is in flight the list
+  shows skeleton cards that fill the results area instead of a "Buscando…" label;
+  once settled, the status
+  line uses the shared fitted-text sizing and reads "N negocios · <source> ·
+  planes de pago primero", and an empty result shows "Sin resultados para «…»"
+  with a clear action. The web result list and filter row use the shared scrollbar
+  (hover on tablet/web, scroll on web mobile), and the native lists use the native
+  scrollbar when they overflow; every scrollbar hides again when idle. An empty term
+  restores the sponsored list; selecting a
   category chip with no term runs a directory category browse through
   `search.businesses` with an empty term, so categories without sponsored
   inventory still list their businesses. While the
@@ -151,8 +165,9 @@ the directory/carousel is used, and no station screen is introduced.
 Search (placeholder, clear, result count, match source, paid-first, empty and
 product labels, recent searches and their Nombre/Categoría badges, categories
 and back), assistant, language, menu, theme, my businesses, businesses, filters,
-legal links, contact labels, call/WhatsApp/directions, weekdays, and the existing
-carousel labels ship in `es` and `en` with key parity.
+contact labels, call/WhatsApp/directions, weekdays, and the existing
+carousel labels ship in `es` and `en` with key parity. The landing no longer
+renders the privacy/terms/report footer; those links move to a separate screen.
 
 ## Interactions
 
@@ -167,8 +182,14 @@ carousel labels ship in `es` and `en` with key parity.
   CTA opening the business detail on web (phone, tablet and wide layouts) and
   native, the card contact rows as informational data, and WhatsApp/Get
   directions opening the system handlers on every platform (Call only on
-  native).
-- Inert: my businesses, the privacy notice and the terms and conditions links.
+  native). Search, sponsored-list and detail loads render skeletons that fill
+  the component footprint instead of loading labels. The first web paint uses
+  the same shell footprint (CSS-responsive 390/1440 width), a neutral header
+  placeholder and a full-height landing skeleton, so refreshing never flashes
+  the mobile header or leaves the dock skeleton under it.
+- Inert: my businesses. The legal footer (privacy, terms and report) was removed
+  from the landing and moves to its own screen; report content stays reachable
+  from the business detail.
 
 ## Non-goals
 

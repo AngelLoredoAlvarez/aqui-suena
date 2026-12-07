@@ -1,6 +1,6 @@
 "use client";
 
-import { ProductDetailScreen, useLocale } from "@aqui-suena/ui";
+import { ProductDetailLoading, ProductDetailScreen, useLocale } from "@aqui-suena/ui";
 import { useViewportAtLeast } from "@aqui-suena/web/app/use-viewport-at-least";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -10,7 +10,7 @@ function ProductPageContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { dictionary } = useLocale();
-  const isDesktop = useViewportAtLeast(1150);
+  const isWide = useViewportAtLeast(768);
   const [mounted, setMounted] = useState(false);
   const productId = params.get("id") ?? "";
 
@@ -20,7 +20,7 @@ function ProductPageContent() {
 
   if (productId.length === 0) {
     return (
-      <YStack flex={1} minH="100vh" bg="bg" items="center" justify="center" p={24}>
+      <YStack flex={1} minH={0} bg="bg" items="center" justify="center" p={24}>
         <Text color="error" fontSize={14}>
           {dictionary.productNotFound}
         </Text>
@@ -28,16 +28,24 @@ function ProductPageContent() {
     );
   }
 
-  if (!mounted || isDesktop === null) {
-    return <YStack flex={1} minH="100vh" bg="bg" />;
+  if (!mounted || isWide === null) {
+    const loadingVariant = isWide === true ? "web" : "mobile";
+
+    return (
+      <YStack flex={1} minH={0} bg="bg">
+        <YStack width="100%" maxW={isWide === true ? 1440 : 390} flex={1} mx="auto">
+          <ProductDetailLoading variant={loadingVariant} />
+        </YStack>
+      </YStack>
+    );
   }
 
   return (
-    <YStack flex={1} minH="100vh" bg="bg">
-      <YStack width="100%" maxW={isDesktop ? 1440 : 390} flex={1} mx="auto">
+    <YStack flex={1} minH={0} bg="bg">
+      <YStack width="100%" maxW={isWide ? 1440 : 390} flex={1} mx="auto">
         <ProductDetailScreen
           productId={productId}
-          variant={isDesktop ? "web" : "mobile"}
+          variant={isWide ? "web" : "mobile"}
           onBack={() => router.back()}
         />
       </YStack>

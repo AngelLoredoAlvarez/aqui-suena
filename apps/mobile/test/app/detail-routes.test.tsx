@@ -4,9 +4,10 @@ import BusinessProductsRoute from "@aqui-suena/mobile/app/business/[id]/products
 import ProductScreen from "@aqui-suena/mobile/app/product/[id]";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
+import { useWindowDimensions } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const router = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn() }));
+const router = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn(), replace: vi.fn() }));
 const navigation = vi.hoisted(() => ({
   params: {} as Record<string, unknown>,
 }));
@@ -41,10 +42,18 @@ vi.mock("@aqui-suena/ui", () => ({
         "products-product",
       ),
     ),
-  ProductDetailScreen: ({ productId, onBack }: { productId?: string; onBack?: () => void }) =>
+  ProductDetailScreen: ({
+    productId,
+    variant,
+    onBack,
+  }: {
+    productId?: string;
+    variant?: string;
+    onBack?: () => void;
+  }) =>
     React.createElement(
       "div",
-      { "data-testid": "product-detail", "data-product": productId },
+      { "data-testid": "product-detail", "data-product": productId, "data-variant": variant },
       React.createElement("button", { type: "button", onClick: onBack }, "product-back"),
     ),
 }));
@@ -54,7 +63,14 @@ afterEach(cleanup);
 beforeEach(() => {
   router.back.mockClear();
   router.push.mockClear();
+  router.replace.mockClear();
   navigation.params = {};
+  vi.mocked(useWindowDimensions).mockReturnValue({
+    width: 375,
+    height: 812,
+    scale: 1,
+    fontScale: 1,
+  });
 });
 
 describe("BusinessProductsRoute", () => {
@@ -95,6 +111,20 @@ describe("BusinessProductsRoute", () => {
 
     expect(screen.getByTestId("business-products").dataset.business).toBe("");
   });
+
+  it("redirects to the business detail on tablets", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    navigation.params = { id: "b3" };
+
+    render(<BusinessProductsRoute />);
+
+    expect(router.replace).toHaveBeenCalledWith("/business/b3");
+  });
 });
 
 describe("ProductScreen", () => {
@@ -115,6 +145,20 @@ describe("ProductScreen", () => {
     render(<ProductScreen />);
 
     expect(screen.getByTestId("product-detail").dataset.product).toBe("p2");
+  });
+
+  it("uses the web variant on tablets", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    navigation.params = { id: "p3" };
+
+    render(<ProductScreen />);
+
+    expect(screen.getByTestId("product-detail").dataset.variant).toBe("web");
   });
 
   it("treats an empty id array as missing", () => {

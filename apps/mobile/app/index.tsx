@@ -1,5 +1,5 @@
 import { NativeBootSplash } from "@aqui-suena/mobile/components/native-boot-splash";
-import { PlayerLanding, reportContentRoute } from "@aqui-suena/ui";
+import { PlayerLanding } from "@aqui-suena/ui";
 import type { PlayerCardPosition } from "@aqui-suena/ui/state";
 import {
   loadPersistedPlayerCardPositionAsync,
@@ -54,17 +54,6 @@ export default function Index() {
     [router],
   );
 
-  const handleOpenReport = useCallback(
-    (businessId: string | null) => {
-      router.push(
-        businessId === null
-          ? "/report"
-          : reportContentRoute({ targetType: "business", targetId: businessId }),
-      );
-    },
-    [router],
-  );
-
   return (
     <View style={styles.root}>
       <PlayerLanding
@@ -74,7 +63,6 @@ export default function Index() {
         onOpenSearch={() => router.push("/search")}
         onOpenAssistant={() => router.push("/assistant")}
         onSelectBusiness={handleSelectBusiness}
-        onOpenReport={handleOpenReport}
       />
       {!booted ? (
         <View style={styles.splash}>

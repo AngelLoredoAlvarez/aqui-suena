@@ -10,7 +10,7 @@ export default function SearchPage() {
   const maxW = media.md ? 1440 : 390;
 
   return (
-    <YStack flex={1} width="100%" maxW={maxW} minH="100vh" mx="auto" bg="bg">
+    <YStack flex={1} width="100%" maxW={maxW} minH={0} mx="auto" bg="bg">
       <MobileSearchScreen
         recentSearchStore={typeof window === "undefined" ? undefined : window.localStorage}
         onBack={() => router.back()}

@@ -12,15 +12,17 @@ export function FittedText({
   testID,
   fill = true,
   availableWidth,
+  textAlign = "left",
 }: {
   text: string;
   maxFontSize: number;
   minFontSize: number;
-  color: "text" | "muted";
+  color: "text" | "muted" | "onAccent" | "accent" | "ok" | "error";
   fontWeight?: "400" | "600" | "700";
   testID?: string;
   fill?: boolean;
   availableWidth?: number;
+  textAlign?: "left" | "center" | "right";
 }) {
   const [width, setWidth] = useState<number>();
   const ref = useRef<TamaguiTextElement>(null);
@@ -56,6 +58,7 @@ export function FittedText({
       testID={testID}
       numberOfLines={1}
       ellipsizeMode="tail"
+      style={{ textAlign }}
       color={color}
       fontWeight={fontWeight}
       fontSize={fontSize}

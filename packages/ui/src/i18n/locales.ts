@@ -22,7 +22,6 @@ export type Dictionary = {
   readonly playbackFailed: string;
   readonly listening: (count: number) => string;
   readonly appTitle: string;
-  readonly loadingStation: string;
   readonly trayPlay: string;
   readonly trayPause: string;
   readonly trayStations: string;
@@ -89,7 +88,6 @@ export type Dictionary = {
   readonly searchNoResults: string;
   readonly searchNoResultsFor: (term: string) => string;
   readonly searchNoResultsHint: string;
-  readonly searching: string;
   readonly searchError: string;
   readonly recentSearches: string;
   readonly recentSearchName: string;
@@ -118,7 +116,6 @@ export type Dictionary = {
   readonly linkKindBusiness: string;
   readonly linkKindProduct: string;
   readonly linkKindFlyer: string;
-  readonly detailLoading: string;
   readonly detailError: string;
   readonly businessNotFound: string;
   readonly productNotFound: string;
@@ -238,7 +235,6 @@ export const es: Dictionary = {
   playbackFailed: "Falló la reproducción.",
   listening: (count: number) => `${count} escuchando`,
   appTitle: "Aquí Suena",
-  loadingStation: "Cargando estado de la estación…",
   trayPlay: "Reproducir",
   trayPause: "Pausar",
   trayStations: "Estaciones",
@@ -306,7 +302,6 @@ export const es: Dictionary = {
   searchNoResultsFor: (term) => `Sin resultados para «${term}»`,
   searchNoResultsHint:
     "Revisa la ortografía, prueba con una parte del nombre o busca por categoría.",
-  searching: "Buscando…",
   searchError: "No se pudo buscar. Intenta de nuevo.",
   recentSearches: "Recientes",
   recentSearchName: "Nombre",
@@ -336,7 +331,6 @@ export const es: Dictionary = {
   linkKindBusiness: "Negocio",
   linkKindProduct: "Producto",
   linkKindFlyer: "Flyer",
-  detailLoading: "Cargando…",
   detailError: "No se pudo cargar la información. Intenta de nuevo.",
   businessNotFound: "No encontramos este negocio.",
   productNotFound: "No encontramos este producto.",
@@ -374,7 +368,6 @@ export const en: Dictionary = {
   playbackFailed: "Playback failed.",
   listening: (count: number) => `${count} listening`,
   appTitle: "Aquí Suena",
-  loadingStation: "Loading station status…",
   trayPlay: "Play",
   trayPause: "Pause",
   trayStations: "Stations",
@@ -441,7 +434,6 @@ export const en: Dictionary = {
   searchNoResults: "0 businesses found",
   searchNoResultsFor: (term) => `No results for “${term}”`,
   searchNoResultsHint: "Check the spelling, try part of the name, or browse by category.",
-  searching: "Searching…",
   searchError: "Search failed. Try again.",
   recentSearches: "Recent",
   recentSearchName: "Name",
@@ -471,7 +463,6 @@ export const en: Dictionary = {
   linkKindBusiness: "Business",
   linkKindProduct: "Product",
   linkKindFlyer: "Flyer",
-  detailLoading: "Loading…",
   detailError: "Could not load the information. Try again.",
   businessNotFound: "We couldn't find this business.",
   productNotFound: "We couldn't find this product.",

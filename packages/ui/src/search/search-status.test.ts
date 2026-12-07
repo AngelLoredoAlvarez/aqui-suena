@@ -8,37 +8,11 @@ function item(match: BusinessSearchItem["match"]): BusinessSearchItem {
 }
 
 describe("buildSearchStatus", () => {
-  it("shows the waiting state before the request settles", () => {
-    expect(
-      buildSearchStatus({
-        dictionary: en,
-        results: [],
-        waiting: true,
-        isPending: false,
-        isError: false,
-      }),
-    ).toBe("Searching…");
-  });
-
-  it("shows the in-flight state", () => {
-    expect(
-      buildSearchStatus({
-        dictionary: en,
-        results: [],
-        waiting: false,
-        isPending: true,
-        isError: false,
-      }),
-    ).toBe("Searching…");
-  });
-
   it("shows the error state", () => {
     expect(
       buildSearchStatus({
         dictionary: en,
         results: [],
-        waiting: false,
-        isPending: false,
         isError: true,
       }),
     ).toBe("Search failed. Try again.");
@@ -49,8 +23,6 @@ describe("buildSearchStatus", () => {
       buildSearchStatus({
         dictionary: en,
         results: [],
-        waiting: false,
-        isPending: false,
         isError: false,
       }),
     ).toBe("0 businesses found");
@@ -61,8 +33,6 @@ describe("buildSearchStatus", () => {
       buildSearchStatus({
         dictionary: en,
         results: [item("name")],
-        waiting: false,
-        isPending: false,
         isError: false,
       }),
     ).toBe("1 business · name matches · paid plans first");
@@ -74,8 +44,6 @@ describe("buildSearchStatus", () => {
         dictionary: en,
         results: [item("category")],
         categoryLabel: "Hardware",
-        waiting: false,
-        isPending: false,
         isError: false,
       }),
     ).toBe("1 business · category Hardware · paid plans first");
@@ -86,8 +54,6 @@ describe("buildSearchStatus", () => {
       buildSearchStatus({
         dictionary: en,
         results: [item("name"), item("product")],
-        waiting: false,
-        isPending: false,
         isError: false,
       }),
     ).toBe("2 businesses · matches · paid plans first");

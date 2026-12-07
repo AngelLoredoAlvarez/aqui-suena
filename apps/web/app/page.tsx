@@ -1,6 +1,6 @@
 "use client";
 
-import { PlayerLanding, reportContentRoute } from "@aqui-suena/ui";
+import { PlayerLanding } from "@aqui-suena/ui";
 import type { PlayerCardPosition, ThemePreference } from "@aqui-suena/ui/state";
 import {
   loadPersistedPlayerCardPosition,
@@ -54,17 +54,6 @@ export default function HomePage() {
     [router],
   );
 
-  const handleOpenReport = useCallback(
-    (businessId: string | null) => {
-      router.push(
-        businessId === null
-          ? "/report"
-          : reportContentRoute({ targetType: "business", targetId: businessId }),
-      );
-    },
-    [router],
-  );
-
   return (
     <PlayerLanding
       scheme={initialScheme ?? "noche"}
@@ -76,7 +65,6 @@ export default function HomePage() {
       onOpenSearch={handleOpenSearch}
       onOpenAssistant={handleOpenAssistant}
       onSelectBusiness={handleSelectBusiness}
-      onOpenReport={handleOpenReport}
     />
   );
 }

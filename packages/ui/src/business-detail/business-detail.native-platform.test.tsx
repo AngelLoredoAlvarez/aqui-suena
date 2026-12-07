@@ -54,6 +54,27 @@ describe("BusinessDetailView on native", () => {
     fireEvent.click(screen.getByTestId("business-detail-action-call"));
 
     expect(open).toHaveBeenCalledWith("tel:4871078749", "_blank", "noopener,noreferrer");
+    expect(screen.getByTestId("business-detail-phone").tagName).not.toBe("BUTTON");
+    expect(screen.getByTestId("business-detail-action-whatsapp")).toBeTruthy();
+  });
+
+  it("keeps the call action in the wide layout", () => {
+    renderWithProviders(
+      <BusinessDetailView
+        variant="web"
+        business={DATA.business}
+        hours={DATA.hours}
+        products={DATA.products.items}
+        photos={DATA.photos.items}
+        onOpenProduct={() => {}}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.getByTestId("business-detail-action-call")).toBeTruthy();
+    expect(screen.getByTestId("business-detail-action-whatsapp")).toBeTruthy();
+    expect(screen.getByTestId("business-detail-action-directions")).toBeTruthy();
+    expect(screen.getByTestId("business-detail-phone").tagName).not.toBe("BUTTON");
   });
 });
 

@@ -12,9 +12,9 @@ describe("supportLinkPath", () => {
     );
   });
 
-  it("maps a flyer link to the business route with the flyer id", () => {
+  it("maps a flyer link to the business detail without opening the flyer", () => {
     expect(supportLinkPath({ kind: "flyer", businessId: "biz-1", flyerId: "flyer-1" })).toBe(
-      "/business?id=biz-1&flyer=flyer-1",
+      "/business?id=biz-1",
     );
   });
 

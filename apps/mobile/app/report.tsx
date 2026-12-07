@@ -16,7 +16,7 @@ export default function ReportScreen() {
   const target = parseReportTarget(params.targetType, params.targetId);
 
   return (
-    <YStack flex={1} bg="bg" pt={insets.top} pb={insets.bottom}>
+    <YStack flex={1} bg="bg" pb={insets.bottom}>
       <ReportContentScreen
         variant="mobile"
         target={target}

@@ -108,7 +108,7 @@ describe("AssistantScreen", () => {
     expect(router.push).toHaveBeenCalledWith("/product/p1");
   });
 
-  it("opens a flyer link with its media id and records the click", () => {
+  it("opens a flyer link in the business detail and records the click", () => {
     render(<AssistantScreen />);
 
     fireEvent.click(screen.getByText("flyer"));
@@ -118,7 +118,7 @@ describe("AssistantScreen", () => {
       channel: "chat",
       mediaId: "m1",
     });
-    expect(router.push).toHaveBeenCalledWith("/business/b1?flyer=f1");
+    expect(router.push).toHaveBeenCalledWith("/business/b1");
   });
 
   it("opens a business from the chat", () => {

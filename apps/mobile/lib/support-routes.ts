@@ -10,11 +10,5 @@ export function supportLinkRoute(link: SupportLinkTarget): string {
     return `/product/${encodeURIComponent(link.productId)}`;
   }
 
-  const business = `/business/${encodeURIComponent(link.businessId)}`;
-
-  if (link.kind === "flyer" && link.flyerId !== undefined) {
-    return `${business}?flyer=${encodeURIComponent(link.flyerId)}`;
-  }
-
-  return business;
+  return `/business/${encodeURIComponent(link.businessId)}`;
 }

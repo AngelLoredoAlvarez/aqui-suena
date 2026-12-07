@@ -10,6 +10,7 @@ import {
   savePersistedLocale,
   UiProvider,
 } from "@aqui-suena/ui";
+import { AppChrome } from "@aqui-suena/web/app/app-chrome";
 import { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
@@ -41,7 +42,9 @@ export function Providers({ children }: ProvidersProps) {
   return (
     <UiProvider queryClient={queryClient}>
       <LocaleProvider locale={locale} onChange={handleChange}>
-        <PlaybackProvider>{children}</PlaybackProvider>
+        <PlaybackProvider>
+          <AppChrome>{children}</AppChrome>
+        </PlaybackProvider>
       </LocaleProvider>
     </UiProvider>
   );

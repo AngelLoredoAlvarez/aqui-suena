@@ -50,6 +50,13 @@ describe("AdsCarousel", () => {
     expect(screen.getByText("Vuelve pronto: aquí verás los negocios cerca de ti.")).toBeTruthy();
   });
 
+  it("shows a skeleton while the inventory loads", () => {
+    renderWithProviders(<AdsCarousel loading />, { locale: "es" });
+
+    expect(screen.getByTestId("ads-carousel-loading")).toBeTruthy();
+    expect(screen.queryByTestId("ads-carousel-placeholder")).toBeNull();
+  });
+
   it("renders the first item image and name", () => {
     renderWithProviders(<AdsCarousel items={ITEMS} />, { locale: "es" });
     expect(screen.getByTestId("ads-carousel")).toBeTruthy();

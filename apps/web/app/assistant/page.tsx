@@ -11,7 +11,6 @@ import {
   LandingSidebar,
   PersistentPlayer,
   PlayerDockLayout,
-  reportContentRoute,
   type SupportChatImage,
   SupportChatPanel,
   SupportChatScreen,
@@ -91,13 +90,13 @@ export default function AssistantPage() {
   };
 
   if (!mounted) {
-    return <YStack flex={1} width="100%" minH="100vh" bg="bg" />;
+    return <YStack flex={1} width="100%" minH={0} bg="bg" />;
   }
 
   return (
-    <YStack flex={1} width="100%" minH="100vh" bg="bg">
+    <YStack flex={1} width="100%" minH={0} bg="bg">
       {isMobile ? (
-        <YStack flex={1} width="100%" maxW={390} minH="100vh" mx="auto" pt={8} pb={16}>
+        <YStack flex={1} width="100%" maxW={390} minH={0} mx="auto" pt={8} pb={16}>
           <SupportChatScreen
             onClose={() => router.push("/")}
             onOpenLink={openLink}
@@ -109,7 +108,7 @@ export default function AssistantPage() {
           />
         </YStack>
       ) : (
-        <YStack flex={1} minH="100vh" bg="bg" pb={media.xl ? 12 : 16}>
+        <YStack flex={1} minH={0} bg="bg" pb={media.xl ? 12 : 16}>
           <PlayerDockLayout player={<PersistentPlayer />}>
             <YStack
               width="100%"
@@ -127,17 +126,10 @@ export default function AssistantPage() {
                   recentSearchStore={
                     typeof window === "undefined" ? undefined : window.localStorage
                   }
-                  showLegalLinks={false}
                   onSelectBusiness={(businessId) =>
                     router.push(`/business?id=${encodeURIComponent(businessId)}`)
                   }
-                  onOpenReport={(businessId) =>
-                    router.push(
-                      businessId === null
-                        ? "/report"
-                        : reportContentRoute({ targetType: "business", targetId: businessId }),
-                    )
-                  }
+                  loading={ads.isPending}
                 />
                 <YStack flex={1} minW={0} minH={0}>
                   <SupportChatPanel

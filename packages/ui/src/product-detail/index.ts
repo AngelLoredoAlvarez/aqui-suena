@@ -1,6 +1,8 @@
 export {
+  ProductDetailLoading,
   ProductDetailScreen,
   type ProductDetailScreenProps,
+  ProductDetailSkeleton,
 } from "@aqui-suena/ui/product-detail/components/product-detail-screen";
 export {
   type ProductDetailVariant,

@@ -5,6 +5,7 @@ import {
   BusinessCard,
   type BusinessCardItem,
 } from "@aqui-suena/ui/player-landing/components/sidebar/business-card";
+import { BusinessCardSkeleton } from "@aqui-suena/ui/player-landing/components/sidebar/business-card-skeleton";
 import {
   type Filter,
   FilterChip,
@@ -16,11 +17,12 @@ import { useDebouncedValue } from "@aqui-suena/ui/search/hooks/use-debounced-val
 import { useRecentSearches } from "@aqui-suena/ui/search/hooks/use-recent-searches";
 import { type RecentSearchStore, recentSearchKind } from "@aqui-suena/ui/search/recent-searches";
 import { buildSearchStatus } from "@aqui-suena/ui/search/search-status";
+import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
 import { HorizontalDragScroll } from "@aqui-suena/ui/shared/scrollbar/horizontal-drag-scroll";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useDragScroll } from "@aqui-suena/ui/shared/scrollbar/use-drag-scroll";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
-import { fitNameFontSize } from "@aqui-suena/ui/shared/utils/fit-name-font-size";
+import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
@@ -40,15 +42,13 @@ export function LandingSidebar({
   width,
   recentSearchStore,
   onSelectBusiness,
-  onOpenReport,
-  showLegalLinks = true,
+  loading = false,
 }: {
   items: readonly AdsCarouselItem[];
   width: number;
   recentSearchStore?: RecentSearchStore;
   onSelectBusiness?: (businessId: string) => void;
-  onOpenReport?: (businessId: string | null) => void;
-  showLegalLinks?: boolean;
+  loading?: boolean;
 }) {
   const { dictionary } = useLocale();
   const [filter, setFilter] = useState<Filter>("all");
@@ -128,16 +128,18 @@ export function LandingSidebar({
     return item.category === filter.slice("category:".length);
   });
 
-  const searchStatus = activeSearch
-    ? buildSearchStatus({
-        dictionary,
-        results,
-        categoryLabel: categoryFilter === null ? null : dictionary.category(categoryFilter),
-        waiting: waitingForDebounce,
-        isPending: search.isPending,
-        isError: search.isError,
-      })
-    : null;
+  const loadingResults = activeSearch && (waitingForDebounce || search.isPending);
+  const loadingList = loading && !activeSearch && businesses.length === 0;
+
+  const searchStatus =
+    activeSearch && !loadingResults
+      ? buildSearchStatus({
+          dictionary,
+          results,
+          categoryLabel: categoryFilter === null ? null : dictionary.category(categoryFilter),
+          isError: search.isError,
+        })
+      : null;
 
   const cards: { item: BusinessCardItem; product: { name: string; price: number } | null }[] =
     activeSearch
@@ -146,31 +148,9 @@ export function LandingSidebar({
 
   const activeBusinessId = selectedBusinessId;
 
-  const emptySearch =
-    activeSearch &&
-    !waitingForDebounce &&
-    !search.isPending &&
-    !search.isError &&
-    results.length === 0;
+  const emptySearch = activeSearch && !loadingResults && !search.isError && results.length === 0;
 
   const showRecentSearches = searchFocused && !activeSearch && recent.length > 0;
-
-  const legalLinks: { label: string; onPress?: () => void; disabled?: boolean }[] = [
-    { label: dictionary.privacyNotice },
-    { label: dictionary.termsAndConditions },
-    {
-      label: dictionary.reportContent,
-      disabled: selectedBusinessId === null,
-      onPress: () => onOpenReport?.(selectedBusinessId),
-    },
-  ];
-
-  const legalFontSize = fitNameFontSize(
-    legalLinks.map((link) => link.label).join(""),
-    width - 24,
-    12,
-    8,
-  );
 
   const filterChips = (
     <XStack gap={8} pr={2} shrink={0}>
@@ -230,22 +210,28 @@ export function LandingSidebar({
     <RecentSearchList testID="sidebar-recent-searches" recent={recent} onSelect={setQuery} />
   );
 
-  const listHeading =
-    searchStatus === null ? (
-      <Text color="text" fontWeight="700" fontSize={18}>
-        {dictionary.businesses}
-      </Text>
-    ) : (
-      <Text
-        testID="sidebar-search-status"
-        role="status"
-        color="muted"
-        fontSize={13}
-        fontWeight="600"
-      >
-        {searchStatus}
-      </Text>
-    );
+  const listHeading = (
+    <>
+      {loadingResults ? <Skeleton width={140} height={12} testID="landing-search-loading" /> : null}
+      {!loadingResults && searchStatus === null ? (
+        <Text color="text" fontWeight="700" fontSize={18}>
+          {dictionary.businesses}
+        </Text>
+      ) : null}
+      {!loadingResults && searchStatus !== null ? (
+        <XStack width="100%" minW={0}>
+          <FittedText
+            testID="sidebar-search-status"
+            text={searchStatus}
+            maxFontSize={13}
+            minFontSize={9}
+            color="muted"
+            fontWeight="600"
+          />
+        </XStack>
+      ) : null}
+    </>
+  );
 
   let listContent = (
     <YStack gap={10} pr={2}>
@@ -265,7 +251,23 @@ export function LandingSidebar({
     </YStack>
   );
 
-  if (emptySearch) {
+  if (loadingResults) {
+    listContent = (
+      <YStack gap={10} pr={2} testID="landing-search-skeletons">
+        {Array.from({ length: 8 }, (_, index) => (
+          <BusinessCardSkeleton key={index} />
+        ))}
+      </YStack>
+    );
+  } else if (loadingList) {
+    listContent = (
+      <YStack gap={10} pr={2} testID="landing-list-skeletons">
+        {Array.from({ length: 8 }, (_, index) => (
+          <BusinessCardSkeleton key={index} />
+        ))}
+      </YStack>
+    );
+  } else if (emptySearch) {
     listContent = emptyState;
   }
 
@@ -345,34 +347,6 @@ export function LandingSidebar({
           {listContent}
         </ScrollView>
       )}
-      {showLegalLinks ? (
-        <XStack flexWrap="nowrap" gap={10} mt="auto" pt={6}>
-          {legalLinks.map((link) => (
-            <Button
-              key={link.label}
-              testID={
-                link.label === dictionary.reportContent ? "landing-report-content" : undefined
-              }
-              type="button"
-              disabled={link.disabled}
-              bg="transparent"
-              borderWidth={0}
-              p={0}
-              minH={24}
-              onPress={link.onPress}
-            >
-              <Text
-                color="muted"
-                fontSize={legalFontSize}
-                fontWeight="600"
-                textDecorationLine="underline"
-              >
-                {link.label}
-              </Text>
-            </Button>
-          ))}
-        </XStack>
-      ) : null}
     </YStack>
   );
 }

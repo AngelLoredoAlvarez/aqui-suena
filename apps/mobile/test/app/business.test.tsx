@@ -3,6 +3,7 @@
 import BusinessScreen from "@aqui-suena/mobile/app/business/[id]";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
+import { useWindowDimensions } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const router = vi.hoisted(() => ({
@@ -49,11 +50,13 @@ vi.mock("@aqui-suena/ui", () => ({
   reportContentRoute: ({ targetType, targetId }: { targetType: string; targetId: string }) =>
     `/report?targetType=${targetType}&targetId=${targetId}`,
   BusinessDetailScreen: ({
+    variant,
     onBack,
     onOpenProduct,
     onOpenProducts,
     onReport,
   }: {
+    variant?: string;
     onBack?: () => void;
     onOpenProduct?: (id: string) => void;
     onOpenProducts?: () => void;
@@ -61,7 +64,7 @@ vi.mock("@aqui-suena/ui", () => ({
   }) =>
     React.createElement(
       "div",
-      { "data-testid": "business-detail" },
+      { "data-testid": "business-detail", "data-variant": variant },
       React.createElement("button", { type: "button", onClick: onBack }, "back"),
       React.createElement(
         "button",
@@ -91,6 +94,12 @@ beforeEach(() => {
   query.last = null;
   navigation.params = {};
   query.state = { data: undefined };
+  vi.mocked(useWindowDimensions).mockReturnValue({
+    width: 375,
+    height: 812,
+    scale: 1,
+    fontScale: 1,
+  });
 });
 
 describe("BusinessScreen", () => {
@@ -122,6 +131,20 @@ describe("BusinessScreen", () => {
 
     fireEvent.click(screen.getByText("report"));
     expect(router.push).toHaveBeenCalledWith("/report?targetType=business&targetId=abc");
+  });
+
+  it("uses the wide layout on tablet widths", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 1024,
+      height: 768,
+      scale: 1,
+      fontScale: 1,
+    });
+    navigation.params = { id: "abc" };
+
+    render(<BusinessScreen />);
+
+    expect(screen.getByTestId("business-detail").getAttribute("data-variant")).toBe("web");
   });
 
   it("skips the flyer query without a flyer param", () => {

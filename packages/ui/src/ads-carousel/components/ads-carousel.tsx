@@ -24,6 +24,7 @@ import { useImagePrefetch } from "@aqui-suena/ui/optimized-image/use-image-prefe
 import { Icon } from "@aqui-suena/ui/shared";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
+import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
 import { fitNameFontSize } from "@aqui-suena/ui/shared/utils/fit-name-font-size";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LayoutChangeEvent } from "react-native";
@@ -46,9 +47,38 @@ export type AdsCarouselProps = {
   readonly items?: readonly AdsCarouselItem[];
   readonly autoAdvanceMs?: number;
   readonly onOpenBusiness?: (businessId: string) => void;
+  readonly loading?: boolean;
 };
 
 const DEFAULT_AUTO_ADVANCE_MS = 5000;
+
+function AdsCarouselSkeleton() {
+  return (
+    <YStack
+      testID="ads-carousel-loading"
+      width="100%"
+      flex={1}
+      className="ads-carousel-skeleton"
+      bg="surface"
+      borderWidth={1}
+      borderColor="borderColor"
+      rounded={28}
+      overflow="hidden"
+    >
+      <YStack className="ads-carousel-skeleton-media" flex={1} minH={0} overflow="hidden">
+        <Skeleton height="100%" rounded={0} />
+      </YStack>
+      <YStack className="ads-carousel-skeleton-details" flex={1} minW={0} minH={0} gap={10}>
+        <Skeleton width="60%" height={20} />
+        <Skeleton width="40%" height={12} />
+        <Skeleton width="80%" height={12} />
+        <Skeleton width="50%" height={12} />
+        <YStack flex={1} />
+        <Skeleton width={140} height={48} rounded={999} />
+      </YStack>
+    </YStack>
+  );
+}
 
 function AdsCarouselPlaceholder({ maxW }: { maxW: number | undefined }) {
   const { dictionary } = useLocale();
@@ -249,6 +279,7 @@ export function AdsCarousel({
   items = [],
   autoAdvanceMs = DEFAULT_AUTO_ADVANCE_MS,
   onOpenBusiness,
+  loading = false,
 }: AdsCarouselProps) {
   const media = useMedia();
   const { dictionary } = useLocale();
@@ -322,7 +353,7 @@ export function AdsCarousel({
   useImagePrefetch(nearbyImageUrls);
 
   if (!hasItems) {
-    return <AdsCarouselPlaceholder maxW={maxW} />;
+    return loading ? <AdsCarouselSkeleton /> : <AdsCarouselPlaceholder maxW={maxW} />;
   }
 
   const current = items[safeIndex];

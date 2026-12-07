@@ -3,7 +3,7 @@
 import type { AdsCarouselItem } from "@aqui-suena/api/client";
 import { AdsCarousel } from "@aqui-suena/ui/ads-carousel/components/ads-carousel";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("tamagui", async (importOriginal) => {
@@ -33,7 +33,7 @@ describe("AdsCarousel wide details", () => {
     cleanup();
   });
 
-  it("keeps the contact list static and the actions outside the scroll area", () => {
+  it("keeps the contact list static and the actions outside the scroll area", async () => {
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
 
     renderWithProviders(<AdsCarousel items={[ITEM]} />, { locale: "es" });
@@ -60,7 +60,11 @@ describe("AdsCarousel wide details", () => {
     const area = screen.getByTestId("ads-carousel-details-scroll-area");
     const thumb = screen.getByTestId("ads-carousel-details-scroll-thumb");
 
-    expect(thumb.getAttribute("data-visible")).toBe("false");
+    await waitFor(() => expect(thumb.getAttribute("data-visible")).toBe("true"));
+    await waitFor(() => expect(thumb.getAttribute("data-visible")).toBe("false"), {
+      timeout: 1200,
+    });
+
     fireEvent(area, new Event("pointerenter"));
     expect(thumb.getAttribute("data-visible")).toBe("true");
     fireEvent(area, new Event("pointerleave"));

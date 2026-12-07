@@ -1,0 +1,151 @@
+// @vitest-environment jsdom
+
+import { MobileAppHeader } from "@aqui-suena/mobile/components/app-header";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import React from "react";
+import { useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const router = vi.hoisted(() => ({
+  back: vi.fn(),
+  push: vi.fn(),
+  canGoBack: vi.fn(),
+}));
+const navigation = vi.hoisted(() => ({ pathname: "/" }));
+
+vi.mock("expo-router", () => ({
+  usePathname: () => navigation.pathname,
+  useRouter: () => router,
+}));
+
+vi.mock("tamagui", () => ({
+  YStack: ({ children, pt }: { children?: React.ReactNode; pt?: number }) =>
+    React.createElement("div", { "data-testid": "header-shell", "data-pt": pt }, children),
+}));
+
+vi.mock("@aqui-suena/ui", () => ({
+  LandingHeader: ({
+    variant,
+    onBack,
+    onOpenSearch,
+    onOpenAssistant,
+  }: {
+    variant: string;
+    onBack?: () => void;
+    onOpenSearch?: () => void;
+    onOpenAssistant?: () => void;
+  }) =>
+    React.createElement(
+      "div",
+      { "data-testid": "landing-header", "data-variant": variant },
+      React.createElement("button", { type: "button", onClick: onBack }, "back"),
+      React.createElement("button", { type: "button", onClick: onOpenSearch }, "search"),
+      React.createElement("button", { type: "button", onClick: onOpenAssistant }, "assistant"),
+    ),
+}));
+
+afterEach(cleanup);
+
+beforeEach(() => {
+  router.back.mockClear();
+  router.push.mockClear();
+  router.canGoBack.mockReset();
+  navigation.pathname = "/";
+  vi.mocked(useWindowDimensions).mockReturnValue({
+    width: 375,
+    height: 812,
+    scale: 1,
+    fontScale: 1,
+  });
+  vi.mocked(useSafeAreaInsets).mockReturnValue({ top: 0, bottom: 0, left: 0, right: 0 });
+});
+
+describe("MobileAppHeader", () => {
+  it("renders nothing on the landing", () => {
+    const { container } = render(<MobileAppHeader />);
+
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("renders the mobile header on a phone route and goes back", () => {
+    navigation.pathname = "/business/abc";
+    router.canGoBack.mockReturnValue(true);
+
+    render(<MobileAppHeader />);
+
+    expect(screen.getByTestId("landing-header").getAttribute("data-variant")).toBe("mobile");
+    fireEvent.click(screen.getByText("back"));
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to home when there is no history", () => {
+    navigation.pathname = "/business/abc";
+    router.canGoBack.mockReturnValue(false);
+
+    render(<MobileAppHeader />);
+
+    fireEvent.click(screen.getByText("back"));
+    expect(router.push).toHaveBeenCalledWith("/");
+  });
+
+  it("opens search and assistant from the header", () => {
+    navigation.pathname = "/business/abc";
+    router.canGoBack.mockReturnValue(true);
+
+    render(<MobileAppHeader />);
+
+    fireEvent.click(screen.getByText("search"));
+    fireEvent.click(screen.getByText("assistant"));
+    expect(router.push).toHaveBeenNthCalledWith(1, "/search");
+    expect(router.push).toHaveBeenNthCalledWith(2, "/assistant");
+  });
+
+  it.each(["/product/abc", "/business/abc/products"])(
+    "hides the header on a phone for %s",
+    (pathname) => {
+      navigation.pathname = pathname;
+
+      const { container } = render(<MobileAppHeader />);
+
+      expect(container.firstChild).toBeNull();
+    },
+  );
+
+  it("keeps the tablet header on the product route", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    navigation.pathname = "/product/abc";
+
+    render(<MobileAppHeader />);
+
+    expect(screen.getByTestId("landing-header").getAttribute("data-variant")).toBe("tablet");
+  });
+
+  it("uses the web variant on wide screens", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 1280,
+      height: 800,
+      scale: 1,
+      fontScale: 1,
+    });
+    navigation.pathname = "/business/abc";
+
+    render(<MobileAppHeader />);
+
+    expect(screen.getByTestId("landing-header").getAttribute("data-variant")).toBe("web");
+  });
+
+  it("applies the safe-area top padding", () => {
+    vi.mocked(useSafeAreaInsets).mockReturnValue({ top: 24, bottom: 0, left: 0, right: 0 });
+    navigation.pathname = "/business/abc";
+
+    render(<MobileAppHeader />);
+
+    expect(screen.getByTestId("header-shell").getAttribute("data-pt")).toBe("24");
+  });
+});

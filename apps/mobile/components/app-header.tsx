@@ -1,0 +1,52 @@
+import { LandingHeader } from "@aqui-suena/ui";
+import { usePathname, useRouter } from "expo-router";
+import { useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { YStack } from "tamagui";
+
+export function MobileAppHeader() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+
+  if (pathname === "/") {
+    return null;
+  }
+
+  const isMobile = width < 768;
+  const isBusinessProducts = pathname.startsWith("/business/") && pathname.endsWith("/products");
+  const hideHeader = isMobile && (pathname.startsWith("/product/") || isBusinessProducts);
+
+  if (hideHeader) {
+    return null;
+  }
+
+  let variant: "mobile" | "tablet" | "web" = "mobile";
+  if (width >= 1280) {
+    variant = "web";
+  } else if (width >= 768) {
+    variant = "tablet";
+  }
+
+  const goBack = (): void => {
+    if (router.canGoBack()) {
+      router.back();
+
+      return;
+    }
+
+    router.push("/");
+  };
+
+  return (
+    <YStack bg="bg" pt={insets.top}>
+      <LandingHeader
+        variant={variant}
+        onOpenSearch={() => router.push("/search")}
+        onOpenAssistant={() => router.push("/assistant")}
+        onBack={goBack}
+      />
+    </YStack>
+  );
+}

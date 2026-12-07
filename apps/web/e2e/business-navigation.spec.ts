@@ -7,8 +7,8 @@ const BUSINESS = {
   subcategory: null,
   categoryOther: null,
   subcategoryOther: null,
-  phone: null,
-  address: null,
+  phone: "4871078749",
+  address: "Calle Hidalgo 214, Centro",
   delivery: true,
 };
 
@@ -79,12 +79,36 @@ async function fulfillTrpc(page: Page): Promise<void> {
       data = [{ id: "hour-1", businessId: "biz-casa", day: 1, openMinute: 480, closeMinute: 840 }];
     } else if (url.includes("products.listByBusiness")) {
       data = PAGE_OF_PRODUCTS;
+    } else if (url.includes("products.getById")) {
+      data = PRODUCT;
     } else if (url.includes("photos.listByBusiness")) {
       data = PAGE_OF_PHOTOS;
     }
 
     await route.fulfill({ json: { result: { data } } });
   });
+}
+
+async function expectPlayerBottomGap(page: Page, gap: number): Promise<void> {
+  const bottomGap = await page
+    .getByTestId("player-dock")
+    .evaluate((element) => window.innerHeight - element.getBoundingClientRect().bottom);
+
+  expect(bottomGap).toBe(gap);
+}
+
+async function expectCardsPlayerGap(page: Page, gap: number): Promise<void> {
+  const cardsGap = await page.evaluate(() => {
+    const detail = document.querySelector('[data-testid="business-detail"]');
+    const row = detail?.firstElementChild;
+    const dock = document.querySelector('[data-testid="player-dock"]');
+
+    if (!row || !dock) return null;
+
+    return dock.getBoundingClientRect().top - row.getBoundingClientRect().bottom;
+  });
+
+  expect(cardsGap).toBe(gap);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -108,10 +132,37 @@ test.describe("mobile web business navigation", () => {
 
     await expect(page.getByTestId("business-products")).toBeVisible();
     await expect(page.getByTestId("business-detail-product-prod-1")).toBeVisible();
+    await expect(page.getByTestId("landing-header")).toHaveCount(0);
+
+    await page.getByTestId("business-detail-product-prod-1").click();
+    await page.waitForURL("**/product?id=prod-1");
+
+    await expect(page.getByTestId("product-detail")).toBeVisible();
+    await expect(page.getByTestId("landing-header")).toHaveCount(0);
+    await expect(page.getByText("Cuernito")).toBeVisible();
+    await expect(page.getByTestId("product-detail-whatsapp")).toBeInViewport();
+    const cta = await page.getByTestId("product-detail-whatsapp").boundingBox();
+    const dock = await page.getByTestId("player-dock").boundingBox();
+
+    expect(cta).not.toBeNull();
+    expect(dock).not.toBeNull();
+    if (cta !== null && dock !== null) {
+      expect(dock.y - (cta.y + cta.height)).toBeLessThan(40);
+    }
   });
 
   test("opens the business from the search results", async ({ page }) => {
     await page.goto("/search");
+
+    await page.getByTestId("sidebar-search-input").fill("casa");
+    await page.getByTestId("business-card-search-casa").click();
+
+    await page.waitForURL("**/business?id=search-casa");
+    await expect(page.getByTestId("business-detail")).toBeVisible();
+  });
+
+  test("opens the business from the assistant search results", async ({ page }) => {
+    await page.goto("/assistant");
 
     await page.getByTestId("sidebar-search-input").fill("casa");
     await page.getByTestId("business-card-search-casa").click();
@@ -132,6 +183,42 @@ test.describe("tablet web business navigation", () => {
 
     await expect(page.getByTestId("business-detail")).toBeVisible();
     await expect(page.getByTestId("business-detail-product-prod-1")).toBeVisible();
+
+    const cardBox = await page.getByTestId("business-detail").evaluate((element) => {
+      const row = element.firstElementChild;
+      const first = row?.firstElementChild;
+      return first?.getBoundingClientRect().toJSON() ?? null;
+    });
+    expect(cardBox?.width).toBe(380);
+
+    await expect(page.getByTestId("landing-brand-mark")).toBeVisible();
+    await expect(page.getByTestId("landing-back")).toHaveCount(0);
+    await expect(page.getByTestId("player-dock")).toBeVisible();
+    await expectPlayerBottomGap(page, 12);
+    await expectCardsPlayerGap(page, 12);
+    await expect(page.getByTestId("business-detail-phone")).toBeVisible();
+    await expect(page.getByTestId("business-detail-address")).toBeVisible();
+    await expect(page.getByTestId("business-detail-hours")).toBeVisible();
+    await expect(page.getByTestId("business-detail-action-whatsapp")).toBeVisible();
+    await expect(page.getByTestId("business-detail-action-directions")).toBeVisible();
+    await expect(page.getByTestId("business-detail-action-call")).toHaveCount(0);
+  });
+
+  test("renders the product detail with the photo left and the info card right", async ({
+    page,
+  }) => {
+    await page.goto("/product?id=prod-1");
+
+    await expect(page.getByTestId("product-detail")).toBeVisible();
+    const photo = await page.getByTestId("product-detail-photo").boundingBox();
+    const info = await page.getByTestId("product-detail-whatsapp").boundingBox();
+
+    expect(photo).not.toBeNull();
+    expect(info).not.toBeNull();
+    if (photo !== null && info !== null) {
+      expect(Math.round(photo.width)).toBe(400);
+      expect(info.x).toBeGreaterThan(photo.x + photo.width);
+    }
   });
 });
 
@@ -146,6 +233,18 @@ test.describe("wide web business navigation", () => {
 
     await expect(page.getByTestId("business-detail")).toBeVisible();
     await expect(page.getByTestId("business-detail-product-prod-1")).toBeVisible();
+    await expect(page.getByTestId("landing-brand-mark")).toBeVisible();
+    await expect(page.getByTestId("landing-back")).toHaveCount(0);
+    await expect(page.getByTestId("landing-my-businesses")).toBeVisible();
+    await expect(page.getByTestId("player-dock")).toBeVisible();
+    await expectPlayerBottomGap(page, 12);
+    await expectCardsPlayerGap(page, 12);
+    await expect(page.getByTestId("business-detail-phone")).toBeVisible();
+    await expect(page.getByTestId("business-detail-address")).toBeVisible();
+    await expect(page.getByTestId("business-detail-hours")).toBeVisible();
+    await expect(page.getByTestId("business-detail-action-whatsapp")).toBeVisible();
+    await expect(page.getByTestId("business-detail-action-directions")).toBeVisible();
+    await expect(page.getByTestId("business-detail-action-call")).toHaveCount(0);
   });
 
   test("opens the business from the wide advertisement CTA", async ({ page }) => {
@@ -154,6 +253,16 @@ test.describe("wide web business navigation", () => {
     await page.getByTestId("ads-carousel-view-business").click();
     await page.waitForURL("**/business?id=biz-casa");
 
+    await expect(page.getByTestId("business-detail")).toBeVisible();
+  });
+
+  test("opens the business from the landing sidebar search results", async ({ page }) => {
+    await page.goto("/");
+
+    await page.getByTestId("sidebar-search-input").fill("casa");
+    await page.getByTestId("business-card-search-casa").click();
+
+    await page.waitForURL("**/business?id=search-casa");
     await expect(page.getByTestId("business-detail")).toBeVisible();
   });
 
@@ -182,5 +291,14 @@ test.describe("wide web business navigation", () => {
     await page.waitForURL("**/business?id=biz-casa");
     await expect(page.getByTestId("business-detail")).toBeVisible();
     await expect(page.getByTestId("business-detail-product-prod-1")).toBeVisible();
+  });
+
+  test("keeps the player on the wide product detail", async ({ page }) => {
+    await page.goto("/product?id=prod-1");
+
+    await expect(page.getByTestId("product-detail")).toBeVisible();
+    await expect(page.getByTestId("landing-header")).toBeVisible();
+    await expect(page.getByTestId("player-dock")).toBeVisible();
+    await expectPlayerBottomGap(page, 12);
   });
 });
