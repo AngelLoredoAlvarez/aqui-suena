@@ -173,7 +173,11 @@ The public `support.chat` contract and feature flags are unchanged.
 
 Product questions that do not name a business (for example, "dame la lista de
 negocios que vendan tacos" or "¿dónde hay pastel de chocolate?") are detected
-from sell/search wording and product terms. A `ProductCatalogSearch` port reads
+from sell/search wording, desire or recommendation wording ("quiero",
+"quisiera", "se me antoja", "me gustaría", "recomiéndame", "prefiero") and
+product terms. Account and billing wording (invoice, receipt, payment, refund,
+account, cancellation) never counts as a product request, so those questions
+keep their billing answer path. A `ProductCatalogSearch` port reads
 visible products from D1 with a join to `businesses`, excludes hidden
 businesses, requires every specific product term in the product name or
 description, and returns a bounded deterministic list. Product terms fold

@@ -574,6 +574,45 @@ describe("AnswerSupportQuestion", () => {
     );
   });
 
+  it("searches the catalog for a desire-phrased product request", async () => {
+    const productCatalog = new FakeProductCatalog();
+
+    productCatalog.results = [
+      visibleProduct({
+        businessId: "biz-loncheria",
+        businessName: "Lonchería Sofía",
+        productId: "prod-torta",
+        productName: "Torta de milanesa",
+        productDescription: null,
+        productPrice: 7500,
+      }),
+    ];
+
+    const { useCase, answer } = fixture({ productCatalog });
+    answer.reply = "Lonchería Sofía vende Torta de milanesa a $75.00 MXN.";
+
+    const result = await useCase.execute({
+      message: "quiero una torta de milanesa",
+      locale: "es",
+    });
+
+    expect(productCatalog.calls).toEqual([productQuery("quiero una torta de milanesa")]);
+    expect(answer.calls[0]?.system).toContain("Productos encontrados");
+    expect(answer.calls[0]?.system).toContain("Lonchería Sofía");
+    expect(answer.calls[0]?.system).toContain("Torta de milanesa");
+    expect(result.reply).toContain("Lonchería Sofía");
+  });
+
+  it("does not search the product catalog for a billing question", async () => {
+    const productCatalog = new FakeProductCatalog();
+
+    const { useCase } = fixture({ productCatalog });
+
+    await useCase.execute({ message: "quiero mi factura", locale: "es" });
+
+    expect(productCatalog.calls).toEqual([]);
+  });
+
   it("continues when product search fails", async () => {
     const productCatalog = new FakeProductCatalog();
     productCatalog.error = new Error("db down");
