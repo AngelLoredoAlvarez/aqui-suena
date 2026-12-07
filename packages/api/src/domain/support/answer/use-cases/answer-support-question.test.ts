@@ -1494,6 +1494,153 @@ describe("AnswerSupportQuestion", () => {
     ]);
   });
 
+  it("answers an existence question from the named business profile", async () => {
+    const answer = new FakeAnswer();
+    let profileCalls = 0;
+
+    answer.reply =
+      "Sí, Repostería La Dulce está en el directorio: Calle Reforma 10, +525512345678.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      profile: {
+        async build() {
+          profileCalls += 1;
+
+          return { entries: [businessProfileEntry()] };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "¿existe Repostería La Dulce?",
+      locale: "es",
+    });
+
+    const system = answer.calls[0]?.system ?? "";
+
+    expect(result.fallback).toBe(false);
+    expect(profileCalls).toBe(1);
+    expect(system).toContain("Repostería La Dulce");
+    expect(system).toContain("Calle Reforma 10");
+    expect(system).toContain("+525512345678");
+  });
+
+  it("answers a contact question from the named business profile", async () => {
+    const answer = new FakeAnswer();
+    let profileCalls = 0;
+
+    answer.reply = "El teléfono de Repostería La Dulce es +525512345678.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      profile: {
+        async build() {
+          profileCalls += 1;
+
+          return { entries: [businessProfileEntry()] };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "¿cuál es el teléfono de Repostería La Dulce?",
+      locale: "es",
+    });
+
+    const system = answer.calls[0]?.system ?? "";
+
+    expect(result.fallback).toBe(false);
+    expect(profileCalls).toBe(1);
+    expect(system).toContain("+525512345678");
+  });
+
+  it("keeps directory questions with hay on the directory path", async () => {
+    const answer = new FakeAnswer();
+    const directory = new FakeDirectory();
+    let profileCalls = 0;
+
+    directory.evidence = { entries: [], totalOpen: 0 };
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory,
+      profile: {
+        async build() {
+          profileCalls += 1;
+
+          return { entries: [] };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "¿dónde hay tacos abiertos?",
+      locale: "es",
+    });
+
+    expect(directory.calls).toHaveLength(1);
+    expect(profileCalls).toBe(0);
+    expect(result.fallback).toBe(true);
+  });
+
+  it("keeps the directory pack for a contact question without a named business", async () => {
+    const answer = new FakeAnswer();
+    const directory = new FakeDirectory();
+    let profileCalls = 0;
+
+    directory.evidence = {
+      entries: [
+        directoryEntry({
+          businessId: "biz-loncheria",
+          businessName: "Lonchería Sofía",
+          businessPhone: "+525512345678",
+        }),
+      ],
+      totalOpen: 1,
+    };
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory,
+      profile: {
+        async build() {
+          profileCalls += 1;
+
+          return { entries: [] };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "teléfono de los negocios abiertos",
+      locale: "es",
+    });
+
+    const system = answer.calls[0]?.system ?? "";
+
+    expect(profileCalls).toBe(1);
+    expect(directory.calls).toHaveLength(1);
+    expect(system).toContain("Lonchería Sofía");
+    expect(result.fallback).toBe(false);
+  });
+
   it("understands a typo in the product question and the business name", async () => {
     const answer = new FakeAnswer();
     let profileMessage = "";

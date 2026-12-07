@@ -185,20 +185,18 @@ export class AnswerSupportQuestion {
     const profileIntent =
       this.deps.profile !== undefined && isProductOrServiceQuestion(retrievalText);
 
-    const directoryIntent =
-      !profileIntent &&
-      this.deps.directory !== undefined &&
-      isDirectoryOrHoursQuestion(retrievalText);
+    const wantsDirectory =
+      this.deps.directory !== undefined && isDirectoryOrHoursQuestion(retrievalText);
 
     const productIntent =
-      !directoryIntent &&
+      !wantsDirectory &&
       !isPlanCatalogQuestion(retrievalText) &&
       isSpecificProductQuery(retrievalText);
 
     const rawProductQuery = productQuery(retrievalText);
 
     const directoryProductQuery =
-      directoryIntent && (rawProductQuery.terms.length > 0 || rawProductQuery.categories.length > 0)
+      wantsDirectory && (rawProductQuery.terms.length > 0 || rawProductQuery.categories.length > 0)
         ? rawProductQuery
         : null;
 
@@ -210,6 +208,10 @@ export class AnswerSupportQuestion {
       this.profileEvidence(profileIntent, retrievalText),
       this.productSearch(productSearchQuery),
     ]);
+
+    const hasProfile = profile !== null && profile.entries.length > 0;
+
+    const directoryIntent = wantsDirectory && !hasProfile;
 
     const directoryDay = directoryIntent
       ? requestedDirectoryDay(retrievalText, this.now(), this.timeZone)
@@ -247,8 +249,10 @@ export class AnswerSupportQuestion {
       }
 
       if (directoryDay === null && directory.totalOpen === 0) {
+        const fallback = SUPPORT_FALLBACKS.noOpenBusinesses;
+
         return {
-          reply: SUPPORT_FALLBACKS.noOpenBusinesses[input.locale],
+          reply: fallback[input.locale],
           fallback: true,
           links: [],
         };
@@ -258,8 +262,6 @@ export class AnswerSupportQuestion {
     const plannedMatches = await this.withAccountPlans(matches);
 
     const mediaEvidence = await this.buildEvidence(plannedMatches, MAIN_EVIDENCE_LIMIT);
-
-    const hasProfile = profile !== null && profile.entries.length > 0;
 
     const productMatches =
       productIntent && !hasProfile ? buildProductMatchEvidence(productResults ?? []) : null;

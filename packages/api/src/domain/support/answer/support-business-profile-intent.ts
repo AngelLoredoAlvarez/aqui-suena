@@ -7,7 +7,18 @@ import {
 
 const PRODUCT_SERVICE_PATTERNS: readonly RegExp[] = [
   /\b(vende|venden|producto|productos|servicio|servicios|catalogo|menu|precio|precios|cuesta|informacion)\b/u,
+  /\b(existe|existen|conoces|conocen)\b/u,
+  /\bhay\s+(un|una)\s+(negocio|comercio|tienda|local|restaurante|lugar)\b/u,
+  /\b(telefono|direccion|ubicacion|whatsapp|correo|contacto|datos)\b/u,
+  /\bdonde\s+(esta|queda)\b/u,
+  /\bcomo\s+llego\b/u,
+  /\bquiero\s+(saber|conocer|ver|informacion|datos)\b/u,
+  /\bquisiera\s+(saber|conocer|ver)\b/u,
+  /\ba\s+que\s+se\s+dedica\b/u,
+  /\bde\s+que\s+se\s+trata\b/u,
   /\b(sells?|products?|services?|catalog|menu|price|prices|cost|information|info)\b/u,
+  /\b(exists?|phone|address|location|contact|email)\b/u,
+  /\bwhere\s+is\b/u,
   /\bhow much\b/u,
 ];
 
