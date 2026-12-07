@@ -23,6 +23,23 @@ describe("LandingHeader", () => {
     expect(screen.queryByTestId("landing-theme")).toBeNull();
   });
 
+  it("renders the screen mobile header with back and title instead of search", () => {
+    const onBack = vi.fn();
+
+    renderWithProviders(<LandingHeader variant="mobile" onBack={onBack} />, { locale: "en" });
+
+    expect(screen.getByTestId("landing-header")).toBeTruthy();
+    expect(screen.getByText("Aquí Suena")).toBeTruthy();
+    expect(screen.queryByTestId("landing-search")).toBeNull();
+    expect(screen.queryByTestId("landing-assistant")).toBeNull();
+    expect(screen.getByTestId("landing-language")).toBeTruthy();
+    expect(screen.getByTestId("landing-menu")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("landing-back"));
+
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
   it("hides the assistant entry point when the global switch is off", () => {
     renderWithProviders(<LandingHeader variant="mobile" assistantEnabled={false} />, {
       locale: "en",
@@ -33,7 +50,9 @@ describe("LandingHeader", () => {
   });
 
   it("renders the web variant with the app title, theme toggle and my-businesses button", () => {
-    renderWithProviders(<LandingHeader variant="web" />, { locale: "en" });
+    renderWithProviders(<LandingHeader variant="web" onToggleTheme={() => {}} />, {
+      locale: "en",
+    });
 
     expect(screen.getByText("Aquí Suena")).toBeTruthy();
     expect(screen.getByTestId("landing-brand-mark")).toBeTruthy();

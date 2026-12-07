@@ -13,7 +13,7 @@ import {
 } from "@aqui-suena/ui/station-sheet";
 import { useAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Paragraph, useMedia, YStack } from "tamagui";
+import { useMedia } from "tamagui";
 
 const SHEET_BACKDROP_BOTTOM_OFFSET = 106;
 
@@ -133,11 +133,6 @@ export function StationPlayer({
 
   return (
     <>
-      {isLoading && (
-        <YStack gap="2" items="center">
-          <Paragraph color="brandCreamMuted">{dictionary.loadingStation}</Paragraph>
-        </YStack>
-      )}
       {backdrop}
       <PlayerDock isWide={isWide} position={position} sheet={sheet}>
         <PlayerCard

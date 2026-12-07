@@ -86,16 +86,17 @@ describe("PlayerLanding listener status", () => {
     cleanup();
   });
 
-  it("shows a loading state before the status resolves", () => {
+  it("shows the station player without the removed loading label", () => {
     renderLanding();
 
-    expect(screen.getByText("Loading station status…")).toBeTruthy();
+    expect(screen.queryByText("Loading station status…")).toBeNull();
+    expect(screen.getByTestId("player-dock")).toBeTruthy();
   });
 
-  it("shows the Spanish loading state under the es locale", () => {
+  it("does not render the removed loading label under the es locale", () => {
     renderLanding("es");
 
-    expect(screen.getByText("Cargando estado de la estación…")).toBeTruthy();
+    expect(screen.queryByText("Cargando estado de la estación…")).toBeNull();
   });
 
   it("shows the station status once loaded", async () => {
@@ -132,7 +133,8 @@ describe("PlayerLanding listener status", () => {
     );
     render(<PlayerLanding />, { wrapper });
 
-    expect(screen.getByText("Loading station status…")).toBeTruthy();
+    expect(screen.queryByText("Loading station status…")).toBeNull();
+    expect(screen.getByTestId("player-dock")).toBeTruthy();
     expect(screen.queryByText(/listening/)).toBeNull();
     expect(await screen.findByText(/listening/)).toBeTruthy();
   });

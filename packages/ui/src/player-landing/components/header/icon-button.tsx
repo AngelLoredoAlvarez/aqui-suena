@@ -9,7 +9,7 @@ export function IconButton({
 }: {
   testID: string;
   label: string;
-  icon: "menu" | "sun";
+  icon: "menu" | "sun" | "chevron-left";
   onPress?: () => void;
 }) {
   return (

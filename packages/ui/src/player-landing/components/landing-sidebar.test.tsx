@@ -115,6 +115,24 @@ describe("LandingSidebar", () => {
     expect(onSelectBusiness).toHaveBeenCalledWith("a");
   });
 
+  it("shows skeleton cards while the search loads instead of the searching text", () => {
+    searchHook.useBusinessSearch.mockReturnValue({ data: [], isPending: true });
+    renderSidebar();
+
+    fireEvent.change(screen.getByTestId("sidebar-search-input"), {
+      target: { value: "casa" },
+    });
+
+    expect(screen.getByTestId("landing-search-skeletons")).toBeTruthy();
+    expect(screen.queryByText("Searching…")).toBeNull();
+  });
+
+  it("shows skeleton cards while the sponsored list loads", () => {
+    renderWithProviders(<LandingSidebar items={[]} width={380} loading />, { locale: "en" });
+
+    expect(screen.getByTestId("landing-list-skeletons")).toBeTruthy();
+  });
+
   it("shows the search results and the status line", () => {
     searchHook.useBusinessSearch.mockReturnValue({ data: SEARCH_RESULTS, isPending: false });
     renderSidebar();
@@ -372,7 +390,7 @@ describe("LandingSidebar", () => {
     expect(screen.queryByTestId("business-card-b")).toBeNull();
   });
 
-  it("shows the custom scrollbar only while hovering the list", () => {
+  it("shows the custom scrollbar while scrolling or hovering and hides it when idle", async () => {
     renderSidebar();
 
     const scroll = screen.getByTestId("landing-sidebar-scroll") as HTMLElement;
@@ -384,7 +402,10 @@ describe("LandingSidebar", () => {
     const thumb = screen.getByTestId("landing-sidebar-scroll-thumb");
 
     expect(scroll.classList.contains("hide-native-scrollbar")).toBe(true);
-    expect(thumb.getAttribute("data-visible")).toBe("false");
+    await waitFor(() => expect(thumb.getAttribute("data-visible")).toBe("true"));
+    await waitFor(() => expect(thumb.getAttribute("data-visible")).toBe("false"), {
+      timeout: 1200,
+    });
 
     fireEvent(area, new Event("pointerenter"));
     expect(thumb.getAttribute("data-visible")).toBe("true");
@@ -393,7 +414,7 @@ describe("LandingSidebar", () => {
     expect(thumb.getAttribute("data-visible")).toBe("false");
   });
 
-  it("keeps the filter chips on one horizontally scrollable row", () => {
+  it("keeps the filter chips on one horizontally scrollable row", async () => {
     renderSidebar();
 
     const scroll = screen.getByTestId("landing-sidebar-filters-scroll") as HTMLElement;
@@ -410,6 +431,11 @@ describe("LandingSidebar", () => {
 
     const area = screen.getByTestId("landing-sidebar-filters-scroll-area");
     const thumb = screen.getByTestId("landing-sidebar-filters-scroll-thumb");
+
+    await waitFor(() => expect(thumb.getAttribute("data-visible")).toBe("true"));
+    await waitFor(() => expect(thumb.getAttribute("data-visible")).toBe("false"), {
+      timeout: 1200,
+    });
 
     fireEvent(area, new Event("pointerenter"));
     expect(thumb.getAttribute("data-visible")).toBe("true");
@@ -465,53 +491,11 @@ describe("LandingSidebar", () => {
     expect(screen.getAllByTestId(`business-card-${item.id}`)).toHaveLength(1);
   });
 
-  it("renders the footer legal links", () => {
+  it("does not render the removed legal links footer", () => {
     renderSidebar();
-
-    expect(screen.getByText("Privacy notice")).toBeTruthy();
-    expect(screen.getByText("Terms and conditions")).toBeTruthy();
-    expect(screen.getByText("Report content")).toBeTruthy();
-  });
-
-  it("hides the footer legal links when asked", () => {
-    renderWithProviders(<LandingSidebar items={ITEMS} width={380} showLegalLinks={false} />, {
-      locale: "en",
-    });
 
     expect(screen.queryByText("Privacy notice")).toBeNull();
     expect(screen.queryByText("Terms and conditions")).toBeNull();
     expect(screen.queryByText("Report content")).toBeNull();
-  });
-});
-
-describe("LandingSidebar report link", () => {
-  afterEach(cleanup);
-
-  it("reports the selected business", () => {
-    const onOpenReport = vi.fn();
-
-    renderWithProviders(<LandingSidebar items={ITEMS} width={380} onOpenReport={onOpenReport} />, {
-      locale: "en",
-    });
-
-    fireEvent.click(screen.getByTestId("business-card-a"));
-    fireEvent.click(screen.getByTestId("landing-report-content"));
-
-    expect(onOpenReport).toHaveBeenCalledWith("a");
-  });
-
-  it("keeps the report link disabled until a business is selected", () => {
-    const onOpenReport = vi.fn();
-
-    renderWithProviders(<LandingSidebar items={ITEMS} width={380} onOpenReport={onOpenReport} />, {
-      locale: "en",
-    });
-
-    const link = screen.getByTestId("landing-report-content");
-    expect(link.getAttribute("aria-disabled")).toBe("true");
-
-    fireEvent.click(link);
-
-    expect(onOpenReport).not.toHaveBeenCalled();
   });
 });

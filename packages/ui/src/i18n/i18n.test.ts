@@ -44,7 +44,6 @@ describe("i18n contract", () => {
     expect(es.movePlayer).toBe("Mover reproductor arriba o abajo");
     expect(en.movePlayer).toBe("Move player up or down");
     expect(en.signalUnavailable).toBe("Signal unavailable, trying mirror…");
-    expect(en.loadingStation).toBe("Loading station status…");
     expect(es.sheetTitle).toBe("Estaciones");
     expect(en.sheetTitle).toBe("Stations");
     expect(es.liveBadge).toBe("En vivo");
