@@ -48,6 +48,7 @@ import {
   isExplicitAppNameQuestion,
   sanitizeSupportReply,
 } from "@aqui-suena/api/domain/support/answer/support-reply";
+import { formatSupportReply } from "@aqui-suena/api/domain/support/answer/support-reply-format";
 import type { BuildBusinessProfileEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-business-profile-evidence";
 import type { BuildDirectoryEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-directory-evidence";
 import { buildProductMatchEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-product-match-evidence";
@@ -392,7 +393,7 @@ export class AnswerSupportQuestion {
 
     await this.recordMetrics(evidence, highlighted);
 
-    return { reply: `${reply}${block}`, fallback: false, links };
+    return { reply: formatSupportReply(`${reply}${block}`), fallback: false, links };
   }
 
   private previousUserMessage(history: AnswerSupportQuestionInput["history"]): string | undefined {

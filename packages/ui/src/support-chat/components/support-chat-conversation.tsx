@@ -7,6 +7,7 @@ import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scr
 import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
 import { ChipsScroller } from "@aqui-suena/ui/support-chat/components/chips-scroller";
 import { scrollChatToEnd } from "@aqui-suena/ui/support-chat/components/support-chat-scroll";
+import { SupportMessageText } from "@aqui-suena/ui/support-chat/components/support-message-text";
 import type { SupportCredentialStore } from "@aqui-suena/ui/support-chat/credential-store";
 import type {
   ChatLink,
@@ -322,14 +323,18 @@ export function SupportChatConversation({
                     {dictionary.assistantImageAttached}
                   </Text>
                 ) : null}
-                <Text
-                  color={message.role === "user" ? "onAccent" : "text"}
-                  fontSize={14}
-                  lineHeight={1.4}
-                  style={{ textAlign: "justify" }}
-                >
-                  {message.text}
-                </Text>
+                {message.role === "assistant" ? (
+                  <SupportMessageText text={message.text} />
+                ) : (
+                  <Text
+                    color="onAccent"
+                    fontSize={14}
+                    lineHeight={1.4}
+                    style={{ textAlign: "justify" }}
+                  >
+                    {message.text}
+                  </Text>
+                )}
                 {message.links.map((link) => (
                   <SupportLinkCard
                     key={`${message.id}-${link.kind}-${linkKey(link)}`}

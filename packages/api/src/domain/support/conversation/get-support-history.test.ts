@@ -60,6 +60,63 @@ describe("GetSupportHistory", () => {
     ]);
   });
 
+  it("formats stored assistant messages when restoring history", async () => {
+    const repository = new InMemorySupportConversations();
+
+    await repository.create({
+      id: "conv-1",
+      accountId: "acc-1",
+      tokenHash: await hashConversationToken(TOKEN),
+      locale: "es",
+      createdAt: NOW,
+      expiresAt: new Date(NOW.getTime() + 60_000),
+    });
+
+    await repository.appendTurn({
+      conversationId: "conv-1",
+      user: { id: "u1", content: "**pregunta**", createdAt: NOW },
+      assistant: {
+        id: "a1",
+        content: "**Opciones:**\n- Uno\n- Dos",
+        links: [],
+        createdAt: NOW,
+      },
+      lastMessageAt: NOW,
+      expiresAt: new Date(NOW.getTime() + 60_000),
+    });
+
+    await repository.appendTurn({
+      conversationId: "conv-1",
+      user: { id: "u2", content: "otra", createdAt: NOW },
+      assistant: {
+        id: "a2",
+        content: "Listo:\n\n• Uno\n• Dos",
+        links: [],
+        createdAt: NOW,
+      },
+      lastMessageAt: NOW,
+      expiresAt: new Date(NOW.getTime() + 60_000),
+    });
+
+    const history = new GetSupportHistory({
+      conversations: repository,
+      access: new SupportConversationAccess({ conversations: repository, now: () => NOW }),
+    });
+
+    const result = await history.execute({
+      conversation: { conversationId: "conv-1" },
+      actor: { accountId: "acc-1" },
+    });
+
+    const messages = result.status === "ok" ? result.messages : [];
+
+    expect(messages.find((message) => message.id === "a1")?.content).toBe(
+      "Opciones:\n\n• Uno\n• Dos",
+    );
+    expect(messages.find((message) => message.id === "a2")?.content).toBe("Listo:\n\n• Uno\n• Dos");
+    expect(messages.find((message) => message.id === "u1")?.content).toBe("**pregunta**");
+  });
+
   it("answers not found for another account or a wrong token", async () => {
     const { history } = await seeded(1, null);
 
