@@ -475,6 +475,18 @@ describe("buildSupportPrompt", () => {
     expect(english).toContain("do not claim they sell the product");
   });
 
+  it("defines the reply format contract in both locales", () => {
+    const spanish = buildSupportPrompt({ locale: "es", plans, evidence: { entries: [] } });
+    const english = buildSupportPrompt({ locale: "en", plans, evidence: { entries: [] } });
+
+    expect(spanish).toContain("párrafos cortos");
+    expect(spanish).toContain("un ítem por línea");
+    expect(spanish).toContain("No uses Markdown");
+    expect(english).toContain("short paragraphs");
+    expect(english).toContain("one item per line");
+    expect(english).toContain("Do not use Markdown");
+  });
+
   it("keeps the assistant on the product topics", () => {
     const spanish = buildSupportPrompt({ locale: "es", plans, evidence: { entries: [] } });
 

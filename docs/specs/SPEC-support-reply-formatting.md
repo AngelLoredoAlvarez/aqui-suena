@@ -2,10 +2,18 @@
 
 ## Status
 
-Planned on 2026-12-05. Not implemented. This spec adopts recommendation B:
-plain-text formatting rules in the prompt, deterministic normalization on the
-server and a lightweight block renderer in the shared chat UI. No Markdown
-dependency is introduced.
+Implemented on 2026-12-07. This spec adopts recommendation B: plain-text
+formatting rules in the prompt, deterministic normalization on the server and a
+lightweight block renderer in the shared chat UI. No Markdown dependency is
+introduced. The server step is `formatSupportReply`
+(`packages/api/src/domain/support/answer/support-reply-format.ts`); it runs on
+the composed reply (model text plus the highlighted block) before the response is
+returned and persisted, and it also normalizes stored assistant messages when
+history is read, so old conversations render formatted without a backfill. The
+UI renderer is `SupportMessageText`
+(`packages/ui/src/support-chat/components/support-message-text.tsx`) with the
+pure parser `parseSupportMessageBlocks`
+(`packages/ui/src/support-chat/components/support-message-blocks.ts`).
 
 Related specs:
 
@@ -83,6 +91,9 @@ the reply is returned or persisted:
 
 The step never adds facts, links or identifiers. Validation runs on the raw
 model reply before normalization; formatting cannot rescue an invalid answer.
+History reads apply the same step to stored assistant messages, so messages
+persisted before this change render formatted without a data backfill; user
+messages and the model conversation context stay untouched.
 
 ## UI rendering
 

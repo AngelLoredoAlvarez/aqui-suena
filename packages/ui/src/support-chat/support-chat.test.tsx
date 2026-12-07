@@ -184,6 +184,37 @@ describe("SupportChatScreen", () => {
     expect(screen.getByText("mensaje que sobrevive al resize")).toBeTruthy();
   });
 
+  it("renders an assistant message with paragraphs and lists", () => {
+    const chat: SupportChatController = {
+      messages: [
+        {
+          id: "assistant-1",
+          role: "assistant",
+          text: "Opciones:\n\n• Uno\n• Dos\n\n1. Primero\n2. Segundo",
+          links: [],
+          hasImage: false,
+        },
+      ],
+      pending: false,
+      restoring: false,
+      error: false,
+      sendMessage: vi.fn(async () => {}),
+    };
+
+    renderWithProviders(<SupportChatScreen onClose={vi.fn()} onOpenLink={vi.fn()} chat={chat} />, {
+      locale: "es",
+    });
+
+    expect(screen.getByText("Opciones:")).toBeTruthy();
+    expect(screen.getByText("Uno")).toBeTruthy();
+    expect(screen.getByText("Dos")).toBeTruthy();
+    expect(screen.getByText("Primero")).toBeTruthy();
+    expect(screen.getByText("Segundo")).toBeTruthy();
+    expect(screen.getAllByText("•")).toHaveLength(2);
+    expect(screen.getByText("1.")).toBeTruthy();
+    expect(screen.getByText("2.")).toBeTruthy();
+  });
+
   it("calls onClose from the back button", () => {
     const send = vi.fn();
     const { onClose } = renderChat(send);

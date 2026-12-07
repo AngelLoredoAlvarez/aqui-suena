@@ -1,4 +1,5 @@
 import type { SupportLink } from "@aqui-suena/api/domain/support/answer/support-links";
+import { formatSupportReply } from "@aqui-suena/api/domain/support/answer/support-reply-format";
 import type { SupportConversationRepository } from "@aqui-suena/api/domain/support/conversation/support-conversation";
 import {
   SupportConversationAccess,
@@ -69,7 +70,8 @@ export class GetSupportHistory {
       messages: messages.map((message) => ({
         id: message.id,
         role: message.role,
-        content: message.content,
+        content:
+          message.role === "assistant" ? formatSupportReply(message.content) : message.content,
         links: message.links,
         createdAt: message.createdAt,
       })),

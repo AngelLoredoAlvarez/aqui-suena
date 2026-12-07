@@ -1716,6 +1716,37 @@ describe("AnswerSupportQuestion", () => {
     expect(result.fallback).toBe(false);
   });
 
+  it("formats the model reply before returning it", async () => {
+    const { useCase, answer } = fixture();
+
+    answer.reply = "**Opciones:**\n- Taqueria Casa Rosa\n- Pizzeria Napoli";
+
+    const result = await useCase.execute({
+      message: "¿qué negocios están abiertos?",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Opciones:");
+    expect(result.reply).toContain("• Taqueria Casa Rosa");
+    expect(result.reply).toContain("• Pizzeria Napoli");
+    expect(result.reply).not.toContain("**");
+    expect(result.reply).not.toContain("- Taqueria");
+  });
+
+  it("splits inline ordered items before returning the reply", async () => {
+    const { useCase, answer } = fixture();
+
+    answer.reply = "Elige: 1) Taqueria Casa Rosa 2) Pizzeria Napoli";
+
+    const result = await useCase.execute({
+      message: "¿qué negocios están abiertos?",
+      locale: "es",
+    });
+
+    expect(result.reply).toContain("Elige:\n\n1. Taqueria Casa Rosa\n2. Pizzeria Napoli");
+  });
+
   it("understands a typo in the product question and the business name", async () => {
     const answer = new FakeAnswer();
     let profileMessage = "";
