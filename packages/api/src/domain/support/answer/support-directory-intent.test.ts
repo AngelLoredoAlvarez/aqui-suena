@@ -1,4 +1,5 @@
 import {
+  isDirectoryListingQuestion,
   isDirectoryOrHoursQuestion,
   requestedDirectoryDay,
 } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
@@ -16,6 +17,7 @@ describe("isDirectoryOrHoursQuestion", () => {
     "¿está abierto?",
     "¿está cerrado los domingos?",
     "which businesses are open now?",
+    "which businesses are open on December 24?",
     "what are your opening hours?",
     "what time does it close?",
     "is it open?",
@@ -41,6 +43,34 @@ describe("isDirectoryOrHoursQuestion", () => {
   it("folds accents and case before matching", () => {
     expect(isDirectoryOrHoursQuestion("¿QUÉ NEGOCIOS ESTÁN ABIERTOS AHORA?")).toBe(true);
     expect(isDirectoryOrHoursQuestion("HORARIO")).toBe(true);
+  });
+});
+
+describe("isDirectoryListingQuestion", () => {
+  it.each([
+    "¿qué negocios hay?",
+    "¿qué negocios existen?",
+    "lista de negocios",
+    "directorio de negocios",
+    "todos los negocios",
+    "¿cuáles son los negocios?",
+    "dame el listado de comercios",
+    "which businesses are there?",
+    "list of businesses",
+  ])("detects a directory listing in %s", (message) => {
+    expect(isDirectoryListingQuestion(message)).toBe(true);
+    expect(isDirectoryOrHoursQuestion(message)).toBe(true);
+  });
+
+  it.each([
+    "¿qué negocios venden tacos?",
+    "negocios con tacos",
+    "hay un negocio que se llama El Sazón de Ale",
+    "¿cuánto cuesta el plan Comercios?",
+    "¿cómo se llama la app?",
+    "hola",
+  ])("does not treat %s as a directory listing", (message) => {
+    expect(isDirectoryListingQuestion(message)).toBe(false);
   });
 });
 
@@ -94,6 +124,43 @@ describe("requestedDirectoryDay", () => {
 
       expect(requestedDirectoryDay("hoy", sundayNightInMexico)).toBe(0);
       expect(requestedDirectoryDay("mañana", sundayNightInMexico)).toBe(1);
+    });
+  });
+
+  describe("calendar dates", () => {
+    const monday = new Date("2026-12-07T18:00:00Z");
+
+    it("resolves a month-and-day date to its weekday", () => {
+      expect(requestedDirectoryDay("¿qué negocios hay el 24 de diciembre?", monday)).toBe(4);
+      expect(requestedDirectoryDay("¿qué negocios hay el 24 de diciembre de 2026?", monday)).toBe(
+        4,
+      );
+    });
+
+    it("rolls a date that already passed to the next year", () => {
+      expect(requestedDirectoryDay("¿qué negocios hay el 5 de diciembre?", monday)).toBe(0);
+    });
+
+    it("accepts a numeric day and month", () => {
+      expect(requestedDirectoryDay("¿qué negocios hay el 24/12?", monday)).toBe(4);
+      expect(requestedDirectoryDay("¿qué negocios hay el 24-12-2026?", monday)).toBe(4);
+      expect(requestedDirectoryDay("¿qué negocios hay el 24 12?", monday)).toBe(4);
+    });
+
+    it("accepts month abbreviations and English month names", () => {
+      expect(requestedDirectoryDay("¿qué negocios hay el 24 de dic?", monday)).toBe(4);
+      expect(requestedDirectoryDay("which businesses are open on December 24?", monday)).toBe(4);
+    });
+
+    it("ignores an invalid calendar date", () => {
+      expect(requestedDirectoryDay("¿qué negocios hay el 31 de febrero?", monday)).toBeNull();
+      expect(requestedDirectoryDay("¿qué negocios hay el 45 de enero?", monday)).toBeNull();
+    });
+
+    it("prefers a calendar date over a weekday name", () => {
+      expect(requestedDirectoryDay("¿qué negocios abren el viernes 24 de diciembre?", monday)).toBe(
+        4,
+      );
     });
   });
 });

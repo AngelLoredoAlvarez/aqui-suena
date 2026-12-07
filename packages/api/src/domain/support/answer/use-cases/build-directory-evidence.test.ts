@@ -123,6 +123,57 @@ describe("BuildDirectoryEvidence", () => {
     });
   });
 
+  it("lists every visible business in listing mode, including closed ones", async () => {
+    const entries = [
+      entry(business("biz-open", "Tacos El Profe", "food"), [
+        hour("h1", "biz-open", 6, 9 * 60, 15 * 60),
+      ]),
+      entry(business("biz-closed", "Ferreteria Lopez", "hardware"), [
+        hour("h2", "biz-closed", 1, 9 * 60, 18 * 60),
+      ]),
+      entry(business("biz-empty", "Sin Horario", "other")),
+    ];
+
+    const { builder } = fixture(entries);
+
+    const evidence = await builder.build({ listing: true });
+
+    expect(evidence.listing).toBe(true);
+    expect(evidence.requestedDay).toBeUndefined();
+    expect(evidence.totalOpen).toBe(3);
+    expect(evidence.entries.map((item) => item.businessName)).toEqual(
+      expect.arrayContaining(["Tacos El Profe", "Ferreteria Lopez", "Sin Horario"]),
+    );
+    expect(evidence.entries.find((item) => item.businessName === "Ferreteria Lopez")).toMatchObject(
+      {
+        openNow: false,
+      },
+    );
+  });
+
+  it("caps listing entries and filters them by business ids", async () => {
+    const entries = Array.from({ length: 12 }, (_, index) =>
+      entry(business(`biz-${index}`, `Negocio ${String(index).padStart(2, "0")}`, "food"), [
+        hour(`hour-${index}`, `biz-${index}`, 6, 0, 24 * 60 - 1),
+      ]),
+    );
+
+    const { builder } = fixture(entries);
+
+    const capped = await builder.build({ listing: true });
+
+    expect(capped.totalOpen).toBe(12);
+    expect(capped.entries).toHaveLength(10);
+
+    const filtered = await builder.build({
+      listing: true,
+      businessIds: new Set(["biz-3", "biz-7"]),
+    });
+
+    expect(filtered.totalOpen).toBe(2);
+    expect(filtered.entries.map((item) => item.businessName)).toEqual(["Negocio 03", "Negocio 07"]);
+  });
+
   it("returns an empty pack when no visible business is open", async () => {
     const { builder } = fixture([
       entry(business("biz-closed", "Ferreteria Lopez", "hardware"), [

@@ -37,6 +37,7 @@ const RULES: Record<SupportLocale, string> = {
     "Usa solo el catálogo de planes y las fuentes de evidencia incluidas abajo.",
     "Cuando la pregunta sea sobre planes o membresías, explica cada plan del catálogo: nombre, para quién es, beneficios individuales y precio mensual. No omitas planes ni inventes uno.",
     "Si hay evidencia de directorio y no hay requested_day, usa open_now como única fuente de verdad sobre si un negocio está abierto; no calcules la hora ni el estado. Lista solo los negocios con open_now: true.",
+    "Si la evidencia de directorio es un listado (listing: true), lista todos los negocios de la evidencia con su categoría, dirección, teléfono y horario; no la trates como lista de abiertos y no uses open_now.",
     "Si requested_day está presente, responde con los negocios que tienen horario ese día y su horario; no uses open_now ni calcules el estado actual.",
     'Si la evidencia de directorio trae "Filtro de producto: sin coincidencias.", no encontraste productos que coincidan: dilo y lista los negocios con horario ese día como alternativas; no afirmes que venden el producto.',
     "Si hay evidencia de ficha de negocio, responde con toda la información disponible: nombre, categoría, dirección, teléfono, horarios y open_now; incluye cada producto o servicio listado con su descripción y precio. Si una lista está vacía, dilo; no inventes productos, servicios, precios ni horarios.",
@@ -59,6 +60,7 @@ const RULES: Record<SupportLocale, string> = {
     "Use only the plan catalog and the evidence sources below.",
     "When the question is about plans or memberships, explain every plan in the catalog: name, intended audience, individual benefits and monthly price. Do not omit or invent plans.",
     "When directory evidence is present and requested_day is absent, use open_now as the only source of truth for whether a business is open; do not calculate the time or the state. List only businesses with open_now: true.",
+    "When the directory evidence is a listing (listing: true), list every business in the evidence with its category, address, phone and hours; do not treat it as an open-business list and do not use open_now.",
     "When requested_day is present, answer with the businesses that have hours that day and their schedule; do not use open_now or calculate the current state.",
     'When the directory evidence says "Product filter: no matches.", you did not find matching products: say so and list the businesses with hours that day as alternatives; do not claim they sell the product.',
     "When business profile evidence is present, answer with all available information: name, category, address, phone, hours and open_now; include every listed product or service with its description and price. If a list is empty, say so; do not invent products, services, prices or hours.",
@@ -174,10 +176,11 @@ function directorySource(
   index: number,
   locale: SupportLocale,
   requestedDay?: number,
+  listing?: boolean,
 ): string {
   const lines = [
     `[D${index}] business: ${entry.businessName}`,
-    requestedDay === undefined
+    requestedDay === undefined && listing !== true
       ? `    category: ${entry.businessCategory} | open_now: ${entry.openNow}`
       : `    category: ${entry.businessCategory}`,
   ];
@@ -195,11 +198,15 @@ function directorySource(
 
   if (entry.hours.length > 0) lines.push(`    hours: ${formatHours(entry, locale)}`);
 
+  lines.push(`    timezone: ${entry.timezone}`);
+
+  if (listing === true) {
+    return lines.join("\n");
+  }
+
   if (entry.currentLocalTime !== null) {
     lines.push(`    current_local_time: ${entry.currentLocalTime}`);
   }
-
-  lines.push(`    timezone: ${entry.timezone}`);
 
   if (entry.closesAt !== null) lines.push(`    closes_at: ${entry.closesAt}`);
 
@@ -217,7 +224,12 @@ function directorySources(
   let overflow = "";
 
   if (omitted > 0) {
-    if (directory.requestedDay === undefined) {
+    if (directory.listing === true) {
+      overflow =
+        locale === "es"
+          ? `\n${omitted} negocios más sin listar.`
+          : `\n${omitted} more businesses were not listed.`;
+    } else if (directory.requestedDay === undefined) {
       overflow =
         locale === "es"
           ? `\n${omitted} negocios abiertos más sin listar.`
@@ -239,8 +251,12 @@ function directorySources(
         : "Product filter: no matches.\n";
   }
 
-  return `${filterMiss}${directory.entries
-    .map((entry, index) => directorySource(entry, index + 1, locale, directory.requestedDay))
+  const listing = directory.listing === true ? "listing: true\n" : "";
+
+  return `${listing}${filterMiss}${directory.entries
+    .map((entry, index) =>
+      directorySource(entry, index + 1, locale, directory.requestedDay, directory.listing),
+    )
     .join("\n\n")}${overflow}`;
 }
 
@@ -404,14 +420,16 @@ export function buildSupportPrompt(input: BuildSupportPromptInput): string {
 
   let directoryTitle: string;
 
-  if (requestedDay === undefined) {
-    directoryTitle =
-      input.locale === "es" ? "Directorio de negocios abiertos:" : "Open business directory:";
-  } else {
+  if (requestedDay !== undefined) {
     directoryTitle =
       input.locale === "es"
         ? `Horarios del ${dayName(input.locale, requestedDay)}:`
         : `Hours for ${dayName(input.locale, requestedDay)}:`;
+  } else if (input.evidence.directory?.listing === true) {
+    directoryTitle = input.locale === "es" ? "Directorio de negocios:" : "Business directory:";
+  } else {
+    directoryTitle =
+      input.locale === "es" ? "Directorio de negocios abiertos:" : "Open business directory:";
   }
 
   const profiles = businessProfilesSources(input.evidence.businessProfiles, input.locale);

@@ -4,6 +4,7 @@ const DIRECTORY_OR_HOURS_PATTERNS: readonly RegExp[] = [
   /\bhorarios?\b/u,
   /\ba que hora\b/u,
   /\bopen now\b/u,
+  /\bopen on\b/u,
   /\bopening hours?\b/u,
   /\bwhat time\b/u,
   /\bis it open\b/u,
@@ -15,6 +16,17 @@ const APP_CONTEXT =
 
 const BUSINESS_CONTEXT =
   /\b(negocio|negocios|comercio|comercios|tienda|local|restaurante|taqueria|pizzeria|ferreteria|dentista|medico|abogado|plomero|electricista|mecanico|veterinaria|panaderia|floreria|papeleria|lavanderia|taller|barberia|salon|business|businesses|restaurant|store|shop|dentist|doctor|lawyer|plumber|mechanic|bakery|laundry)\b/u;
+
+const LISTING_PATTERNS: readonly RegExp[] = [
+  /\b(hay|existen|estan)\b.{0,20}\b(negocios|comercios|tiendas|locales|lugares)\b/u,
+  /\b(negocios|comercios|tiendas|locales|lugares)\b.{0,20}\b(hay|existen)\b/u,
+  /\b(cuales|que|quienes)\b.{0,20}\b(son|estan)\b.{0,20}\b(negocios|comercios|tiendas|locales|lugares)\b/u,
+  /\b(lista|listado|directorio|catalogo)\b.{0,20}\b(negocios|comercios|tiendas|locales)\b/u,
+  /\b(negocios|comercios|tiendas|locales)\b.{0,20}\b(lista|listado|directorio)\b/u,
+  /\b(todos|todas)\b.{0,20}\b(negocios|comercios)\b/u,
+  /\b(what|which)\b.{0,20}\b(businesses|shops|stores|places)\b.{0,10}\b(are there|exist)\b/u,
+  /\b(list|directory)\b.{0,20}\b(businesses|shops|stores)\b/u,
+];
 
 const DAY_PATTERNS: readonly { readonly day: number; readonly pattern: RegExp }[] = [
   { day: 0, pattern: /\bdomingos?\b/u },
@@ -44,6 +56,168 @@ const RELATIVE_DAY_PATTERNS: readonly {
 ];
 
 export const DEFAULT_SUPPORT_TIME_ZONE = "America/Mexico_City";
+
+const MONTHS: Readonly<Record<string, number>> = {
+  enero: 1,
+  febrero: 2,
+  marzo: 3,
+  abril: 4,
+  mayo: 5,
+  junio: 6,
+  julio: 7,
+  agosto: 8,
+  septiembre: 9,
+  setiembre: 9,
+  octubre: 10,
+  noviembre: 11,
+  diciembre: 12,
+  january: 1,
+  february: 2,
+  march: 3,
+  april: 4,
+  june: 6,
+  july: 7,
+  august: 8,
+  september: 9,
+  october: 10,
+  november: 11,
+  december: 12,
+  ene: 1,
+  feb: 2,
+  mar: 3,
+  abr: 4,
+  may: 5,
+  jun: 6,
+  jul: 7,
+  ago: 8,
+  sep: 9,
+  set: 9,
+  sept: 9,
+  oct: 10,
+  nov: 11,
+  dic: 12,
+  jan: 1,
+  apr: 4,
+  aug: 8,
+  dec: 12,
+};
+
+const MONTH_PATTERN = Object.keys(MONTHS)
+  .sort((left, right) => right.length - left.length)
+  .join("|");
+
+const DAY_MONTH_PATTERN = new RegExp(
+  `\\b(\\d{1,2})\\s+(?:de\\s+)?(${MONTH_PATTERN})(?:\\s+(?:de\\s+)?(\\d{4}))?\\b`,
+  "u",
+);
+
+const MONTH_DAY_PATTERN = new RegExp(
+  `\\b(${MONTH_PATTERN})\\s+(\\d{1,2})(?:\\s*,?\\s*(\\d{4}))?\\b`,
+  "u",
+);
+
+const NUMERIC_DATE_PATTERN =
+  /\b(?:el|del|para\s+el)\s+(\d{1,2})\s*(?:[/-]\s*)?(\d{1,2})(?:\s*(?:[/-]\s*)?(\d{4}))?\b/u;
+
+type ParsedCalendarDate = {
+  readonly day: number;
+  readonly month: number;
+  readonly year: number | null;
+};
+
+type LocalDate = {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+};
+
+function parseCalendarDate(text: string): ParsedCalendarDate | null {
+  const dayMonth = DAY_MONTH_PATTERN.exec(text);
+
+  if (dayMonth !== null) {
+    const month = MONTHS[dayMonth[2] ?? ""];
+
+    return month === undefined
+      ? null
+      : {
+          day: Number(dayMonth[1]),
+          month,
+          year: dayMonth[3] === undefined ? null : Number(dayMonth[3]),
+        };
+  }
+
+  const monthDay = MONTH_DAY_PATTERN.exec(text);
+
+  if (monthDay !== null) {
+    const month = MONTHS[monthDay[1] ?? ""];
+
+    return month === undefined
+      ? null
+      : {
+          day: Number(monthDay[2]),
+          month,
+          year: monthDay[3] === undefined ? null : Number(monthDay[3]),
+        };
+  }
+
+  const numeric = NUMERIC_DATE_PATTERN.exec(text);
+
+  if (numeric !== null) {
+    return {
+      day: Number(numeric[1]),
+      month: Number(numeric[2]),
+      year: numeric[3] === undefined ? null : Number(numeric[3]),
+    };
+  }
+
+  return null;
+}
+
+function localDate(now: Date, timeZone: string): LocalDate {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(now);
+
+    const value = (type: string): number =>
+      Number(parts.find((part) => part.type === type)?.value ?? "0");
+
+    return { year: value("year"), month: value("month"), day: value("day") };
+  } catch {
+    return { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1, day: now.getUTCDate() };
+  }
+}
+
+function weekdayForDate(day: number, month: number, year: number): number | null {
+  if (day < 1 || month < 1 || month > 12) return null;
+
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+  if (day > daysInMonth) return null;
+
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+}
+
+function requestedCalendarDay(text: string, now: Date, timeZone: string): number | null {
+  const parsed = parseCalendarDate(text);
+
+  if (parsed === null) return null;
+
+  const today = localDate(now, timeZone);
+  let year = parsed.year ?? today.year;
+
+  if (
+    parsed.year === null &&
+    (parsed.month < today.month || (parsed.month === today.month && parsed.day < today.day))
+  ) {
+    year += 1;
+  }
+
+  return weekdayForDate(parsed.day, parsed.month, year);
+}
 
 function localWeekday(now: Date, timeZone: string, offsetDays: number): number {
   try {
@@ -80,6 +254,9 @@ export function requestedDirectoryDay(
   timeZone: string = DEFAULT_SUPPORT_TIME_ZONE,
 ): number | null {
   const text = fold(message);
+  const calendarDay = requestedCalendarDay(text, now, timeZone);
+
+  if (calendarDay !== null) return calendarDay;
 
   for (const { day, pattern } of DAY_PATTERNS) {
     if (pattern.test(text)) return day;
@@ -92,6 +269,16 @@ export function requestedDirectoryDay(
   return null;
 }
 
+export function isDirectoryListingQuestion(message: string): boolean {
+  const text = fold(message);
+
+  if (APP_CONTEXT.test(text) && !BUSINESS_CONTEXT.test(text)) {
+    return false;
+  }
+
+  return LISTING_PATTERNS.some((pattern) => pattern.test(text));
+}
+
 export function isDirectoryOrHoursQuestion(message: string): boolean {
   const text = fold(message);
 
@@ -99,5 +286,8 @@ export function isDirectoryOrHoursQuestion(message: string): boolean {
     return false;
   }
 
-  return DIRECTORY_OR_HOURS_PATTERNS.some((pattern) => pattern.test(text));
+  return (
+    LISTING_PATTERNS.some((pattern) => pattern.test(text)) ||
+    DIRECTORY_OR_HOURS_PATTERNS.some((pattern) => pattern.test(text))
+  );
 }

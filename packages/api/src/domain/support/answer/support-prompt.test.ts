@@ -404,6 +404,42 @@ describe("buildSupportPrompt", () => {
     expect(prompt).toContain("Si requested_day está presente");
   });
 
+  it("renders a full directory listing without open-now filtering", () => {
+    const spanish = buildSupportPrompt({
+      locale: "es",
+      plans,
+      evidence: {
+        entries: [],
+        directory: {
+          entries: [directoryEntry({ openNow: false })],
+          totalOpen: 1,
+          listing: true,
+        },
+      },
+    });
+
+    const english = buildSupportPrompt({
+      locale: "en",
+      plans,
+      evidence: {
+        entries: [],
+        directory: {
+          entries: [directoryEntry({ openNow: false })],
+          totalOpen: 1,
+          listing: true,
+        },
+      },
+    });
+
+    expect(spanish).toContain("Directorio de negocios:");
+    expect(spanish).toContain("listing: true");
+    expect(spanish).toContain("lista todos los negocios");
+    expect(spanish).not.toContain("category: food | open_now");
+    expect(spanish).toContain("hours: lun 9:00–15:00");
+    expect(english).toContain("Business directory:");
+    expect(english).toContain("list every business");
+  });
+
   it("marks a product filter miss and asks for day alternatives", () => {
     const spanish = buildSupportPrompt({
       locale: "es",

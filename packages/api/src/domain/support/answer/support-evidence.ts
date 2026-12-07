@@ -43,6 +43,7 @@ export type SupportDirectoryEvidence = {
   readonly entries: readonly SupportDirectoryEntry[];
   readonly totalOpen: number;
   readonly requestedDay?: number;
+  readonly listing?: boolean;
   readonly productFilterMiss?: boolean;
 };
 

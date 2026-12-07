@@ -217,6 +217,19 @@ queries (visible businesses, then hours for those ids) so the answer path never
 issues one query per business; hidden businesses are excluded by the business
 repository.
 
+Directory listings are a third directory mode. Listing wording ("qué negocios
+hay/existen", "lista o directorio de negocios", "todos los negocios", "cuáles son
+los negocios", English "which businesses are there", "list of businesses") selects
+every visible business, including closed and schedule-unknown ones, ordered by the
+category taxonomy and then by name, bounded to 10 entries plus the total count.
+The prompt receives a `listing: true` block and lists every business with its
+category, address, phone and weekly hours without treating the pack as an
+open-now list. An empty directory returns "No encontré negocios en el directorio."
+The intent deliberately excludes sell/search phrasing such as "qué negocios
+venden tacos", which keeps the product-search path, and singular existence
+phrasing such as "hay un negocio que se llama…", which keeps the business-profile
+path.
+
 A pure `openingStateAt` policy receives the injected server clock and the
 business IANA timezone. It returns `open`, `closed`, or `unknown`:
 `openMinute <= local minute < closeMinute` is open; an overnight range
@@ -240,12 +253,17 @@ so invented hours are rejected. Cited open businesses produce deterministic
 `business` links; the model never supplies URLs.
 
 Day-specific questions are also supported. The intent layer extracts a weekday
-(Spanish or English, including plurals) or a relative day (`hoy`, `mañana`,
-`pasado mañana`, `today`, `tomorrow`), the builder keeps only businesses with
-hours that day and exposes that day's ranges, and the prompt receives a
-`requested_day` block instead of `open_now`. Relative days resolve in
-`America/Mexico_City` with an injected clock; "en la mañana", "de la mañana",
-"por la mañana" and "esta mañana" refer to today, not tomorrow. When the question
+(Spanish or English, including plurals), a relative day (`hoy`, `mañana`,
+`pasado mañana`, `today`, `tomorrow`) or a calendar date. Calendar dates accept
+"24 de diciembre", "diciembre 24", month abbreviations, an optional explicit year
+("24 de diciembre de 2026") and numeric day/month ("el 24/12", "el 24-12",
+normalized "el 24 12"). A date without an explicit year resolves to its next
+occurrence relative to the injected clock in `America/Mexico_City`;
+impossible dates such as "31 de febrero" are ignored. The builder keeps only
+businesses with hours that day and exposes that day's ranges, and the prompt
+receives a `requested_day` block instead of `open_now`. Relative days resolve in
+`America/Mexico_City`; "en la mañana", "de la mañana", "por la mañana" and "esta
+mañana" refer to today, not tomorrow. When the question
 also names a product ("¿qué tacos abren los domingos?"), the visible-product
 search filters the candidate business ids before the day filter. If the product
 search succeeds with zero matches, the assistant falls back to every business

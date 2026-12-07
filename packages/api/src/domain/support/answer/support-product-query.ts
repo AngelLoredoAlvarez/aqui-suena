@@ -224,6 +224,9 @@ const STOPWORDS = new Set([
   "businesses",
   "buy",
   "can",
+  "close",
+  "closed",
+  "closes",
   "catalog",
   "do",
   "does",
@@ -233,6 +236,8 @@ const STOPWORDS = new Set([
   "get",
   "has",
   "have",
+  "hour",
+  "hours",
   "i",
   "in",
   "info",
@@ -243,6 +248,9 @@ const STOPWORDS = new Set([
   "me",
   "menu",
   "of",
+  "open",
+  "opening",
+  "opens",
   "on",
   "or",
   "place",
@@ -274,6 +282,59 @@ const STOPWORDS = new Set([
   "with",
   "you",
   "your",
+]);
+
+const LISTING_AND_DATE_TERMS = new Set([
+  "abr",
+  "abril",
+  "ago",
+  "agosto",
+  "apr",
+  "april",
+  "aug",
+  "august",
+  "cual",
+  "cuales",
+  "dec",
+  "december",
+  "diciembre",
+  "directorio",
+  "ene",
+  "enero",
+  "existen",
+  "feb",
+  "february",
+  "febrero",
+  "jan",
+  "january",
+  "jul",
+  "july",
+  "jun",
+  "june",
+  "junio",
+  "julio",
+  "mar",
+  "march",
+  "marzo",
+  "may",
+  "mayo",
+  "nov",
+  "november",
+  "noviembre",
+  "oct",
+  "october",
+  "octubre",
+  "sep",
+  "sept",
+  "september",
+  "set",
+  "setiembre",
+  "septiembre",
+  "there",
+  "toda",
+  "todas",
+  "todo",
+  "todos",
 ]);
 
 const GENERIC_PRODUCT_TERMS = new Set([
@@ -431,6 +492,8 @@ export function productQuery(message: string): ProductQuery {
   const categories: ProductQueryCategory[] = [];
 
   for (const token of tokenize(message)) {
+    if (/^\d+$/u.test(token)) continue;
+
     const category = categoryForToken(token);
 
     if (category !== null) {
@@ -444,6 +507,8 @@ export function productQuery(message: string): ProductQuery {
     const variants = termVariants(token);
 
     if (variants.some((variant) => STOPWORDS.has(variant))) continue;
+
+    if (variants.some((variant) => LISTING_AND_DATE_TERMS.has(variant))) continue;
 
     if (variants.some((variant) => GENERIC_PRODUCT_TERMS.has(variant))) continue;
 
