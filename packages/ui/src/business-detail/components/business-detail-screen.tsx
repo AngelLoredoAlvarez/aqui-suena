@@ -9,7 +9,8 @@ import {
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { PersistentPlayer } from "@aqui-suena/ui/player-landing/components/persistent-player";
 import { PlayerDockLayout } from "@aqui-suena/ui/player-landing/components/player-dock-layout";
-import { Button, Text, YStack } from "tamagui";
+import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
+import { Button, Text, useMedia, XStack, YStack } from "tamagui";
 
 export type BusinessDetailScreenProps = {
   businessId: string;
@@ -20,6 +21,139 @@ export type BusinessDetailScreenProps = {
   onReport?: () => void;
   load?: BusinessDetailLoader;
 };
+
+export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVariant }) {
+  const isWide = useMedia().xl;
+
+  if (variant === "web") {
+    return (
+      <YStack
+        testID="business-detail-loading"
+        flex={1}
+        minH={0}
+        bg="bg"
+        gap={isWide ? 20 : 12}
+        px={isWide ? 24 : 12}
+        pt={isWide ? 20 : 12}
+      >
+        <XStack flex={1} minH={0} gap={isWide ? 20 : 12}>
+          <YStack
+            width={isWide ? 480 : 380}
+            shrink={0}
+            self="stretch"
+            gap={10}
+            p={isWide ? 20 : 16}
+            bg="surface"
+            borderWidth={1}
+            borderColor="borderColor"
+            rounded={28}
+          >
+            <Skeleton height={isWide ? 220 : 100} rounded={18} />
+            <Skeleton width="55%" height={22} />
+            <XStack gap={6}>
+              <Skeleton width={70} height={24} rounded={999} />
+              <Skeleton width={110} height={24} rounded={999} />
+            </XStack>
+            {[0, 1, 2].map((row) => (
+              <YStack key={row} gap={6} py={8}>
+                <Skeleton width={64} height={10} />
+                <Skeleton width="80%" height={14} />
+              </YStack>
+            ))}
+            <YStack flex={1} minH={0} />
+            <XStack gap={8}>
+              {[0, 1, 2].map((action) => (
+                <YStack key={action} flex={1}>
+                  <Skeleton height={56} rounded={18} />
+                </YStack>
+              ))}
+            </XStack>
+          </YStack>
+          <YStack
+            flex={1}
+            minW={0}
+            p={isWide ? 20 : 16}
+            bg="surface"
+            borderWidth={1}
+            borderColor="borderColor"
+            rounded={28}
+            gap={12}
+          >
+            <Skeleton width={90} height={16} />
+            {[0, 1, 2, 3].map((row) => (
+              <XStack key={row} gap={12} items="center">
+                <Skeleton width={56} height={56} rounded={14} />
+                <YStack flex={1} gap={6}>
+                  <Skeleton width="60%" height={13} />
+                  <Skeleton width="30%" height={11} />
+                </YStack>
+              </XStack>
+            ))}
+          </YStack>
+        </XStack>
+      </YStack>
+    );
+  }
+
+  return (
+    <YStack testID="business-detail-loading" flex={1} minH={0} bg="bg" px={12}>
+      <YStack
+        flex={1}
+        minH={0}
+        gap={10}
+        pt={10}
+        px={16}
+        pb={16}
+        bg="surface"
+        borderWidth={1}
+        borderColor="borderColor"
+        rounded={28}
+        overflow="hidden"
+      >
+        <YStack self="center">
+          <Skeleton width={40} height={5} rounded={9} />
+        </YStack>
+        <Skeleton height={100} rounded={18} />
+        <Skeleton width="60%" height={22} />
+        <XStack gap={6}>
+          <Skeleton width={70} height={24} rounded={999} />
+          <Skeleton width={110} height={24} rounded={999} />
+        </XStack>
+        <YStack flex={1} minH={0}>
+          {[0, 1, 2].map((row) => (
+            <YStack key={row} gap={6} py={8}>
+              <Skeleton width={64} height={10} />
+              <Skeleton width="75%" height={14} />
+            </YStack>
+          ))}
+        </YStack>
+        <XStack gap={8}>
+          {[0, 1, 2].map((action) => (
+            <YStack key={action} flex={1}>
+              <Skeleton height={56} rounded={18} />
+            </YStack>
+          ))}
+        </XStack>
+      </YStack>
+    </YStack>
+  );
+}
+
+export function BusinessDetailLoading({ variant }: { variant: BusinessDetailVariant }) {
+  return (
+    <YStack
+      flex={1}
+      minH={0}
+      bg="bg"
+      pt={variant === "web" ? 0 : 8}
+      pb={variant === "web" ? 12 : 16}
+    >
+      <PlayerDockLayout player={<PersistentPlayer />}>
+        <BusinessDetailSkeleton variant={variant} />
+      </PlayerDockLayout>
+    </YStack>
+  );
+}
 
 export function BusinessDetailScreen({
   businessId,
@@ -33,25 +167,15 @@ export function BusinessDetailScreen({
   const { dictionary } = useLocale();
   const query = useBusinessDetail(businessId, load);
   const isWeb = variant === "web";
-  const player = variant === "mobile" ? <PersistentPlayer /> : null;
+  const player = <PersistentPlayer />;
 
   if (query.isPending) {
-    return (
-      <YStack flex={1} minH={0} bg="bg">
-        <PlayerDockLayout player={player}>
-          <YStack flex={1} minH={0} items="center" justify="center" p={24}>
-            <Text testID="business-detail-loading" color="muted" fontSize={14}>
-              {dictionary.detailLoading}
-            </Text>
-          </YStack>
-        </PlayerDockLayout>
-      </YStack>
-    );
+    return <BusinessDetailLoading variant={variant} />;
   }
 
   if (query.isError || query.data === undefined) {
     return (
-      <YStack flex={1} minH={0} bg="bg">
+      <YStack flex={1} minH={0} bg="bg" pb={isWeb ? 12 : 16}>
         <PlayerDockLayout player={player}>
           <YStack flex={1} minH={0} items="center" justify="center" gap={12} p={24}>
             <Text testID="business-detail-error" role="alert" color="error" fontSize={14}>
@@ -79,7 +203,7 @@ export function BusinessDetailScreen({
   }
 
   return (
-    <YStack flex={1} minH={0} bg="bg" pt={isWeb ? 0 : 8} pb={isWeb ? 0 : 16}>
+    <YStack flex={1} minH={0} bg="bg" pt={isWeb ? 0 : 8} pb={isWeb ? 12 : 16}>
       <PlayerDockLayout player={player}>
         <YStack flex={1} minH={0}>
           <BusinessDetailView

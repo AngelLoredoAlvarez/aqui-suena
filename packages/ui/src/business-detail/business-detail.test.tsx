@@ -78,9 +78,16 @@ describe("BusinessDetailView", () => {
     expect(screen.getByText("Hot cakes (3 pz)")).toBeTruthy();
     expect(screen.getByText("$30.00")).toBeTruthy();
     expect(screen.getByText("1 producto")).toBeTruthy();
+    expect(screen.getByTestId("business-detail-action-whatsapp")).toBeTruthy();
+    expect(screen.getByTestId("business-detail-action-directions")).toBeTruthy();
+    expect(screen.queryByTestId("business-detail-action-call")).toBeNull();
+    expect(screen.getByTestId("business-detail-contact-scroll-thumb")).toBeTruthy();
+    expect(screen.getByTestId("business-detail-products-scroll-thumb")).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("business-detail-phone"));
-    expect(open).toHaveBeenCalledWith("tel:4871078749", "_blank", "noopener,noreferrer");
+    fireEvent.click(screen.getByTestId("business-detail-address"));
+    expect(open).not.toHaveBeenCalled();
+    expect(screen.getByTestId("business-detail-phone").tagName).not.toBe("BUTTON");
 
     open.mockRestore();
   });
@@ -103,6 +110,28 @@ describe("BusinessDetailView", () => {
     expect(screen.getByTestId("business-detail-action-whatsapp")).toBeTruthy();
     expect(screen.getByTestId("business-detail-action-directions")).toBeTruthy();
     expect(screen.getByText("Cómo llegar")).toBeTruthy();
+    expect(screen.getByTestId("business-detail-phone").tagName).not.toBe("BUTTON");
+    fireEvent.click(screen.getByTestId("business-detail-phone"));
+  });
+
+  it("leaves the back button to the mobile shell", () => {
+    const onBack = vi.fn();
+
+    renderWithProviders(
+      <BusinessDetailView
+        variant="mobile"
+        business={DATA.business}
+        hours={DATA.hours}
+        products={DATA.products.items}
+        photos={DATA.photos.items}
+        onBack={onBack}
+        onOpenProduct={() => {}}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.queryByTestId("business-detail-back")).toBeNull();
+    expect(screen.queryByText("Aquí Suena")).toBeNull();
   });
 
   it("navigates to a product and reports content", () => {
@@ -209,6 +238,19 @@ describe("BusinessProductsScreen", () => {
     cleanup();
   });
 
+  it("shows the loading skeleton", () => {
+    renderWithProviders(
+      <BusinessProductsScreen
+        businessId="biz-1"
+        onOpenProduct={() => {}}
+        load={() => new Promise(() => {})}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.getByTestId("business-products-loading")).toBeTruthy();
+  });
+
   it("lists the products and opens one", async () => {
     const onOpenProduct = vi.fn();
 
@@ -223,6 +265,7 @@ describe("BusinessProductsScreen", () => {
 
     expect(await screen.findByText("Hot cakes (3 pz)")).toBeTruthy();
     expect(screen.queryByTestId("business-products-call")).toBeNull();
+    expect(screen.getByTestId("business-products-scroll-thumb")).toBeTruthy();
     fireEvent.click(screen.getByTestId("business-detail-product-prod-1"));
 
     expect(onOpenProduct).toHaveBeenCalledWith("prod-1");
