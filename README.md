@@ -141,9 +141,9 @@ The carousel keeps its approved 5 s auto-advance. Lighthouse LCP on the landing 
 
 ## Status
 
-### Current state (2026-12-05)
+### Current state (2026-12-07)
 
-- **API** ships the public player surface, the business directory, memberships and billing, media storage, fiscal archives (XML, PDF and acuse) and transactional email. API 2000 tests across 234 files; the UI, mobile, web, db, player and config suites add 536, 61, 30, 69, 66 and 14 tests; `typecheck`, `biome`, `pnpm arch` and `check:singletons` are green on every commit.
+- **API** ships the public player surface, the business directory, memberships and billing, media storage, fiscal archives (XML, PDF and acuse) and transactional email. API 2429 tests across 264 files; the UI, mobile, web, db, player and config suites add 602, 83, 33, 85, 66 and 14 tests; `typecheck`, `biome`, `pnpm arch` and `check:singletons` are green on every commit.
 - **Clients**: web and mobile render the responsive landing shell (sponsored directory, ads carousel and player dock) from shared `packages/ui` code; desktop is a dev-only Tauri shell. Both clients also ship the support assistant (`/assistant`), business/product detail (`/business`, `/product`), report content (`/report`) and the web/mobile search routes. Native tablets render the assistant with the wide composition (sidebar search and business list plus the chat panel); phones keep the search above the chat. The assistant restores its recent text conversation when a stored credential exists. The owner portal and billing view are not built.
 - **Environments**: staging only (Worker + D1 + R2 + Pages). Production has no deployment, no company CSD and no payment provider, so production-only work is not tracked here.
 - **Proven on staging**: media round trip (presign → R2 → confirm → list → delete), account provisioning on a first request, account deletion with fiscal tombstone, CFDI issuing through the sandbox PAC, delivery by email with both attachments, invoice history with signed downloads, cancellation with motive `03`, the fifteen-minute cancellation sweep firing on its own, one-off Conekta charges (card, cash, SPEI) with the renewal scheduler, and cancellation with motive `01` (substitution).
