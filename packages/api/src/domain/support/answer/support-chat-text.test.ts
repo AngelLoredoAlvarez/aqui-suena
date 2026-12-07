@@ -44,4 +44,13 @@ describe("businessNameScore", () => {
   it("keeps exact full-name matching", () => {
     expect(businessNameScore("información de Tacos El Profe", 'Tacos "El Profe"')).toBe(1);
   });
+
+  it("matches a partial name surrounded by conversational words", () => {
+    expect(
+      businessNameScore("quiero saber del Sazon de Ale", "El Sazón de Ale"),
+    ).toBeGreaterThanOrEqual(BUSINESS_NAME_MATCH_THRESHOLD);
+    expect(
+      businessNameScore("existe la Loncheria Sofia", "Lonchería Sofía"),
+    ).toBeGreaterThanOrEqual(BUSINESS_NAME_MATCH_THRESHOLD);
+  });
 });

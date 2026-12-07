@@ -146,9 +146,13 @@ three active plans because `RETRIEVAL_TOP_K` was two.
 
 When a message names a visible business and asks what it sells, its products,
 services, catalog, description, price or information, the assistant builds a
-business-profile evidence entry. Business-name matching folds accents, case and
-punctuation, requires the whole normalized name, and selects the most specific
-matching visible business.
+business-profile evidence entry. The same profile answers existence, contact and
+location questions ("¿existe…?", "teléfono", "dirección", "ubicación",
+"WhatsApp", "correo", "contacto", "¿dónde está/queda…?", "¿cómo llego…?", "¿a
+qué se dedica…?", "¿de qué se trata…?", "quiero saber de…", "conoces…") and
+their English equivalents. Business-name matching folds accents, case and
+punctuation, requires the whole normalized name, tolerates conversational words
+around a partial name, and selects the most specific matching visible business.
 
 The profile includes the business id, name, category, address, phone, weekly
 hours, current local time, timezone, `openNow`, `closesAt`, products and
@@ -157,9 +161,11 @@ description and base price. Evidence is bounded to 10 products and 10 services
 per business, with total and omitted counts, and a product or service explicitly
 named in the question is prioritized first. A business with no products or
 services still produces a profile so the assistant can answer with its category,
-address, phone and hours instead of claiming the business is unknown. When a
-profile is present, the separate open-now directory pack is skipped to avoid
-duplicating the same business data.
+address, phone and hours instead of claiming the business is unknown. The open-now
+directory pack is skipped only when the profile actually matched a visible
+business; a contact or location question that names no matchable business keeps
+the directory pack, so listing questions still return open businesses with their
+contact data.
 
 The prompt instructs the model to answer with all available profile information,
 include every listed product or service with description and price, and never
