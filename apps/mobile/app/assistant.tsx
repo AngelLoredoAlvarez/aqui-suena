@@ -2,10 +2,11 @@ import { recordSupportLinkClick } from "@aqui-suena/api/client";
 import { supportCredentialStore } from "@aqui-suena/mobile/lib/support-credentials";
 import { pickSupportImage } from "@aqui-suena/mobile/lib/support-image";
 import { supportLinkRoute } from "@aqui-suena/mobile/lib/support-routes";
+import { useKeyboardVisible } from "@aqui-suena/mobile/lib/use-keyboard-visible";
 import { type ChatLink, SupportChatScreen } from "@aqui-suena/ui";
 import { mobileScreenTopPadding } from "@aqui-suena/ui/shared/utils/mobile-screen-top-padding";
 import { useRouter } from "expo-router";
-import { useWindowDimensions } from "react-native";
+import { KeyboardAvoidingView, Platform, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { YStack } from "tamagui";
 
@@ -14,6 +15,7 @@ export default function AssistantScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isMobile = width < 768;
+  const keyboardVisible = useKeyboardVisible();
 
   const openLink = (link: ChatLink): void => {
     void recordSupportLinkClick({
@@ -26,21 +28,30 @@ export default function AssistantScreen() {
   };
 
   return (
-    <YStack
-      flex={1}
-      bg="bg"
-      pt={mobileScreenTopPadding(insets.top, isMobile)}
-      pb={insets.bottom + 16}
+    <KeyboardAvoidingView
+      behavior="padding"
+      enabled={Platform.OS !== "web"}
+      keyboardVerticalOffset={0}
+      style={{ flex: 1 }}
+      testID="assistant-keyboard-avoiding"
     >
-      <SupportChatScreen
-        onClose={() => router.back()}
-        onOpenLink={openLink}
-        pickImage={pickSupportImage}
-        credentials={supportCredentialStore}
-        onSelectBusiness={(businessId) =>
-          router.push(`/business/${encodeURIComponent(businessId)}`)
-        }
-      />
-    </YStack>
+      <YStack
+        flex={1}
+        minH={0}
+        bg="bg"
+        pt={mobileScreenTopPadding(insets.top, isMobile)}
+        pb={keyboardVisible ? 0 : insets.bottom + 16}
+      >
+        <SupportChatScreen
+          onClose={() => router.back()}
+          onOpenLink={openLink}
+          pickImage={pickSupportImage}
+          credentials={supportCredentialStore}
+          onSelectBusiness={(businessId) =>
+            router.push(`/business/${encodeURIComponent(businessId)}`)
+          }
+        />
+      </YStack>
+    </KeyboardAvoidingView>
   );
 }

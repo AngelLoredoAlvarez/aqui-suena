@@ -48,6 +48,51 @@ vi.mock("react-native", () => {
   const View = host("div");
   const Text = host("span");
 
+  const keyboardListeners = new Map<string, Set<() => void>>();
+
+  const Keyboard = {
+    addListener: (event: string, listener: () => void) => {
+      const listeners = keyboardListeners.get(event) ?? new Set<() => void>();
+
+      listeners.add(listener);
+      keyboardListeners.set(event, listeners);
+
+      return {
+        remove: () => {
+          listeners.delete(listener);
+        },
+      };
+    },
+    emit: (event: string) => {
+      for (const listener of keyboardListeners.get(event) ?? []) {
+        listener();
+      }
+    },
+    listenerCount: (event: string) => keyboardListeners.get(event)?.size ?? 0,
+  };
+
+  const KeyboardAvoidingView = ({
+    behavior,
+    enabled,
+    keyboardVerticalOffset,
+    style,
+    children,
+    testID,
+    ...rest
+  }: Props) =>
+    React.createElement(
+      "div",
+      {
+        ...rest,
+        "data-testid": testID,
+        "data-behavior": behavior,
+        "data-enabled": String(enabled ?? true),
+        "data-keyboard-vertical-offset": String(keyboardVerticalOffset ?? 0),
+        style: flattenStyle(style),
+      },
+      children,
+    );
+
   class AnimatedValue {
     value: number;
 
@@ -70,6 +115,8 @@ vi.mock("react-native", () => {
   return {
     View,
     Text,
+    Keyboard,
+    KeyboardAvoidingView,
     Animated: {
       Value: AnimatedValue,
       View: host("div"),

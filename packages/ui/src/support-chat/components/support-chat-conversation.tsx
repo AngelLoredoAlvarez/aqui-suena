@@ -297,6 +297,7 @@ export function SupportChatConversation({
           className="hide-native-scrollbar"
           flex={1}
           minH={0}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           scrollEventThrottle={16}
           {...(isWeb ? {} : nativeScrollbar.handlers)}

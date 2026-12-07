@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
 
 import AssistantScreen from "@aqui-suena/mobile/app/assistant";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
+import { Keyboard } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const emitKeyboard = (event: string): void => {
+  (Keyboard as unknown as { emit: (name: string) => void }).emit(event);
+};
 
 const router = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn() }));
 const clicks = vi.hoisted(() => ({ record: vi.fn(async () => {}) }));
@@ -19,8 +24,8 @@ vi.mock("@aqui-suena/mobile/lib/support-image", () => ({
 }));
 
 vi.mock("tamagui", () => ({
-  YStack: ({ children }: { children?: React.ReactNode }) =>
-    React.createElement("div", null, children),
+  YStack: ({ children, pb, minH }: { children?: React.ReactNode; pb?: number; minH?: number }) =>
+    React.createElement("div", { "data-pb": pb, "data-minh": minH }, children),
 }));
 
 vi.mock("@aqui-suena/ui", () => ({
@@ -88,6 +93,36 @@ beforeEach(() => {
 });
 
 describe("AssistantScreen", () => {
+  it("wraps the screen in a keyboard-avoiding view", () => {
+    render(<AssistantScreen />);
+
+    const wrapper = screen.getByTestId("assistant-keyboard-avoiding");
+
+    expect(wrapper.getAttribute("data-behavior")).toBe("padding");
+    expect(wrapper.getAttribute("data-enabled")).toBe("true");
+    expect(wrapper.getAttribute("data-keyboard-vertical-offset")).toBe("0");
+
+    const safeArea = wrapper.querySelector("[data-pb]");
+
+    expect(safeArea?.getAttribute("data-minh")).toBe("0");
+  });
+
+  it("collapses the bottom safe-area padding while the keyboard is visible", () => {
+    render(<AssistantScreen />);
+
+    const safeArea = screen.getByTestId("assistant-keyboard-avoiding").querySelector("[data-pb]");
+
+    expect(safeArea?.getAttribute("data-pb")).toBe("16");
+
+    act(() => emitKeyboard("keyboardWillShow"));
+
+    expect(safeArea?.getAttribute("data-pb")).toBe("0");
+
+    act(() => emitKeyboard("keyboardWillHide"));
+
+    expect(safeArea?.getAttribute("data-pb")).toBe("16");
+  });
+
   it("closes the chat", () => {
     render(<AssistantScreen />);
 
