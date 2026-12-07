@@ -582,3 +582,111 @@ describe("contentReports", () => {
     ]);
   });
 });
+
+describe("accounts identity and plan default", () => {
+  it("enforces a unique email", () => {
+    expect(columnByName(accounts, "email")?.notNull).toBe(true);
+    expect(columnByName(accounts, "email")?.isUnique).toBe(true);
+  });
+
+  it("defaults new accounts to the community plan", () => {
+    expect(columnByName(accounts, "plan_id")?.default).toBe("community");
+  });
+});
+
+describe("account_preferences cascade and defaults", () => {
+  it("cascades preferences when the account is deleted", () => {
+    const foreignKey = getTableConfig(accountPreferences).foreignKeys.find(
+      (foreignKey) => foreignKey.reference().foreignTable === accounts,
+    );
+
+    expect(foreignKey?.onDelete).toBe("cascade");
+  });
+
+  it("defaults to es-MX with renewal reminders on", () => {
+    expect(columnByName(accountPreferences, "locale")?.default).toBe("es-MX");
+    expect(columnByName(accountPreferences, "renewal_reminders_enabled")?.default).toBe(true);
+  });
+});
+
+describe("subscriptions defaults", () => {
+  it("defaults new subscriptions to a monthly active state", () => {
+    expect(columnByName(subscriptions, "billing_interval")?.default).toBe("monthly");
+    expect(columnByName(subscriptions, "status")?.default).toBe("active");
+  });
+});
+
+describe("payments defaults and idempotency", () => {
+  it("defaults new payments to pending MXN via conekta on a monthly interval", () => {
+    expect(columnByName(payments, "status")?.default).toBe("pending");
+    expect(columnByName(payments, "currency")?.default).toBe("MXN");
+    expect(columnByName(payments, "provider")?.default).toBe("conekta");
+    expect(columnByName(payments, "billing_interval")?.default).toBe("monthly");
+  });
+
+  it("enforces a unique idempotency key per payment", () => {
+    expect(columnByName(payments, "idempotency_key")?.notNull).toBe(true);
+    expect(columnByName(payments, "idempotency_key")?.isUnique).toBe(true);
+  });
+});
+
+describe("paymentEvents identity", () => {
+  it("deduplicates provider events by id", () => {
+    expect(columnByName(paymentEvents, "provider_event_id")?.notNull).toBe(true);
+    expect(columnByName(paymentEvents, "provider_event_id")?.isUnique).toBe(true);
+  });
+});
+
+describe("plans defaults", () => {
+  it("defaults new plans to MXN and active", () => {
+    expect(columnByName(plans, "currency")?.default).toBe("MXN");
+    expect(columnByName(plans, "active")?.default).toBe(true);
+  });
+});
+
+describe("listenSessions defaults and station reference", () => {
+  it("starts the listener count at zero and references the station", () => {
+    expect(columnByName(listenSessions, "listeners")?.default).toBe(0);
+
+    const foreignKey = getTableConfig(listenSessions).foreignKeys.find(
+      (foreignKey) => foreignKey.reference().foreignTable === stations,
+    );
+
+    expect(foreignKey).toBeDefined();
+  });
+});
+
+describe("support conversation credentials and defaults", () => {
+  it("enforces a unique token hash and cascades on account delete", () => {
+    expect(columnByName(supportConversations, "token_hash")?.isUnique).toBe(true);
+
+    const accountReference = getTableConfig(supportConversations).foreignKeys.find(
+      (foreignKey) => foreignKey.reference().foreignTable === accounts,
+    );
+
+    expect(accountReference?.onDelete).toBe("cascade");
+  });
+
+  it("defaults new conversations to Spanish and active", () => {
+    expect(columnByName(supportConversations, "locale")?.default).toBe("es");
+    expect(columnByName(supportConversations, "status")?.default).toBe("active");
+  });
+
+  it("cascades messages when the conversation is deleted", () => {
+    const foreignKey = getTableConfig(supportMessages).foreignKeys.find(
+      (foreignKey) => foreignKey.reference().foreignTable === supportConversations,
+    );
+
+    expect(foreignKey?.onDelete).toBe("cascade");
+  });
+});
+
+describe("contentReports business reference", () => {
+  it("keeps the report when the business is deleted (set null)", () => {
+    const foreignKey = getTableConfig(contentReports).foreignKeys.find(
+      (foreignKey) => foreignKey.reference().foreignTable === businesses,
+    );
+
+    expect(foreignKey?.onDelete).toBe("set null");
+  });
+});
