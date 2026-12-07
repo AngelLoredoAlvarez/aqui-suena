@@ -2,16 +2,22 @@ import { useLocale } from "@aqui-suena/ui/i18n";
 import { PersistentPlayer } from "@aqui-suena/ui/player-landing/components/persistent-player";
 import { PlayerDockLayout } from "@aqui-suena/ui/player-landing/components/player-dock-layout";
 import { BusinessCard } from "@aqui-suena/ui/player-landing/components/sidebar/business-card";
+import { BusinessCardSkeleton } from "@aqui-suena/ui/player-landing/components/sidebar/business-card-skeleton";
 import { SearchField } from "@aqui-suena/ui/player-landing/components/sidebar/search-field";
 import { useBusinessSearch } from "@aqui-suena/ui/search/hooks/use-business-search";
 import { useDebouncedValue } from "@aqui-suena/ui/search/hooks/use-debounced-value";
 import { buildSearchStatus } from "@aqui-suena/ui/search/search-status";
+import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
+import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
+import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
+import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
+import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
 import {
   SupportChatConversation,
   type SupportChatConversationProps,
 } from "@aqui-suena/ui/support-chat/components/support-chat-conversation";
-import { useState } from "react";
-import { ScrollView, Text, YStack } from "tamagui";
+import { useRef, useState } from "react";
+import { type GetRef, isWeb, ScrollView, type TamaguiElement, XStack, YStack } from "tamagui";
 
 export type SupportChatScreenProps = Pick<
   SupportChatConversationProps,
@@ -38,18 +44,31 @@ export function SupportChatScreen({
   const searching = trimmed.length > 0;
   const waiting = searching && debounced !== trimmed;
   const search = useBusinessSearch({ q: debounced, limit: 20 }, { enabled: searching });
+  const resultsScrollRef = useRef<GetRef<typeof ScrollView>>(null);
+  const resultsHoverRef = useRef<TamaguiElement>(null);
+  const resultsWebScrollbar = useHoverScrollbar({
+    scrollRef: resultsScrollRef,
+    hoverRef: resultsHoverRef,
+    orientation: "vertical",
+    enabled: isWeb,
+    refreshKey: searching,
+  });
+  const resultsNativeScrollbar = useNativeScrollbar({
+    enabled: !isWeb,
+  });
+  const resultsScrollbar = isWeb ? resultsWebScrollbar : resultsNativeScrollbar;
   const results = search.data ?? [];
   const selectedId = selectedBusinessId;
-  const status = searching
-    ? buildSearchStatus({
-        dictionary,
-        results,
-        categoryLabel: null,
-        waiting,
-        isPending: search.isPending,
-        isError: search.isError,
-      })
-    : null;
+  const loading = searching && (waiting || search.isPending);
+  const status =
+    searching && !loading
+      ? buildSearchStatus({
+          dictionary,
+          results,
+          categoryLabel: null,
+          isError: search.isError,
+        })
+      : null;
 
   return (
     <PlayerDockLayout player={<PersistentPlayer />}>
@@ -71,32 +90,63 @@ export function SupportChatScreen({
 
         {searching ? (
           <YStack flex={1} minH={0} gap={10}>
-            <Text
-              testID="support-chat-search-status"
-              role="status"
-              color="muted"
-              fontSize={13}
-              fontWeight="600"
+            {loading ? (
+              <Skeleton width={140} height={12} testID="support-chat-search-loading" />
+            ) : null}
+            {!loading && status !== null ? (
+              <XStack width="100%" minW={0}>
+                <FittedText
+                  testID="support-chat-search-status"
+                  text={status}
+                  maxFontSize={13}
+                  minFontSize={9}
+                  color="muted"
+                  fontWeight="600"
+                />
+              </XStack>
+            ) : null}
+            <YStack
+              ref={resultsHoverRef}
+              position="relative"
+              flex={1}
+              minH={0}
+              style={{ paddingRight: 8 }}
             >
-              {status}
-            </Text>
-            <ScrollView flex={1} minH={0} showsVerticalScrollIndicator={false}>
-              <YStack gap={10} pb={16}>
-                {results.map((item) => (
-                  <BusinessCard
-                    key={item.id}
-                    item={item}
-                    selected={item.id === selectedId}
-                    product={item.product}
-                    query={trimmed}
-                    onPress={() => {
-                      setSelectedBusinessId(item.id);
-                      onSelectBusiness?.(item.id);
-                    }}
-                  />
-                ))}
-              </YStack>
-            </ScrollView>
+              <ScrollView
+                ref={resultsScrollRef}
+                testID="support-chat-results-scroll"
+                flex={1}
+                minH={0}
+                showsVerticalScrollIndicator={false}
+                {...(isWeb ? {} : resultsNativeScrollbar.handlers)}
+              >
+                <YStack gap={10} pb={16}>
+                  {loading
+                    ? Array.from({ length: 8 }, (_, index) => <BusinessCardSkeleton key={index} />)
+                    : results.map((item) => (
+                        <BusinessCard
+                          key={item.id}
+                          item={item}
+                          selected={item.id === selectedId}
+                          product={item.product}
+                          query={trimmed}
+                          onPress={() => {
+                            setSelectedBusinessId(item.id);
+                            onSelectBusiness?.(item.id);
+                          }}
+                        />
+                      ))}
+                </YStack>
+              </ScrollView>
+              <ScrollbarThumb
+                testID="support-chat-results-scroll-thumb"
+                orientation="vertical"
+                geometry={resultsScrollbar.geometry}
+                visible={resultsScrollbar.visible}
+                dragging={resultsScrollbar.dragging}
+                thumbRef={resultsScrollbar.thumbRef}
+              />
+            </YStack>
           </YStack>
         ) : null}
       </YStack>

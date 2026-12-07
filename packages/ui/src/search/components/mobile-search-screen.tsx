@@ -2,6 +2,7 @@ import { BUSINESS_CATEGORY_ORDER } from "@aqui-suena/api/categories";
 import type { BusinessSearchItem } from "@aqui-suena/api/client";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { BusinessCard } from "@aqui-suena/ui/player-landing/components/sidebar/business-card";
+import { BusinessCardSkeleton } from "@aqui-suena/ui/player-landing/components/sidebar/business-card-skeleton";
 import {
   type Filter,
   FilterChip,
@@ -16,10 +17,26 @@ import { type RecentSearchStore, recentSearchKind } from "@aqui-suena/ui/search/
 import { resolveSearchQuery } from "@aqui-suena/ui/search/resolve-search-query";
 import { buildSearchStatus } from "@aqui-suena/ui/search/search-status";
 import { Icon } from "@aqui-suena/ui/shared";
+import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
+import { HorizontalDragScroll } from "@aqui-suena/ui/shared/scrollbar/horizontal-drag-scroll";
+import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
+import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
+import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
+import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
 import { deviceFontScale } from "@aqui-suena/ui/shared/utils/device-font-scale";
 import { fitNameFontSize } from "@aqui-suena/ui/shared/utils/fit-name-font-size";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, isWeb, ScrollView, type TamaguiTextElement, Text, XStack, YStack } from "tamagui";
+import {
+  Button,
+  type GetRef,
+  isWeb,
+  ScrollView,
+  type TamaguiElement,
+  type TamaguiTextElement,
+  Text,
+  XStack,
+  YStack,
+} from "tamagui";
 
 const CATEGORY_LABEL_FONT_SIZE = 13;
 const CATEGORY_LABEL_MIN_FONT_SIZE = 8;
@@ -105,6 +122,8 @@ export function MobileSearchScreen({
     delivery: filter === "delivery" ? true : undefined,
     limit: 20,
   });
+  const resultsScrollRef = useRef<GetRef<typeof ScrollView>>(null);
+  const resultsHoverRef = useRef<TamaguiElement>(null);
 
   const results = search.data ?? [];
   const active = trimmed.length > 0 || resolved.category !== null;
@@ -119,18 +138,34 @@ export function MobileSearchScreen({
     categoryLabel = dictionary.category(resolved.category);
   }
 
-  const status = active
-    ? buildSearchStatus({
-        dictionary,
-        results,
-        categoryLabel,
-        waiting,
-        isPending: search.isPending,
-        isError: search.isError,
-      })
-    : null;
+  const loading = active && (waiting || search.isPending);
 
-  const empty = active && !waiting && !search.isPending && !search.isError && results.length === 0;
+  const status =
+    active && !loading
+      ? buildSearchStatus({
+          dictionary,
+          results,
+          categoryLabel,
+          isError: search.isError,
+        })
+      : null;
+
+  const empty = active && !loading && !search.isError && results.length === 0;
+
+  const resultsWebScrollbar = useHoverScrollbar({
+    scrollRef: resultsScrollRef,
+    hoverRef: resultsHoverRef,
+    orientation: "vertical",
+    enabled: isWeb,
+    refreshKey: !loading && !empty,
+  });
+
+  const resultsNativeScrollbar = useNativeScrollbar({
+    enabled: !isWeb,
+  });
+
+  const resultsScrollbar = isWeb ? resultsWebScrollbar : resultsNativeScrollbar;
+
   const selectedId = selectedBusinessId;
 
   useEffect(() => {
@@ -165,15 +200,7 @@ export function MobileSearchScreen({
   };
 
   return (
-    <YStack
-      testID="mobile-search"
-      flex={1}
-      bg="bg"
-      px={12}
-      pt={insets.top + 8}
-      pb={insets.bottom + 16}
-      gap={12}
-    >
+    <YStack testID="mobile-search" flex={1} bg="bg" px={12} pt={8} pb={insets.bottom + 16} gap={12}>
       <XStack height={52} gap={8} items="center">
         <Button
           testID="mobile-search-back"
@@ -195,34 +222,70 @@ export function MobileSearchScreen({
 
       {active ? (
         <YStack flex={1} minH={0} gap={10}>
-          <ScrollView
-            testID="mobile-search-filters"
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ flexGrow: 0, flexShrink: 0 }}
-          >
-            <XStack gap={8} pr={2} shrink={0}>
-              {filters.map((entry) => (
-                <FilterChip
-                  key={entry.key}
-                  filter={entry.key}
-                  label={entry.label}
-                  selected={filter === entry.key}
-                  onSelect={selectFilter}
-                />
-              ))}
+          {isWeb ? (
+            <HorizontalDragScroll
+              areaTestID="mobile-search-filters-scroll-area"
+              scrollTestID="mobile-search-filters"
+              thumbTestID="mobile-search-filters-scroll-thumb"
+              gap={8}
+            >
+              <XStack gap={8} pr={2} shrink={0}>
+                {filters.map((entry) => (
+                  <FilterChip
+                    key={entry.key}
+                    filter={entry.key}
+                    label={entry.label}
+                    selected={filter === entry.key}
+                    onSelect={selectFilter}
+                  />
+                ))}
+              </XStack>
+            </HorizontalDragScroll>
+          ) : (
+            <ScrollView
+              testID="mobile-search-filters"
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ flexGrow: 0, flexShrink: 0 }}
+            >
+              <XStack gap={8} pr={2} shrink={0}>
+                {filters.map((entry) => (
+                  <FilterChip
+                    key={entry.key}
+                    filter={entry.key}
+                    label={entry.label}
+                    selected={filter === entry.key}
+                    onSelect={selectFilter}
+                  />
+                ))}
+              </XStack>
+            </ScrollView>
+          )}
+          {loading ? <Skeleton width={140} height={12} testID="mobile-search-loading" /> : null}
+          {!loading && status !== null ? (
+            <XStack width="100%" minW={0}>
+              <FittedText
+                testID="mobile-search-status"
+                text={status}
+                maxFontSize={13}
+                minFontSize={9}
+                color="muted"
+                fontWeight="600"
+              />
             </XStack>
-          </ScrollView>
-          <Text
-            testID="mobile-search-status"
-            role="status"
-            color="muted"
-            fontSize={13}
-            fontWeight="600"
-          >
-            {status}
-          </Text>
-          {empty ? (
+          ) : null}
+          {loading ? (
+            <YStack flex={1} minH={0} position="relative" style={{ paddingRight: 8 }}>
+              <ScrollView flex={1} minH={0} showsVerticalScrollIndicator={false}>
+                <YStack gap={10} pb={16} testID="mobile-search-skeletons">
+                  {Array.from({ length: 8 }, (_, index) => (
+                    <BusinessCardSkeleton key={index} />
+                  ))}
+                </YStack>
+              </ScrollView>
+            </YStack>
+          ) : null}
+          {!loading && empty ? (
             <YStack
               testID="mobile-search-empty"
               flex={1}
@@ -258,25 +321,49 @@ export function MobileSearchScreen({
                 </Text>
               </Button>
             </YStack>
-          ) : (
-            <ScrollView flex={1} minH={0} showsVerticalScrollIndicator={false}>
-              <YStack gap={10} pb={16}>
-                {results.map((item) => (
-                  <BusinessCard
-                    key={item.id}
-                    item={item}
-                    selected={item.id === selectedId}
-                    product={item.product}
-                    query={trimmed}
-                    onPress={() => {
-                      setSelectedBusinessId(item.id);
-                      onSelectBusiness?.(item);
-                    }}
-                  />
-                ))}
-              </YStack>
-            </ScrollView>
-          )}
+          ) : null}
+          {!loading && !empty ? (
+            <YStack
+              ref={resultsHoverRef}
+              position="relative"
+              flex={1}
+              minH={0}
+              style={{ paddingRight: 8 }}
+            >
+              <ScrollView
+                ref={resultsScrollRef}
+                testID="mobile-search-results-scroll"
+                flex={1}
+                minH={0}
+                showsVerticalScrollIndicator={false}
+                {...(isWeb ? {} : resultsNativeScrollbar.handlers)}
+              >
+                <YStack gap={10} pb={16}>
+                  {results.map((item) => (
+                    <BusinessCard
+                      key={item.id}
+                      item={item}
+                      selected={item.id === selectedId}
+                      product={item.product}
+                      query={trimmed}
+                      onPress={() => {
+                        setSelectedBusinessId(item.id);
+                        onSelectBusiness?.(item);
+                      }}
+                    />
+                  ))}
+                </YStack>
+              </ScrollView>
+              <ScrollbarThumb
+                testID="mobile-search-scroll-thumb"
+                orientation="vertical"
+                geometry={resultsScrollbar.geometry}
+                visible={resultsScrollbar.visible}
+                dragging={resultsScrollbar.dragging}
+                thumbRef={resultsScrollbar.thumbRef}
+              />
+            </YStack>
+          ) : null}
         </YStack>
       ) : (
         <ScrollView flex={1} minH={0} showsVerticalScrollIndicator={false}>

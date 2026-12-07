@@ -106,6 +106,18 @@ describe("MobileSearchScreen", () => {
     expect(within(recent).getByText("Name")).toBeTruthy();
   });
 
+  it("shows skeleton cards while the search loads without the searching text", () => {
+    searchHook.useBusinessSearch.mockReturnValue({ data: [], isPending: true });
+    renderScreen();
+
+    fireEvent.change(screen.getByTestId("sidebar-search-input"), {
+      target: { value: "casa" },
+    });
+
+    expect(screen.getByTestId("mobile-search-skeletons")).toBeTruthy();
+    expect(screen.queryByText("Searching…")).toBeNull();
+  });
+
   it("browses a category without a term", () => {
     renderScreen();
 
@@ -149,6 +161,7 @@ describe("MobileSearchScreen", () => {
       expect.objectContaining({ q: "casa", category: null }),
     );
     expect(screen.getByTestId("business-card-s-1")).toBeTruthy();
+    expect(screen.getByTestId("mobile-search-scroll-thumb")).toBeTruthy();
     expect(screen.getByTestId("mobile-search-status").textContent).toBe(
       "1 business · name matches · paid plans first",
     );
