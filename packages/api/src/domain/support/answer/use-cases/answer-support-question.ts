@@ -11,14 +11,12 @@ import type {
   ProductCatalogSearch,
   VisibleProduct,
 } from "@aqui-suena/api/domain/support/answer/product-catalog";
+import { resolveSupportIntent } from "@aqui-suena/api/domain/support/answer/resolve-support-intent";
 import type { SupportAnswerModel } from "@aqui-suena/api/domain/support/answer/support-answer-model";
 import { validateSupportAnswer } from "@aqui-suena/api/domain/support/answer/support-answer-validation";
-import { isProductOrServiceQuestion } from "@aqui-suena/api/domain/support/answer/support-business-profile-intent";
 import { normalizeSupportText } from "@aqui-suena/api/domain/support/answer/support-chat-text";
 import {
   DEFAULT_SUPPORT_TIME_ZONE,
-  isDirectoryListingQuestion,
-  isDirectoryOrHoursQuestion,
   requestedDirectoryDay,
 } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
 import type {
@@ -38,10 +36,8 @@ import {
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
 import { isPlanCatalogQuestion } from "@aqui-suena/api/domain/support/answer/support-plan-catalog-intent";
 import {
-  isSpecificProductQuery,
   matchesProductQuery,
   type ProductQuery,
-  productQuery,
 } from "@aqui-suena/api/domain/support/answer/support-product-query";
 import { buildSupportPrompt } from "@aqui-suena/api/domain/support/answer/support-prompt";
 import {
@@ -184,53 +180,39 @@ export class AnswerSupportQuestion {
 
     const mediaEnabled = await this.mediaEnabled();
 
-    const profileIntent =
-      this.deps.profile !== undefined && isProductOrServiceQuestion(retrievalText);
-
-    const wantsDirectory =
-      this.deps.directory !== undefined && isDirectoryOrHoursQuestion(retrievalText);
-
-    const directoryListing =
-      this.deps.directory !== undefined && isDirectoryListingQuestion(retrievalText);
-
-    const productIntent =
-      !wantsDirectory &&
-      !isPlanCatalogQuestion(retrievalText) &&
-      isSpecificProductQuery(retrievalText);
-
-    const rawProductQuery = productQuery(retrievalText);
-
-    const directoryProductQuery =
-      wantsDirectory && (rawProductQuery.terms.length > 0 || rawProductQuery.categories.length > 0)
-        ? rawProductQuery
-        : null;
-
-    const productSearchQuery = productIntent ? rawProductQuery : directoryProductQuery;
+    const intent = resolveSupportIntent(retrievalText, {
+      profile: this.deps.profile !== undefined,
+      directory: this.deps.directory !== undefined,
+    });
 
     const [plans, matches, profile, productResults] = await Promise.all([
       this.plans(retrievalText),
       this.matches(retrievalText, mediaEnabled),
-      this.profileEvidence(profileIntent, retrievalText),
-      this.productSearch(productSearchQuery),
+      this.profileEvidence(intent.profile, retrievalText),
+      this.productSearch(intent.productSearchQuery),
     ]);
 
     const hasProfile = profile !== null && profile.entries.length > 0;
 
-    const directoryIntent = wantsDirectory && !hasProfile;
+    const directoryIntent = intent.wantsDirectory && !hasProfile;
 
     const directoryDay = directoryIntent
       ? requestedDirectoryDay(retrievalText, this.now(), this.timeZone)
       : null;
 
-    const listing = directoryIntent && directoryDay === null && directoryListing;
+    const listing = directoryIntent && directoryDay === null && intent.directoryListing;
 
     const directoryBusinessIds =
-      directoryProductQuery === null || productResults === null || productResults.length === 0
+      intent.directoryProductQuery === null ||
+      productResults === null ||
+      productResults.length === 0
         ? undefined
         : new Set(productResults.map((product) => product.businessId));
 
     const productFilterMiss =
-      directoryProductQuery !== null && productResults !== null && productResults.length === 0;
+      intent.directoryProductQuery !== null &&
+      productResults !== null &&
+      productResults.length === 0;
 
     const directory = await this.directoryEvidence(
       directoryIntent,
@@ -243,7 +225,7 @@ export class AnswerSupportQuestion {
     if (directoryIntent && directory !== null) {
       if (directoryDay !== null && directory.totalOpen === 0) {
         const filteredByProduct =
-          directoryProductQuery !== null && directoryBusinessIds !== undefined;
+          intent.directoryProductQuery !== null && directoryBusinessIds !== undefined;
 
         const fallback = filteredByProduct
           ? SUPPORT_FALLBACKS.noProductOnDay
@@ -274,7 +256,7 @@ export class AnswerSupportQuestion {
     const mediaEvidence = await this.buildEvidence(plannedMatches, MAIN_EVIDENCE_LIMIT);
 
     const productMatches =
-      productIntent && !hasProfile ? buildProductMatchEvidence(productResults ?? []) : null;
+      intent.product && !hasProfile ? buildProductMatchEvidence(productResults ?? []) : null;
 
     const evidence: SupportEvidencePack = {
       ...mediaEvidence,
@@ -348,7 +330,7 @@ export class AnswerSupportQuestion {
 
     const productNameByBusiness = new Map<string, string>();
 
-    if (productIntent && !hasProfile) {
+    if (intent.product && !hasProfile) {
       for (const product of productResults ?? []) {
         if (!productNameByBusiness.has(product.businessId)) {
           productNameByBusiness.set(product.businessId, product.productName);
@@ -357,9 +339,9 @@ export class AnswerSupportQuestion {
     }
 
     const productFilter =
-      productIntent && !hasProfile && !directoryIntent && productSearchQuery !== null
+      intent.product && !hasProfile && !directoryIntent && intent.productSearchQuery !== null
         ? {
-            query: productSearchQuery,
+            query: intent.productSearchQuery,
             businessIds: new Set((productResults ?? []).map((product) => product.businessId)),
           }
         : null;

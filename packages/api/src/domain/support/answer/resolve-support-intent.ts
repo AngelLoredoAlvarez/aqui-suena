@@ -1,0 +1,53 @@
+import { isProductOrServiceQuestion } from "@aqui-suena/api/domain/support/answer/support-business-profile-intent";
+import {
+  isDirectoryListingQuestion,
+  isDirectoryOrHoursQuestion,
+} from "@aqui-suena/api/domain/support/answer/support-directory-intent";
+import { isPlanCatalogQuestion } from "@aqui-suena/api/domain/support/answer/support-plan-catalog-intent";
+import {
+  isSpecificProductQuery,
+  type ProductQuery,
+  productQuery,
+} from "@aqui-suena/api/domain/support/answer/support-product-query";
+
+export type SupportIntentCapabilities = {
+  readonly profile: boolean;
+  readonly directory: boolean;
+};
+
+export type SupportIntent = {
+  readonly profile: boolean;
+  readonly wantsDirectory: boolean;
+  readonly directoryListing: boolean;
+  readonly product: boolean;
+  readonly directoryProductQuery: ProductQuery | null;
+  readonly productSearchQuery: ProductQuery | null;
+};
+
+export function resolveSupportIntent(
+  text: string,
+  capabilities: SupportIntentCapabilities,
+): SupportIntent {
+  const profile = capabilities.profile && isProductOrServiceQuestion(text);
+  const wantsDirectory = capabilities.directory && isDirectoryOrHoursQuestion(text);
+  const directoryListing = capabilities.directory && isDirectoryListingQuestion(text);
+  const product = !wantsDirectory && !isPlanCatalogQuestion(text) && isSpecificProductQuery(text);
+
+  const rawProductQuery = productQuery(text);
+
+  const directoryProductQuery =
+    wantsDirectory && (rawProductQuery.terms.length > 0 || rawProductQuery.categories.length > 0)
+      ? rawProductQuery
+      : null;
+
+  const productSearchQuery = product ? rawProductQuery : directoryProductQuery;
+
+  return {
+    profile,
+    wantsDirectory,
+    directoryListing,
+    product,
+    directoryProductQuery,
+    productSearchQuery,
+  };
+}
