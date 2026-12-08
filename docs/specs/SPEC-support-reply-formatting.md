@@ -14,6 +14,10 @@ UI renderer is `SupportMessageText`
 (`packages/ui/src/support-chat/components/support-message-text.tsx`) with the
 pure parser `parseSupportMessageBlocks`
 (`packages/ui/src/support-chat/components/support-message-blocks.ts`).
+Deterministic directory replies are composed by `renderDirectoryReply`
+(`packages/api/src/domain/support/answer/support-directory-reply.ts`), which
+emits the same plain-text contract directly and still passes through
+`formatSupportReply` before the response is returned.
 
 Related specs:
 
@@ -58,6 +62,10 @@ The normalized reply is plain text with these block rules:
 - Paragraphs are separated by exactly one blank line.
 - Lists use one item per line:
   - unordered: `• ` followed by the item;
+  - business list: `‣ Name | Dirección: … | Teléfono: … | Horarios: …`, used by
+    the deterministic directory renderer. The address and phone fields are
+    omitted when absent; hours are always present. The UI splits the fields and
+    renders the name followed by indented detail lines;
   - ordered: `1. `, `2. `, ... when order matters.
 - No blank line between consecutive list items.
 - No Markdown emphasis, headings, blockquotes, code fences, tables or HTML.
@@ -78,10 +86,11 @@ the reply is returned or persisted:
 
 1. Normalize line endings to `\n`, trim trailing spaces and trim the whole
    reply.
-2. Convert line prefixes `- `, `* `, `+ ` and `• ` to `• `.
+2. Convert line prefixes `- `, `* `, `+ ` and `• ` to `• `; preserve the
+   business marker `‣ `.
 3. Preserve ordered markers `1. `, `2. `, ... and normalize `1) ` to `1. `.
-4. If one line contains two or more ordered or bullet markers, split before
-   each marker so every item gets its own line. Do not split valid prose.
+4. If one line contains two or more ordered, bullet or business markers, split
+   before each marker so every item gets its own line. Do not split valid prose.
 5. Strip Markdown emphasis markers (`**`, `__`, `*` around words), heading
    prefixes (`#` through `###### `), backticks and blockquote prefixes while
    keeping their text.
@@ -103,16 +112,31 @@ blocks:
 - paragraph block: `<Text>` with the current typography and line height;
 - unordered list: one row per item with a fixed bullet column and a wrapping
   text column;
+- business list: one card per business, with the avatar and name on the header,
+  each field on its own detail line, 20px between cards, and a smaller internal
+  gap between the header and details. Each card is a button when a matching
+  business link exists; business cards are capped at three visible with a
+  `Ver todos los negocios` expander;
 - ordered list: the same layout with the marker column.
 
-Blocks are separated with the existing bubble gap. The renderer uses only
-Tamagui primitives (`XStack`, `YStack`, `Text`) so web and native behave the
-same. It renders text only: no HTML, Markdown parser, external links or nested
-interactive elements. Link cards remain below the text exactly as today.
+Blocks are separated with the existing bubble gap. The business list owns a
+larger internal gap so consecutive businesses read as separate entries without
+changing the text contract for other lists. The renderer uses only Tamagui
+primitives (`XStack`, `YStack`, `Text`) so web and native behave the same. It
+renders paragraphs and lists as text and business-list items as navigation
+cards: no HTML, Markdown parser, external links or nested interactive elements.
+Link cards below the message exclude businesses already represented by a
+business card; only unmatched business/product/flyer links render there.
 
 ## Ordering
 
 ```text
+directory or product evidence
+  → renderDirectoryReply / renderProductReply (one business-list item per business)
+  → formatSupportReply (idempotent on the rendered contract)
+  → API response and stored conversation text
+  → SupportMessageText renderer (business cards + link deduplication)
+
 model raw reply
   → validateSupportAnswer
   → sanitizeSupportReply (URLs, language, app name)
@@ -125,6 +149,12 @@ model raw reply
 
 - A reply containing `**Negritas**`, `- item` or `1) item` renders without the
   raw Markdown markers.
+- A directory or product reply with `‣ ` items parses as a business-list block;
+  each business renders as a card with its name, `Dirección:`/`Horarios:` lines
+  (and `Teléfono:` when present), 20px between cards, and at most three visible
+  cards plus `Ver todos los negocios`.
+- Business link cards below the message are omitted for businesses already
+  rendered as cards.
 - A reply with two inline ordered items is split into two rendered list rows.
 - Paragraphs and lists keep one blank block between them; list items stay
   adjacent.
@@ -142,4 +172,5 @@ model raw reply
 2. Whether to split long prose paragraphs deterministically. The proposal does
    not split prose; the prompt handles length.
 3. Whether the formatter should apply to fallback messages. The proposal applies
-   it only to model replies; static fallbacks are already single sentences.
+   it to model replies and deterministic directory replies; static fallbacks are
+   already single sentences.

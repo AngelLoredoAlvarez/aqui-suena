@@ -81,49 +81,15 @@ export function buildBusinessProfileLinks(
   return links;
 }
 
-export function buildProductMatchLinks(
+export function buildProductBusinessLinks(
   productMatches: SupportProductMatchEvidence,
-  reply: string,
 ): SupportLink[] {
-  const links: SupportLink[] = [];
-
-  const seen = new Set<string>();
-
-  const push = (link: SupportLink): void => {
-    const key = linkKey(link);
-
-    if (seen.has(key)) return;
-
-    seen.add(key);
-    links.push(link);
-  };
-
-  for (const entry of productMatches.entries) {
-    const citesBusiness = reply.includes(entry.businessName);
-
-    const citedProducts = entry.products.filter((product) => reply.includes(product.name));
-
-    if (!citesBusiness && citedProducts.length === 0) continue;
-
-    push({
-      kind: "business",
-      businessId: entry.businessId,
-      label: entry.businessName,
-      channel: "organic",
-    });
-
-    for (const product of citedProducts) {
-      push({
-        kind: "product",
-        businessId: entry.businessId,
-        productId: product.productId,
-        label: product.name,
-        channel: "organic",
-      });
-    }
-  }
-
-  return links;
+  return productMatches.entries.map((entry) => ({
+    kind: "business",
+    businessId: entry.businessId,
+    label: entry.businessName,
+    channel: "organic",
+  }));
 }
 
 function linkForEntry(entry: SupportEvidenceEntry, channel: SupportLinkChannel): SupportLink {

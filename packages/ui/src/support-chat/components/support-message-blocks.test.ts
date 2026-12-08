@@ -27,6 +27,23 @@ describe("parseSupportMessageBlocks", () => {
     ]);
   });
 
+  it("parses a business list", () => {
+    expect(
+      parseSupportMessageBlocks(
+        "Negocios:\n\n‣ Uno | Dirección: Calle 1 | Horarios: 9:00 AM–5:00 PM\n‣ Dos",
+      ),
+    ).toEqual([
+      { kind: "paragraph", text: "Negocios:" },
+      {
+        kind: "business-list",
+        items: [
+          { name: "Uno", details: ["Dirección: Calle 1", "Horarios: 9:00 AM–5:00 PM"] },
+          { name: "Dos", details: [] },
+        ],
+      },
+    ]);
+  });
+
   it("parses an ordered list", () => {
     expect(parseSupportMessageBlocks("1. Uno\n2. Dos")).toEqual([
       {

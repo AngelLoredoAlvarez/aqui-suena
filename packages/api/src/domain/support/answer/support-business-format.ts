@@ -1,0 +1,194 @@
+import type { SupportDirectoryEntry } from "@aqui-suena/api/domain/support/answer/support-evidence";
+import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
+import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import {
+  formatSupportClock,
+  formatSupportMinute,
+} from "@aqui-suena/api/domain/support/answer/support-time-format";
+
+const DAY_NAMES: Record<SupportLocale, readonly string[]> = {
+  es: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
+  en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+};
+
+const PRODUCT_CATEGORY_LABELS: Record<SupportLocale, Readonly<Record<string, string>>> = {
+  es: { dessert: "postres" },
+  en: { dessert: "desserts" },
+};
+
+const FIELD_LABELS: Record<
+  SupportLocale,
+  { readonly address: string; readonly phone: string; readonly hours: string }
+> = {
+  es: { address: "Dirección", phone: "Teléfono", hours: "Horarios" },
+  en: { address: "Address", phone: "Phone", hours: "Hours" },
+};
+
+export type BusinessDetailsEntry = {
+  readonly businessAddress: string | null;
+  readonly businessPhone: string | null;
+  readonly hours: SupportDirectoryEntry["hours"];
+  readonly closesAt?: string | null;
+};
+
+export type BusinessDetailsMode = "open" | "day" | "listing";
+
+function joinRanges(ranges: readonly string[], locale: SupportLocale): string {
+  if (ranges.length <= 1) {
+    return ranges[0] ?? "";
+  }
+
+  const first = ranges[0] ?? "";
+  const last = ranges[ranges.length - 1] ?? "";
+
+  if (ranges.length === 2) {
+    return `${first}${locale === "es" ? " y " : " and "}${last}`;
+  }
+
+  const head = ranges.slice(0, -1).join(", ");
+
+  return locale === "es" ? `${head} y ${last}` : `${head}, and ${last}`;
+}
+
+function rangesOf(hours: SupportDirectoryEntry["hours"], locale: SupportLocale): string {
+  const ranges = hours
+    .slice()
+    .sort((left, right) => left.openMinute - right.openMinute)
+    .map(
+      (hour) => `${formatSupportMinute(hour.openMinute)}–${formatSupportMinute(hour.closeMinute)}`,
+    );
+
+  return joinRanges(ranges, locale);
+}
+
+export function weeklyHours(hours: SupportDirectoryEntry["hours"], locale: SupportLocale): string {
+  if (hours.length === 0) {
+    return locale === "es" ? "no disponible" : "not available";
+  }
+
+  const byDay = new Map<number, SupportDirectoryEntry["hours"][number][]>();
+
+  for (const hour of hours) {
+    const day = byDay.get(hour.day);
+
+    if (day === undefined) {
+      byDay.set(hour.day, [hour]);
+    } else {
+      day.push(hour);
+    }
+  }
+
+  const groups: { start: number; end: number; ranges: string | null }[] = [];
+
+  for (let day = 0; day < 7; day += 1) {
+    const dayHours = byDay.get(day);
+    const ranges = dayHours === undefined ? null : rangesOf(dayHours, locale);
+    const last = groups.at(-1);
+
+    if (last !== undefined && last.end === day - 1 && last.ranges === ranges) {
+      last.end = day;
+    } else {
+      groups.push({ start: day, end: day, ranges });
+    }
+  }
+
+  const open: string[] = [];
+  const closed: string[] = [];
+
+  for (const group of groups) {
+    const start = DAY_NAMES[locale][group.start] ?? String(group.start);
+    const end = DAY_NAMES[locale][group.end] ?? String(group.end);
+    const days = group.start === group.end ? start : `${start}–${end}`;
+
+    if (group.ranges === null) {
+      closed.push(days);
+    } else {
+      open.push(`${days} ${group.ranges}`);
+    }
+  }
+
+  const closedLabel = locale === "es" ? "cerrado" : "closed";
+
+  if (closed.length > 0) {
+    open.push(`${closedLabel} ${closed.join(", ")}`);
+  }
+
+  return open.join("; ");
+}
+
+function dayRanges(
+  entry: BusinessDetailsEntry,
+  locale: SupportLocale,
+  requestedDay: number | undefined,
+): string {
+  const hours =
+    requestedDay === undefined
+      ? entry.hours
+      : entry.hours.filter((hour) => hour.day === requestedDay);
+
+  if (hours.length === 0) {
+    return locale === "es" ? "no disponible" : "not available";
+  }
+
+  return rangesOf(hours, locale);
+}
+
+export function productQueryLabel(
+  query: ProductQuery | null | undefined,
+  locale: SupportLocale,
+): string | null {
+  if (query === null || query === undefined) {
+    return null;
+  }
+
+  if (query.terms.length > 0) {
+    return query.terms.join(" ");
+  }
+
+  if (query.categories.length === 0) {
+    return null;
+  }
+
+  return query.categories
+    .map((category) => PRODUCT_CATEGORY_LABELS[locale][category.name] ?? category.name)
+    .join(", ");
+}
+
+export function businessDetails(
+  entry: BusinessDetailsEntry,
+  locale: SupportLocale,
+  mode: BusinessDetailsMode,
+  requestedDay?: number,
+): string[] {
+  const labels = FIELD_LABELS[locale];
+  const details: string[] = [];
+
+  if (entry.businessAddress !== null && entry.businessAddress.trim().length > 0) {
+    details.push(`${labels.address}: ${entry.businessAddress.trim()}`);
+  }
+
+  if (entry.businessPhone !== null && entry.businessPhone.trim().length > 0) {
+    details.push(`${labels.phone}: ${entry.businessPhone.trim()}`);
+  }
+
+  let hours: string;
+
+  if (mode === "open") {
+    if (entry.closesAt === undefined || entry.closesAt === null) {
+      hours = locale === "es" ? "no disponible" : "not available";
+    } else {
+      hours =
+        locale === "es"
+          ? `Abre hasta las ${formatSupportClock(entry.closesAt)}`
+          : `Open until ${formatSupportClock(entry.closesAt)}`;
+    }
+  } else if (mode === "day") {
+    hours = dayRanges(entry, locale, requestedDay);
+  } else {
+    hours = weeklyHours(entry.hours, locale);
+  }
+
+  details.push(`${labels.hours}: ${hours}`);
+
+  return details;
+}

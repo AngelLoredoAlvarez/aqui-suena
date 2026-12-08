@@ -141,7 +141,7 @@ describe("buildSupportPrompt", () => {
 
     expect(prompt).toContain("Taqueria Casa Rosa");
     expect(prompt).toContain("tacos al pastor");
-    expect(prompt).toContain("lun 9:00–18:00");
+    expect(prompt).toContain("lun 9:00 AM–6:00 PM");
     expect(prompt).toContain("$120.00 MXN");
     expect(prompt).toContain("Reparación de fuga");
     expect(prompt).not.toContain("https://fake.r2/flyer.png?signed=1");
@@ -217,10 +217,10 @@ describe("buildSupportPrompt", () => {
     expect(prompt).toContain("category: food");
     expect(prompt).toContain("Calle Reforma 10");
     expect(prompt).toContain("+525512345678");
-    expect(prompt).toContain("sáb 9:00–15:00");
+    expect(prompt).toContain("sáb 9:00 AM–3:00 PM");
     expect(prompt).toContain("current_local_time: 2026-12-05 12:00");
     expect(prompt).toContain("open_now: true");
-    expect(prompt).toContain("closes_at: 15:00");
+    expect(prompt).toContain("closes_at: 3:00 PM");
     expect(prompt).toContain("Pastel de chocolate");
     expect(prompt).toContain("Pastel húmedo de chocolate");
     expect(prompt).toContain("$250.00 MXN");
@@ -295,7 +295,7 @@ describe("buildSupportPrompt", () => {
     expect(english).toContain("do not invent products");
   });
 
-  it("includes directory evidence with local time, open_now and closing time", () => {
+  it("never sends directory evidence to the model", () => {
     const prompt = buildSupportPrompt({
       locale: "es",
       plans,
@@ -305,174 +305,9 @@ describe("buildSupportPrompt", () => {
       },
     });
 
-    expect(prompt).toContain("Tacos El Profe");
-    expect(prompt).toContain("lun 9:00–15:00");
-    expect(prompt).toContain("current_local_time: 2026-12-05 12:00");
-    expect(prompt).toContain("timezone: America/Mexico_City");
-    expect(prompt).toContain("open_now: true");
-    expect(prompt).toContain("closes_at: 15:00");
-  });
-
-  it("does not claim there is no evidence when directory evidence exists", () => {
-    const spanish = buildSupportPrompt({
-      locale: "es",
-      plans,
-      evidence: {
-        entries: [],
-        directory: { entries: [directoryEntry()], totalOpen: 1 },
-      },
-    });
-
-    const english = buildSupportPrompt({
-      locale: "en",
-      plans,
-      evidence: {
-        entries: [],
-        directory: { entries: [directoryEntry()], totalOpen: 1 },
-      },
-    });
-
-    expect(spanish).not.toContain("No se encontró evidencia de media");
-    expect(english).not.toContain("No media evidence");
-  });
-
-  it("discloses how many open businesses the cap left out", () => {
-    const prompt = buildSupportPrompt({
-      locale: "es",
-      plans,
-      evidence: {
-        entries: [],
-        directory: { entries: [directoryEntry()], totalOpen: 4 },
-      },
-    });
-
-    expect(prompt).toContain("3");
-    expect(prompt).toMatch(/3 negocios abiertos más/u);
-  });
-
-  it("instructs the model to use open_now instead of calculating the time", () => {
-    const spanish = buildSupportPrompt({
-      locale: "es",
-      plans,
-      evidence: { entries: [], directory: { entries: [directoryEntry()], totalOpen: 1 } },
-    });
-
-    const english = buildSupportPrompt({
-      locale: "en",
-      plans,
-      evidence: { entries: [], directory: { entries: [directoryEntry()], totalOpen: 1 } },
-    });
-
-    expect(spanish).toContain("open_now");
-    expect(spanish).toContain("no calcules");
-    expect(spanish).toContain("No derives a soporte humano");
-    expect(english).toContain("open_now");
-    expect(english).toContain("do not calculate");
-    expect(english).toContain("Do not send a no-open question to human support");
-  });
-
-  it("uses a day-specific directory block without open_now", () => {
-    const prompt = buildSupportPrompt({
-      locale: "es",
-      plans,
-      evidence: {
-        entries: [],
-        directory: {
-          entries: [
-            directoryEntry({
-              hours: [
-                {
-                  id: "hour-sunday",
-                  businessId: "biz-open",
-                  day: 0,
-                  openMinute: 540,
-                  closeMinute: 900,
-                },
-              ],
-            }),
-          ],
-          totalOpen: 1,
-          requestedDay: 0,
-        },
-      },
-    });
-
-    expect(prompt).toContain("Horarios del domingo");
-    expect(prompt).toContain("day: domingo");
-    expect(prompt).toContain("hours: 9:00–15:00");
-    expect(prompt).not.toContain("category: food | open_now");
-    expect(prompt).toContain("Si requested_day está presente");
-  });
-
-  it("renders a full directory listing without open-now filtering", () => {
-    const spanish = buildSupportPrompt({
-      locale: "es",
-      plans,
-      evidence: {
-        entries: [],
-        directory: {
-          entries: [directoryEntry({ openNow: false })],
-          totalOpen: 1,
-          listing: true,
-        },
-      },
-    });
-
-    const english = buildSupportPrompt({
-      locale: "en",
-      plans,
-      evidence: {
-        entries: [],
-        directory: {
-          entries: [directoryEntry({ openNow: false })],
-          totalOpen: 1,
-          listing: true,
-        },
-      },
-    });
-
-    expect(spanish).toContain("Directorio de negocios:");
-    expect(spanish).toContain("listing: true");
-    expect(spanish).toContain("lista todos los negocios");
-    expect(spanish).not.toContain("category: food | open_now");
-    expect(spanish).toContain("hours: lun 9:00–15:00");
-    expect(english).toContain("Business directory:");
-    expect(english).toContain("list every business");
-  });
-
-  it("marks a product filter miss and asks for day alternatives", () => {
-    const spanish = buildSupportPrompt({
-      locale: "es",
-      plans,
-      evidence: {
-        entries: [],
-        directory: {
-          entries: [directoryEntry()],
-          totalOpen: 1,
-          requestedDay: 0,
-          productFilterMiss: true,
-        },
-      },
-    });
-
-    const english = buildSupportPrompt({
-      locale: "en",
-      plans,
-      evidence: {
-        entries: [],
-        directory: {
-          entries: [directoryEntry()],
-          totalOpen: 1,
-          requestedDay: 0,
-          productFilterMiss: true,
-        },
-      },
-    });
-
-    expect(spanish).toContain("Filtro de producto: sin coincidencias.");
-    expect(spanish).toContain("no afirmes que venden el producto");
-    expect(english).toContain("Product filter: no matches.");
-    expect(english).toContain("do not claim they sell the product");
+    expect(prompt).not.toContain("Tacos El Profe");
+    expect(prompt).not.toContain("Directorio de negocios");
+    expect(prompt).not.toContain("listing: true");
   });
 
   it("defines the reply format contract in both locales", () => {
@@ -482,9 +317,11 @@ describe("buildSupportPrompt", () => {
     expect(spanish).toContain("párrafos cortos");
     expect(spanish).toContain("un ítem por línea");
     expect(spanish).toContain("No uses Markdown");
+    expect(spanish).toContain("12 horas con AM/PM");
     expect(english).toContain("short paragraphs");
     expect(english).toContain("one item per line");
     expect(english).toContain("Do not use Markdown");
+    expect(english).toContain("12-hour format with AM/PM");
   });
 
   it("keeps the assistant on the product topics", () => {
@@ -495,7 +332,7 @@ describe("buildSupportPrompt", () => {
     expect(spanish).toContain("consejos médicos, legales o financieros");
   });
 
-  it("includes product search evidence and listing instructions", () => {
+  it("does not send product search evidence to the model", () => {
     const prompt = buildSupportPrompt({
       locale: "es",
       plans,
@@ -525,13 +362,9 @@ describe("buildSupportPrompt", () => {
       },
     });
 
-    expect(prompt).toContain("Productos encontrados");
-    expect(prompt).toContain("Tacos El Profe");
-    expect(prompt).toContain("Taco de pastor");
-    expect(prompt).toContain("$25.00 MXN");
-    expect(prompt).toContain("lista todos los negocios y productos");
-    expect(prompt).toContain("2 negocios más sin listar");
-    expect(prompt).not.toContain("No se encontró evidencia de media");
+    expect(prompt).not.toContain("Productos encontrados");
+    expect(prompt).not.toContain("Tacos El Profe");
+    expect(prompt).not.toContain("Taco de pastor");
   });
 
   it("forbids evidence meta phrases in the reply voice", () => {

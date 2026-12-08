@@ -83,6 +83,28 @@ describe("productQuery", () => {
     });
   });
 
+  it("removes dining wording", () => {
+    expect(productQuery("quiero cenar tacos")).toMatchObject({
+      terms: ["taco"],
+      categories: [],
+    });
+    expect(productQuery("vamos a comer tacos")).toMatchObject({
+      terms: ["taco"],
+      categories: [],
+    });
+    expect(productQuery("quiero una cena")).toMatchObject({ terms: [], categories: [] });
+    expect(productQuery("quiero desayunar tacos")).toMatchObject({
+      terms: ["taco"],
+      categories: [],
+    });
+    expect(productQuery("quiero un desayuno")).toMatchObject({ terms: [], categories: [] });
+    expect(productQuery("quiero almorzar tacos")).toMatchObject({
+      terms: ["taco"],
+      categories: [],
+    });
+    expect(productQuery("quiero un almuerzo")).toMatchObject({ terms: [], categories: [] });
+  });
+
   it("ignores billing wording", () => {
     expect(productQuery("quiero mi factura")).toMatchObject({ terms: [], categories: [] });
     expect(productQuery("quisiera un recibo")).toMatchObject({ terms: [], categories: [] });

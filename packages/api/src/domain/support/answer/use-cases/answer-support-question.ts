@@ -1,6 +1,7 @@
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { AccountPlanResolver } from "@aqui-suena/api/domain/plans/account-plan";
 import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
+import type { Plan } from "@aqui-suena/api/domain/plans/plans";
 import type {
   AssistantMetricEvent,
   AssistantMetrics,
@@ -19,6 +20,7 @@ import {
   DEFAULT_SUPPORT_TIME_ZONE,
   requestedDirectoryDay,
 } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
+import { renderDirectoryReply } from "@aqui-suena/api/domain/support/answer/support-directory-reply";
 import type {
   SupportBusinessProfileEvidence,
   SupportDirectoryEvidence,
@@ -28,7 +30,7 @@ import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/answer/support
 import type { SupportLink } from "@aqui-suena/api/domain/support/answer/support-links";
 import {
   buildBusinessProfileLinks,
-  buildProductMatchLinks,
+  buildProductBusinessLinks,
   buildSupportLinks,
   citedDirectoryEntries,
   citedEntries,
@@ -39,6 +41,7 @@ import {
   matchesProductQuery,
   type ProductQuery,
 } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import { renderProductReply } from "@aqui-suena/api/domain/support/answer/support-product-reply";
 import { buildSupportPrompt } from "@aqui-suena/api/domain/support/answer/support-prompt";
 import {
   isExplicitAppNameQuestion,
@@ -185,8 +188,13 @@ export class AnswerSupportQuestion {
       directory: this.deps.directory !== undefined,
     });
 
+    const plansPromise =
+      intent.wantsDirectory && !intent.profile
+        ? Promise.resolve<Plan[]>([])
+        : this.plans(retrievalText);
+
     const [plans, matches, profile, productResults] = await Promise.all([
-      this.plans(retrievalText),
+      plansPromise,
       this.matches(retrievalText, mediaEnabled),
       this.profileEvidence(intent.profile, retrievalText),
       this.productSearch(intent.productSearchQuery),
@@ -258,6 +266,21 @@ export class AnswerSupportQuestion {
     const productMatches =
       intent.product && !hasProfile ? buildProductMatchEvidence(productResults ?? []) : null;
 
+    const productHours =
+      productMatches !== null && productMatches.entries.length > 0
+        ? await this.directoryEvidence(
+            true,
+            null,
+            new Set(productMatches.entries.map((entry) => entry.businessId)),
+            false,
+            true,
+          )
+        : null;
+
+    const hoursByBusinessId = new Map(
+      (productHours?.entries ?? []).map((entry) => [entry.businessId, entry.hours]),
+    );
+
     const evidence: SupportEvidencePack = {
       ...mediaEvidence,
       ...(directory === null ? {} : { directory }),
@@ -265,68 +288,86 @@ export class AnswerSupportQuestion {
       ...(productMatches === null ? {} : { productMatches }),
     };
 
-    const system = buildSupportPrompt({ locale: input.locale, plans, evidence });
-
-    const user = `<user_message>${input.message}</user_message>`;
-
     let reply: string;
 
-    try {
-      reply = (
-        await this.deps.answer.answer({
-          system,
-          user,
-          ...(input.history === undefined ? {} : { history: input.history }),
-        })
-      ).text.trim();
-    } catch (error) {
-      if (error instanceof AiBudgetExceededError) {
-        this.report("support-answer: AI budget exhausted", error);
+    if (directoryIntent && directory !== null) {
+      reply = renderDirectoryReply({
+        locale: input.locale,
+        evidence: directory,
+        productQuery: intent.directoryProductQuery,
+      });
+    } else if (intent.product && !hasProfile && productMatches !== null) {
+      reply = renderProductReply({
+        locale: input.locale,
+        evidence: productMatches,
+        productQuery: intent.productSearchQuery,
+        hoursByBusinessId,
+      });
+    } else {
+      const system = buildSupportPrompt({ locale: input.locale, plans, evidence });
+
+      const user = `<user_message>${input.message}</user_message>`;
+
+      try {
+        reply = (
+          await this.deps.answer.answer({
+            system,
+            user,
+            ...(input.history === undefined ? {} : { history: input.history }),
+          })
+        ).text.trim();
+      } catch (error) {
+        if (error instanceof AiBudgetExceededError) {
+          this.report("support-answer: AI budget exhausted", error);
+
+          return {
+            reply: SUPPORT_FALLBACKS.budget[input.locale],
+            fallback: true,
+            links: [],
+            persist: false,
+          };
+        }
+
+        this.report("support-answer: AI call failed", error);
 
         return {
-          reply: SUPPORT_FALLBACKS.budget[input.locale],
+          reply: SUPPORT_FALLBACKS.error[input.locale],
           fallback: true,
           links: [],
           persist: false,
         };
       }
 
-      this.report("support-answer: AI call failed", error);
+      if (reply.length === 0) {
+        return {
+          reply: SUPPORT_FALLBACKS.validation[input.locale],
+          fallback: true,
+          links: [],
+          persist: false,
+        };
+      }
 
-      return {
-        reply: SUPPORT_FALLBACKS.error[input.locale],
-        fallback: true,
-        links: [],
-        persist: false,
-      };
+      const validation = validateSupportAnswer(reply, { evidence, plans });
+
+      if (!validation.valid) {
+        this.report(
+          "support-answer: validation failed",
+          new Error(validation.violations.join(", ")),
+        );
+
+        return {
+          reply: SUPPORT_FALLBACKS.validation[input.locale],
+          fallback: true,
+          links: [],
+          persist: false,
+        };
+      }
+
+      reply = sanitizeSupportReply(reply, {
+        allowAppName: isExplicitAppNameQuestion(input.message),
+        locale: input.locale,
+      });
     }
-
-    if (reply.length === 0) {
-      return {
-        reply: SUPPORT_FALLBACKS.validation[input.locale],
-        fallback: true,
-        links: [],
-        persist: false,
-      };
-    }
-
-    const validation = validateSupportAnswer(reply, { evidence, plans });
-
-    if (!validation.valid) {
-      this.report("support-answer: validation failed", new Error(validation.violations.join(", ")));
-
-      return {
-        reply: SUPPORT_FALLBACKS.validation[input.locale],
-        fallback: true,
-        links: [],
-        persist: false,
-      };
-    }
-
-    reply = sanitizeSupportReply(reply, {
-      allowAppName: isExplicitAppNameQuestion(input.message),
-      locale: input.locale,
-    });
 
     const productNameByBusiness = new Map<string, string>();
 
@@ -362,7 +403,7 @@ export class AnswerSupportQuestion {
     const productLinks =
       evidence.productMatches === undefined
         ? []
-        : buildProductMatchLinks(evidence.productMatches, reply);
+        : buildProductBusinessLinks(evidence.productMatches);
 
     const links = buildSupportLinks({
       cited: citedEntries(evidence, reply),

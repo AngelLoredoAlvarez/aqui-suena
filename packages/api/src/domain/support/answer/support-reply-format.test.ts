@@ -19,6 +19,16 @@ describe("formatSupportReply", () => {
     expect(formatSupportReply("Elige: 1) Uno 2) Dos")).toBe("Elige:\n\n1. Uno\n2. Dos");
   });
 
+  it("preserves business list markers and fields", () => {
+    expect(formatSupportReply("Opciones:\n‣ Uno | Dirección: Calle 1\n‣ Dos")).toBe(
+      "Opciones:\n\n‣ Uno | Dirección: Calle 1\n‣ Dos",
+    );
+  });
+
+  it("splits inline business items into separate lines", () => {
+    expect(formatSupportReply("Opciones: ‣ Uno ‣ Dos")).toBe("Opciones:\n\n‣ Uno\n‣ Dos");
+  });
+
   it("strips markdown markers while keeping the text", () => {
     expect(formatSupportReply("## Título\n**Importante** y *claro* con `código`\n> cita")).toBe(
       "Título\n\nImportante y claro con código\ncita",

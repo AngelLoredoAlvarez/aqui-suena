@@ -171,11 +171,15 @@ contact data.
 
 The prompt instructs the model to answer with all available profile information,
 include every listed product or service with description and price, and never
-invent products, services, prices or hours. Post-generation validation extends
-its allowed prices, phones, business ids and times with the profile evidence.
-Cited profile businesses produce deterministic `business` links and cited
-products produce deterministic `product` links; the model never supplies URLs.
-The public `support.chat` contract and feature flags are unchanged.
+invent products, services, prices or hours. Weekly hours and `closesAt` are
+presented in 12-hour format with AM/PM, and the prompt asks the model to write
+times that way. Post-generation validation extends its allowed prices, phones,
+business ids and times with the profile evidence. It normalizes 12-hour reply
+times (`3:00 PM`, `3:00 p. m.`) to 24-hour values before comparing them, so both
+12-hour and 24-hour model output remain accepted. Cited profile businesses
+produce deterministic `business` links and cited products produce deterministic
+`product` links; the model never supplies URLs. The public `support.chat`
+contract and feature flags are unchanged.
 
 ### Product search answers (implemented)
 
@@ -189,8 +193,9 @@ keep their billing answer path. A `ProductCatalogSearch` port reads
 visible products from D1 with a join to `businesses`, excludes hidden
 businesses, requires every specific product term in the product name or
 description, and returns a bounded deterministic list. Product terms fold
-accents and case, remove stopwords and generic category words, and normalize
-simple plurals.
+accents and case, remove stopwords, dining wording (`desayunar`, `desayuno`,
+`almorzar`, `almuerzo`, `comer`, `cenar`, `cena`, `vamos`) and generic category
+words, and normalize simple plurals.
 
 Product categories are modeled separately from specific terms. "Postre" and
 "postres" map to a dessert category that matches any of pastel, tarta, flan,
@@ -201,14 +206,16 @@ filter share this matcher, so a dessert question highlights a bakery and not a
 taco stand.
 
 The resulting evidence groups matching products by business with business name,
-category, address, phone, product name, description, price and totals. The prompt
-instructs the model to list every matching business and product with its price
-and never add a business outside the evidence. Post-generation validation
-extends its allowed prices, phones, business ids and product ids with this
-evidence, and cited entries produce deterministic `business` and `product`
-links. A product search failure omits this evidence and the answer continues
-from the remaining sources. The same product query limits the plan-priority
-highlighted block to paid businesses that sell the queried product or category.
+category, address, phone, product name, description, price and totals. Product
+answers are deterministic: `renderProductReply` builds a short intro that names
+the product plus one business-list item per business with address, phone and
+hours. Product names and prices are not repeated in the card. Hours come from a
+bounded directory read filtered by the product business ids in listing mode, so
+they are not filtered by current open state. Product links are business links
+only; the UI renders the business-list items as cards with the business details.
+A product search failure or zero matches returns the deterministic no-results
+sentence. The same product query still limits the plan-priority highlighted
+block to paid businesses that sell the queried product or category.
 
 ### Directory and open-now answers (implemented)
 
@@ -219,14 +226,45 @@ queries (visible businesses, then hours for those ids) so the answer path never
 issues one query per business; hidden businesses are excluded by the business
 repository.
 
+Open-now intent also includes Spanish dining wording (`desayunar`,
+`desayuno`, `almorzar`, `almuerzo`, `comer`, `cenar`, `cena`). A phrase such as
+"quiero cenar tacos" therefore selects the open-now directory path: the dining
+words are removed from the product query, the visible-product search filters to
+businesses that sell tacos, and the renderer lists only those open now. Without
+a product term, the same wording lists every open business.
+
+Directory answers are rendered deterministically from the directory evidence.
+The model is not called for open-now, listing or day-specific directory intent,
+and the directory pack is not part of the model prompt. `renderDirectoryReply`
+(`packages/api/src/domain/support/answer/support-directory-reply.ts`) returns
+plain text with one business item per line, using labeled fields:
+`‣ Name | Dirección: … | Teléfono: … | Horarios: …`. The category is not
+rendered because the directory intent already scopes the answer to the requested
+business/product. Missing addresses and phones are omitted. All directory reply
+times use a 12-hour clock with AM/PM. Weekly schedules group consecutive days
+that share the same ranges, list open days first, and mark the remaining days as
+closed at the end (`Horarios: lun–vie 9:00 AM–3:00 PM; sáb 10:00 AM–2:00 PM;
+cerrado dom`); multiple ranges on the same day use the conjunction for two
+ranges and commas plus the final conjunction for three or more
+(`9:00 AM–11:00 AM, 1:00 PM–3:00 PM y 5:00 PM–7:00 PM`; English uses the Oxford
+comma); a day-specific answer puts the weekday once in the intro and
+shows only that day's ranges per business (`Horarios: 9:00 AM–3:00 PM`); an
+open-now answer uses `closesAt` (`Horarios: Abre hasta las 3:00 PM`) instead of
+calculating time. A business with no hours at all in a full listing renders
+`Horarios: no disponible`. The open-now intro is "Estos negocios están abiertos
+ahora:", the day intro is "Horarios del martes:", and the listing intro is
+"Directorio de negocios:". Directory entries use the internal `‣ ` business
+marker; `formatSupportReply` preserves it and the chat parser renders a
+business-list block with the name and detail lines separated by 20px between
+businesses, while the visible bullet stays `•`.
+
 Directory listings are a third directory mode. Listing wording ("qué negocios
 hay/existen", "lista o directorio de negocios", "todos los negocios", "cuáles son
 los negocios", English "which businesses are there", "list of businesses") selects
 every visible business, including closed and schedule-unknown ones, ordered by the
 category taxonomy and then by name, bounded to 10 entries plus the total count.
-The prompt receives a `listing: true` block and lists every business with its
-category, address, phone and weekly hours without treating the pack as an
-open-now list. An empty directory returns "No encontré negocios en el directorio."
+Each listing bullet carries the business category, address, phone and weekly
+hours. An empty directory returns "No encontré negocios en el directorio."
 The intent deliberately excludes sell/search phrasing such as "qué negocios
 venden tacos", which keeps the product-search path, and singular existence
 phrasing such as "hay un negocio que se llama…", which keeps the business-profile
@@ -243,16 +281,14 @@ not treated as 24 hours because no explicit all-day case exists.
 
 Directory evidence is separate from media evidence. Each entry carries business
 id, name, category, address, phone, weekly hours, current local time, timezone,
-`openNow`, and `closesAt`. The prompt receives at most 10 open businesses,
-ordered by the category taxonomy and then by name, plus the total open count so
-it can disclose omitted entries. The model receives `current_local_time`,
-`open_now`, and `closes_at` as facts; it must not calculate the current time,
-the opening state, or new hours. When no visible business is open, the
-deterministic fallback is "No encontré negocios abiertos ahora." (or the English
-equivalent) and it never redirects to human support. Post-generation validation
-extends its allowed times, phones, and business ids with the directory evidence,
-so invented hours are rejected. Cited open businesses produce deterministic
-`business` links; the model never supplies URLs.
+`openNow`, and `closesAt`. The renderer receives at most 10 open businesses,
+ordered by the category taxonomy and then by name, plus the total open count and
+discloses omitted entries ("Hay 3 negocios abiertos más."). When no visible
+business is open, the deterministic fallback is "No encontré negocios abiertos
+ahora." (or the English equivalent) and it never redirects to human support.
+Because directory replies are generated from evidence, they need no
+post-generation validation; the model never supplies URLs or identifiers. Every
+rendered business produces a deterministic `business` link.
 
 Day-specific questions are also supported. The intent layer extracts a weekday
 (Spanish or English, including plurals), a relative day (`hoy`, `mañana`,
@@ -262,19 +298,19 @@ Day-specific questions are also supported. The intent layer extracts a weekday
 normalized "el 24 12"). A date without an explicit year resolves to its next
 occurrence relative to the injected clock in `America/Mexico_City`;
 impossible dates such as "31 de febrero" are ignored. The builder keeps only
-businesses with hours that day and exposes that day's ranges, and the prompt
-receives a `requested_day` block instead of `open_now`. Relative days resolve in
-`America/Mexico_City`; "en la mañana", "de la mañana", "por la mañana" and "esta
-mañana" refer to today, not tomorrow. When the question
-also names a product ("¿qué tacos abren los domingos?"), the visible-product
-search filters the candidate business ids before the day filter. If the product
-search succeeds with zero matches, the assistant falls back to every business
-with hours that day, marks the evidence as a product-filter miss, and the prompt
-requires the model to say no product matched and list the day alternatives
-without claiming they sell it. A product search failure also falls back to all
-day businesses. Product matches that exist but have no hours that day keep the
-product-specific fallback. A day with no matching hours returns "No encontré
-negocios con horario ese día." rather than the current-open fallback.
+businesses with hours that day and exposes that day's ranges. Relative days
+resolve in `America/Mexico_City`; "en la mañana", "de la mañana", "por la mañana"
+and "esta mañana" refer to today, not tomorrow. When the question also names a
+product ("¿qué tacos abren los domingos?"), the visible-product search filters
+the candidate business ids before the day filter. If the product search succeeds
+with zero matches, the assistant falls back to every business with hours that
+day, marks the evidence as a product-filter miss, and the renderer says no
+product matched ("No encontré negocios que vendan \"taco\".") and lists the day
+alternatives without claiming they sell it. A product search failure also falls
+back to all day businesses, without the miss sentence. Product matches that
+exist but have no hours that day keep the product-specific fallback. A day with
+no matching hours returns "No encontré negocios con horario ese día." rather
+than the current-open fallback.
 
 Common chat typos are normalized before scope, intent and retrieval: `q`, `k`
 and `ke` become `que`; `bende`/`benden`/`bendes`/`bendo` become the `vende`
