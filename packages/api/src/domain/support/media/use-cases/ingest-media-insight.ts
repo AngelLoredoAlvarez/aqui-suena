@@ -185,6 +185,13 @@ export class IngestMediaInsight {
 
     await this.deps.insights.save(pending);
 
+    return this.ingest(context, pending);
+  }
+
+  private async ingest(
+    context: ResolvedContext,
+    pending: SaveMediaInsightInput,
+  ): Promise<IngestMediaInsightResult> {
     try {
       const object = await this.deps.storage.readObject(context.media.r2Key);
 
