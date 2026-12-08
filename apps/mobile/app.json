@@ -37,6 +37,14 @@
           "imageWidth": 140,
           "backgroundColor": "#0F1720"
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "abiFilters": ["arm64-v8a"]
+          }
+        }
       ]
     ],
     "extra": {
