@@ -39,21 +39,15 @@
           "backgroundColor": "#0F1720"
         }
       ],
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "abiFilters": ["arm64-v8a"]
-          }
-        }
-      ],
+      "expo-build-properties",
       [
         "expo-image-picker",
         {
           "photosPermission": "Aquí Suena needs access to your photos to attach images to the assistant.",
           "cameraPermission": false
         }
-      ]
+      ],
+      "./plugins/with-arm64-only"
     ],
     "extra": {
       "router": {

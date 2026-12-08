@@ -77,6 +77,9 @@ Caveats:
 - `targetSdk 36` blocks cleartext HTTP. Both endpoints must stay on HTTPS; a
   plain-HTTP override only works in a debug build.
 - There is no over-the-air update. Every endpoint or JS change needs a new APK.
+- The APK bundles only `arm64-v8a` (set by `reactNativeArchitectures` in
+  `apps/mobile/plugins/with-arm64-only.js`), so it installs on physical Android
+  devices but not on x86/x86_64 emulators. Emulator testing uses Expo Go.
 
 ## EAS Build (cloud)
 
@@ -109,9 +112,10 @@ eas build:run --platform android --latest
   has both.
 - The free plan has a monthly build quota. Check the current limits before
   relying on it for frequent builds.
-- Install the latest build on the emulator with
+- Install the latest build on a physical device with
   `eas build:run --platform android --latest`, or download the APK from the link
-  EAS prints.
+  EAS prints. The staging APK is arm64-v8a only, so it does not install on
+  x86/x86_64 emulators.
 - The local APK path is Android-only. The `staging` profile also builds iOS; see
   [iOS build](#ios-build-eas).
 
@@ -201,6 +205,13 @@ On Linux there is no simulator to run the result on.
 the iOS `Info.plist`. The native driver also calls
 `setAudioModeAsync({ shouldPlayInBackground: true })`, so playback continues
 when the app leaves the foreground. Lock screen controls are optional on iOS.
+
+### Permissions
+
+`expo-image-picker` sets `NSPhotoLibraryUsageDescription` so the assistant can
+attach images from the photo library. The camera and microphone permissions are
+disabled (`cameraPermission: false` on the picker, `microphonePermission: false`
+on `expo-audio`) because the app only reads photos and never records.
 
 ### iOS caveats
 
