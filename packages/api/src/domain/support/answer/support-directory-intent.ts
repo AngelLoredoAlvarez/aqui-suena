@@ -11,6 +11,10 @@ const DIRECTORY_OR_HOURS_PATTERNS: readonly RegExp[] = [
   /\bwho(?:'s| is) open\b/u,
 ];
 
+const DINING_PATTERNS: readonly RegExp[] = [
+  /\b(desayunar|desayuno|almorzar|almuerzo|comer|cenar|cena)\b/u,
+];
+
 const APP_CONTEXT =
   /\b(app|aplicacion|soporte|support|cuenta|account|suscripcion|subscription|plan|planes|factura|invoice|pago|payment|billing)\b/u;
 
@@ -288,6 +292,7 @@ export function isDirectoryOrHoursQuestion(message: string): boolean {
 
   return (
     LISTING_PATTERNS.some((pattern) => pattern.test(text)) ||
-    DIRECTORY_OR_HOURS_PATTERNS.some((pattern) => pattern.test(text))
+    DIRECTORY_OR_HOURS_PATTERNS.some((pattern) => pattern.test(text)) ||
+    DINING_PATTERNS.some((pattern) => pattern.test(text))
   );
 }

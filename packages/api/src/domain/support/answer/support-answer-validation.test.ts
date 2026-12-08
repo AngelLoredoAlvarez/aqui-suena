@@ -184,6 +184,22 @@ describe("validateSupportAnswer", () => {
     expect(result.violations).toEqual([]);
   });
 
+  it("accepts directory hours and closing time in 12-hour format", () => {
+    const result = validateDirectory(
+      "Tacos El Profe está abierto ahora. Cierra a las 3:00 PM; su horario es de 9:00 AM a 3:00 PM.",
+    );
+
+    expect(result.valid).toBe(true);
+    expect(result.violations).toEqual([]);
+  });
+
+  it("rejects a 12-hour directory closing time that is not in the evidence", () => {
+    const result = validateDirectory("Tacos El Profe cierra a las 6:00 PM.");
+
+    expect(result.valid).toBe(false);
+    expect(result.violations).toContain("time:18:00");
+  });
+
   it("rejects a directory closing time that is not in the evidence", () => {
     const result = validateDirectory("Tacos El Profe cierra a las 18:00.");
 
@@ -235,6 +251,38 @@ describe("validateSupportAnswer", () => {
 
     expect(result.valid).toBe(true);
     expect(result.violations).toEqual([]);
+  });
+
+  it("accepts business-profile hours in 12-hour format with a. m. and p. m.", () => {
+    const result = validateBusinessProfile(
+      "Repostería La Dulce abre de 9:00 a. m. a 3:00 p. m.; son las 12:00.",
+    );
+
+    expect(result.valid).toBe(true);
+    expect(result.violations).toEqual([]);
+  });
+
+  it("normalizes noon and midnight in 12-hour business-profile replies", () => {
+    const noon = validateBusinessProfile(
+      "Repostería La Dulce cierra a las 12:00 PM.",
+      businessProfileEntry({ closesAt: "12:00" }),
+    );
+
+    expect(noon.valid).toBe(true);
+
+    const midnight = validateBusinessProfile(
+      "Repostería La Dulce cierra a las 12:00 AM.",
+      businessProfileEntry({ closesAt: "00:00" }),
+    );
+
+    expect(midnight.valid).toBe(true);
+  });
+
+  it("rejects an invented 12-hour business-profile time", () => {
+    const result = validateBusinessProfile("Repostería La Dulce cierra a las 8:00 PM.");
+
+    expect(result.valid).toBe(false);
+    expect(result.violations).toContain("time:20:00");
   });
 
   it("rejects an invented business-profile time", () => {
@@ -310,73 +358,5 @@ describe("validateSupportAnswer", () => {
     const result = validate("Trabaja desde 2024-2026.", [entry()]);
 
     expect(result.valid).toBe(true);
-  });
-
-  it("accepts prices and phones from product search evidence", () => {
-    const result = validateSupportAnswer(
-      "Tacos El Profe tiene Taco de pastor a $25.00 MXN. Llama al 555 1234.",
-      {
-        evidence: {
-          entries: [],
-          productMatches: {
-            entries: [
-              {
-                businessId: "biz-tacos",
-                businessName: "Tacos El Profe",
-                businessCategory: "food",
-                businessAddress: null,
-                businessPhone: "555-1234",
-                products: [
-                  {
-                    productId: "prod-pastor",
-                    name: "Taco de pastor",
-                    description: "Con piña",
-                    price: 2500,
-                  },
-                ],
-                totalProducts: 1,
-              },
-            ],
-            totalBusinesses: 1,
-          },
-        },
-        plans,
-      },
-    );
-
-    expect(result.valid).toBe(true);
-  });
-
-  it("rejects a price absent from product search evidence", () => {
-    const result = validateSupportAnswer("Tacos El Profe tiene Taco de pastor a $99.00 MXN.", {
-      evidence: {
-        entries: [],
-        productMatches: {
-          entries: [
-            {
-              businessId: "biz-tacos",
-              businessName: "Tacos El Profe",
-              businessCategory: "food",
-              businessAddress: null,
-              businessPhone: null,
-              products: [
-                {
-                  productId: "prod-pastor",
-                  name: "Taco de pastor",
-                  description: "Con piña",
-                  price: 2500,
-                },
-              ],
-              totalProducts: 1,
-            },
-          ],
-          totalBusinesses: 1,
-        },
-      },
-      plans,
-    });
-
-    expect(result.valid).toBe(false);
-    expect(result.violations).toContain("price:99");
   });
 });

@@ -482,7 +482,7 @@ describe("AnswerSupportQuestion", () => {
     );
   });
 
-  it("limits the highlighted block to businesses that sell the queried product", async () => {
+  it("renders the product business without duplicating it in the highlighted block", async () => {
     const productCatalog = new FakeProductCatalog();
     productCatalog.results = [
       visibleProduct({
@@ -494,15 +494,14 @@ describe("AnswerSupportQuestion", () => {
     ];
 
     const { useCase, answer } = fixture({ productCatalog });
-    answer.reply = "En Taqueria Casa Rosa hay tacos al pastor a $120.00 MXN.";
 
     const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
 
     expect(productCatalog.calls).toEqual([productQuery("tacos")]);
-    expect(result.reply).toContain("Otras opciones destacadas");
+    expect(answer.calls).toHaveLength(0);
     expect(result.reply).toContain("Pizzeria Napoli");
-    expect(result.reply).toContain("Taco de pastor");
-    expect(result.reply).not.toContain("Plomeria Ruiz");
+    expect(result.reply).not.toContain("Producto:");
+    expect(result.reply).not.toContain("Otras opciones destacadas");
   });
 
   it("limits the highlighted block to businesses that sell the queried category", async () => {
@@ -526,8 +525,9 @@ describe("AnswerSupportQuestion", () => {
     });
 
     expect(productCatalog.calls).toEqual([productQuery("dame los negocios que vendan postres")]);
+    expect(answer.calls).toHaveLength(0);
     expect(result.reply).toContain("Pizzeria Napoli");
-    expect(result.reply).toContain("Pastel de chocolate");
+    expect(result.reply).not.toContain("Producto:");
     expect(result.reply).not.toContain("Plomeria Ruiz");
   });
 
@@ -548,7 +548,6 @@ describe("AnswerSupportQuestion", () => {
     productCatalog.results = [visibleProduct()];
 
     const { useCase, answer } = fixture({ productCatalog });
-    answer.reply = "Tacos El Profe vende Taco de pastor a $25.00 MXN.";
 
     const result = await useCase.execute({
       message: "dame la lista de negocios que vendan tacos",
@@ -558,20 +557,17 @@ describe("AnswerSupportQuestion", () => {
     expect(productCatalog.calls).toEqual([
       productQuery("dame la lista de negocios que vendan tacos"),
     ]);
-    expect(answer.calls[0]?.system).toContain("Productos encontrados");
-    expect(answer.calls[0]?.system).toContain("Tacos El Profe");
+    expect(answer.calls).toHaveLength(0);
     expect(result.reply).toContain("Tacos El Profe");
-    expect(result.reply).not.toContain("Otras opciones destacadas");
-    expect(result.links).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          kind: "product",
-          businessId: "biz-tacos",
-          productId: "prod-pastor",
-          channel: "organic",
-        }),
-      ]),
-    );
+    expect(result.reply).not.toContain("Producto:");
+    expect(result.links).toEqual([
+      expect.objectContaining({
+        kind: "business",
+        businessId: "biz-tacos",
+        label: "Tacos El Profe",
+        channel: "organic",
+      }),
+    ]);
   });
 
   it("searches the catalog for a desire-phrased product request", async () => {
@@ -589,7 +585,6 @@ describe("AnswerSupportQuestion", () => {
     ];
 
     const { useCase, answer } = fixture({ productCatalog });
-    answer.reply = "Lonchería Sofía vende Torta de milanesa a $75.00 MXN.";
 
     const result = await useCase.execute({
       message: "quiero una torta de milanesa",
@@ -597,10 +592,127 @@ describe("AnswerSupportQuestion", () => {
     });
 
     expect(productCatalog.calls).toEqual([productQuery("quiero una torta de milanesa")]);
-    expect(answer.calls[0]?.system).toContain("Productos encontrados");
-    expect(answer.calls[0]?.system).toContain("Lonchería Sofía");
-    expect(answer.calls[0]?.system).toContain("Torta de milanesa");
+    expect(answer.calls).toHaveLength(0);
     expect(result.reply).toContain("Lonchería Sofía");
+    expect(result.reply).not.toContain("Producto:");
+  });
+
+  it("adds directory hours to product results and does not call the model", async () => {
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [visibleProduct()];
+
+    const directory = new FakeDirectory();
+    directory.evidence = {
+      entries: [directoryEntry({ businessId: "biz-tacos", businessName: "Tacos El Profe" })],
+      totalOpen: 1,
+      listing: true,
+    };
+
+    const { useCase, answer } = fixture({ productCatalog, directory });
+
+    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+
+    expect(answer.calls).toHaveLength(0);
+    expect(directory.calls[0]).toEqual({
+      businessIds: new Set(["biz-tacos"]),
+      listing: true,
+    });
+    expect(result.reply).toContain("Horarios: lun 9:00 AM–3:00 PM; cerrado dom, mar–sáb");
+    expect(result.reply).not.toContain("Producto:");
+  });
+
+  it("skips plan retrieval for directory answers", async () => {
+    let planCalls = 0;
+    const answer = new FakeAnswer();
+    const directory = new FakeDirectory();
+
+    directory.evidence = { entries: [directoryEntry()], totalOpen: 1 };
+
+    const useCase = new AnswerSupportQuestion({
+      plans: {
+        retrieve: async () => {
+          planCalls += 1;
+
+          return plans;
+        },
+      },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory,
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "¿qué negocios abren ahora?",
+      locale: "es",
+    });
+
+    expect(planCalls).toBe(0);
+    expect(answer.calls).toHaveLength(0);
+    expect(result.fallback).toBe(false);
+  });
+
+  it("retrieves plans for non-directory answers", async () => {
+    let planCalls = 0;
+    const answer = new FakeAnswer();
+
+    const useCase = new AnswerSupportQuestion({
+      plans: {
+        retrieve: async () => {
+          planCalls += 1;
+
+          return plans;
+        },
+      },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({ message: "¿qué planes hay?", locale: "es" });
+
+    expect(planCalls).toBe(1);
+    expect(answer.calls).toHaveLength(1);
+    expect(result.fallback).toBe(false);
+  });
+
+  it("keeps plan retrieval for a business profile with hours wording", async () => {
+    let planCalls = 0;
+    const answer = new FakeAnswer();
+    answer.reply = "Repostería La Dulce vende Pastel de chocolate a $250.00 MXN.";
+    const directory = new FakeDirectory();
+
+    const useCase = new AnswerSupportQuestion({
+      plans: {
+        retrieve: async () => {
+          planCalls += 1;
+
+          return plans;
+        },
+      },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory,
+      profile: {
+        async build() {
+          return { entries: [businessProfileEntry()] };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "¿qué vende Repostería La Dulce y su horario?",
+      locale: "es",
+    });
+
+    expect(planCalls).toBe(1);
+    expect(answer.calls).toHaveLength(1);
+    expect(directory.calls).toHaveLength(0);
+    expect(result.fallback).toBe(false);
   });
 
   it("does not search the product catalog for a billing question", async () => {
@@ -646,13 +758,39 @@ describe("AnswerSupportQuestion", () => {
       flags: { isEnabled: async () => true },
     });
 
-    answer.reply = "Estos son los negocios del directorio: Lonchería Sofía.";
-
     const result = await useCase.execute({ message: "¿qué negocios hay?", locale: "es" });
 
     expect(directory.calls[0]).toMatchObject({ listing: true });
-    expect(answer.calls[0]?.system).toContain("listing: true");
+    expect(answer.calls).toHaveLength(0);
     expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Directorio de negocios:");
+    expect(result.reply).toContain("‣ Lonchería Sofía |");
+    expect(result.reply).toContain("Horarios:");
+  });
+
+  it.each([
+    "quiero desayunar tacos",
+    "quiero comer tacos",
+    "quiero cenar tacos",
+    "quiero almorzar tacos",
+  ])("routes %s to open businesses that sell the product", async (message) => {
+    const directory = new FakeDirectory();
+    directory.evidence = { entries: [directoryEntry()], totalOpen: 1 };
+
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [visibleProduct()];
+
+    const { useCase, answer } = fixture({ directory, productCatalog });
+
+    const result = await useCase.execute({ message, locale: "es" });
+
+    expect(productCatalog.calls[0]?.terms).toEqual(["taco"]);
+    expect(directory.calls[0]).toEqual({ businessIds: new Set(["biz-tacos"]) });
+    expect(answer.calls).toHaveLength(0);
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Estos negocios están abiertos ahora:");
+    expect(result.reply).toContain("Tacos El Profe");
+    expect(result.reply).toContain("Abre hasta las 3:00 PM");
   });
 
   it("returns the empty-directory fallback for a listing", async () => {
@@ -679,7 +817,23 @@ describe("AnswerSupportQuestion", () => {
     const answer = new FakeAnswer();
     const directory = new FakeDirectory();
 
-    directory.evidence = { entries: [directoryEntry()], totalOpen: 1, requestedDay: 4 };
+    directory.evidence = {
+      entries: [
+        directoryEntry({
+          hours: [
+            {
+              id: "hour-thursday",
+              businessId: "biz-open",
+              day: 4,
+              openMinute: 540,
+              closeMinute: 900,
+            },
+          ],
+        }),
+      ],
+      totalOpen: 1,
+      requestedDay: 4,
+    };
 
     const useCase = new AnswerSupportQuestion({
       plans: { retrieve: async () => plans },
@@ -691,15 +845,16 @@ describe("AnswerSupportQuestion", () => {
       now: () => new Date("2026-12-07T18:00:00Z"),
     });
 
-    answer.reply = "El 24 de diciembre abren Tacos El Profe de 9:00 a 15:00.";
-
     const result = await useCase.execute({
       message: "¿qué negocios abren el 24 de diciembre?",
       locale: "es",
     });
 
     expect(directory.calls[0]).toMatchObject({ day: 4 });
+    expect(answer.calls).toHaveLength(0);
     expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Horarios del jueves:");
+    expect(result.reply).toContain("Horarios: 9:00 AM–3:00 PM");
   });
 
   it("answers a requested day with schedules instead of the current-open fallback", async () => {
@@ -728,7 +883,6 @@ describe("AnswerSupportQuestion", () => {
     productCatalog.results = [visibleProduct()];
 
     const { useCase, answer } = fixture({ directory, productCatalog });
-    answer.reply = "Tacos El Profe abre los domingos de 9:00 a 15:00.";
 
     const result = await useCase.execute({
       message: "¿qué tacos abren los domingos?",
@@ -737,10 +891,10 @@ describe("AnswerSupportQuestion", () => {
 
     expect(result.fallback).toBe(false);
     expect(directory.calls).toEqual([{ day: 0, businessIds: new Set(["biz-tacos"]) }]);
-    expect(answer.calls[0]?.system).toContain("Horarios del domingo");
-    expect(answer.calls[0]?.system).toContain("day: domingo");
-    expect(answer.calls[0]?.system).toContain("Si requested_day está presente");
+    expect(answer.calls).toHaveLength(0);
+    expect(result.reply).toContain("Horarios del domingo:");
     expect(result.reply).toContain("Tacos El Profe");
+    expect(result.reply).toContain("Horarios: 9:00 AM–3:00 PM");
   });
 
   it("uses a day-specific fallback when no business has hours that day", async () => {
@@ -970,7 +1124,7 @@ describe("AnswerSupportQuestion", () => {
       metrics,
     });
 
-    const result = await useCase.execute({ message: "¿dónde hay pizza?", locale: "es" });
+    const result = await useCase.execute({ message: "¿dónde hay comida?", locale: "es" });
 
     expect(result.reply).toContain("Pizzeria Napoli");
     expect(result.reply).not.toContain("Otras opciones destacadas");
@@ -1472,8 +1626,6 @@ describe("AnswerSupportQuestion", () => {
 
     const metrics = new FakeMetrics();
 
-    answer.reply = "Tacos El Profe está abierto ahora y cierra a las 15:00.";
-
     const useCase = new AnswerSupportQuestion({
       plans: { retrieve: async () => plans },
       media: { retrieve: async () => [] },
@@ -1490,7 +1642,9 @@ describe("AnswerSupportQuestion", () => {
     });
 
     expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Estos negocios están abiertos ahora:");
     expect(result.reply).toContain("Tacos El Profe");
+    expect(result.reply).toContain("Abre hasta las 3:00 PM");
     expect(result.links).toEqual([
       {
         kind: "business",
@@ -1499,11 +1653,7 @@ describe("AnswerSupportQuestion", () => {
         channel: "organic",
       },
     ]);
-    expect(answer.calls).toHaveLength(1);
-    expect(answer.calls[0]?.system).toContain("Tacos El Profe");
-    expect(answer.calls[0]?.system).toContain("current_local_time: 2026-12-05 12:00");
-    expect(answer.calls[0]?.system).toContain("open_now: true");
-    expect(answer.calls[0]?.system).not.toContain("No se encontró evidencia de media");
+    expect(answer.calls).toHaveLength(0);
     expect(metrics.events).toEqual([]);
   });
 
@@ -1708,12 +1858,12 @@ describe("AnswerSupportQuestion", () => {
       locale: "es",
     });
 
-    const system = answer.calls[0]?.system ?? "";
-
     expect(profileCalls).toBe(1);
     expect(directory.calls).toHaveLength(1);
-    expect(system).toContain("Lonchería Sofía");
+    expect(answer.calls).toHaveLength(0);
     expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Lonchería Sofía");
+    expect(result.reply).toContain("Teléfono: +525512345678");
   });
 
   it("formats the model reply before returning it", async () => {
@@ -1947,7 +2097,7 @@ describe("AnswerSupportQuestion", () => {
     expect(directoryCalls).toBe(0);
   });
 
-  it("rejects a directory answer that invents a closing time", async () => {
+  it("renders the closing time from the directory evidence", async () => {
     const answer = new FakeAnswer();
 
     answer.reply = "Tacos El Profe cierra a las 18:00.";
@@ -1970,9 +2120,18 @@ describe("AnswerSupportQuestion", () => {
       locale: "es",
     });
 
-    expect(result.fallback).toBe(true);
-    expect(result.reply).toContain("No tengo evidencia suficiente");
-    expect(result.links).toEqual([]);
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Abre hasta las 3:00 PM");
+    expect(result.reply).not.toContain("18:00");
+    expect(answer.calls).toHaveLength(0);
+    expect(result.links).toEqual([
+      {
+        kind: "business",
+        businessId: "biz-open",
+        label: "Tacos El Profe",
+        channel: "organic",
+      },
+    ]);
   });
 
   it("fails open when the moderation provider throws", async () => {
@@ -2008,12 +2167,15 @@ describe("AnswerSupportQuestion relative days and product filter misses", () => 
   it("uses tomorrow's weekday for a relative day question", async () => {
     const directory = new FakeDirectory();
 
-    directory.evidence = { entries: [directoryEntry()], totalOpen: 1, requestedDay: 1 };
+    directory.evidence = {
+      entries: [directoryEntry()],
+      totalOpen: 1,
+      requestedDay: 1,
+      productFilterMiss: true,
+    };
 
     const products = new FakeProductCatalog();
     const answer = new FakeAnswer();
-
-    answer.reply = "Tacos El Profe abre el lunes de 9:00 a 15:00.";
 
     const useCase = new AnswerSupportQuestion({
       plans: { retrieve: async () => plans },
@@ -2034,7 +2196,9 @@ describe("AnswerSupportQuestion relative days and product filter misses", () => 
     expect(result.fallback).toBe(false);
     expect(products.calls[0]?.terms).toEqual(["taco"]);
     expect(directory.calls[0]).toMatchObject({ day: 1, productFilterMiss: true });
-    expect(answer.calls[0]?.system).toContain("Filtro de producto: sin coincidencias.");
+    expect(answer.calls).toHaveLength(0);
+    expect(result.reply).toContain('No encontré negocios que vendan "taco".');
+    expect(result.reply).toContain("Estos negocios tienen horario el lunes:");
   });
 
   it("keeps the product-specific fallback when products exist but none has that day", async () => {
@@ -2171,15 +2335,13 @@ describe("AnswerSupportQuestion conversation context", () => {
     });
 
     await useCase.execute({
-      message: "¿Y los que están a domicilio?",
+      message: "¿Qué planes hay?",
       locale: "es",
       history,
     });
 
     expect(answer.calls[0]?.history).toEqual(history);
-    expect(answer.calls[0]?.user).toBe(
-      "<user_message>¿Y los que están a domicilio?</user_message>",
-    );
+    expect(answer.calls[0]?.user).toBe("<user_message>¿Qué planes hay?</user_message>");
   });
 
   it("does not carry the previous turn into a standalone question", async () => {

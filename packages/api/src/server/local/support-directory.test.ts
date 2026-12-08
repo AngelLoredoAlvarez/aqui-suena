@@ -132,21 +132,20 @@ describe("support directory over local SQLite", () => {
 
     expect(mediaInsights.total).toBe(0);
     expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Estos negocios están abiertos ahora:");
     expect(result.reply).toContain("Tacos El Profe");
-    expect(result.links).toEqual([
-      {
-        kind: "business",
-        businessId: "biz-tacos",
-        label: "Tacos El Profe",
-        channel: "organic",
-      },
-    ]);
-    expect(answer.calls).toHaveLength(1);
-    expect(answer.calls[0]?.system).toContain("current_local_time: 2026-12-05 12:00");
-    expect(answer.calls[0]?.system).toContain("open_now: true");
+    expect(answer.calls).toHaveLength(0);
+    expect(result.links).toHaveLength(OPEN_BUSINESSES.length);
+    expect(result.links).toContainEqual({
+      kind: "business",
+      businessId: "biz-tacos",
+      label: "Tacos El Profe",
+      channel: "organic",
+    });
 
     for (const [, name] of CLOSED_BUSINESSES) {
-      expect(answer.calls[0]?.system).not.toContain(name);
+      expect(result.reply).not.toContain(name);
+      expect(result.links).not.toContainEqual(expect.objectContaining({ label: name }));
     }
   });
 });

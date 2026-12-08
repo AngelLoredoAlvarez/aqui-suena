@@ -4,7 +4,6 @@ import type {
   SupportDirectoryEntry,
   SupportEvidenceEntry,
   SupportEvidencePack,
-  SupportProductMatchEntry,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
 
 export type SupportAnswerValidationInput = {
@@ -28,7 +27,7 @@ const DATE_PATTERN = /^(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]
 
 const YEAR_RANGE_PATTERN = /^\d{4}\s*[-–]\s*\d{4}$/;
 
-const TIME_PATTERN = /\b([01]?\d|2[0-3]):([0-5]\d)\b/g;
+const TIME_PATTERN = /\b([01]?\d|2[0-3]):([0-5]\d)(?:\s*([AaPp])(?:\.\s*[Mm]\.?|[Mm]))?(?![0-9])/gu;
 
 function amounts(text: string): number[] {
   const result: number[] = [];
@@ -74,8 +73,12 @@ function times(text: string): string[] {
   const result: string[] = [];
 
   for (const match of text.matchAll(TIME_PATTERN)) {
-    const hour = Number(match[1]);
+    let hour = Number(match[1]);
     const minute = match[2] ?? "00";
+    const period = match[3]?.toUpperCase();
+
+    if (period === "P" && hour < 12) hour += 12;
+    if (period === "A" && hour === 12) hour = 0;
 
     result.push(`${hour}:${minute}`);
   }
@@ -122,23 +125,9 @@ function businessProfileText(entry: SupportBusinessProfileEntry): string {
   ].join(" ");
 }
 
-function productMatchText(entry: SupportProductMatchEntry): string {
-  const productText = entry.products
-    .map((product) => `${product.name} ${product.description ?? ""}`)
-    .join(" ");
-
-  return [
-    entry.businessName,
-    entry.businessAddress ?? "",
-    entry.businessPhone ?? "",
-    productText,
-  ].join(" ");
-}
-
 function evidenceAmounts(
   entries: readonly SupportEvidenceEntry[],
   profiles: readonly SupportBusinessProfileEntry[],
-  productMatches: readonly SupportProductMatchEntry[],
   plans: readonly Plan[],
 ): Set<number> {
   const result = new Set<number>();
@@ -172,16 +161,6 @@ function evidenceAmounts(
     }
   }
 
-  for (const match of productMatches) {
-    for (const product of match.products) {
-      result.add(product.price / 100);
-    }
-
-    for (const amount of amounts(productMatchText(match))) {
-      result.add(amount);
-    }
-  }
-
   return result;
 }
 
@@ -193,7 +172,6 @@ function evidencePhones(
   entries: readonly SupportEvidenceEntry[],
   directory: readonly SupportDirectoryEntry[],
   profiles: readonly SupportBusinessProfileEntry[],
-  productMatches: readonly SupportProductMatchEntry[],
 ): string[] {
   const result: string[] = [];
 
@@ -219,14 +197,6 @@ function evidencePhones(
     }
 
     result.push(...phoneDigits(businessProfileText(profile)));
-  }
-
-  for (const match of productMatches) {
-    if (match.businessPhone !== null) {
-      result.push(match.businessPhone.replace(/\D/g, ""));
-    }
-
-    result.push(...phoneDigits(productMatchText(match)));
   }
 
   return result;
@@ -303,7 +273,6 @@ function evidenceBusinessIds(
   entries: readonly SupportEvidenceEntry[],
   directory: readonly SupportDirectoryEntry[],
   profiles: readonly SupportBusinessProfileEntry[],
-  productMatches: readonly SupportProductMatchEntry[],
 ): Set<string> {
   const result = new Set<string>();
 
@@ -328,14 +297,6 @@ function evidenceBusinessIds(
     }
   }
 
-  for (const match of productMatches) {
-    result.add(match.businessId.toLowerCase());
-
-    for (const product of match.products) {
-      result.add(product.productId.toLowerCase());
-    }
-  }
-
   return result;
 }
 
@@ -349,25 +310,13 @@ export function validateSupportAnswer(
 
   const profiles = input.evidence.businessProfiles?.entries ?? [];
 
-  const productMatches = input.evidence.productMatches?.entries ?? [];
+  const allowedAmounts = evidenceAmounts(input.evidence.entries, profiles, input.plans);
 
-  const allowedAmounts = evidenceAmounts(
-    input.evidence.entries,
-    profiles,
-    productMatches,
-    input.plans,
-  );
-
-  const allowedPhones = evidencePhones(input.evidence.entries, directory, profiles, productMatches);
+  const allowedPhones = evidencePhones(input.evidence.entries, directory, profiles);
 
   const allowedTimes = evidenceTimes(input.evidence.entries, directory, profiles);
 
-  const allowedBusinessIds = evidenceBusinessIds(
-    input.evidence.entries,
-    directory,
-    profiles,
-    productMatches,
-  );
+  const allowedBusinessIds = evidenceBusinessIds(input.evidence.entries, directory, profiles);
 
   for (const amount of amounts(reply)) {
     if (!allowedAmounts.has(amount)) {

@@ -48,6 +48,23 @@ describe("resolveSupportIntent", () => {
     expect(intent.productSearchQuery?.terms).toContain("taco");
   });
 
+  it.each([
+    "quiero desayunar tacos",
+    "quiero comer tacos",
+    "quiero cenar tacos",
+    "quiero almorzar tacos",
+  ])("routes %s to the directory with its product query", (message) => {
+    const intent = resolveSupportIntent(message, {
+      profile: true,
+      directory: true,
+    });
+
+    expect(intent.wantsDirectory).toBe(true);
+    expect(intent.product).toBe(false);
+    expect(intent.directoryProductQuery?.terms).toEqual(["taco"]);
+    expect(intent.productSearchQuery?.terms).toEqual(["taco"]);
+  });
+
   it("resolves to no queries for a message with no intent", () => {
     const intent = resolveSupportIntent("hola", { profile: true, directory: true });
 
