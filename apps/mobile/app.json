@@ -27,7 +27,8 @@
       [
         "expo-audio",
         {
-          "recordAudioAndroid": false
+          "recordAudioAndroid": false,
+          "microphonePermission": false
         }
       ],
       [
@@ -44,6 +45,13 @@
           "android": {
             "abiFilters": ["arm64-v8a"]
           }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Aquí Suena needs access to your photos to attach images to the assistant.",
+          "cameraPermission": false
         }
       ]
     ],
