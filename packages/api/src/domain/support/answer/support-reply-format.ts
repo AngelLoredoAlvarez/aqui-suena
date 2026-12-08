@@ -1,5 +1,6 @@
 const BULLET_PREFIX = /^\s*(?:[-*+]|•)\s+/u;
 const BUSINESS_BULLET_PREFIX = /^\s*‣\s+/u;
+const FEATURED_BULLET_PREFIX = /^\s*★\s+/u;
 const ORDERED_PREFIX = /^\s*(\d{1,3})[.)]\s+/u;
 const HEADING_PREFIX = /^\s*#{1,6}\s+/u;
 const BLOCKQUOTE_PREFIX = /^\s*>{1,}\s?/u;
@@ -72,6 +73,12 @@ function formatSegment(segment: string): FormattedLine {
     return { kind: "ordered", text: `${ordered[1]}. ${text}` };
   }
 
+  if (FEATURED_BULLET_PREFIX.test(segment)) {
+    const text = stripInlineMarkdown(segment.replace(FEATURED_BULLET_PREFIX, "")).trim();
+
+    return { kind: "bullet", text: `★ ${text}` };
+  }
+
   if (BUSINESS_BULLET_PREFIX.test(segment)) {
     const text = stripInlineMarkdown(segment.replace(BUSINESS_BULLET_PREFIX, "")).trim();
 
@@ -99,6 +106,10 @@ function formatLine(rawLine: string): FormattedLine[] {
   }
 
   const withoutQuote = line.replace(BLOCKQUOTE_PREFIX, "");
+
+  if (FEATURED_BULLET_PREFIX.test(withoutQuote)) {
+    return [formatSegment(withoutQuote)];
+  }
 
   return splitInlineList(withoutQuote).map((segment) => formatSegment(segment));
 }

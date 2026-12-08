@@ -15,6 +15,7 @@ import type {
 import { resolveSupportIntent } from "@aqui-suena/api/domain/support/answer/resolve-support-intent";
 import type { SupportAnswerModel } from "@aqui-suena/api/domain/support/answer/support-answer-model";
 import { validateSupportAnswer } from "@aqui-suena/api/domain/support/answer/support-answer-validation";
+import { businessLocationDetails } from "@aqui-suena/api/domain/support/answer/support-business-format";
 import { normalizeSupportText } from "@aqui-suena/api/domain/support/answer/support-chat-text";
 import {
   DEFAULT_SUPPORT_TIME_ZONE,
@@ -756,12 +757,19 @@ export class AnswerSupportQuestion {
         entry.caption;
 
       if (summary === null) {
-        return `- ${entry.businessName} · ${label}`;
+        return `★ ${entry.businessName} | ${label}`;
       }
 
       const clean = summary.replace(/\s+/g, " ").trim().slice(0, BLOCK_SUMMARY_LIMIT);
 
-      return `- ${entry.businessName} · ${clean} · ${label}`;
+      const parts = [
+        entry.businessName,
+        clean,
+        ...businessLocationDetails(entry, locale),
+        label,
+      ].map((part) => part.replace(/\|/gu, "·"));
+
+      return `★ ${parts.join(" | ")}`;
     });
 
     return `\n\n${title}:\n${lines.join("\n")}`;

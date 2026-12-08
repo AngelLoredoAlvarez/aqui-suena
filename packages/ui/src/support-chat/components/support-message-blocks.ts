@@ -11,6 +11,9 @@ export type SupportMessageUnorderedListBlock = {
 export type SupportMessageBusinessItem = {
   readonly name: string;
   readonly details: readonly string[];
+  readonly featured?: boolean;
+  readonly badge?: string;
+  readonly summary?: string;
 };
 
 export type SupportMessageBusinessListBlock = {
@@ -36,11 +39,15 @@ export type SupportMessageBlock =
 
 const BULLET_LINE = /^•\s+(.*)$/u;
 const BUSINESS_BULLET_LINE = /^‣\s+(.*)$/u;
+const FEATURED_BULLET_LINE = /^★\s+(.*)$/u;
 const ORDERED_LINE = /^(\d{1,3})\.\s+(.*)$/u;
 
 type MutableBusinessItem = {
   readonly name: string;
   readonly details: string[];
+  readonly featured?: boolean;
+  readonly badge?: string;
+  readonly summary?: string;
 };
 
 type MutableList =
@@ -91,6 +98,33 @@ export function parseSupportMessageBlocks(text: string): readonly SupportMessage
       }
 
       list.items.push((bullet[1] ?? "").trim());
+
+      continue;
+    }
+
+    const featuredBullet = FEATURED_BULLET_LINE.exec(line);
+
+    if (featuredBullet !== null) {
+      flushParagraph();
+
+      if (list?.kind !== "business-list") {
+        flushList();
+        list = { kind: "business-list", items: [] };
+      }
+
+      const parts = (featuredBullet[1] ?? "").split(" | ").map((part) => part.trim());
+      const name = parts[0] ?? "";
+      const badge = parts.length > 1 ? parts[parts.length - 1] : undefined;
+      const middle = parts.slice(1, -1);
+      const summary = middle[0];
+
+      list.items.push({
+        name,
+        details: middle.slice(1),
+        ...(summary !== undefined && summary.length > 0 ? { summary } : {}),
+        ...(badge !== undefined && badge.length > 0 ? { badge } : {}),
+        featured: true,
+      });
 
       continue;
     }

@@ -44,6 +44,29 @@ describe("parseSupportMessageBlocks", () => {
     ]);
   });
 
+  it("parses a featured business list", () => {
+    expect(
+      parseSupportMessageBlocks(
+        "Otras opciones destacadas:\n★ Napoli | Pizza | Dirección: Calle 1 | Destacado\n★ Tacos | Destacado",
+      ),
+    ).toEqual([
+      { kind: "paragraph", text: "Otras opciones destacadas:" },
+      {
+        kind: "business-list",
+        items: [
+          {
+            name: "Napoli",
+            summary: "Pizza",
+            details: ["Dirección: Calle 1"],
+            badge: "Destacado",
+            featured: true,
+          },
+          { name: "Tacos", details: [], badge: "Destacado", featured: true },
+        ],
+      },
+    ]);
+  });
+
   it("parses an ordered list", () => {
     expect(parseSupportMessageBlocks("1. Uno\n2. Dos")).toEqual([
       {
