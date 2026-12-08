@@ -319,17 +319,37 @@ function fixture(
         "med-commerce",
         entry("med-commerce", "biz-commerce", "commerce", {
           businessName: "Pizzeria Napoli",
+          businessAddress: "Av. Hidalgo 45",
           flyerId: "flyer-commerce",
           productName: "Pizza napolitana",
           productPrice: 15000,
+          hours: [
+            {
+              id: "hour-commerce",
+              businessId: "biz-commerce",
+              day: 1,
+              openMinute: 600,
+              closeMinute: 1320,
+            },
+          ],
         }),
       ],
       [
         "med-trades",
         entry("med-trades", "biz-trades", "trades", {
           businessName: "Plomeria Ruiz",
+          businessAddress: "Av. Hidalgo 45",
           flyerId: "flyer-trades",
           workTitle: "Reparación de fuga",
+          hours: [
+            {
+              id: "hour-trades",
+              businessId: "biz-trades",
+              day: 1,
+              openMinute: 600,
+              closeMinute: 1320,
+            },
+          ],
         }),
       ],
     ]),
@@ -441,8 +461,12 @@ describe("AnswerSupportQuestion", () => {
 
     expect(result.fallback).toBe(false);
     expect(result.reply).toContain("Otras opciones destacadas");
-    expect(result.reply).toContain("Pizzeria Napoli");
-    expect(result.reply).toContain("Plomeria Ruiz");
+    expect(result.reply).toContain("★ Pizzeria Napoli");
+    expect(result.reply).toContain("★ Plomeria Ruiz");
+    expect(result.reply).toContain("Pizza napolitana");
+    expect(result.reply).toContain("Reparación de fuga");
+    expect(result.reply).toContain("Dirección: Av. Hidalgo 45");
+    expect(result.reply).toContain("Horarios: lun 10:00 AM–10:00 PM");
     expect(result.reply).toContain("Destacado");
     expect(result.reply.indexOf("Pizzeria Napoli")).toBeLessThan(
       result.reply.indexOf("Plomeria Ruiz"),

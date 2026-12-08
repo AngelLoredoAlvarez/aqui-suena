@@ -141,15 +141,25 @@ function SupportMessageBubble({
 
   const isWideAssistant = !isUser && hasLinks;
 
+  const blocks = parseSupportMessageBlocks(message.text);
+
   const businessNames = new Set(
-    parseSupportMessageBlocks(message.text).flatMap((block) =>
+    blocks.flatMap((block) =>
       block.kind === "business-list" ? block.items.map((item) => item.name) : [],
     ),
   );
 
-  const remainingLinks = message.links.filter(
-    (link) => link.kind !== "business" || !businessNames.has(link.label),
+  const hasFeaturedBusinesses = blocks.some(
+    (block) => block.kind === "business-list" && block.items.some((item) => item.featured === true),
   );
+
+  const remainingLinks = message.links.filter((link) => {
+    if (hasFeaturedBusinesses && link.channel === "highlighted") {
+      return false;
+    }
+
+    return link.kind !== "business" || !businessNames.has(link.label);
+  });
 
   const [showAllLinks, setShowAllLinks] = useState(false);
 

@@ -192,3 +192,21 @@ export function businessDetails(
 
   return details;
 }
+
+export function businessLocationDetails(
+  entry: BusinessDetailsEntry,
+  locale: SupportLocale,
+): string[] {
+  const labels = FIELD_LABELS[locale];
+  const details: string[] = [];
+
+  if (entry.businessAddress !== null && entry.businessAddress.trim().length > 0) {
+    details.push(`${labels.address}: ${entry.businessAddress.trim()}`);
+  }
+
+  if (entry.hours.length > 0) {
+    details.push(`${labels.hours}: ${weeklyHours(entry.hours, locale)}`);
+  }
+
+  return details;
+}

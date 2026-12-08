@@ -25,6 +25,20 @@ describe("formatSupportReply", () => {
     );
   });
 
+  it("preserves featured business markers and fields", () => {
+    expect(
+      formatSupportReply(
+        "Otras opciones destacadas:\n★ Napoli | Pizza | Dirección: Calle 1 | Destacado",
+      ),
+    ).toBe("Otras opciones destacadas:\n\n★ Napoli | Pizza | Dirección: Calle 1 | Destacado");
+  });
+
+  it("does not split inline markers inside a featured line", () => {
+    expect(formatSupportReply("★ Napoli | Pizza - promo | Destacado")).toBe(
+      "★ Napoli | Pizza - promo | Destacado",
+    );
+  });
+
   it("splits inline business items into separate lines", () => {
     expect(formatSupportReply("Opciones: ‣ Uno ‣ Dos")).toBe("Opciones:\n\n‣ Uno\n‣ Dos");
   });
