@@ -42,7 +42,8 @@ Confirmed parameters:
   data. Comunidad sees organic assistant impressions and citations; Oficios adds
   highlighted-block impressions and clicks; Comercios adds product/category detail
   and date-range exports.
-- **Scope**: T7 answer and API template; no new UI in the first version. T6 stays
+- **Scope**: T7 answer and API template; the assistant UI renders the block as
+  featured cards. T6 stays
   relevance-only and exposes the current plan metadata required by the block.
 
 Implementation note (2026-12-06): `support-product-query` extracts accent-folded
@@ -200,8 +201,15 @@ Example:
 En Pizza Roma hay 2x1 los viernes según su flyer.
 
 Otras opciones destacadas
-- Pizzería Napoli · también vende pizza · Destacado · Ver negocio
+★ Pizzería Napoli | también vende pizza | Dirección: Av. Juárez #300 | Horarios: lun–sáb 1:00 PM–10:00 PM | Destacado
 ```
+
+The `★` marker separates this block from ordinary bullets and from the `‣`
+business cards. The UI renders each item as a featured card with the summary,
+address and hours, a `Destacado`/`Featured` pill and an accent left border; the
+highlighted links are not repeated below the message. The summary and details
+stay on one line because the formatter does not split inline markers inside a
+featured line.
 
 - Pros: keeps the exact answer; gives paid businesses a guaranteed, prominent and
   measurable placement; plan order is visible but the plan itself is not

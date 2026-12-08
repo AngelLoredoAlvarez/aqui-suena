@@ -17,14 +17,34 @@ function initials(label: string): string {
     .join("");
 }
 
-function findBusinessLink(links: readonly ChatLink[], name: string): ChatLink | undefined {
-  return (
-    links.find((link) => link.kind === "business" && link.label === name) ??
+function findBusinessLink(
+  links: readonly ChatLink[],
+  item: SupportMessageBusinessItem,
+): ChatLink | undefined {
+  const lowerName = item.name.toLocaleLowerCase();
+
+  const byBusinessName =
+    links.find((link) => link.kind === "business" && link.label === item.name) ??
     links.find(
-      (link) =>
-        link.kind === "business" && link.label.toLocaleLowerCase() === name.toLocaleLowerCase(),
-    )
-  );
+      (link) => link.kind === "business" && link.label.toLocaleLowerCase() === lowerName,
+    ) ??
+    links.find(
+      (link) => link.channel === "highlighted" && link.label.toLocaleLowerCase() === lowerName,
+    );
+
+  if (byBusinessName !== undefined) {
+    return byBusinessName;
+  }
+
+  if (item.featured === true && item.summary !== undefined) {
+    const lowerSummary = item.summary.toLocaleLowerCase();
+
+    return links.find(
+      (link) => link.channel === "highlighted" && link.label.toLocaleLowerCase() === lowerSummary,
+    );
+  }
+
+  return undefined;
 }
 
 function BusinessCard({
@@ -42,7 +62,7 @@ function BusinessCard({
 }) {
   const content = (
     <>
-      <XStack items="center" gap={10} width="100%">
+      <XStack items="center" gap={10} maxW="100%">
         <YStack
           width={44}
           height={44}
@@ -56,20 +76,50 @@ function BusinessCard({
             {initials(item.name)}
           </Text>
         </YStack>
-        <YStack flex={1} minW={0} gap={2} items="flex-start">
-          <Text color="text" fontWeight="700" fontSize={14} numberOfLines={1}>
-            {item.name}
-          </Text>
-          <Text color="muted" fontSize={12}>
-            {kindLabel}
+        <YStack shrink={1} minW={0} gap={2} items="flex-start">
+          <XStack items="center" gap={6} minW={0} maxW="100%">
+            <Text
+              color="text"
+              fontWeight="700"
+              fontSize={14}
+              numberOfLines={1}
+              shrink={1}
+              style={{ textAlign: "left" }}
+            >
+              {item.name}
+            </Text>
+            {item.badge !== undefined ? (
+              <XStack
+                shrink={0}
+                px={6}
+                py={1}
+                bg="surface"
+                borderWidth={1}
+                borderColor="accent"
+                rounded={999}
+              >
+                <Text color="accent" fontSize={10} fontWeight="700">
+                  {item.badge}
+                </Text>
+              </XStack>
+            ) : null}
+          </XStack>
+          <Text color="muted" fontSize={12} style={{ textAlign: "left" }}>
+            {item.summary ?? kindLabel}
           </Text>
         </YStack>
         <Icon name="chevron-right" size={18} tone="muted" />
       </XStack>
       {item.details.length > 0 ? (
-        <YStack gap={2} pl={54} width="100%">
+        <YStack gap={2} pl={54} maxW="100%">
           {item.details.map((detail, detailIndex) => (
-            <Text key={`detail-${detailIndex}`} color="text" fontSize={14} lineHeight={1.4}>
+            <Text
+              key={`detail-${detailIndex}`}
+              color="text"
+              fontSize={14}
+              lineHeight={1.4}
+              style={{ textAlign: "left" }}
+            >
               {detail}
             </Text>
           ))}
@@ -84,12 +134,15 @@ function BusinessCard({
     return (
       <YStack
         testID={testID}
-        width="100%"
+        self="flex-start"
+        maxW="100%"
         p={10}
         gap={8}
         bg="surface2"
         borderWidth={1}
         borderColor="borderColor"
+        borderLeftWidth={item.featured === true ? 2 : 1}
+        borderLeftColor={item.featured === true ? "accent" : "borderColor"}
         rounded={16}
       >
         {content}
@@ -101,7 +154,8 @@ function BusinessCard({
     <Button
       testID={testID}
       type="button"
-      width="100%"
+      self="flex-start"
+      maxW="100%"
       p={10}
       gap={8}
       flexDirection="column"
@@ -109,6 +163,8 @@ function BusinessCard({
       bg="surface2"
       borderWidth={1}
       borderColor="borderColor"
+      borderLeftWidth={item.featured === true ? 2 : 1}
+      borderLeftColor={item.featured === true ? "accent" : "borderColor"}
       rounded={16}
       onPress={() => onOpenLink(link)}
     >
@@ -130,9 +186,9 @@ export function BusinessCards({ items, links = [], onOpenLink }: BusinessCardsPr
   const hidden = items.length - MAX_VISIBLE_BUSINESS_CARDS;
 
   return (
-    <YStack width="100%" gap={20}>
+    <YStack width="100%" items="flex-start" gap={20}>
       {visible.map((item, index) => {
-        const link = findBusinessLink(links, item.name);
+        const link = findBusinessLink(links, item);
 
         return (
           <BusinessCard

@@ -87,10 +87,11 @@ the reply is returned or persisted:
 1. Normalize line endings to `\n`, trim trailing spaces and trim the whole
    reply.
 2. Convert line prefixes `- `, `* `, `+ ` and `• ` to `• `; preserve the
-   business marker `‣ `.
+   business marker `‣ ` and the featured marker `★ `.
 3. Preserve ordered markers `1. `, `2. `, ... and normalize `1) ` to `1. `.
 4. If one line contains two or more ordered, bullet or business markers, split
-   before each marker so every item gets its own line. Do not split valid prose.
+   before each marker so every item gets its own line. Do not split valid prose
+   or a featured `★ ` line, whose summary and fields may contain hyphens.
 5. Strip Markdown emphasis markers (`**`, `__`, `*` around words), heading
    prefixes (`#` through `###### `), backticks and blockquote prefixes while
    keeping their text.
@@ -114,9 +115,14 @@ blocks:
   text column;
 - business list: one card per business, with the avatar and name on the header,
   each field on its own detail line, 20px between cards, and a smaller internal
-  gap between the header and details. Each card is a button when a matching
-  business link exists; business cards are capped at three visible with a
-  `Ver todos los negocios` expander;
+  gap between the header and details. Cards align to the left edge and size to
+  their content up to the bubble width; name, kind and detail text stay
+  left-aligned in both the plain and the interactive card. Each card is a button
+  when a matching business link exists; business cards are capped at three
+  visible with a `Ver todos los negocios` expander. Featured items (`★ `) reuse
+  the same card with the summary on the subtitle line, the `Destacado`/`Featured`
+  badge as a pill and a 2px accent left border; their highlighted links are not
+  repeated as generic link cards below the message;
 - ordered list: the same layout with the marker column.
 
 Blocks are separated with the existing bubble gap. The business list owns a
@@ -152,9 +158,14 @@ model raw reply
 - A directory or product reply with `‣ ` items parses as a business-list block;
   each business renders as a card with its name, `Dirección:`/`Horarios:` lines
   (and `Teléfono:` when present), 20px between cards, and at most three visible
-  cards plus `Ver todos los negocios`.
+  cards plus `Ver todos los negocios`. Cards hug their text width up to the
+  bubble and keep every field left-aligned, including the linked button card.
 - Business link cards below the message are omitted for businesses already
   rendered as cards.
+- A highlighted block with `★ ` items renders featured cards with the summary,
+  the `Destacado`/`Featured` pill and the accent left border; the `★` line
+  survives formatting even when the summary contains hyphens, and its
+  highlighted links do not render again below the message.
 - A reply with two inline ordered items is split into two rendered list rows.
 - Paragraphs and lists keep one blank block between them; list items stay
   adjacent.

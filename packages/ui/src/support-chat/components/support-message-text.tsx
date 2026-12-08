@@ -55,7 +55,7 @@ export function SupportMessageText({ text, links, onOpenLink }: SupportMessageTe
               color="text"
               fontSize={BODY_FONT_SIZE}
               lineHeight={BODY_LINE_HEIGHT}
-              style={{ textAlign: "justify" }}
+              style={{ textAlign: "left" }}
             >
               {block.text}
             </Text>
