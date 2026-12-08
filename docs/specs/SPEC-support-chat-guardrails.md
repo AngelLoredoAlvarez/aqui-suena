@@ -207,9 +207,13 @@ type SupportChatResult = {
 ```
 
 Links are limited to the cited evidence and the highlighted alternatives, never
-every candidate. The UI renders them as the design's cards. The model can say
-"Puedes ver la ficha en la app" but never includes the URL. If a text-only client
-needs a link, the backend appends a deterministic line after the model reply.
+every candidate. The UI renders them as the design's cards. To keep long
+directory answers compact, the chat shows at most three cards and, when more
+exist, a `Ver todos los negocios` card (`Ver todos` when the links are mixed)
+that expands the remaining cards in place without another request. The model can
+say "Puedes ver la ficha en la app" but never includes the URL. If a text-only
+client needs a link, the backend appends a deterministic line after the model
+reply.
 
 ### D7. Free-tier choices
 
