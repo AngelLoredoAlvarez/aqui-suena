@@ -117,6 +117,8 @@ export type Dictionary = {
   readonly linkKindBusiness: string;
   readonly linkKindProduct: string;
   readonly linkKindFlyer: string;
+  readonly viewAllBusinesses: string;
+  readonly viewAllLinks: string;
   readonly detailError: string;
   readonly businessNotFound: string;
   readonly productNotFound: string;
@@ -333,6 +335,8 @@ export const es: Dictionary = {
   linkKindBusiness: "Negocio",
   linkKindProduct: "Producto",
   linkKindFlyer: "Flyer",
+  viewAllBusinesses: "Ver todos los negocios",
+  viewAllLinks: "Ver todos",
   detailError: "No se pudo cargar la información. Intenta de nuevo.",
   businessNotFound: "No encontramos este negocio.",
   productNotFound: "No encontramos este producto.",
@@ -466,6 +470,8 @@ export const en: Dictionary = {
   linkKindBusiness: "Business",
   linkKindProduct: "Product",
   linkKindFlyer: "Flyer",
+  viewAllBusinesses: "View all businesses",
+  viewAllLinks: "View all",
   detailError: "Could not load the information. Try again.",
   businessNotFound: "We couldn't find this business.",
   productNotFound: "We couldn't find this product.",

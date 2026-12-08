@@ -101,6 +101,48 @@ describe("SupportChatScreen", () => {
     expect(onOpenLink).toHaveBeenCalledWith(LINK);
   });
 
+  it("shows three link cards and expands the rest", () => {
+    const links: ChatLink[] = Array.from({ length: 5 }, (_, index) => ({
+      kind: "business" as const,
+      businessId: `biz-${index + 1}`,
+      label: `Negocio ${index + 1}`,
+      channel: "organic" as const,
+    }));
+
+    const chat: SupportChatController = {
+      messages: [
+        {
+          id: "assistant-links",
+          role: "assistant",
+          text: "Directorio:",
+          links,
+          hasImage: false,
+        },
+      ],
+      pending: false,
+      restoring: false,
+      error: false,
+      sendMessage: vi.fn(async () => {}),
+    };
+
+    renderWithProviders(<SupportChatScreen onClose={vi.fn()} onOpenLink={vi.fn()} chat={chat} />, {
+      locale: "es",
+    });
+
+    expect(screen.getByText("Negocio 1")).toBeTruthy();
+    expect(screen.getByText("Negocio 2")).toBeTruthy();
+    expect(screen.getByText("Negocio 3")).toBeTruthy();
+    expect(screen.queryByText("Negocio 4")).toBeNull();
+    expect(screen.getByText("Ver todos los negocios")).toBeTruthy();
+    expect(screen.getByText("+2")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("support-chat-more-links"));
+
+    expect(screen.getByText("Negocio 4")).toBeTruthy();
+    expect(screen.getByText("Negocio 5")).toBeTruthy();
+    expect(screen.queryByText("Ver todos los negocios")).toBeNull();
+  });
+
   it("shows an error state when the request fails", async () => {
     const send = vi.fn(async () => {
       throw new Error("network");
@@ -213,6 +255,116 @@ describe("SupportChatScreen", () => {
     expect(screen.getAllByText("•")).toHaveLength(2);
     expect(screen.getByText("1.")).toBeTruthy();
     expect(screen.getByText("2.")).toBeTruthy();
+  });
+
+  it("renders business-list blocks as cards and does not duplicate their link cards", () => {
+    const unoLink: ChatLink = {
+      kind: "business",
+      businessId: "biz-uno",
+      label: "Uno",
+      channel: "organic",
+    };
+
+    const dosLink: ChatLink = {
+      kind: "business",
+      businessId: "biz-dos",
+      label: "Dos",
+      channel: "organic",
+    };
+
+    const flyerLink: ChatLink = {
+      kind: "flyer",
+      businessId: "biz-flyer",
+      flyerId: "flyer-1",
+      mediaId: "med-1",
+      label: "Flyer Uno",
+      channel: "organic",
+    };
+
+    const onOpenLink = vi.fn();
+
+    const chat: SupportChatController = {
+      messages: [
+        {
+          id: "assistant-business",
+          role: "assistant",
+          text: "Negocios:\n\n‣ Uno | Dirección: Calle 1 | Horarios: 9:00 AM–5:00 PM\n‣ Dos",
+          links: [unoLink, dosLink, flyerLink],
+          hasImage: false,
+        },
+      ],
+      pending: false,
+      restoring: false,
+      error: false,
+      sendMessage: vi.fn(async () => {}),
+    };
+
+    renderWithProviders(
+      <SupportChatScreen onClose={vi.fn()} onOpenLink={onOpenLink} chat={chat} />,
+      {
+        locale: "es",
+      },
+    );
+
+    expect(screen.getByText("Negocios:")).toBeTruthy();
+    expect(screen.getByText("Uno")).toBeTruthy();
+    expect(screen.getByText("Dirección: Calle 1")).toBeTruthy();
+    expect(screen.getByText("Horarios: 9:00 AM–5:00 PM")).toBeTruthy();
+    expect(screen.getByText("Dos")).toBeTruthy();
+    expect(screen.queryByText("•")).toBeNull();
+
+    expect(screen.getByTestId("support-chat-business-card-biz-uno")).toBeTruthy();
+    expect(screen.getByTestId("support-chat-business-card-biz-dos")).toBeTruthy();
+    expect(screen.queryByTestId("support-chat-link-business-biz-uno")).toBeNull();
+    expect(screen.getByTestId("support-chat-link-flyer-flyer-1")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("support-chat-business-card-biz-uno"));
+
+    expect(onOpenLink).toHaveBeenCalledWith(unoLink);
+  });
+
+  it("caps business cards at three and expands the rest", () => {
+    const items = Array.from({ length: 5 }, (_, index) => `‣ Negocio ${index + 1}`).join("\n");
+
+    const links: ChatLink[] = Array.from({ length: 5 }, (_, index) => ({
+      kind: "business" as const,
+      businessId: `biz-${index + 1}`,
+      label: `Negocio ${index + 1}`,
+      channel: "organic" as const,
+    }));
+
+    const chat: SupportChatController = {
+      messages: [
+        {
+          id: "assistant-business-cap",
+          role: "assistant",
+          text: `Negocios:\n\n${items}`,
+          links,
+          hasImage: false,
+        },
+      ],
+      pending: false,
+      restoring: false,
+      error: false,
+      sendMessage: vi.fn(async () => {}),
+    };
+
+    renderWithProviders(<SupportChatScreen onClose={vi.fn()} onOpenLink={vi.fn()} chat={chat} />, {
+      locale: "es",
+    });
+
+    expect(screen.getByTestId("support-chat-business-card-biz-1")).toBeTruthy();
+    expect(screen.getByTestId("support-chat-business-card-biz-2")).toBeTruthy();
+    expect(screen.getByTestId("support-chat-business-card-biz-3")).toBeTruthy();
+    expect(screen.queryByTestId("support-chat-business-card-biz-4")).toBeNull();
+    expect(screen.getByText("Ver todos los negocios")).toBeTruthy();
+    expect(screen.getByText("+2")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("support-chat-more-businesses"));
+
+    expect(screen.getByTestId("support-chat-business-card-biz-4")).toBeTruthy();
+    expect(screen.getByTestId("support-chat-business-card-biz-5")).toBeTruthy();
+    expect(screen.queryByText("Ver todos los negocios")).toBeNull();
   });
 
   it("calls onClose from the back button", () => {

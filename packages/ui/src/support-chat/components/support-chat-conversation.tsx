@@ -7,7 +7,9 @@ import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scr
 import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
 import { ChipsScroller } from "@aqui-suena/ui/support-chat/components/chips-scroller";
 import { scrollChatToEnd } from "@aqui-suena/ui/support-chat/components/support-chat-scroll";
+import { parseSupportMessageBlocks } from "@aqui-suena/ui/support-chat/components/support-message-blocks";
 import { SupportMessageText } from "@aqui-suena/ui/support-chat/components/support-message-text";
+import { SupportMoreCard } from "@aqui-suena/ui/support-chat/components/support-more-card";
 import type { SupportCredentialStore } from "@aqui-suena/ui/support-chat/credential-store";
 import type {
   ChatLink,
@@ -35,6 +37,8 @@ import {
 } from "tamagui";
 
 type ScrollViewElement = GetRef<typeof ScrollView>;
+
+const MAX_VISIBLE_LINK_CARDS = 3;
 
 export type SupportChatVariant = "panel" | "screen";
 
@@ -132,8 +136,32 @@ function SupportMessageBubble({
   onOpenLink: (link: ChatLink) => void;
 }) {
   const isUser = message.role === "user";
+
   const hasLinks = message.links.length > 0;
+
   const isWideAssistant = !isUser && hasLinks;
+
+  const businessNames = new Set(
+    parseSupportMessageBlocks(message.text).flatMap((block) =>
+      block.kind === "business-list" ? block.items.map((item) => item.name) : [],
+    ),
+  );
+
+  const remainingLinks = message.links.filter(
+    (link) => link.kind !== "business" || !businessNames.has(link.label),
+  );
+
+  const [showAllLinks, setShowAllLinks] = useState(false);
+
+  const hasOverflowLinks = remainingLinks.length > MAX_VISIBLE_LINK_CARDS;
+
+  const visibleLinks = showAllLinks
+    ? remainingLinks
+    : remainingLinks.slice(0, MAX_VISIBLE_LINK_CARDS);
+
+  const allLinksAreBusiness = remainingLinks.every((link) => link.kind === "business");
+
+  const moreLabel = allLinksAreBusiness ? dictionary.viewAllBusinesses : dictionary.viewAllLinks;
 
   return (
     <YStack
@@ -158,9 +186,9 @@ function SupportMessageBubble({
           {message.text}
         </Text>
       ) : (
-        <SupportMessageText text={message.text} />
+        <SupportMessageText text={message.text} links={message.links} onOpenLink={onOpenLink} />
       )}
-      {message.links.map((link) => (
+      {visibleLinks.map((link) => (
         <SupportLinkCard
           key={`${message.id}-${link.kind}-${linkKey(link)}`}
           link={link}
@@ -168,6 +196,14 @@ function SupportMessageBubble({
           onPress={() => onOpenLink(link)}
         />
       ))}
+      {hasOverflowLinks && !showAllLinks ? (
+        <SupportMoreCard
+          testID="support-chat-more-links"
+          label={moreLabel}
+          hiddenCount={remainingLinks.length - MAX_VISIBLE_LINK_CARDS}
+          onPress={() => setShowAllLinks(true)}
+        />
+      ) : null}
       {!isUser && hasLinks ? (
         <Text color="muted" fontSize={12} lineHeight={1.4}>
           {dictionary.assistantDisclaimer}
