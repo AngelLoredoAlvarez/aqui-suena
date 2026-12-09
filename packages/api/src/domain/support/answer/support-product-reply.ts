@@ -1,7 +1,7 @@
 import type { Hour } from "@aqui-suena/api/domain/directory/model/hour";
 import {
   businessDetails,
-  productQueryLabel,
+  productQueryDisplayLabel,
 } from "@aqui-suena/api/domain/support/answer/support-business-format";
 import type { SupportProductMatchEvidence } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
@@ -12,14 +12,8 @@ export type RenderProductReplyInput = {
   readonly evidence: SupportProductMatchEvidence;
   readonly productQuery?: ProductQuery | null;
   readonly hoursByBusinessId?: ReadonlyMap<string, readonly Hour[]>;
+  readonly featuredLines?: readonly string[];
 };
-
-function pluralizeSpanish(term: string): string {
-  if (term.endsWith("s")) return term;
-  if (term.endsWith("z")) return `${term.slice(0, -1)}ces`;
-  if (/[aeiou]$/u.test(term)) return `${term}s`;
-  return `${term}es`;
-}
 
 function productSearchLabel(
   query: ProductQuery | null | undefined,
@@ -33,17 +27,7 @@ function productSearchLabel(
     return "productos";
   }
 
-  if (query.terms.length > 0) {
-    const [first = "", ...rest] = query.terms;
-
-    return [pluralizeSpanish(first), ...rest].filter((term) => term.length > 0).join(" ");
-  }
-
-  if (query.categories.length > 0) {
-    return productQueryLabel({ terms: [], categories: query.categories }, locale) ?? "productos";
-  }
-
-  return "productos";
+  return productQueryDisplayLabel(query, locale) ?? "productos";
 }
 
 function intro(
@@ -103,12 +87,14 @@ function overflowNote(evidence: SupportProductMatchEvidence, locale: SupportLoca
 export function renderProductReply(input: RenderProductReplyInput): string {
   const { evidence, locale } = input;
   const lines = [intro(locale, evidence, input.productQuery)];
+  const featuredLines = input.featuredLines ?? [];
+  const businessLines = evidence.entries.map((entry) =>
+    entryLine(entry, locale, input.hoursByBusinessId),
+  );
+  const listLines = [...featuredLines, ...businessLines];
 
-  if (evidence.entries.length > 0) {
-    lines.push(
-      "",
-      ...evidence.entries.map((entry) => entryLine(entry, locale, input.hoursByBusinessId)),
-    );
+  if (listLines.length > 0) {
+    lines.push("", ...listLines);
 
     const overflow = overflowNote(evidence, locale);
 

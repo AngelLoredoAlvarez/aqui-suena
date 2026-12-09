@@ -86,6 +86,11 @@ const STOPWORDS = new Set([
   "ese",
   "eso",
   "esta",
+  "estan",
+  "estamos",
+  "esten",
+  "estes",
+  "estoy",
   "este",
   "esto",
   "factura",
@@ -256,6 +261,7 @@ const STOPWORDS = new Set([
   "me",
   "menu",
   "of",
+  "now",
   "open",
   "opening",
   "opens",
@@ -558,7 +564,16 @@ export function matchesProductQuery(text: string, query: ProductQuery): boolean 
     return false;
   }
 
-  const tokens = new Set(tokenize(text).flatMap(termVariants));
+  const words = tokenize(text);
+  const tokens = new Set(words.flatMap(termVariants));
+
+  for (let size = 2; size <= 3; size += 1) {
+    for (let index = 0; index + size <= words.length; index += 1) {
+      for (const variant of termVariants(words.slice(index, index + size).join(""))) {
+        tokens.add(variant);
+      }
+    }
+  }
 
   if (!query.terms.every((term) => tokens.has(term))) {
     return false;

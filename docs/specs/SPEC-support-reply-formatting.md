@@ -132,7 +132,14 @@ primitives (`XStack`, `YStack`, `Text`) so web and native behave the same. It
 renders paragraphs and lists as text and business-list items as navigation
 cards: no HTML, Markdown parser, external links or nested interactive elements.
 Link cards below the message exclude businesses already represented by a
-business card; only unmatched business/product/flyer links render there.
+business card; only unmatched business/product/flyer links render there. The
+renderer also renders one card per business name, even when the same business
+appears in both a regular and a featured block, preferring the featured card
+when there is a conflict, and the profile card is only appended when the model
+answer does not already contain a card for that business. Model replies are
+stripped of `‣`/`★` card lines before deterministic cards are added; a featured
+line's last segment is treated as its badge only when it is not a
+`Field: value` detail, so a missing badge cannot turn hours into the badge.
 
 ## Ordering
 
@@ -151,6 +158,13 @@ model raw reply
   → SupportMessageText renderer
 ```
 
+For broad product recommendations, `renderProductReply` emits the featured `★`
+entries before the `‣` product entries. The parser keeps both in one
+business-list block, so the featured cards head the same list and the separate
+`Otras opciones destacadas` title is not used. A named-business profile answer
+appends one `‣` business card with the profile address, phone and hours before
+the highlighted block.
+
 ## Acceptance criteria
 
 - A reply containing `**Negritas**`, `- item` or `1) item` renders without the
@@ -166,6 +180,10 @@ model raw reply
   the `Destacado`/`Featured` pill and the accent left border; the `★` line
   survives formatting even when the summary contains hyphens, and its
   highlighted links do not render again below the message.
+- A broad product recommendation lists the featured `★` cards before the `‣`
+  product matches, without a separate highlighted-block title. A named-business
+  profile answer includes its `‣` card with address, phone and hours before the
+  highlighted block.
 - A reply with two inline ordered items is split into two rendered list rows.
 - Paragraphs and lists keep one blank block between them; list items stay
   adjacent.

@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 const sampleRow = {
   id: "prod-taco",
   business_id: "biz-tacos",
+  account_id: "acc-tacos",
   name: "Taco de pastor",
   description: "Con piña, cebolla y cilantro",
   price: 2500,

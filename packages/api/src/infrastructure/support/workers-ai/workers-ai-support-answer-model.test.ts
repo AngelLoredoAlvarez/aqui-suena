@@ -95,6 +95,21 @@ describe("WorkersAiSupportAnswerModel", () => {
     expect(options).toEqual([undefined]);
   });
 
+  it("serializes a structured response instead of returning a non-string", async () => {
+    const ai = {
+      run: async () => ({
+        response: [{ businessId: "biz-1", description: "Hamburguesas." }],
+      }),
+    };
+
+    const result = await new WorkersAiSupportAnswerModel(ai).answer({
+      system: "system",
+      user: "user",
+    });
+
+    expect(result.text).toBe('[{"businessId":"biz-1","description":"Hamburguesas."}]');
+  });
+
   it("reports the token usage the model exposes", async () => {
     const ai = {
       run: async () => ({

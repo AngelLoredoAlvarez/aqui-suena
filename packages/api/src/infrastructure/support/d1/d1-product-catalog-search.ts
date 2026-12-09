@@ -12,7 +12,7 @@ import {
   type ProductQuery,
 } from "@aqui-suena/api/domain/support/answer/support-product-query";
 
-const SEARCH_SQL = `SELECT p.id, p.business_id, p.name, p.description, p.price,
+const SEARCH_SQL = `SELECT p.id, p.business_id, b.account_id, p.name, p.description, p.price,
   b.name AS business_name, b.category, b.address, b.phone
   FROM products p
   JOIN businesses b ON b.id = p.business_id
@@ -23,6 +23,7 @@ const SEARCH_SQL = `SELECT p.id, p.business_id, p.name, p.description, p.price,
 type ProductRow = {
   id: string;
   business_id: string;
+  account_id: string;
   name: string;
   description: string | null;
   price: number;
@@ -67,6 +68,7 @@ export class D1ProductCatalogSearch implements ProductCatalogSearch {
 
   private mapRow(row: ProductRow): VisibleProduct {
     return {
+      accountId: row.account_id,
       businessId: row.business_id,
       businessName: row.business_name,
       businessCategory: row.category as BusinessCategory,

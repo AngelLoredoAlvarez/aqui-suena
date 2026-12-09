@@ -1,7 +1,7 @@
 import {
   type BusinessDetailsMode,
   businessDetails,
-  productQueryLabel,
+  productQueryDisplayLabel,
 } from "@aqui-suena/api/domain/support/answer/support-business-format";
 import type { SupportDirectoryEvidence } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
@@ -26,7 +26,7 @@ function intro(
   const day = evidence.requestedDay;
 
   if (evidence.productFilterMiss === true) {
-    const label = productQueryLabel(productQuery, locale);
+    const label = productQueryDisplayLabel(productQuery, locale);
 
     let miss: string;
 
@@ -60,6 +60,20 @@ function intro(
     return `${miss} ${alternatives}`;
   }
 
+  const productLabel = productQueryDisplayLabel(productQuery, locale);
+
+  if (productLabel !== null) {
+    if (day !== undefined) {
+      return locale === "es"
+        ? `Estos negocios venden ${productLabel} y tienen horario el ${DAY_NAMES_FULL[locale][day]}:`
+        : `These businesses sell ${productLabel} and have hours on ${DAY_NAMES_FULL[locale][day]}:`;
+    }
+
+    return locale === "es"
+      ? `Estos negocios venden ${productLabel}:`
+      : `These businesses sell ${productLabel}:`;
+  }
+
   if (day !== undefined) {
     return locale === "es"
       ? `Horarios del ${DAY_NAMES_FULL[locale][day]}:`
@@ -73,6 +87,36 @@ function intro(
   return locale === "es"
     ? "Estos negocios están abiertos ahora:"
     : "These businesses are open now:";
+}
+
+export function noProductReply(
+  locale: SupportLocale,
+  productQuery: ProductQuery | null | undefined,
+  day: number | undefined,
+): string {
+  const label = productQueryDisplayLabel(productQuery, locale);
+
+  if (label === null) {
+    if (day === undefined) {
+      return locale === "es"
+        ? "No encontré negocios que vendan ese producto."
+        : "I couldn't find businesses selling that product.";
+    }
+
+    return locale === "es"
+      ? `No encontré negocios que vendan ese producto con horario el ${DAY_NAMES_FULL[locale][day]}.`
+      : `I couldn't find businesses selling that product with hours on ${DAY_NAMES_FULL[locale][day]}.`;
+  }
+
+  if (day === undefined) {
+    return locale === "es"
+      ? `No encontré negocios que vendan ${label}.`
+      : `I couldn't find businesses selling ${label}.`;
+  }
+
+  return locale === "es"
+    ? `No encontré negocios que vendan ${label} con horario el ${DAY_NAMES_FULL[locale][day]}.`
+    : `I couldn't find businesses selling ${label} with hours on ${DAY_NAMES_FULL[locale][day]}.`;
 }
 
 function entryLine(

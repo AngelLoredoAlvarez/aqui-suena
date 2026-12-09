@@ -69,21 +69,50 @@ function businessIds(text: string): string[] {
   return [...text.matchAll(BUSINESS_ID_PATTERN)].map((match) => match[0].toLowerCase());
 }
 
+function normalizedTime(hourValue: string, minute: string, period: string | undefined): string {
+  let hour = Number(hourValue);
+
+  if (period === "P" && hour < 12) hour += 12;
+
+  if (period === "A" && hour === 12) hour = 0;
+
+  return `${hour}:${minute}`;
+}
+
 function times(text: string): string[] {
   const result: string[] = [];
 
   for (const match of text.matchAll(TIME_PATTERN)) {
-    let hour = Number(match[1]);
-    const minute = match[2] ?? "00";
-    const period = match[3]?.toUpperCase();
-
-    if (period === "P" && hour < 12) hour += 12;
-    if (period === "A" && hour === 12) hour = 0;
-
-    result.push(`${hour}:${minute}`);
+    result.push(normalizedTime(match[1] ?? "0", match[2] ?? "00", match[3]?.toUpperCase()));
   }
 
   return result;
+}
+
+export function stripInvalidTimes(reply: string, violations: readonly string[]): string {
+  const invalid = new Set(
+    violations
+      .filter((violation) => violation.startsWith("time:"))
+      .map((violation) => violation.slice("time:".length)),
+  );
+
+  if (invalid.size === 0) {
+    return reply;
+  }
+
+  const withoutTimes = reply.replace(
+    TIME_PATTERN,
+    (match, hour: string, minute: string, period: string | undefined) =>
+      invalid.has(normalizedTime(hour, minute, period?.toUpperCase())) ? "" : match,
+  );
+
+  return withoutTimes
+    .replace(/\b(?:a|hasta|desde|de)\s+las?\s*(?=[.,;!?]|$)/giu, "")
+    .replace(/\b(?:abre|abren|cierra|cierran)\s*(?=[.,;!?]|$)/giu, "")
+    .replace(/\s+(?:y|e|o)\s*(?=[.,;!?]|$)/giu, "")
+    .replace(/[ \t]{2,}/gu, " ")
+    .replace(/\s+([.,;!?])/gu, "$1")
+    .trim();
 }
 
 function formatMinute(minute: number): string {

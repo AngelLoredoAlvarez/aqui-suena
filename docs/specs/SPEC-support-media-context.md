@@ -381,8 +381,10 @@ used only for selection and metrics.
 
 Post-generation validation extracts currency amounts, phone numbers and times
 from the answer and requires them to appear in the evidence or plan catalog.
-Invalid answers are replaced by a deterministic fallback and no highlighted
-block is appended. The accepted plan-priority policy (Option F) then appends a
+When the only violations are times, the unsupported time expressions are
+removed and the remaining answer is revalidated; other invalid facts still
+replace the answer with a deterministic fallback and no highlighted block is
+appended. The accepted plan-priority policy (Option F) then appends a
 deterministic `Destacado`/`Featured` block with up to two Comercios & Catálogo
 and one Oficios & Servicios in the same category as the main evidence, excluding
 businesses cited by name, ordered by plan priority. Plan priority resolves each

@@ -1,6 +1,9 @@
 import { ENTITLEMENTS } from "@aqui-suena/api/domain/plans/entitlements";
 import type { Plan } from "@aqui-suena/api/domain/plans/plans";
-import { validateSupportAnswer } from "@aqui-suena/api/domain/support/answer/support-answer-validation";
+import {
+  stripInvalidTimes,
+  validateSupportAnswer,
+} from "@aqui-suena/api/domain/support/answer/support-answer-validation";
 import type {
   SupportBusinessProfileEntry,
   SupportDirectoryEntry,
@@ -173,6 +176,15 @@ describe("validateSupportAnswer", () => {
 
     expect(result.valid).toBe(false);
     expect(result.violations).toContain("time:20:00");
+  });
+
+  it("strips an invalid time without discarding the remaining answer", () => {
+    const reply = "Tacos El Profe vende tacos a $120.00 MXN y cierra a las 20:00.";
+
+    expect(stripInvalidTimes(reply, ["time:20:00"])).toBe(
+      "Tacos El Profe vende tacos a $120.00 MXN.",
+    );
+    expect(stripInvalidTimes(reply, ["price:99"])).toBe(reply);
   });
 
   it("accepts directory hours, the current local time and the closing time", () => {

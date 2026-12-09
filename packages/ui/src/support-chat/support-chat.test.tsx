@@ -9,7 +9,7 @@ import type {
   SupportChatSend,
 } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const LINK: ChatLink = {
@@ -281,6 +281,32 @@ describe("SupportChatScreen", () => {
       channel: "organic",
     };
 
+    const sameBusinessFlyerLink: ChatLink = {
+      kind: "flyer",
+      businessId: "biz-uno",
+      flyerId: "flyer-uno",
+      mediaId: "med-uno",
+      label: "Uno",
+      channel: "organic",
+    };
+
+    const tresFlyerLink: ChatLink = {
+      kind: "flyer",
+      businessId: "biz-tres",
+      flyerId: "flyer-tres",
+      mediaId: "med-tres",
+      label: "Tres",
+      channel: "organic",
+    };
+
+    const unoProductLink: ChatLink = {
+      kind: "product",
+      businessId: "biz-uno",
+      productId: "prod-uno",
+      label: "Hamburguesa clásica",
+      channel: "organic",
+    };
+
     const onOpenLink = vi.fn();
 
     const chat: SupportChatController = {
@@ -288,8 +314,15 @@ describe("SupportChatScreen", () => {
         {
           id: "assistant-business",
           role: "assistant",
-          text: "Negocios:\n\n‣ Uno | Dirección: Calle 1 | Horarios: 9:00 AM–5:00 PM\n‣ Dos",
-          links: [unoLink, dosLink, flyerLink],
+          text: "Negocios:\n\n‣ Uno | Dirección: Calle 1 | Horarios: 9:00 AM–5:00 PM\n‣ Dos\n‣ Tres",
+          links: [
+            unoLink,
+            dosLink,
+            flyerLink,
+            sameBusinessFlyerLink,
+            tresFlyerLink,
+            unoProductLink,
+          ],
           hasImage: false,
         },
       ],
@@ -307,7 +340,9 @@ describe("SupportChatScreen", () => {
     );
 
     expect(screen.getByText("Negocios:")).toBeTruthy();
-    expect(screen.getByText("Uno")).toBeTruthy();
+    expect(
+      within(screen.getByTestId("support-chat-business-card-biz-uno")).getByText("Uno"),
+    ).toBeTruthy();
     expect(screen.getByText("Dirección: Calle 1")).toBeTruthy();
     expect(screen.getByText("Horarios: 9:00 AM–5:00 PM")).toBeTruthy();
     expect(screen.getByText("Dos")).toBeTruthy();
@@ -316,11 +351,22 @@ describe("SupportChatScreen", () => {
     expect(screen.getByTestId("support-chat-business-card-biz-uno")).toBeTruthy();
     expect(screen.getByTestId("support-chat-business-card-biz-dos")).toBeTruthy();
     expect(screen.queryByTestId("support-chat-link-business-biz-uno")).toBeNull();
+    expect(screen.queryByTestId("support-chat-link-flyer-flyer-uno")).toBeNull();
     expect(screen.getByTestId("support-chat-link-flyer-flyer-1")).toBeTruthy();
+    expect(screen.queryByTestId("support-chat-link-product-prod-uno")).toBeNull();
+
+    const tresCard = screen.getByTestId("support-chat-business-card-biz-tres");
+    expect(within(tresCard).getByText("Tres")).toBeTruthy();
+    expect(screen.queryByTestId("support-chat-link-flyer-flyer-tres")).toBeNull();
 
     fireEvent.click(screen.getByTestId("support-chat-business-card-biz-uno"));
 
     expect(onOpenLink).toHaveBeenCalledWith(unoLink);
+
+    onOpenLink.mockClear();
+    fireEvent.click(tresCard);
+
+    expect(onOpenLink).toHaveBeenCalledWith(tresFlyerLink);
   });
 
   it("caps business cards at three and expands the rest", () => {
@@ -365,6 +411,39 @@ describe("SupportChatScreen", () => {
     expect(screen.getByTestId("support-chat-business-card-biz-4")).toBeTruthy();
     expect(screen.getByTestId("support-chat-business-card-biz-5")).toBeTruthy();
     expect(screen.queryByText("Ver todos los negocios")).toBeNull();
+  });
+
+  it("does not render the same business card twice across blocks", () => {
+    const unoLink: ChatLink = {
+      kind: "business",
+      businessId: "biz-uno",
+      label: "Uno",
+      channel: "organic",
+    };
+
+    const chat: SupportChatController = {
+      messages: [
+        {
+          id: "assistant-duplicate",
+          role: "assistant",
+          text:
+            "‣ Uno | Dirección: Calle 1\n\nOtras opciones destacadas:\n" +
+            "★ Uno | Hamburguesas | Destacado",
+          links: [unoLink],
+          hasImage: false,
+        },
+      ],
+      pending: false,
+      restoring: false,
+      error: false,
+      sendMessage: vi.fn(async () => {}),
+    };
+
+    renderWithProviders(<SupportChatScreen onClose={vi.fn()} onOpenLink={vi.fn()} chat={chat} />, {
+      locale: "es",
+    });
+
+    expect(screen.getAllByTestId("support-chat-business-card-biz-uno")).toHaveLength(1);
   });
 
   it("calls onClose from the back button", () => {

@@ -1,3 +1,4 @@
+import type { AccountPlanResolver } from "@aqui-suena/api/domain/plans/account-plan";
 import { ENTITLEMENTS } from "@aqui-suena/api/domain/plans/entitlements";
 import type { Plan } from "@aqui-suena/api/domain/plans/plans";
 import type { AssistantMetricEvent } from "@aqui-suena/api/domain/support/answer/assistant-metrics";
@@ -277,6 +278,7 @@ class FakeDirectory {
 
 function visibleProduct(overrides: Partial<VisibleProduct> = {}): VisibleProduct {
   return {
+    accountId: "acc-biz-tacos",
     businessId: "biz-tacos",
     businessName: "Tacos El Profe",
     businessCategory: "food",
@@ -296,6 +298,7 @@ function fixture(
     withMedia?: boolean;
     productCatalog?: FakeProductCatalog;
     directory?: FakeDirectory;
+    plan?: Pick<AccountPlanResolver, "resolve">;
   } = {},
 ) {
   const communityMatch = match("med-community", "biz-community", "community", 0.95);
@@ -371,6 +374,7 @@ function fixture(
     },
     productCatalog: options.productCatalog,
     directory: options.directory,
+    plan: options.plan,
     metrics,
     onError: (message) => {
       errors.push(message);
@@ -526,6 +530,124 @@ describe("AnswerSupportQuestion", () => {
     expect(result.reply).toContain("Pizzeria Napoli");
     expect(result.reply).not.toContain("Producto:");
     expect(result.reply).not.toContain("Otras opciones destacadas");
+  });
+
+  it("orders product matches with paid plans first", async () => {
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [
+      visibleProduct({
+        businessId: "biz-community",
+        businessName: "Comunidad Food",
+        accountId: "acc-community",
+        productId: "prod-community",
+      }),
+      visibleProduct({
+        businessId: "biz-paid",
+        businessName: "Pagado Food",
+        accountId: "acc-paid",
+        productId: "prod-paid",
+      }),
+    ];
+
+    const { useCase, answer } = fixture({
+      productCatalog,
+      plan: {
+        async resolve(accountId: string) {
+          return accountId === "acc-paid" ? "commerce" : "community";
+        },
+      },
+    });
+
+    const result = await useCase.execute({ message: "¿dónde hay tacos?", locale: "es" });
+
+    expect(answer.calls).toHaveLength(0);
+    expect(result.reply).toContain("Pagado Food");
+    expect(result.reply).toContain("Comunidad Food");
+    expect(result.reply.indexOf("Pagado Food")).toBeLessThan(
+      result.reply.indexOf("Comunidad Food"),
+    );
+  });
+
+  it("places paid media recommendations before product matches", async () => {
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [
+      visibleProduct({
+        businessId: "biz-community",
+        businessName: "Monchis Food",
+        accountId: "acc-community",
+        productId: "prod-burger",
+        productName: "Hamburguesa",
+      }),
+    ];
+
+    const paidMatch = {
+      ...match("med-paid", "biz-paid", "commerce", 0.9),
+      document: "Destacado Food | hamburguesas",
+    };
+
+    const unrelatedMatch = {
+      ...match("med-unrelated", "biz-unrelated", "commerce", 0.8),
+      document: "Tacos El Profe | tacos",
+    };
+
+    const evidence = new FakeEvidence(
+      new Map([
+        [
+          "med-paid",
+          entry("med-paid", "biz-paid", "commerce", {
+            businessName: "Destacado Food",
+            businessAddress: "Calle Destacado 1",
+            flyerId: "flyer-paid",
+            productName: "Hamburguesas",
+            document: "Destacado Food | hamburguesas",
+          }),
+        ],
+        [
+          "med-unrelated",
+          entry("med-unrelated", "biz-unrelated", "commerce", {
+            businessName: "Tacos El Profe",
+            flyerId: "flyer-unrelated",
+            productName: "Tacos",
+            document: "Tacos El Profe | tacos",
+          }),
+        ],
+      ]),
+    );
+
+    const answer = new FakeAnswer();
+
+    const describe = new FakeAnswer();
+    describe.reply = JSON.stringify([
+      { businessId: "biz-paid", description: "Hamburguesas con papas y promociones." },
+    ]);
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [paidMatch, unrelatedMatch] },
+      evidence,
+      productCatalog,
+      answer,
+      describeHighlighted: describe,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "que negocios de hamburguesas me recomiendas",
+      locale: "es",
+    });
+
+    expect(answer.calls).toHaveLength(0);
+    expect(result.reply).toContain("Estos negocios venden hamburguesas:");
+    expect(result.reply).toContain("★ Destacado Food");
+    expect(result.reply).toContain("Hamburguesas con papas y promociones.");
+    expect(result.reply).toContain("‣ Monchis Food");
+    expect(result.reply.indexOf("★ Destacado Food")).toBeLessThan(
+      result.reply.indexOf("‣ Monchis Food"),
+    );
+    expect(result.reply).not.toContain("Otras opciones destacadas");
+    expect(result.reply).not.toContain("★ Tacos El Profe");
+    expect(result.links.some((link) => link.channel === "highlighted")).toBe(true);
+    expect(describe.calls).toHaveLength(1);
   });
 
   it("limits the highlighted block to businesses that sell the queried category", async () => {
@@ -809,10 +931,12 @@ describe("AnswerSupportQuestion", () => {
     const result = await useCase.execute({ message, locale: "es" });
 
     expect(productCatalog.calls[0]?.terms).toEqual(["taco"]);
-    expect(directory.calls[0]).toEqual({ businessIds: new Set(["biz-tacos"]) });
+    expect(directory.calls[0]).toEqual({
+      businessIds: new Set(["biz-tacos", "biz-community"]),
+    });
     expect(answer.calls).toHaveLength(0);
     expect(result.fallback).toBe(false);
-    expect(result.reply).toContain("Estos negocios están abiertos ahora:");
+    expect(result.reply).toContain("Estos negocios venden tacos:");
     expect(result.reply).toContain("Tacos El Profe");
     expect(result.reply).toContain("Abre hasta las 3:00 PM");
   });
@@ -914,9 +1038,11 @@ describe("AnswerSupportQuestion", () => {
     });
 
     expect(result.fallback).toBe(false);
-    expect(directory.calls).toEqual([{ day: 0, businessIds: new Set(["biz-tacos"]) }]);
+    expect(directory.calls).toEqual([
+      { day: 0, businessIds: new Set(["biz-tacos", "biz-community"]) },
+    ]);
     expect(answer.calls).toHaveLength(0);
-    expect(result.reply).toContain("Horarios del domingo:");
+    expect(result.reply).toContain("Estos negocios venden tacos y tienen horario el domingo:");
     expect(result.reply).toContain("Tacos El Profe");
     expect(result.reply).toContain("Horarios: 9:00 AM–3:00 PM");
   });
@@ -955,7 +1081,7 @@ describe("AnswerSupportQuestion", () => {
     });
 
     expect(result).toEqual({
-      reply: SUPPORT_FALLBACKS.noProductOnDay.es,
+      reply: "No encontré negocios que vendan tacos con horario el domingo.",
       fallback: true,
       links: [],
     });
@@ -980,7 +1106,7 @@ describe("AnswerSupportQuestion", () => {
     expect(directory.calls).toEqual([{}]);
   });
 
-  it("falls back to all day businesses when product search fails", async () => {
+  it("keeps media product matches when the product search fails", async () => {
     const directory = new FakeDirectory();
     directory.evidence = {
       entries: [
@@ -1014,7 +1140,7 @@ describe("AnswerSupportQuestion", () => {
     });
 
     expect(productCatalog.calls).toHaveLength(1);
-    expect(directory.calls).toEqual([{ day: 0 }]);
+    expect(directory.calls).toEqual([{ day: 0, businessIds: new Set(["biz-community"]) }]);
     expect(result.fallback).toBe(false);
     expect(errors).toContain("support-answer: product search failed");
   });
@@ -1721,6 +1847,8 @@ describe("AnswerSupportQuestion", () => {
     expect(result.fallback).toBe(false);
     expect(directoryCalls).toBe(0);
     expect(profileCalls).toBe(1);
+    expect(result.reply).toContain("‣ Repostería La Dulce | Dirección: Calle Reforma 10");
+    expect(result.reply).toContain("Teléfono: +525512345678");
     expect(system).toContain("Repostería La Dulce");
     expect(system).toContain("Pastel de chocolate");
     expect(system).toContain("$250.00 MXN");
@@ -1741,6 +1869,204 @@ describe("AnswerSupportQuestion", () => {
         channel: "organic",
       },
     ]);
+  });
+
+  it("does not append a second profile card when the model already returned one", async () => {
+    const answer = new FakeAnswer();
+    answer.reply =
+      "‣ Repostería La Dulce | Dirección: Modelo\n\nRepostería La Dulce vende pasteles.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      profile: {
+        async build() {
+          return { entries: [businessProfileEntry()] };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "repostería la dulce vende pasteles",
+      locale: "es",
+    });
+
+    expect(result.reply.match(/‣ Repostería La Dulce/g)).toHaveLength(1);
+    expect(result.reply).toContain("Dirección: Calle Reforma 10");
+    expect(result.reply).not.toContain("Modelo");
+  });
+
+  it("drops an unsupported time instead of failing a valid profile answer", async () => {
+    const answer = new FakeAnswer();
+    answer.reply =
+      "Repostería La Dulce vende Pastel de chocolate a $250.00 MXN y cierra a las 16:00.";
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      profile: {
+        async build() {
+          return { entries: [businessProfileEntry()] };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "¿cuánto cuesta el pastel de Repostería La Dulce?",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("$250.00 MXN");
+    expect(result.reply).not.toContain("16:00");
+    expect(result.reply).toContain("‣ Repostería La Dulce | Dirección: Calle Reforma 10");
+  });
+
+  it("limits highlighted alternatives to the queried food for a named business", async () => {
+    const answer = new FakeAnswer();
+    answer.reply = "Repostería La Dulce vende pasteles.";
+
+    const pastelMatch = {
+      ...match("med-pastel", "biz-pastel", "commerce", 0.9),
+      document: "Pastelería Central | pasteles",
+    };
+
+    const tacoMatch = {
+      ...match("med-taco", "biz-taco", "commerce", 0.8),
+      document: "Tacos El Profe | tacos",
+    };
+
+    const evidence = new FakeEvidence(
+      new Map([
+        [
+          "med-pastel",
+          entry("med-pastel", "biz-pastel", "commerce", {
+            businessName: "Pastelería Central",
+            flyerId: "flyer-pastel",
+            productName: "Pasteles",
+            document: "Pastelería Central | pasteles",
+          }),
+        ],
+        [
+          "med-taco",
+          entry("med-taco", "biz-taco", "commerce", {
+            businessName: "Tacos El Profe",
+            flyerId: "flyer-taco",
+            productName: "Tacos",
+            document: "Tacos El Profe | tacos",
+          }),
+        ],
+      ]),
+    );
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [pastelMatch, tacoMatch] },
+      evidence,
+      profile: {
+        async build() {
+          return { entries: [businessProfileEntry()] };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "repostería la dulce vende pasteles",
+      locale: "es",
+    });
+
+    expect(result.reply).toContain("Otras opciones destacadas");
+    expect(result.reply).toContain("★ Pastelería Central");
+    expect(result.reply).not.toContain("★ Tacos El Profe");
+  });
+
+  it("finds relevant paid alternatives for a named business by product", async () => {
+    const answer = new FakeAnswer();
+    answer.reply = "Monchis Food vende hamburguesas.";
+
+    const ownMatch = {
+      ...match("med-own", "biz-own", "community", 0.9),
+      document: "Monchis Food | hamburguesas",
+    };
+
+    const paidMatch = {
+      ...match("med-paid", "biz-paid", "commerce", 0.9),
+      document: "Lonchería Sofía | hamburguesas",
+    };
+
+    const unrelatedMatch = {
+      ...match("med-unrelated", "biz-unrelated", "commerce", 0.8),
+      document: "Tacos El Profe | tacos",
+    };
+
+    const evidence = new FakeEvidence(
+      new Map([
+        [
+          "med-own",
+          entry("med-own", "biz-own", "community", {
+            businessName: "Monchis Food",
+            productName: "Hamburguesas",
+            document: "Monchis Food | hamburguesas",
+          }),
+        ],
+        [
+          "med-paid",
+          entry("med-paid", "biz-paid", "commerce", {
+            businessName: "Lonchería Sofía",
+            productName: "Hamburguesas",
+            document: "Lonchería Sofía | hamburguesas",
+          }),
+        ],
+        [
+          "med-unrelated",
+          entry("med-unrelated", "biz-unrelated", "commerce", {
+            businessName: "Tacos El Profe",
+            productName: "Tacos",
+            document: "Tacos El Profe | tacos",
+          }),
+        ],
+      ]),
+    );
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: {
+        async retrieve({ text }) {
+          return text.toLowerCase().includes("monchis") ? [ownMatch] : [paidMatch, unrelatedMatch];
+        },
+      },
+      evidence,
+      profile: {
+        async build() {
+          return {
+            entries: [
+              businessProfileEntry({
+                businessId: "biz-own",
+                businessName: "Monchis Food",
+              }),
+            ],
+          };
+        },
+      },
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "monchis food vende hamburguesas",
+      locale: "es",
+    });
+
+    expect(result.reply).toContain("★ Lonchería Sofía");
+    expect(result.reply).not.toContain("★ Tacos El Profe");
   });
 
   it("answers an existence question from the named business profile", async () => {
@@ -2221,8 +2547,70 @@ describe("AnswerSupportQuestion relative days and product filter misses", () => 
     expect(products.calls[0]?.terms).toEqual(["taco"]);
     expect(directory.calls[0]).toMatchObject({ day: 1, productFilterMiss: true });
     expect(answer.calls).toHaveLength(0);
-    expect(result.reply).toContain('No encontré negocios que vendan "taco".');
+    expect(result.reply).toContain('No encontré negocios que vendan "tacos".');
     expect(result.reply).toContain("Estos negocios tienen horario el lunes:");
+  });
+
+  it("recommends product sellers for tomorrow's breakfast, including media evidence", async () => {
+    const directory = new FakeDirectory();
+
+    directory.evidence = {
+      entries: [
+        directoryEntry({
+          businessId: "biz-breakfast",
+          businessName: "Desayunos La Estación",
+          hours: [
+            {
+              id: "hour-thursday",
+              businessId: "biz-breakfast",
+              day: 4,
+              openMinute: 540,
+              closeMinute: 780,
+            },
+          ],
+        }),
+      ],
+      totalOpen: 1,
+      requestedDay: 4,
+    };
+
+    const breakfastMatch = {
+      ...match("med-breakfast", "biz-breakfast", "community", 0.9),
+      document: "Menú DESAYUNO HOT CAKES (3PZ) $30",
+    };
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [breakfastMatch] },
+      evidence: new FakeEvidence(
+        new Map([
+          [
+            "med-breakfast",
+            entry("med-breakfast", "biz-breakfast", "community", {
+              businessName: "Desayunos La Estación",
+              ocrText: "Menú DESAYUNO HOT CAKES (3PZ) $30",
+              document: "Menú DESAYUNO HOT CAKES (3PZ) $30",
+            }),
+          ],
+        ]),
+      ),
+      directory,
+      productCatalog: new FakeProductCatalog(),
+      answer: new FakeAnswer(),
+      flags: { isEnabled: async () => true },
+      now: () => new Date("2026-12-09T18:00:00Z"),
+    });
+
+    const result = await useCase.execute({
+      message: "mañana quiero desayunar hotcakes, que lugares me recomiendas",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Estos negocios venden hotcakes y tienen horario el jueves:");
+    expect(result.reply).toContain("Desayunos La Estación");
+    expect(result.reply).not.toContain("Monchis Food");
+    expect(result.reply).not.toContain("Tacos El Profe");
   });
 
   it("keeps the product-specific fallback when products exist but none has that day", async () => {
@@ -2250,7 +2638,7 @@ describe("AnswerSupportQuestion relative days and product filter misses", () => 
     });
 
     expect(result).toEqual({
-      reply: SUPPORT_FALLBACKS.noProductOnDay.es,
+      reply: "No encontré negocios que vendan tacos con horario el domingo.",
       fallback: true,
       links: [],
     });
@@ -2258,7 +2646,7 @@ describe("AnswerSupportQuestion relative days and product filter misses", () => 
     expect(directory.calls[0]?.businessIds?.has("biz-tacos")).toBe(true);
   });
 
-  it("uses the day fallback when the product search is empty and no business opens that day", async () => {
+  it("uses the product-specific day fallback when the product search is empty", async () => {
     const directory = new FakeDirectory();
 
     directory.evidence = { entries: [], totalOpen: 0, requestedDay: 0 };
@@ -2281,11 +2669,11 @@ describe("AnswerSupportQuestion relative days and product filter misses", () => 
     });
 
     expect(result).toEqual({
-      reply: SUPPORT_FALLBACKS.noBusinessesOnDay.es,
+      reply: "No encontré negocios que vendan tacos con horario el domingo.",
       fallback: true,
       links: [],
     });
-    expect(directory.calls[0]?.businessIds).toBeUndefined();
+    expect(directory.calls[0]?.businessIds).toEqual(new Set());
     expect(directory.calls[0]?.productFilterMiss).toBe(true);
   });
 });

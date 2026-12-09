@@ -194,6 +194,13 @@ describe("matchesProductQuery", () => {
     );
   });
 
+  it("matches joined and split product names", () => {
+    expect(matchesProductQuery("Menú DESAYUNO HOT CAKES (3PZ) $30", productQuery("hotcakes"))).toBe(
+      true,
+    );
+    expect(matchesProductQuery("HOT-DOGS", productQuery("hot dogs"))).toBe(true);
+  });
+
   it("matches any dessert alternative for a category query", () => {
     const query = productQuery("postres");
 

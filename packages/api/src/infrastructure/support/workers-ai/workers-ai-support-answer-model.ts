@@ -18,7 +18,7 @@ export interface AiSupportBinding {
     model: string,
     inputs: { messages: { role: string; content: string }[] },
     options?: { gateway?: { id: string } },
-  ): Promise<{ response: string; usage?: AiTokenUsage }>;
+  ): Promise<{ response: unknown; usage?: AiTokenUsage }>;
 }
 
 export class WorkersAiSupportAnswerModel implements SupportAnswerModel {
@@ -50,6 +50,9 @@ export class WorkersAiSupportAnswerModel implements SupportAnswerModel {
           }
         : undefined;
 
-    return usage === undefined ? { text: result.response } : { text: result.response, usage };
+    const text =
+      typeof result.response === "string" ? result.response : JSON.stringify(result.response);
+
+    return usage === undefined ? { text } : { text, usage };
   }
 }

@@ -154,6 +154,38 @@ export function productQueryLabel(
     .join(", ");
 }
 
+function pluralizeSpanish(term: string): string {
+  if (term.endsWith("s")) return term;
+
+  if (term.endsWith("z")) return `${term.slice(0, -1)}ces`;
+
+  if (/[aeiou]$/u.test(term)) return `${term}s`;
+
+  return `${term}es`;
+}
+
+export function productQueryDisplayLabel(
+  query: ProductQuery | null | undefined,
+  locale: SupportLocale,
+): string | null {
+  if (query === null || query === undefined) {
+    return null;
+  }
+
+  if (query.terms.length > 0) {
+    const [first = "", ...rest] = query.terms;
+    const label = locale === "es" ? pluralizeSpanish(first) : first;
+
+    return [label, ...rest].filter((term) => term.length > 0).join(" ");
+  }
+
+  if (query.categories.length === 0) {
+    return null;
+  }
+
+  return productQueryLabel(query, locale);
+}
+
 export function businessDetails(
   entry: BusinessDetailsEntry,
   locale: SupportLocale,
