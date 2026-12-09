@@ -249,7 +249,7 @@ describe("renderDirectoryReply", () => {
     });
 
     expect(reply).toContain(
-      'No encontré negocios que vendan "taco". Estos negocios tienen horario el domingo:',
+      'No encontré negocios que vendan "tacos". Estos negocios tienen horario el domingo:',
     );
   });
 
@@ -278,7 +278,7 @@ describe("renderDirectoryReply", () => {
     });
 
     expect(reply).toContain(
-      'No encontré negocios que vendan "taco". Este es el directorio de negocios:',
+      'No encontré negocios que vendan "tacos". Este es el directorio de negocios:',
     );
   });
 

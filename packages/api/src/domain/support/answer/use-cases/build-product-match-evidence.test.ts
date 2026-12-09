@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 function product(overrides: Partial<VisibleProduct> = {}): VisibleProduct {
   return {
+    accountId: "acc-biz-tacos",
     businessId: "biz-tacos",
     businessName: "Tacos El Profe",
     businessCategory: "food",

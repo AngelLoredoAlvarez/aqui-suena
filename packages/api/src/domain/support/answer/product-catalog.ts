@@ -1,10 +1,13 @@
 import type { BusinessCategory } from "@aqui-suena/api/domain/directory/contracts/categories";
+import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
 
 export const PRODUCT_CATALOG_SEARCH_LIMIT = 20;
 export const PRODUCT_CATALOG_SCAN_LIMIT = 1000;
 
 export type VisibleProduct = {
+  readonly accountId: string;
+  readonly planId?: PlanId;
   readonly businessId: string;
   readonly businessName: string;
   readonly businessCategory: BusinessCategory;

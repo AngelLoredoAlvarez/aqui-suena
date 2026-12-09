@@ -7,27 +7,47 @@ import type {
   AssistantMetrics,
 } from "@aqui-suena/api/domain/support/answer/assistant-metrics";
 import type { PlanCatalogRetriever } from "@aqui-suena/api/domain/support/answer/plan-catalog";
-import { selectHighlightedMatches } from "@aqui-suena/api/domain/support/answer/plan-priority";
+import {
+  planPriority,
+  selectHighlightedMatches,
+} from "@aqui-suena/api/domain/support/answer/plan-priority";
 import type {
   ProductCatalogSearch,
   VisibleProduct,
 } from "@aqui-suena/api/domain/support/answer/product-catalog";
 import { resolveSupportIntent } from "@aqui-suena/api/domain/support/answer/resolve-support-intent";
 import type { SupportAnswerModel } from "@aqui-suena/api/domain/support/answer/support-answer-model";
-import { validateSupportAnswer } from "@aqui-suena/api/domain/support/answer/support-answer-validation";
-import { businessLocationDetails } from "@aqui-suena/api/domain/support/answer/support-business-format";
-import { normalizeSupportText } from "@aqui-suena/api/domain/support/answer/support-chat-text";
+import {
+  stripInvalidTimes,
+  validateSupportAnswer,
+} from "@aqui-suena/api/domain/support/answer/support-answer-validation";
+import {
+  businessDetails,
+  businessLocationDetails,
+} from "@aqui-suena/api/domain/support/answer/support-business-format";
+import {
+  foldForMatch,
+  normalizeSupportText,
+} from "@aqui-suena/api/domain/support/answer/support-chat-text";
 import {
   DEFAULT_SUPPORT_TIME_ZONE,
   requestedDirectoryDay,
 } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
-import { renderDirectoryReply } from "@aqui-suena/api/domain/support/answer/support-directory-reply";
+import {
+  noProductReply,
+  renderDirectoryReply,
+} from "@aqui-suena/api/domain/support/answer/support-directory-reply";
 import type {
   SupportBusinessProfileEvidence,
   SupportDirectoryEvidence,
+  SupportEvidenceEntry,
   SupportEvidencePack,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/answer/support-fallbacks";
+import {
+  buildHighlightedDescriptionPrompt,
+  parseHighlightedDescriptions,
+} from "@aqui-suena/api/domain/support/answer/support-highlighted-description";
 import type { SupportLink } from "@aqui-suena/api/domain/support/answer/support-links";
 import {
   buildBusinessProfileLinks,
@@ -41,6 +61,7 @@ import { isPlanCatalogQuestion } from "@aqui-suena/api/domain/support/answer/sup
 import {
   matchesProductQuery,
   type ProductQuery,
+  productQuery,
 } from "@aqui-suena/api/domain/support/answer/support-product-query";
 import { renderProductReply } from "@aqui-suena/api/domain/support/answer/support-product-reply";
 import { buildSupportPrompt } from "@aqui-suena/api/domain/support/answer/support-prompt";
@@ -111,6 +132,7 @@ export type AnswerSupportQuestionDeps = {
   readonly profile?: Pick<BuildBusinessProfileEvidence, "build">;
   readonly productCatalog?: Pick<ProductCatalogSearch, "searchVisible">;
   readonly answer?: SupportAnswerModel;
+  readonly describeHighlighted?: SupportAnswerModel;
   readonly plan?: Pick<AccountPlanResolver, "resolve">;
   readonly flags?: Pick<FeatureFlags, "isEnabled">;
   readonly metrics?: Pick<AssistantMetrics, "record">;
@@ -130,6 +152,54 @@ type ProductFilter = {
 
 function matchText(match: MediaInsightRetrievalMatch): string {
   return [match.document, match.ocrText ?? "", match.caption ?? ""].join(" ");
+}
+
+function withoutBusinessName(message: string, businessName: string | undefined): string {
+  if (businessName === undefined) {
+    return message;
+  }
+
+  const foldedName = foldForMatch(businessName).trim();
+
+  if (foldedName.length === 0) {
+    return message;
+  }
+
+  return foldForMatch(message).replace(foldedName, " ");
+}
+
+function hasBusinessCard(reply: string, businessName: string): boolean {
+  const foldedName = foldForMatch(businessName).trim();
+
+  return reply.split("\n").some((line) => {
+    const trimmed = line.trim();
+
+    if (!trimmed.startsWith("‣")) {
+      return false;
+    }
+
+    const cardName = trimmed.slice(1).split("|")[0]?.trim() ?? "";
+
+    return foldForMatch(cardName) === foldedName;
+  });
+}
+
+function stripModelBusinessCards(reply: string): string {
+  return reply
+    .split("\n")
+    .filter((line) => {
+      const trimmed = line.trimStart();
+
+      return !trimmed.startsWith("‣") && !trimmed.startsWith("★");
+    })
+    .join("\n");
+}
+
+function productQueryText(query: ProductQuery): string {
+  return [
+    ...query.terms,
+    ...query.categories.flatMap((category) => category.alternatives.slice(0, 1)),
+  ].join(" ");
 }
 
 export class AnswerSupportQuestion {
@@ -205,23 +275,48 @@ export class AnswerSupportQuestion {
 
     const directoryIntent = intent.wantsDirectory && !hasProfile;
 
+    const directoryProductQuery = intent.directoryProductQuery;
+
     const directoryDay = directoryIntent
       ? requestedDirectoryDay(retrievalText, this.now(), this.timeZone)
       : null;
 
     const listing = directoryIntent && directoryDay === null && intent.directoryListing;
 
+    const plannedMatches = await this.withAccountPlans(matches);
+
+    const plannedProducts = await this.withProductPlans(productResults ?? []);
+
+    const mediaEvidence = await this.buildEvidence(plannedMatches, MAIN_EVIDENCE_LIMIT);
+
+    const mediaProductBusinessIds =
+      directoryProductQuery === null
+        ? []
+        : mediaEvidence.entries
+            .filter((entry) =>
+              matchesProductQuery(
+                [
+                  entry.document,
+                  entry.ocrText ?? "",
+                  entry.caption ?? "",
+                  entry.productName ?? "",
+                  entry.workTitle ?? "",
+                ].join(" "),
+                directoryProductQuery,
+              ),
+            )
+            .map((entry) => entry.businessId);
+
     const directoryBusinessIds =
-      intent.directoryProductQuery === null ||
-      productResults === null ||
-      productResults.length === 0
+      directoryProductQuery === null
         ? undefined
-        : new Set(productResults.map((product) => product.businessId));
+        : new Set([
+            ...(productResults ?? []).map((product) => product.businessId),
+            ...mediaProductBusinessIds,
+          ]);
 
     const productFilterMiss =
-      intent.directoryProductQuery !== null &&
-      productResults !== null &&
-      productResults.length === 0;
+      directoryProductQuery !== null && (directoryBusinessIds?.size ?? 0) === 0;
 
     const directory = await this.directoryEvidence(
       directoryIntent,
@@ -231,41 +326,80 @@ export class AnswerSupportQuestion {
       listing,
     );
 
-    if (directoryIntent && directory !== null) {
-      if (directoryDay !== null && directory.totalOpen === 0) {
-        const filteredByProduct =
-          intent.directoryProductQuery !== null && directoryBusinessIds !== undefined;
+    const paidPriority = new Map<string, number>();
 
-        const fallback = filteredByProduct
-          ? SUPPORT_FALLBACKS.noProductOnDay
-          : SUPPORT_FALLBACKS.noBusinessesOnDay;
+    for (const product of plannedProducts) {
+      if (product.planId === undefined || planPriority(product.planId) === 0) {
+        continue;
+      }
+
+      paidPriority.set(
+        product.businessId,
+        Math.max(paidPriority.get(product.businessId) ?? 0, planPriority(product.planId)),
+      );
+    }
+
+    for (const match of plannedMatches) {
+      if (match.planId === "community") {
+        continue;
+      }
+
+      paidPriority.set(
+        match.businessId,
+        Math.max(paidPriority.get(match.businessId) ?? 0, planPriority(match.planId)),
+      );
+    }
+
+    const orderedDirectory =
+      directory === null
+        ? null
+        : {
+            ...directory,
+            entries: [...directory.entries].sort(
+              (left, right) =>
+                (paidPriority.get(right.businessId) ?? 0) -
+                (paidPriority.get(left.businessId) ?? 0),
+            ),
+          };
+
+    if (directoryIntent && orderedDirectory !== null) {
+      if (directoryDay !== null && orderedDirectory.totalOpen === 0) {
+        if (directoryProductQuery !== null) {
+          return {
+            reply: noProductReply(input.locale, directoryProductQuery, directoryDay),
+            fallback: true,
+            links: [],
+          };
+        }
 
         return {
-          reply: fallback[input.locale],
+          reply: SUPPORT_FALLBACKS.noBusinessesOnDay[input.locale],
           fallback: true,
           links: [],
         };
       }
 
-      if (directoryDay === null && directory.totalOpen === 0) {
-        const fallback = listing
-          ? SUPPORT_FALLBACKS.noBusinesses
-          : SUPPORT_FALLBACKS.noOpenBusinesses;
+      if (directoryDay === null && orderedDirectory.totalOpen === 0) {
+        if (directoryProductQuery !== null) {
+          return {
+            reply: noProductReply(input.locale, directoryProductQuery, undefined),
+            fallback: true,
+            links: [],
+          };
+        }
 
         return {
-          reply: fallback[input.locale],
+          reply: listing
+            ? SUPPORT_FALLBACKS.noBusinesses[input.locale]
+            : SUPPORT_FALLBACKS.noOpenBusinesses[input.locale],
           fallback: true,
           links: [],
         };
       }
     }
 
-    const plannedMatches = await this.withAccountPlans(matches);
-
-    const mediaEvidence = await this.buildEvidence(plannedMatches, MAIN_EVIDENCE_LIMIT);
-
     const productMatches =
-      intent.product && !hasProfile ? buildProductMatchEvidence(productResults ?? []) : null;
+      intent.product && !hasProfile ? buildProductMatchEvidence(plannedProducts) : null;
 
     const productHours =
       productMatches !== null && productMatches.entries.length > 0
@@ -284,26 +418,28 @@ export class AnswerSupportQuestion {
 
     const evidence: SupportEvidencePack = {
       ...mediaEvidence,
-      ...(directory === null ? {} : { directory }),
+      ...(orderedDirectory === null ? {} : { directory: orderedDirectory }),
       ...(profile === null ? {} : { businessProfiles: profile }),
       ...(productMatches === null ? {} : { productMatches }),
     };
 
     let reply: string;
+    let productReplyBase: string | null = null;
 
-    if (directoryIntent && directory !== null) {
+    if (directoryIntent && orderedDirectory !== null) {
       reply = renderDirectoryReply({
         locale: input.locale,
-        evidence: directory,
-        productQuery: intent.directoryProductQuery,
+        evidence: orderedDirectory,
+        productQuery: directoryProductQuery,
       });
     } else if (intent.product && !hasProfile && productMatches !== null) {
-      reply = renderProductReply({
+      productReplyBase = renderProductReply({
         locale: input.locale,
         evidence: productMatches,
         productQuery: intent.productSearchQuery,
         hoursByBusinessId,
       });
+      reply = productReplyBase;
     } else {
       const system = buildSupportPrompt({ locale: input.locale, plans, evidence });
 
@@ -339,7 +475,9 @@ export class AnswerSupportQuestion {
         };
       }
 
-      if (reply.length === 0) {
+      reply = stripModelBusinessCards(reply);
+
+      if (reply.trim().length === 0) {
         return {
           reply: SUPPORT_FALLBACKS.validation[input.locale],
           fallback: true,
@@ -348,7 +486,19 @@ export class AnswerSupportQuestion {
         };
       }
 
-      const validation = validateSupportAnswer(reply, { evidence, plans });
+      let validation = validateSupportAnswer(reply, { evidence, plans });
+
+      if (
+        !validation.valid &&
+        validation.violations.every((violation) => violation.startsWith("time:"))
+      ) {
+        const repaired = stripInvalidTimes(reply, validation.violations);
+
+        if (repaired.length > 0) {
+          reply = repaired;
+          validation = validateSupportAnswer(reply, { evidence, plans });
+        }
+      }
 
       if (!validation.valid) {
         this.report(
@@ -370,9 +520,22 @@ export class AnswerSupportQuestion {
       });
     }
 
+    if (hasProfile && profile !== null) {
+      const profileEntry = profile.entries[0];
+      const profileCard = this.profileCard(profile, input.locale);
+
+      if (
+        profileEntry !== undefined &&
+        profileCard.length > 0 &&
+        !hasBusinessCard(reply, profileEntry.businessName)
+      ) {
+        reply = `${reply}\n\n${profileCard}`;
+      }
+    }
+
     const productNameByBusiness = new Map<string, string>();
 
-    if (intent.product && !hasProfile) {
+    if (intent.productSearchQuery !== null) {
       for (const product of productResults ?? []) {
         if (!productNameByBusiness.has(product.businessId)) {
           productNameByBusiness.set(product.businessId, product.productName);
@@ -380,26 +543,63 @@ export class AnswerSupportQuestion {
       }
     }
 
+    const highlightedProductQuery =
+      hasProfile && profile !== null
+        ? productQuery(withoutBusinessName(retrievalText, profile.entries[0]?.businessName))
+        : intent.productSearchQuery;
+
     const productFilter =
-      intent.product && !hasProfile && !directoryIntent && intent.productSearchQuery !== null
+      highlightedProductQuery !== null &&
+      (highlightedProductQuery.terms.length > 0 || highlightedProductQuery.categories.length > 0)
         ? {
-            query: intent.productSearchQuery,
+            query: highlightedProductQuery,
             businessIds: new Set((productResults ?? []).map((product) => product.businessId)),
           }
         : null;
 
-    const highlighted = await this.highlighted(plannedMatches, evidence, reply, productFilter);
+    let highlightedMatches = plannedMatches;
 
-    const block = this.highlightedBlock(
-      highlighted,
-      input.locale,
-      productFilter === null ? undefined : productNameByBusiness,
-    );
+    if (hasProfile && highlightedProductQuery !== null) {
+      const productText = productQueryText(highlightedProductQuery);
+
+      if (productText.length > 0) {
+        const productHighlightedMatches = await this.withAccountPlans(
+          await this.matches(productText, mediaEnabled),
+        );
+        const byMediaId = new Map(plannedMatches.map((match) => [match.mediaId, match] as const));
+
+        for (const match of productHighlightedMatches) {
+          if (!byMediaId.has(match.mediaId)) {
+            byMediaId.set(match.mediaId, match);
+          }
+        }
+
+        highlightedMatches = [...byMediaId.values()];
+      }
+    }
+
+    const highlighted = await this.highlighted(highlightedMatches, evidence, reply, productFilter);
+
+    const descriptions = await this.highlightedDescriptions(highlighted, input.locale);
+
+    const featuredLabel = input.locale === "es" ? "Destacado" : "Featured";
+
+    const block =
+      productReplyBase === null
+        ? this.highlightedBlock(
+            highlighted,
+            input.locale,
+            productFilter === null ? undefined : productNameByBusiness,
+            descriptions,
+          )
+        : "";
 
     const profileLinks =
       evidence.businessProfiles === undefined
         ? []
-        : buildBusinessProfileLinks(evidence.businessProfiles, reply);
+        : buildBusinessProfileLinks(evidence.businessProfiles, productReplyBase ?? reply);
+
+    const citationReply = productReplyBase ?? reply;
 
     const productLinks =
       evidence.productMatches === undefined
@@ -407,9 +607,11 @@ export class AnswerSupportQuestion {
         : buildProductBusinessLinks(evidence.productMatches);
 
     const links = buildSupportLinks({
-      cited: citedEntries(evidence, reply),
+      cited: citedEntries(evidence, citationReply),
       directory:
-        evidence.directory === undefined ? [] : citedDirectoryEntries(evidence.directory, reply),
+        evidence.directory === undefined
+          ? []
+          : citedDirectoryEntries(evidence.directory, citationReply),
       profileLinks,
       productLinks,
       highlighted: highlighted.entries,
@@ -417,7 +619,26 @@ export class AnswerSupportQuestion {
 
     await this.recordMetrics(evidence, highlighted);
 
-    return { reply: formatSupportReply(`${reply}${block}`), fallback: false, links };
+    const finalReply =
+      productReplyBase !== null && productMatches !== null
+        ? renderProductReply({
+            locale: input.locale,
+            evidence: productMatches,
+            productQuery: intent.productSearchQuery,
+            hoursByBusinessId,
+            featuredLines: highlighted.entries.map((entry) =>
+              this.highlightedEntryLine(
+                entry,
+                input.locale,
+                featuredLabel,
+                productFilter === null ? undefined : productNameByBusiness,
+                descriptions.get(entry.businessId),
+              ),
+            ),
+          })
+        : `${reply}${block}`;
+
+    return { reply: formatSupportReply(finalReply), fallback: false, links };
   }
 
   private previousUserMessage(history: AnswerSupportQuestionInput["history"]): string | undefined {
@@ -538,6 +759,37 @@ export class AnswerSupportQuestion {
     } catch (error) {
       this.report("support-answer: scope metrics failed", error);
     }
+  }
+
+  private async withProductPlans(products: readonly VisibleProduct[]): Promise<VisibleProduct[]> {
+    const resolved = new Map<string, PlanId>();
+    const planned: VisibleProduct[] = [];
+
+    for (const product of products) {
+      let planId = product.planId;
+
+      if (planId === undefined && this.deps.plan !== undefined) {
+        planId = resolved.get(product.accountId);
+
+        if (planId === undefined) {
+          try {
+            planId = await this.deps.plan.resolve(product.accountId);
+          } catch (error) {
+            this.report("support-answer: product plan resolution failed", error);
+            planId = "community";
+          }
+
+          resolved.set(product.accountId, planId);
+        }
+      }
+
+      planned.push(planId === undefined ? product : { ...product, planId });
+    }
+
+    const priority = (product: VisibleProduct): number =>
+      product.planId === undefined ? 0 : planPriority(product.planId);
+
+    return planned.sort((left, right) => priority(right) - priority(left));
   }
 
   private async withAccountPlans(
@@ -698,9 +950,16 @@ export class AnswerSupportQuestion {
     reply: string,
     productFilter: ProductFilter | null = null,
   ): Promise<SupportEvidencePack> {
-    const categories = new Set(evidence.entries.map((entry) => entry.businessCategory));
+    const categories = new Set([
+      ...evidence.entries.map((entry) => entry.businessCategory),
+      ...(evidence.businessProfiles?.entries ?? []).map((entry) => entry.businessCategory),
+      ...(evidence.productMatches?.entries ?? []).map((entry) => entry.businessCategory),
+    ]);
     const citedBusinessIds = new Set([
       ...evidence.entries
+        .filter((entry) => reply.includes(entry.businessName))
+        .map((entry) => entry.businessId),
+      ...(evidence.directory?.entries ?? [])
         .filter((entry) => reply.includes(entry.businessName))
         .map((entry) => entry.businessId),
       ...(evidence.businessProfiles?.entries ?? [])
@@ -736,10 +995,35 @@ export class AnswerSupportQuestion {
     return this.buildEvidence(selected, HIGHLIGHTED_EVIDENCE_LIMIT);
   }
 
+  private async highlightedDescriptions(
+    evidence: SupportEvidencePack,
+    locale: SupportLocale,
+  ): Promise<ReadonlyMap<string, string>> {
+    if (evidence.entries.length === 0 || this.deps.describeHighlighted === undefined) {
+      return new Map();
+    }
+
+    const prompt = buildHighlightedDescriptionPrompt(evidence.entries, locale);
+
+    try {
+      const result = await this.deps.describeHighlighted.answer({
+        system: prompt.system,
+        user: prompt.user,
+      });
+
+      return parseHighlightedDescriptions(result.text, evidence.entries);
+    } catch (error) {
+      this.report("support-answer: highlighted description failed", error);
+
+      return new Map();
+    }
+  }
+
   private highlightedBlock(
     evidence: SupportEvidencePack,
     locale: SupportLocale,
     productNames?: ReadonlyMap<string, string>,
+    descriptions?: ReadonlyMap<string, string>,
   ): string {
     if (evidence.entries.length === 0) {
       return "";
@@ -747,32 +1031,58 @@ export class AnswerSupportQuestion {
 
     const title = locale === "es" ? "Otras opciones destacadas" : "Other highlighted options";
     const label = locale === "es" ? "Destacado" : "Featured";
-
-    const lines = evidence.entries.map((entry) => {
-      const summary =
-        productNames?.get(entry.businessId) ??
-        entry.productName ??
-        entry.workTitle ??
-        entry.ocrText ??
-        entry.caption;
-
-      if (summary === null) {
-        return `★ ${entry.businessName} | ${label}`;
-      }
-
-      const clean = summary.replace(/\s+/g, " ").trim().slice(0, BLOCK_SUMMARY_LIMIT);
-
-      const parts = [
-        entry.businessName,
-        clean,
-        ...businessLocationDetails(entry, locale),
+    const lines = evidence.entries.map((entry) =>
+      this.highlightedEntryLine(
+        entry,
+        locale,
         label,
-      ].map((part) => part.replace(/\|/gu, "·"));
-
-      return `★ ${parts.join(" | ")}`;
-    });
+        productNames,
+        descriptions?.get(entry.businessId),
+      ),
+    );
 
     return `\n\n${title}:\n${lines.join("\n")}`;
+  }
+
+  private highlightedEntryLine(
+    entry: SupportEvidenceEntry,
+    locale: SupportLocale,
+    label: string,
+    productNames?: ReadonlyMap<string, string>,
+    description?: string,
+  ): string {
+    const summary =
+      description ??
+      productNames?.get(entry.businessId) ??
+      entry.productName ??
+      entry.workTitle ??
+      entry.ocrText ??
+      entry.caption;
+
+    if (summary === null) {
+      return `★ ${[entry.businessName, label].map((part) => part.replace(/\|/gu, "·")).join(" | ")}`;
+    }
+
+    const clean = summary.replace(/\s+/g, " ").trim().slice(0, BLOCK_SUMMARY_LIMIT);
+    const parts = [entry.businessName, clean, ...businessLocationDetails(entry, locale), label].map(
+      (part) => part.replace(/\|/gu, "·"),
+    );
+
+    return `★ ${parts.join(" | ")}`;
+  }
+
+  private profileCard(evidence: SupportBusinessProfileEvidence, locale: SupportLocale): string {
+    const entry = evidence.entries[0];
+
+    if (entry === undefined) {
+      return "";
+    }
+
+    const details = businessDetails(entry, locale, "listing");
+
+    return `‣ ${[entry.businessName, ...details]
+      .map((part) => part.replace(/\|/gu, "·"))
+      .join(" | ")}`;
   }
 
   private async recordMetrics(

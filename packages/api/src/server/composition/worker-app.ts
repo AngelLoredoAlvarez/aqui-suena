@@ -365,8 +365,16 @@ export function createWorkerApp(
     now: () => new Date(),
   });
 
-  const supportAnswer =
+  const supportAnswerModel =
     ai === undefined || core.aiBudget === undefined
+      ? undefined
+      : new BudgetedSupportAnswerModel(
+          new WorkersAiSupportAnswerModel(ai, undefined, gatewayId),
+          core.aiBudget,
+        );
+
+  const supportAnswer =
+    supportAnswerModel === undefined
       ? undefined
       : new AnswerSupportQuestion({
           plans: retriever,
@@ -375,10 +383,8 @@ export function createWorkerApp(
           directory: supportDirectory,
           profile: supportProfile,
           productCatalog: productCatalogSearch,
-          answer: new BudgetedSupportAnswerModel(
-            new WorkersAiSupportAnswerModel(ai, undefined, gatewayId),
-            core.aiBudget,
-          ),
+          answer: supportAnswerModel,
+          describeHighlighted: supportAnswerModel,
           flags: featureFlags,
           plan: new SubscriptionAccountPlanResolver(directoryRepositories.subscription),
           metrics: assistantMetrics,

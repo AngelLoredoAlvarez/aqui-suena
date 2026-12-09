@@ -51,6 +51,21 @@ describe("renderProductReply", () => {
     );
   });
 
+  it("renders featured businesses before product matches", () => {
+    const reply = renderProductReply({
+      locale: "es",
+      evidence: { entries: [product()], totalBusinesses: 1 },
+      productQuery: { terms: ["hamburguesa"], categories: [] },
+      hoursByBusinessId: new Map([["biz-burger", [hour(1, 720, 1320)]]]),
+      featuredLines: ["★ Lonchería Sofía | Hamburguesas | Destacado"],
+    });
+
+    expect(reply).toContain("Estos negocios venden hamburguesas:");
+    expect(reply).toContain("★ Lonchería Sofía | Hamburguesas | Destacado");
+    expect(reply).toContain("‣ Burger House");
+    expect(reply.indexOf("★ Lonchería Sofía")).toBeLessThan(reply.indexOf("‣ Burger House"));
+  });
+
   it("does not render product lines in the card details", () => {
     const reply = renderProductReply({
       locale: "es",
