@@ -60,6 +60,20 @@ describe("D1ProductCatalogSearch local SQLite", () => {
     expect(results.map((result) => result.productId)).toEqual(["prod-cake"]);
   });
 
+  it("matches typo product queries against SQLite", async () => {
+    const { database, search } = fixture();
+
+    database
+      .prepare(
+        "INSERT INTO products (id, business_id, name, description, price, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .run("prod-burger", "biz-pizza", "Hamburguesa clásica", "Con queso", 9500, 1700000000);
+
+    const results = await search.searchVisible(productQuery("hamburguezas"));
+
+    expect(results.map((result) => result.productId)).toEqual(["prod-burger"]);
+  });
+
   it("orders results by business and product name", async () => {
     const { database, search } = fixture();
 

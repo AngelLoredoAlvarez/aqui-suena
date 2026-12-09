@@ -53,4 +53,17 @@ describe("businessNameScore", () => {
       businessNameScore("existe la Loncheria Sofia", "Lonchería Sofía"),
     ).toBeGreaterThanOrEqual(BUSINESS_NAME_MATCH_THRESHOLD);
   });
+
+  it("joins apostrophes and tolerates a token spelling error", () => {
+    expect(businessNameScore("monchi's food", "Monchis Food")).toBeGreaterThanOrEqual(
+      BUSINESS_NAME_MATCH_THRESHOLD,
+    );
+    expect(businessNameScore("monchys food", "Monchis Food")).toBeGreaterThanOrEqual(
+      BUSINESS_NAME_MATCH_THRESHOLD,
+    );
+  });
+
+  it("does not match an unrelated business by a product word", () => {
+    expect(businessNameScore("monchis tacos", "Monchis Food")).toBe(0);
+  });
 });

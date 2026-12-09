@@ -1,8 +1,10 @@
 import {
+  correctProductQuery,
   isSpecificProductQuery,
   matchesProductQuery,
   productQuery,
 } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import { buildSupportVocabulary } from "@aqui-suena/api/domain/support/answer/support-typo-tolerance";
 import { describe, expect, it } from "vitest";
 
 const dessert = {
@@ -46,6 +48,11 @@ describe("productQuery", () => {
 
   it("detects the dessert category in English", () => {
     expect(productQuery("which businesses sell desserts").categories).toHaveLength(1);
+  });
+
+  it("detects the dessert category with a spelling error", () => {
+    expect(productQuery("postrez").categories).toHaveLength(1);
+    expect(productQuery("postrez").terms).toEqual([]);
   });
 
   it("ignores generic category words", () => {
@@ -201,6 +208,20 @@ describe("matchesProductQuery", () => {
     expect(matchesProductQuery("HOT-DOGS", productQuery("hot dogs"))).toBe(true);
   });
 
+  it("matches product spelling errors", () => {
+    expect(matchesProductQuery("Hamburguesa clásica", productQuery("hamburguezas"))).toBe(true);
+    expect(matchesProductQuery("Menú DESAYUNO HOT CAKES (3PZ) $30", productQuery("hotkeks"))).toBe(
+      true,
+    );
+    expect(matchesProductQuery("Milanesa napolitana", productQuery("milaneza"))).toBe(true);
+  });
+
+  it("does not fuzzy-match short or unrelated terms", () => {
+    expect(matchesProductQuery("Salsa verde", productQuery("sala"))).toBe(false);
+    expect(matchesProductQuery("Tostadas de pollo", productQuery("torta"))).toBe(false);
+    expect(matchesProductQuery("Pizza napolitana", productQuery("piza"))).toBe(false);
+  });
+
   it("matches any dessert alternative for a category query", () => {
     const query = productQuery("postres");
 
@@ -234,5 +255,31 @@ describe("matchesProductQuery", () => {
 
   it("returns false without a product query", () => {
     expect(matchesProductQuery("Tacos de bistek", productQuery("hola"))).toBe(false);
+  });
+});
+
+describe("correctProductQuery", () => {
+  const vocabulary = buildSupportVocabulary({
+    productNames: ["Hamburguesa clásica", "Hot cakes"],
+    categoryNames: ["postres"],
+    businessNames: ["Monchis Food"],
+  });
+
+  it("corrects product terms against the catalog vocabulary", () => {
+    expect(correctProductQuery(productQuery("hamburguezas"), vocabulary).terms).toEqual([
+      "hamburguesa",
+    ]);
+    expect(correctProductQuery(productQuery("hotkeks"), vocabulary).terms).toEqual(["hotcakes"]);
+  });
+
+  it("keeps known and unmatched terms unchanged", () => {
+    expect(correctProductQuery(productQuery("hamburguesas"), vocabulary).terms).toEqual([
+      "hamburguesa",
+    ]);
+    expect(correctProductQuery(productQuery("pizza"), vocabulary).terms).toEqual(["pizza"]);
+  });
+
+  it("keeps category queries intact", () => {
+    expect(correctProductQuery(productQuery("postrez"), vocabulary).categories).toHaveLength(1);
   });
 });

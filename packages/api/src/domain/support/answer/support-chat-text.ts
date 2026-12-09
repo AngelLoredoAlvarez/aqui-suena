@@ -165,6 +165,20 @@ export function foldForMatch(value: string): string {
     .replace(/\s+/g, " ");
 }
 
+export function termVariants(term: string): string[] {
+  const variants = new Set<string>([term]);
+
+  if (term.length > 3 && term.endsWith("s")) {
+    variants.add(term.slice(0, -1));
+  }
+
+  if (term.length > 4 && term.endsWith("es")) {
+    variants.add(term.slice(0, -2));
+  }
+
+  return [...variants];
+}
+
 export function normalizeSupportText(value: string): string {
   return foldForMatch(value)
     .split(" ")
@@ -172,13 +186,17 @@ export function normalizeSupportText(value: string): string {
     .join(" ");
 }
 
+function nameText(value: string): string {
+  return value.replace(/['\u2019]/gu, "");
+}
+
 function nameTokens(value: string): string[] {
-  return normalizeSupportText(value)
+  return normalizeSupportText(nameText(value))
     .split(" ")
     .filter((token) => token.length > 0 && !NAME_IGNORED.has(token));
 }
 
-function editDistance(left: string, right: string, limit: number): number {
+export function editDistance(left: string, right: string, limit: number): number {
   if (Math.abs(left.length - right.length) > limit) {
     return limit + 1;
   }
@@ -211,8 +229,13 @@ function editDistance(left: string, right: string, limit: number): number {
   return distance > limit ? limit + 1 : distance;
 }
 
-function phoneticToken(token: string): string {
-  return token.replaceAll("z", "s").replaceAll("b", "v");
+export function phoneticToken(token: string): string {
+  return token
+    .replaceAll("qu", "k")
+    .replaceAll("c", "k")
+    .replaceAll("q", "k")
+    .replaceAll("z", "s")
+    .replaceAll("b", "v");
 }
 
 function fuzzyTokenMatch(query: string, candidate: string): boolean {
@@ -268,7 +291,9 @@ export function businessNameScore(message: string, businessName: string): number
     return 0;
   }
 
-  const exact = ` ${foldForMatch(message)} `.includes(` ${foldForMatch(businessName)} `);
+  const exact = ` ${foldForMatch(nameText(message))} `.includes(
+    ` ${foldForMatch(nameText(businessName))} `,
+  );
 
   if (exact) {
     return 0.9 + 0.1 * Math.min(1, candidates.length / query.length);
