@@ -3,6 +3,7 @@ import {
   isSpecificProductQuery,
   matchesProductQuery,
   productQuery,
+  requestsCheapestProduct,
 } from "@aqui-suena/api/domain/support/answer/support-product-query";
 import { buildSupportVocabulary } from "@aqui-suena/api/domain/support/answer/support-typo-tolerance";
 import { describe, expect, it } from "vitest";
@@ -53,6 +54,23 @@ describe("productQuery", () => {
   it("detects the dessert category with a spelling error", () => {
     expect(productQuery("postrez").categories).toHaveLength(1);
     expect(productQuery("postrez").terms).toEqual([]);
+  });
+
+  it("filters price qualifiers and dedupes a missing leading letter", () => {
+    expect(
+      productQuery("quiero cenar amburguesas, ¿cuales son las hamburguesas más baratas?"),
+    ).toMatchObject({ terms: ["hamburguesa"], categories: [] });
+    expect(productQuery("hamburguesas baratas")).toMatchObject({
+      terms: ["hamburguesa"],
+      categories: [],
+    });
+  });
+
+  it("filters English price qualifiers", () => {
+    expect(productQuery("cheapest hamburgers")).toMatchObject({
+      terms: ["hamburger"],
+      categories: [],
+    });
   });
 
   it("ignores generic category words", () => {
@@ -155,6 +173,11 @@ describe("isSpecificProductQuery", () => {
     expect(isSpecificProductQuery("¿Cuánto cuesta el pastel de chocolate?")).toBe(true);
   });
 
+  it("detects cheapest product questions", () => {
+    expect(isSpecificProductQuery("¿cuáles son las hamburguesas más baratas?")).toBe(true);
+    expect(isSpecificProductQuery("hamburguesas económicas")).toBe(true);
+  });
+
   it("detects short product queries", () => {
     expect(isSpecificProductQuery("tacos")).toBe(true);
   });
@@ -214,6 +237,15 @@ describe("matchesProductQuery", () => {
       true,
     );
     expect(matchesProductQuery("Milanesa napolitana", productQuery("milaneza"))).toBe(true);
+  });
+
+  it("matches a missing leading letter with price qualifiers", () => {
+    expect(
+      matchesProductQuery(
+        "Hamburguesa clásica",
+        productQuery("quiero cenar amburguesas, ¿cuales son las hamburguesas más baratas?"),
+      ),
+    ).toBe(true);
   });
 
   it("does not fuzzy-match short or unrelated terms", () => {
@@ -281,5 +313,24 @@ describe("correctProductQuery", () => {
 
   it("keeps category queries intact", () => {
     expect(correctProductQuery(productQuery("postrez"), vocabulary).categories).toHaveLength(1);
+  });
+});
+
+describe("requestsCheapestProduct", () => {
+  it("detects Spanish price qualifiers", () => {
+    expect(requestsCheapestProduct("hamburguesas baratas")).toBe(true);
+    expect(requestsCheapestProduct("las más económicas")).toBe(true);
+    expect(requestsCheapestProduct("algo barato")).toBe(true);
+  });
+
+  it("detects English price qualifiers", () => {
+    expect(requestsCheapestProduct("cheapest hamburgers")).toBe(true);
+    expect(requestsCheapestProduct("affordable tacos")).toBe(true);
+    expect(requestsCheapestProduct("cheaper options")).toBe(true);
+  });
+
+  it("ignores messages without a price preference", () => {
+    expect(requestsCheapestProduct("hamburguesas")).toBe(false);
+    expect(requestsCheapestProduct("postres de chocolate")).toBe(false);
   });
 });

@@ -77,6 +77,17 @@ function editLimitFor(length: number): number {
   return 3;
 }
 
+export function isLeadingLetterVariant(left: string, right: string): boolean {
+  const shorter = left.length <= right.length ? left : right;
+  const longer = left.length <= right.length ? right : left;
+
+  return (
+    shorter.length >= FUZZY_MIN_LENGTH &&
+    longer.length - shorter.length === 1 &&
+    longer.endsWith(shorter)
+  );
+}
+
 export function fuzzyTokenMatch(left: string, right: string): boolean {
   if (left === right) {
     return true;
@@ -90,6 +101,10 @@ export function fuzzyTokenMatch(left: string, right: string): boolean {
   const rightPhonetic = phoneticToken(right);
 
   if (leftPhonetic === rightPhonetic) {
+    return true;
+  }
+
+  if (isLeadingLetterVariant(leftPhonetic, rightPhonetic)) {
     return true;
   }
 

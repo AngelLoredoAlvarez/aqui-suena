@@ -8,6 +8,7 @@ import {
   isSpecificProductQuery,
   type ProductQuery,
   productQuery,
+  requestsCheapestProduct,
 } from "@aqui-suena/api/domain/support/answer/support-product-query";
 
 export type SupportIntentCapabilities = {
@@ -20,6 +21,7 @@ export type SupportIntent = {
   readonly wantsDirectory: boolean;
   readonly directoryListing: boolean;
   readonly product: boolean;
+  readonly cheapestProduct: boolean;
   readonly directoryProductQuery: ProductQuery | null;
   readonly productSearchQuery: ProductQuery | null;
 };
@@ -32,6 +34,7 @@ export function resolveSupportIntent(
   const wantsDirectory = capabilities.directory && isDirectoryOrHoursQuestion(text);
   const directoryListing = capabilities.directory && isDirectoryListingQuestion(text);
   const product = !wantsDirectory && !isPlanCatalogQuestion(text) && isSpecificProductQuery(text);
+  const cheapestProduct = requestsCheapestProduct(text);
 
   const rawProductQuery = productQuery(text);
 
@@ -47,6 +50,7 @@ export function resolveSupportIntent(
     wantsDirectory,
     directoryListing,
     product,
+    cheapestProduct,
     directoryProductQuery,
     productSearchQuery,
   };
