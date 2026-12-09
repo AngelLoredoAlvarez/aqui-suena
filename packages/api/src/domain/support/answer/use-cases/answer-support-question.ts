@@ -15,7 +15,11 @@ import type {
   ProductCatalogSearch,
   VisibleProduct,
 } from "@aqui-suena/api/domain/support/answer/product-catalog";
-import { resolveSupportIntent } from "@aqui-suena/api/domain/support/answer/resolve-support-intent";
+import {
+  resolveSupportIntent,
+  type SupportIntent,
+  type SupportIntentCapabilities,
+} from "@aqui-suena/api/domain/support/answer/resolve-support-intent";
 import type { SupportAnswerModel } from "@aqui-suena/api/domain/support/answer/support-answer-model";
 import {
   stripInvalidTimes,
@@ -61,15 +65,29 @@ import { isPlanCatalogQuestion } from "@aqui-suena/api/domain/support/answer/sup
 import {
   matchesProductQuery,
   type ProductQuery,
+  type ProductQueryCategory,
   productQuery,
 } from "@aqui-suena/api/domain/support/answer/support-product-query";
 import { renderProductReply } from "@aqui-suena/api/domain/support/answer/support-product-reply";
 import { buildSupportPrompt } from "@aqui-suena/api/domain/support/answer/support-prompt";
 import {
+  buildSupportQueryRewritePrompt,
+  parseSupportQueryRewrite,
+  type SupportQueryRewrite,
+} from "@aqui-suena/api/domain/support/answer/support-query-rewrite";
+import {
   isExplicitAppNameQuestion,
   sanitizeSupportReply,
 } from "@aqui-suena/api/domain/support/answer/support-reply";
 import { formatSupportReply } from "@aqui-suena/api/domain/support/answer/support-reply-format";
+import type {
+  SupportVocabulary,
+  SupportVocabularySource,
+} from "@aqui-suena/api/domain/support/answer/support-typo-tolerance";
+import {
+  correctTermWithVocabulary,
+  isKnownVocabularyTerm,
+} from "@aqui-suena/api/domain/support/answer/support-typo-tolerance";
 import type { BuildBusinessProfileEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-business-profile-evidence";
 import type { BuildDirectoryEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-directory-evidence";
 import { buildProductMatchEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-product-match-evidence";
@@ -133,6 +151,8 @@ export type AnswerSupportQuestionDeps = {
   readonly productCatalog?: Pick<ProductCatalogSearch, "searchVisible">;
   readonly answer?: SupportAnswerModel;
   readonly describeHighlighted?: SupportAnswerModel;
+  readonly rewriteQuery?: SupportAnswerModel;
+  readonly productVocabulary?: Pick<SupportVocabularySource, "load">;
   readonly plan?: Pick<AccountPlanResolver, "resolve">;
   readonly flags?: Pick<FeatureFlags, "isEnabled">;
   readonly metrics?: Pick<AssistantMetrics, "record">;
@@ -149,6 +169,69 @@ type ProductFilter = {
   readonly query: ProductQuery;
   readonly businessIds: ReadonlySet<string>;
 };
+
+type TypoRewriteOutcome = {
+  readonly intent: SupportIntent;
+  readonly profile: SupportBusinessProfileEvidence | null;
+  readonly products: VisibleProduct[] | null;
+  readonly text: string;
+};
+
+function addCategory(categories: ProductQueryCategory[], category: ProductQueryCategory): void {
+  if (!categories.some((existing) => existing.name === category.name)) {
+    categories.push(category);
+  }
+}
+
+function productQueryFromHint(
+  hint: SupportQueryRewrite,
+  hintedIntent: SupportIntent,
+): ProductQuery | null {
+  const terms: string[] = [];
+  const categories: ProductQueryCategory[] = [];
+
+  for (const rawTerm of hint.productTerms) {
+    const folded = foldForMatch(rawTerm);
+
+    if (folded.length === 0) {
+      continue;
+    }
+
+    const parsed = productQuery(folded);
+
+    if (parsed.terms.length === 0 && parsed.categories.length > 0) {
+      for (const category of parsed.categories) {
+        addCategory(categories, category);
+      }
+
+      continue;
+    }
+
+    if (folded.includes(" ")) {
+      for (const term of parsed.terms) {
+        if (!terms.includes(term)) {
+          terms.push(term);
+        }
+      }
+
+      for (const category of parsed.categories) {
+        addCategory(categories, category);
+      }
+
+      continue;
+    }
+
+    if (!terms.includes(folded)) {
+      terms.push(folded);
+    }
+  }
+
+  if (terms.length > 0 || categories.length > 0) {
+    return { terms, categories };
+  }
+
+  return hintedIntent.productSearchQuery;
+}
 
 function matchText(match: MediaInsightRetrievalMatch): string {
   return [match.document, match.ocrText ?? "", match.caption ?? ""].join(" ");
@@ -254,10 +337,14 @@ export class AnswerSupportQuestion {
 
     const mediaEnabled = await this.mediaEnabled();
 
-    const intent = resolveSupportIntent(retrievalText, {
+    const capabilities: SupportIntentCapabilities = {
       profile: this.deps.profile !== undefined,
       directory: this.deps.directory !== undefined,
-    });
+    };
+
+    const intent = resolveSupportIntent(retrievalText, capabilities);
+
+    const now = this.now();
 
     const plansPromise =
       intent.wantsDirectory && !intent.profile
@@ -271,21 +358,37 @@ export class AnswerSupportQuestion {
       this.productSearch(intent.productSearchQuery),
     ]);
 
-    const hasProfile = profile !== null && profile.entries.length > 0;
+    const rewrite = await this.applyTypoRewrite({
+      normalizedText: retrievalText,
+      locale: input.locale,
+      capabilities,
+      intent,
+      profile,
+      products: productResults,
+      matches,
+      now,
+    });
 
-    const directoryIntent = intent.wantsDirectory && !hasProfile;
+    const activeIntent = rewrite.intent;
+    const activeProfile = rewrite.profile;
+    const activeProducts = rewrite.products;
+    const pipelineText = rewrite.text;
 
-    const directoryProductQuery = intent.directoryProductQuery;
+    const hasProfile = activeProfile !== null && activeProfile.entries.length > 0;
+
+    const directoryIntent = activeIntent.wantsDirectory && !hasProfile;
+
+    const directoryProductQuery = activeIntent.directoryProductQuery;
 
     const directoryDay = directoryIntent
-      ? requestedDirectoryDay(retrievalText, this.now(), this.timeZone)
+      ? requestedDirectoryDay(pipelineText, now, this.timeZone)
       : null;
 
-    const listing = directoryIntent && directoryDay === null && intent.directoryListing;
+    const listing = directoryIntent && directoryDay === null && activeIntent.directoryListing;
 
     const plannedMatches = await this.withAccountPlans(matches);
 
-    const plannedProducts = await this.withProductPlans(productResults ?? []);
+    const plannedProducts = await this.withProductPlans(activeProducts ?? []);
 
     const mediaEvidence = await this.buildEvidence(plannedMatches, MAIN_EVIDENCE_LIMIT);
 
@@ -311,7 +414,7 @@ export class AnswerSupportQuestion {
       directoryProductQuery === null
         ? undefined
         : new Set([
-            ...(productResults ?? []).map((product) => product.businessId),
+            ...(activeProducts ?? []).map((product) => product.businessId),
             ...mediaProductBusinessIds,
           ]);
 
@@ -399,7 +502,7 @@ export class AnswerSupportQuestion {
     }
 
     const productMatches =
-      intent.product && !hasProfile ? buildProductMatchEvidence(plannedProducts) : null;
+      activeIntent.product && !hasProfile ? buildProductMatchEvidence(plannedProducts) : null;
 
     const productHours =
       productMatches !== null && productMatches.entries.length > 0
@@ -419,7 +522,7 @@ export class AnswerSupportQuestion {
     const evidence: SupportEvidencePack = {
       ...mediaEvidence,
       ...(orderedDirectory === null ? {} : { directory: orderedDirectory }),
-      ...(profile === null ? {} : { businessProfiles: profile }),
+      ...(activeProfile === null ? {} : { businessProfiles: activeProfile }),
       ...(productMatches === null ? {} : { productMatches }),
     };
 
@@ -432,11 +535,11 @@ export class AnswerSupportQuestion {
         evidence: orderedDirectory,
         productQuery: directoryProductQuery,
       });
-    } else if (intent.product && !hasProfile && productMatches !== null) {
+    } else if (activeIntent.product && !hasProfile && productMatches !== null) {
       productReplyBase = renderProductReply({
         locale: input.locale,
         evidence: productMatches,
-        productQuery: intent.productSearchQuery,
+        productQuery: activeIntent.productSearchQuery,
         hoursByBusinessId,
       });
       reply = productReplyBase;
@@ -520,9 +623,9 @@ export class AnswerSupportQuestion {
       });
     }
 
-    if (hasProfile && profile !== null) {
-      const profileEntry = profile.entries[0];
-      const profileCard = this.profileCard(profile, input.locale);
+    if (hasProfile && activeProfile !== null) {
+      const profileEntry = activeProfile.entries[0];
+      const profileCard = this.profileCard(activeProfile, input.locale);
 
       if (
         profileEntry !== undefined &&
@@ -535,8 +638,8 @@ export class AnswerSupportQuestion {
 
     const productNameByBusiness = new Map<string, string>();
 
-    if (intent.productSearchQuery !== null) {
-      for (const product of productResults ?? []) {
+    if (activeIntent.productSearchQuery !== null) {
+      for (const product of activeProducts ?? []) {
         if (!productNameByBusiness.has(product.businessId)) {
           productNameByBusiness.set(product.businessId, product.productName);
         }
@@ -544,16 +647,16 @@ export class AnswerSupportQuestion {
     }
 
     const highlightedProductQuery =
-      hasProfile && profile !== null
-        ? productQuery(withoutBusinessName(retrievalText, profile.entries[0]?.businessName))
-        : intent.productSearchQuery;
+      hasProfile && activeProfile !== null
+        ? productQuery(withoutBusinessName(pipelineText, activeProfile.entries[0]?.businessName))
+        : activeIntent.productSearchQuery;
 
     const productFilter =
       highlightedProductQuery !== null &&
       (highlightedProductQuery.terms.length > 0 || highlightedProductQuery.categories.length > 0)
         ? {
             query: highlightedProductQuery,
-            businessIds: new Set((productResults ?? []).map((product) => product.businessId)),
+            businessIds: new Set((activeProducts ?? []).map((product) => product.businessId)),
           }
         : null;
 
@@ -624,7 +727,7 @@ export class AnswerSupportQuestion {
         ? renderProductReply({
             locale: input.locale,
             evidence: productMatches,
-            productQuery: intent.productSearchQuery,
+            productQuery: activeIntent.productSearchQuery,
             hoursByBusinessId,
             featuredLines: highlighted.entries.map((entry) =>
               this.highlightedEntryLine(
@@ -639,6 +742,181 @@ export class AnswerSupportQuestion {
         : `${reply}${block}`;
 
     return { reply: formatSupportReply(finalReply), fallback: false, links };
+  }
+
+  private async applyTypoRewrite(input: {
+    readonly normalizedText: string;
+    readonly locale: SupportLocale;
+    readonly capabilities: SupportIntentCapabilities;
+    readonly intent: SupportIntent;
+    readonly profile: SupportBusinessProfileEvidence | null;
+    readonly products: VisibleProduct[] | null;
+    readonly matches: readonly MediaInsightRetrievalMatch[];
+    readonly now: Date;
+  }): Promise<TypoRewriteOutcome> {
+    const fallback: TypoRewriteOutcome = {
+      intent: input.intent,
+      profile: input.profile,
+      products: input.products,
+      text: input.normalizedText,
+    };
+
+    if (this.deps.rewriteQuery === undefined || this.deps.productVocabulary === undefined) {
+      return fallback;
+    }
+
+    if ((input.profile?.entries.length ?? 0) > 0) {
+      return fallback;
+    }
+
+    const rawQuery = productQuery(input.normalizedText);
+
+    const hasProductTerms = rawQuery.terms.length > 0 || rawQuery.categories.length > 0;
+
+    const productMiss =
+      input.intent.productSearchQuery !== null && (input.products?.length ?? 0) === 0;
+
+    const noIntent =
+      !input.intent.product &&
+      !input.intent.wantsDirectory &&
+      input.matches.length === 0 &&
+      hasProductTerms;
+
+    if (!productMiss && !noIntent) {
+      return fallback;
+    }
+
+    const vocabulary = await this.loadProductVocabulary();
+
+    if (vocabulary === null) {
+      return fallback;
+    }
+
+    const hasKnownTerm = rawQuery.terms.some(
+      (term) =>
+        isKnownVocabularyTerm(term, vocabulary) ||
+        correctTermWithVocabulary(term, vocabulary) !== null,
+    );
+
+    if (!hasKnownTerm && rawQuery.categories.length === 0) {
+      return fallback;
+    }
+
+    const hint = await this.rewriteSupportQuery(
+      input.normalizedText,
+      input.locale,
+      vocabulary,
+      input.now,
+    );
+
+    if (hint === null) {
+      return fallback;
+    }
+
+    const originalDay = requestedDirectoryDay(input.normalizedText, input.now, this.timeZone);
+    const hintedDay = requestedDirectoryDay(hint.correctedQuery, input.now, this.timeZone);
+
+    if (hintedDay !== originalDay) {
+      return fallback;
+    }
+
+    const hintedIntent = resolveSupportIntent(hint.correctedQuery, input.capabilities);
+    const hintedQuery = productQueryFromHint(hint, hintedIntent);
+
+    if (
+      hintedQuery === null &&
+      hint.businessName === null &&
+      !hintedIntent.wantsDirectory &&
+      !hintedIntent.profile
+    ) {
+      return fallback;
+    }
+
+    let nextProfile = input.profile;
+
+    if ((nextProfile?.entries.length ?? 0) === 0 && input.capabilities.profile) {
+      if (hint.businessName !== null || hint.correctedQuery !== input.normalizedText) {
+        nextProfile = await this.profileEvidence(true, hint.businessName ?? hint.correctedQuery);
+      }
+    }
+
+    const profileFound = (nextProfile?.entries.length ?? 0) > 0;
+
+    const nextProducts =
+      hintedQuery === null ? input.products : await this.productSearch(hintedQuery);
+
+    let nextIntent = input.intent;
+
+    if (hintedQuery !== null) {
+      if (input.intent.product || input.intent.wantsDirectory) {
+        nextIntent = {
+          ...input.intent,
+          productSearchQuery: hintedQuery,
+          directoryProductQuery: input.intent.wantsDirectory ? hintedQuery : null,
+        };
+      } else if (hintedIntent.wantsDirectory || hintedIntent.product) {
+        nextIntent = hintedIntent;
+      } else if (!profileFound) {
+        nextIntent = { ...input.intent, product: true, productSearchQuery: hintedQuery };
+      }
+    }
+
+    if (profileFound) {
+      nextIntent = { ...nextIntent, profile: true };
+    }
+
+    return {
+      intent: nextIntent,
+      profile: nextProfile,
+      products: nextProducts,
+      text: hint.correctedQuery,
+    };
+  }
+
+  private async loadProductVocabulary(): Promise<SupportVocabulary | null> {
+    if (this.deps.productVocabulary === undefined) {
+      return null;
+    }
+
+    try {
+      const vocabulary = await this.deps.productVocabulary.load();
+
+      return vocabulary.terms.size === 0 ? null : vocabulary;
+    } catch (error) {
+      this.report("support-answer: product vocabulary failed", error);
+
+      return null;
+    }
+  }
+
+  private async rewriteSupportQuery(
+    message: string,
+    locale: SupportLocale,
+    vocabulary: SupportVocabulary,
+    now: Date,
+  ): Promise<SupportQueryRewrite | null> {
+    if (this.deps.rewriteQuery === undefined) {
+      return null;
+    }
+
+    const prompt = buildSupportQueryRewritePrompt(message, locale, vocabulary);
+
+    try {
+      const result = await this.deps.rewriteQuery.answer({
+        system: prompt.system,
+        user: prompt.user,
+      });
+
+      return parseSupportQueryRewrite(result.text, {
+        vocabulary,
+        originalMessage: message,
+        originalDay: requestedDirectoryDay(message, now, this.timeZone),
+      });
+    } catch (error) {
+      this.report("support-answer: query rewrite failed", error);
+
+      return null;
+    }
   }
 
   private previousUserMessage(history: AnswerSupportQuestionInput["history"]): string | undefined {

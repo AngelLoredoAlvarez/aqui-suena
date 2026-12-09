@@ -385,6 +385,8 @@ export function createWorkerApp(
           productCatalog: productCatalogSearch,
           answer: supportAnswerModel,
           describeHighlighted: supportAnswerModel,
+          rewriteQuery: supportAnswerModel,
+          productVocabulary: productCatalogSearch,
           flags: featureFlags,
           plan: new SubscriptionAccountPlanResolver(directoryRepositories.subscription),
           metrics: assistantMetrics,
