@@ -205,6 +205,39 @@ bistek" keep requiring every term. The catalog search and the highlighted
 filter share this matcher, so a dessert question highlights a bakery and not a
 taco stand.
 
+Deterministic typo tolerance is implemented in
+`packages/api/src/domain/support/answer/support-typo-tolerance.ts`. A bounded
+vocabulary is built from visible product names, product-category keywords and
+business names. The matcher combines bounded edit distance, Spanish s/z, b/v
+and c/k/qu phonetic folding, a shared-prefix guard, a trigram similarity floor
+and length-dependent limits; tokens shorter than five characters never
+fuzzy-match. The visible-product search and the shared `matchesProductQuery`
+matcher use it, so "hamburguezas" matches "Hamburguesa", "hotkeks" matches
+"Hot cakes"/"hotcakes", and "postrez" selects the dessert category. Exact,
+accent-folded, singular/plural and joined-name matching keep their previous
+behavior, and unrelated short or generic tokens such as "sala"/"salsa" do not
+match. Business-name matching also removes apostrophes inside a name, so
+"monchi's food" matches "Monchis Food".
+
+A conditional model rewrite covers the remaining deterministic misses. It runs
+at most once when the product search returns zero matches, or when a message
+with product-like terms has no product/directory intent, no business-profile
+match and no media evidence. It requires an available rewrite model and catalog
+vocabulary; otherwise, or when the AI budget is exhausted, the assistant keeps
+the original query. The budgeted Workers AI prompt asks for a
+spelling-normalized query in the configured locale, forbids invented
+businesses, products, prices, hours, promotions and plans, and requires strict
+JSON `{"correctedQuery","productTerms","day","businessName","recommendation"}`.
+A response is accepted only when it is bounded, every product term is a known
+vocabulary term, a business name is a known visible business already referenced
+by the message, the day matches the original day, and every added token is a
+spelling correction of an original token. Prices, times, links, profanity,
+digits absent from the original message and new facts reject the response.
+Malformed, unsafe, ambiguous or invalid output falls back to the original
+query. Moderation and scope run on the original message only; the rewrite is
+never stored or shown as the user's message, and the corrected query only
+re-runs the deterministic intent, product and directory pipeline once.
+
 The resulting evidence groups matching products by business with business name,
 category, address, phone, product name, description, price and totals. Product
 answers are deterministic: `renderProductReply` builds a short intro that names
