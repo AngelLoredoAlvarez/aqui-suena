@@ -145,7 +145,9 @@ function SupportMessageBubble({
 
   const businessNames = new Set(
     blocks.flatMap((block) =>
-      block.kind === "business-list" ? block.items.map((item) => item.name) : [],
+      block.kind === "business-list"
+        ? block.items.map((item) => item.name.toLocaleLowerCase())
+        : [],
     ),
   );
 
@@ -153,12 +155,22 @@ function SupportMessageBubble({
     (block) => block.kind === "business-list" && block.items.some((item) => item.featured === true),
   );
 
+  const representedBusinessIds = new Set(
+    message.links
+      .filter((link) => businessNames.has(link.label.toLocaleLowerCase()))
+      .map((link) => link.businessId),
+  );
+
   const remainingLinks = message.links.filter((link) => {
     if (hasFeaturedBusinesses && link.channel === "highlighted") {
       return false;
     }
 
-    return link.kind !== "business" || !businessNames.has(link.label);
+    if (representedBusinessIds.has(link.businessId)) {
+      return false;
+    }
+
+    return !businessNames.has(link.label.toLocaleLowerCase());
   });
 
   const [showAllLinks, setShowAllLinks] = useState(false);

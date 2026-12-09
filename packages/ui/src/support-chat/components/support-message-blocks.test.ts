@@ -67,6 +67,50 @@ describe("parseSupportMessageBlocks", () => {
     ]);
   });
 
+  it("keeps featured and regular business items in one list order", () => {
+    expect(
+      parseSupportMessageBlocks(
+        "Estos negocios venden hamburguesas:\n★ Uno | Hamburguesas | Destacado\n‣ Dos | Dirección: Calle 1",
+      ),
+    ).toEqual([
+      { kind: "paragraph", text: "Estos negocios venden hamburguesas:" },
+      {
+        kind: "business-list",
+        items: [
+          {
+            name: "Uno",
+            summary: "Hamburguesas",
+            details: [],
+            badge: "Destacado",
+            featured: true,
+          },
+          { name: "Dos", details: ["Dirección: Calle 1"] },
+        ],
+      },
+    ]);
+  });
+
+  it("does not treat a detail field as the featured badge", () => {
+    expect(
+      parseSupportMessageBlocks(
+        "Opciones:\n★ Tacos | Hamburguesas | Horarios: lun 9:00 AM–3:00 PM",
+      ),
+    ).toEqual([
+      { kind: "paragraph", text: "Opciones:" },
+      {
+        kind: "business-list",
+        items: [
+          {
+            name: "Tacos",
+            summary: "Hamburguesas",
+            details: ["Horarios: lun 9:00 AM–3:00 PM"],
+            featured: true,
+          },
+        ],
+      },
+    ]);
+  });
+
   it("parses an ordered list", () => {
     expect(parseSupportMessageBlocks("1. Uno\n2. Dos")).toEqual([
       {

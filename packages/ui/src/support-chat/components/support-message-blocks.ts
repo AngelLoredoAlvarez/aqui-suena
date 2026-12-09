@@ -114,8 +114,9 @@ export function parseSupportMessageBlocks(text: string): readonly SupportMessage
 
       const parts = (featuredBullet[1] ?? "").split(" | ").map((part) => part.trim());
       const name = parts[0] ?? "";
-      const badge = parts.length > 1 ? parts[parts.length - 1] : undefined;
-      const middle = parts.slice(1, -1);
+      const last = parts.length > 1 ? parts[parts.length - 1] : undefined;
+      const badge = last !== undefined && last.length > 0 && !last.includes(":") ? last : undefined;
+      const middle = badge === undefined ? parts.slice(1) : parts.slice(1, -1);
       const summary = middle[0];
 
       list.items.push({

@@ -28,9 +28,7 @@ function findBusinessLink(
     links.find(
       (link) => link.kind === "business" && link.label.toLocaleLowerCase() === lowerName,
     ) ??
-    links.find(
-      (link) => link.channel === "highlighted" && link.label.toLocaleLowerCase() === lowerName,
-    );
+    links.find((link) => link.label.toLocaleLowerCase() === lowerName);
 
   if (byBusinessName !== undefined) {
     return byBusinessName;

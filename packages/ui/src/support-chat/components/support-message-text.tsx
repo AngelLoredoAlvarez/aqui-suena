@@ -1,5 +1,8 @@
 import { BusinessCards } from "@aqui-suena/ui/support-chat/components/support-business-cards";
-import { parseSupportMessageBlocks } from "@aqui-suena/ui/support-chat/components/support-message-blocks";
+import {
+  parseSupportMessageBlocks,
+  type SupportMessageBusinessItem,
+} from "@aqui-suena/ui/support-chat/components/support-message-blocks";
 import type { ChatLink } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
 import { Text, XStack, YStack } from "tamagui";
 
@@ -44,6 +47,23 @@ function BulletList({ items, gap }: { readonly items: readonly string[]; readonl
 
 export function SupportMessageText({ text, links, onOpenLink }: SupportMessageTextProps) {
   const blocks = parseSupportMessageBlocks(text);
+  const preferredBusinessCards = new Map<string, SupportMessageBusinessItem>();
+
+  const score = (item: SupportMessageBusinessItem): number =>
+    (item.badge === undefined ? 0 : 2) + (item.featured === true ? 1 : 0);
+
+  for (const block of blocks) {
+    if (block.kind !== "business-list") continue;
+
+    for (const item of block.items) {
+      const key = item.name.toLocaleLowerCase();
+      const current = preferredBusinessCards.get(key);
+
+      if (current === undefined || score(item) > score(current)) {
+        preferredBusinessCards.set(key, item);
+      }
+    }
+  }
 
   return (
     <YStack width="100%" gap={8}>
@@ -67,10 +87,18 @@ export function SupportMessageText({ text, links, onOpenLink }: SupportMessageTe
         }
 
         if (block.kind === "business-list") {
+          const items = block.items.filter(
+            (item) => preferredBusinessCards.get(item.name.toLocaleLowerCase()) === item,
+          );
+
+          if (items.length === 0) {
+            return null;
+          }
+
           return (
             <BusinessCards
               key={`business-${blockIndex}`}
-              items={block.items}
+              items={items}
               links={links}
               onOpenLink={onOpenLink}
             />
