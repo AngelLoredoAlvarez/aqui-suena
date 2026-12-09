@@ -5,6 +5,7 @@ import {
 import {
   correctTermWithVocabulary,
   fuzzyTokenMatch,
+  isLeadingLetterVariant,
   type SupportVocabulary,
 } from "@aqui-suena/api/domain/support/answer/support-typo-tolerance";
 
@@ -36,6 +37,8 @@ const STOPWORDS = new Set([
   "asi",
   "barato",
   "baratos",
+  "barata",
+  "baratas",
   "bien",
   "buscar",
   "buscando",
@@ -79,6 +82,9 @@ const STOPWORDS = new Set([
   "donde",
   "dos",
   "economico",
+  "economica",
+  "economicos",
+  "economicas",
   "efectivo",
   "el",
   "ella",
@@ -240,6 +246,7 @@ const STOPWORDS = new Set([
   "an",
   "and",
   "any",
+  "affordable",
   "are",
   "business",
   "businesses",
@@ -249,6 +256,9 @@ const STOPWORDS = new Set([
   "closed",
   "closes",
   "catalog",
+  "cheap",
+  "cheaper",
+  "cheapest",
   "do",
   "does",
   "find",
@@ -266,6 +276,8 @@ const STOPWORDS = new Set([
   "is",
   "list",
   "looking",
+  "lower",
+  "lowest",
   "me",
   "menu",
   "of",
@@ -548,6 +560,18 @@ export function productQuery(message: string): ProductQuery {
 
     if (terms.includes(term)) continue;
 
+    const equivalentIndex = terms.findIndex((existing) => isLeadingLetterVariant(existing, term));
+
+    if (equivalentIndex !== -1) {
+      const existing = terms[equivalentIndex];
+
+      if (existing !== undefined && term.length > existing.length) {
+        terms[equivalentIndex] = term;
+      }
+
+      continue;
+    }
+
     terms.push(term);
 
     if (terms.length >= MAX_PRODUCT_QUERY_TERMS) break;
@@ -556,11 +580,26 @@ export function productQuery(message: string): ProductQuery {
   return { terms, categories };
 }
 
+const CHEAPEST_PATTERNS: readonly RegExp[] = [
+  /\b(?:mas\s+)?(?:barat[oa]s?|economic[oa]s?)\b/u,
+  /\b(?:cheap|cheaper|cheapest|affordable|lower\s+price|lowest\s+price)\b/u,
+];
+
+export function requestsCheapestProduct(message: string): boolean {
+  const text = foldForMatch(message);
+
+  return CHEAPEST_PATTERNS.some((pattern) => pattern.test(text));
+}
+
 export function isSpecificProductQuery(message: string): boolean {
   const query = productQuery(message);
 
   if (query.terms.length === 0 && query.categories.length === 0) {
     return false;
+  }
+
+  if (requestsCheapestProduct(message)) {
+    return true;
   }
 
   const text = foldForMatch(message);

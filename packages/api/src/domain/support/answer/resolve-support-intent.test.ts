@@ -74,4 +74,30 @@ describe("resolveSupportIntent", () => {
     expect(intent.directoryProductQuery).toBeNull();
     expect(intent.productSearchQuery).toBeNull();
   });
+
+  it("marks cheapest product questions", () => {
+    const directory = resolveSupportIntent(
+      "quiero cenar amburguesas, ¿cuales son las hamburguesas más baratas?",
+      { profile: true, directory: true },
+    );
+
+    expect(directory.wantsDirectory).toBe(true);
+    expect(directory.cheapestProduct).toBe(true);
+    expect(directory.directoryProductQuery?.terms).toEqual(["hamburguesa"]);
+
+    const product = resolveSupportIntent("¿cuáles son las hamburguesas más baratas?", {
+      profile: true,
+      directory: true,
+    });
+
+    expect(product.product).toBe(true);
+    expect(product.cheapestProduct).toBe(true);
+    expect(product.productSearchQuery?.terms).toEqual(["hamburguesa"]);
+  });
+
+  it("leaves cheapestProduct false for normal product questions", () => {
+    const intent = resolveSupportIntent("venden tacos", { profile: true, directory: true });
+
+    expect(intent.cheapestProduct).toBe(false);
+  });
 });

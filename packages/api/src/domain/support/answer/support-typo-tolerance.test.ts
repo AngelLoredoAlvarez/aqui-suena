@@ -19,6 +19,12 @@ describe("fuzzyTokenMatch", () => {
     expect(fuzzyTokenMatch("bistec", "bistek")).toBe(true);
   });
 
+  it("tolerates a missing leading letter for long tokens", () => {
+    expect(fuzzyTokenMatch("amburguesa", "hamburguesa")).toBe(true);
+    expect(fuzzyTokenMatch("amburguesas", "hamburguesas")).toBe(true);
+    expect(fuzzyTokenMatch("ola", "hola")).toBe(false);
+  });
+
   it("never matches very short or unrelated tokens", () => {
     expect(fuzzyTokenMatch("sala", "salsa")).toBe(false);
     expect(fuzzyTokenMatch("torta", "tosta")).toBe(false);

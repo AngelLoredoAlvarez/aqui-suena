@@ -24,6 +24,14 @@ const FIELD_LABELS: Record<
   en: { address: "Address", phone: "Phone", hours: "Hours" },
 };
 
+export const SUPPORT_PRODUCT_LABELS: Record<
+  SupportLocale,
+  { readonly product: string; readonly price: string }
+> = {
+  es: { product: "Producto", price: "Precio" },
+  en: { product: "Product", price: "Price" },
+};
+
 export type BusinessDetailsEntry = {
   readonly businessAddress: string | null;
   readonly businessPhone: string | null;
@@ -184,6 +192,12 @@ export function productQueryDisplayLabel(
   }
 
   return productQueryLabel(query, locale);
+}
+
+export function formatSupportPrice(priceCents: number): string {
+  const amount = Number.isFinite(priceCents) ? priceCents / 100 : 0;
+
+  return `$${amount.toFixed(2)} MXN`;
 }
 
 export function businessDetails(

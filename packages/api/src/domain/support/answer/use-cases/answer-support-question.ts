@@ -15,6 +15,7 @@ import type {
   ProductCatalogSearch,
   VisibleProduct,
 } from "@aqui-suena/api/domain/support/answer/product-catalog";
+import { PRODUCT_CATALOG_PRICE_SEARCH_LIMIT } from "@aqui-suena/api/domain/support/answer/product-catalog";
 import {
   resolveSupportIntent,
   type SupportIntent,
@@ -40,6 +41,7 @@ import {
 import {
   noProductReply,
   renderDirectoryReply,
+  type SupportProductOffer,
 } from "@aqui-suena/api/domain/support/answer/support-directory-reply";
 import type {
   SupportBusinessProfileEvidence,
@@ -285,6 +287,25 @@ function productQueryText(query: ProductQuery): string {
   ].join(" ");
 }
 
+function cheapestProductOffers(
+  products: readonly VisibleProduct[],
+): Map<string, SupportProductOffer> {
+  const offers = new Map<string, SupportProductOffer>();
+
+  for (const product of products) {
+    const current = offers.get(product.businessId);
+
+    if (current === undefined || product.productPrice < current.price) {
+      offers.set(product.businessId, {
+        name: product.productName,
+        price: product.productPrice,
+      });
+    }
+  }
+
+  return offers;
+}
+
 export class AnswerSupportQuestion {
   private readonly now: () => Date;
   private readonly timeZone: string;
@@ -355,7 +376,10 @@ export class AnswerSupportQuestion {
       plansPromise,
       this.matches(retrievalText, mediaEnabled),
       this.profileEvidence(intent.profile, retrievalText),
-      this.productSearch(intent.productSearchQuery),
+      this.productSearch(
+        intent.productSearchQuery,
+        intent.cheapestProduct ? PRODUCT_CATALOG_PRICE_SEARCH_LIMIT : undefined,
+      ),
     ]);
 
     const rewrite = await this.applyTypoRewrite({
@@ -390,6 +414,38 @@ export class AnswerSupportQuestion {
 
     const plannedProducts = await this.withProductPlans(activeProducts ?? []);
 
+    const priceOrderedProducts = activeIntent.cheapestProduct
+      ? [...plannedProducts].sort((left, right) => left.productPrice - right.productPrice)
+      : plannedProducts;
+
+    const productOffers = activeIntent.cheapestProduct
+      ? cheapestProductOffers(activeProducts ?? [])
+      : null;
+
+    const paidPriority = new Map<string, number>();
+
+    for (const product of plannedProducts) {
+      if (product.planId === undefined || planPriority(product.planId) === 0) {
+        continue;
+      }
+
+      paidPriority.set(
+        product.businessId,
+        Math.max(paidPriority.get(product.businessId) ?? 0, planPriority(product.planId)),
+      );
+    }
+
+    for (const match of plannedMatches) {
+      if (match.planId === "community") {
+        continue;
+      }
+
+      paidPriority.set(
+        match.businessId,
+        Math.max(paidPriority.get(match.businessId) ?? 0, planPriority(match.planId)),
+      );
+    }
+
     const mediaEvidence = await this.buildEvidence(plannedMatches, MAIN_EVIDENCE_LIMIT);
 
     const mediaProductBusinessIds =
@@ -421,37 +477,38 @@ export class AnswerSupportQuestion {
     const productFilterMiss =
       directoryProductQuery !== null && (directoryBusinessIds?.size ?? 0) === 0;
 
+    const priceOrderedBusinessIds =
+      activeIntent.cheapestProduct &&
+      directoryProductQuery !== null &&
+      directoryBusinessIds !== undefined
+        ? [...directoryBusinessIds].sort((left, right) => {
+            const leftPriority = paidPriority.get(left) ?? 0;
+            const rightPriority = paidPriority.get(right) ?? 0;
+            const byGroup = (leftPriority > 0 ? 0 : 1) - (rightPriority > 0 ? 0 : 1);
+
+            if (byGroup !== 0) {
+              return byGroup;
+            }
+
+            const leftPrice = productOffers?.get(left)?.price ?? Number.POSITIVE_INFINITY;
+            const rightPrice = productOffers?.get(right)?.price ?? Number.POSITIVE_INFINITY;
+
+            if (leftPrice !== rightPrice) {
+              return leftPrice - rightPrice;
+            }
+
+            return rightPriority - leftPriority;
+          })
+        : undefined;
+
     const directory = await this.directoryEvidence(
       directoryIntent,
       directoryDay,
       directoryBusinessIds,
       productFilterMiss,
       listing,
+      priceOrderedBusinessIds,
     );
-
-    const paidPriority = new Map<string, number>();
-
-    for (const product of plannedProducts) {
-      if (product.planId === undefined || planPriority(product.planId) === 0) {
-        continue;
-      }
-
-      paidPriority.set(
-        product.businessId,
-        Math.max(paidPriority.get(product.businessId) ?? 0, planPriority(product.planId)),
-      );
-    }
-
-    for (const match of plannedMatches) {
-      if (match.planId === "community") {
-        continue;
-      }
-
-      paidPriority.set(
-        match.businessId,
-        Math.max(paidPriority.get(match.businessId) ?? 0, planPriority(match.planId)),
-      );
-    }
 
     const orderedDirectory =
       directory === null
@@ -502,7 +559,7 @@ export class AnswerSupportQuestion {
     }
 
     const productMatches =
-      activeIntent.product && !hasProfile ? buildProductMatchEvidence(plannedProducts) : null;
+      activeIntent.product && !hasProfile ? buildProductMatchEvidence(priceOrderedProducts) : null;
 
     const productHours =
       productMatches !== null && productMatches.entries.length > 0
@@ -534,6 +591,9 @@ export class AnswerSupportQuestion {
         locale: input.locale,
         evidence: orderedDirectory,
         productQuery: directoryProductQuery,
+        ...(productOffers === null ? {} : { productOffers }),
+        businessPriority: paidPriority,
+        pricePreference: activeIntent.cheapestProduct && directoryProductQuery !== null,
       });
     } else if (activeIntent.product && !hasProfile && productMatches !== null) {
       productReplyBase = renderProductReply({
@@ -541,6 +601,7 @@ export class AnswerSupportQuestion {
         evidence: productMatches,
         productQuery: activeIntent.productSearchQuery,
         hoursByBusinessId,
+        pricePreference: activeIntent.cheapestProduct,
       });
       reply = productReplyBase;
     } else {
@@ -639,7 +700,7 @@ export class AnswerSupportQuestion {
     const productNameByBusiness = new Map<string, string>();
 
     if (activeIntent.productSearchQuery !== null) {
-      for (const product of activeProducts ?? []) {
+      for (const product of priceOrderedProducts) {
         if (!productNameByBusiness.has(product.businessId)) {
           productNameByBusiness.set(product.businessId, product.productName);
         }
@@ -729,6 +790,7 @@ export class AnswerSupportQuestion {
             evidence: productMatches,
             productQuery: activeIntent.productSearchQuery,
             hoursByBusinessId,
+            pricePreference: activeIntent.cheapestProduct,
             featuredLines: highlighted.entries.map((entry) =>
               this.highlightedEntryLine(
                 entry,
@@ -843,7 +905,12 @@ export class AnswerSupportQuestion {
     const profileFound = (nextProfile?.entries.length ?? 0) > 0;
 
     const nextProducts =
-      hintedQuery === null ? input.products : await this.productSearch(hintedQuery);
+      hintedQuery === null
+        ? input.products
+        : await this.productSearch(
+            hintedQuery,
+            input.intent.cheapestProduct ? PRODUCT_CATALOG_PRICE_SEARCH_LIMIT : undefined,
+          );
 
     let nextIntent = input.intent;
 
@@ -864,6 +931,11 @@ export class AnswerSupportQuestion {
     if (profileFound) {
       nextIntent = { ...nextIntent, profile: true };
     }
+
+    nextIntent = {
+      ...nextIntent,
+      cheapestProduct: input.intent.cheapestProduct || nextIntent.cheapestProduct,
+    };
 
     return {
       intent: nextIntent,
@@ -1145,7 +1217,10 @@ export class AnswerSupportQuestion {
     }
   }
 
-  private async productSearch(query: ProductQuery | null): Promise<VisibleProduct[] | null> {
+  private async productSearch(
+    query: ProductQuery | null,
+    limit?: number,
+  ): Promise<VisibleProduct[] | null> {
     if (
       query === null ||
       (query.terms.length === 0 && query.categories.length === 0) ||
@@ -1155,7 +1230,7 @@ export class AnswerSupportQuestion {
     }
 
     try {
-      return await this.deps.productCatalog.searchVisible(query);
+      return await this.deps.productCatalog.searchVisible(query, limit);
     } catch (error) {
       this.report("support-answer: product search failed", error);
 
@@ -1186,6 +1261,7 @@ export class AnswerSupportQuestion {
     businessIds: ReadonlySet<string> | undefined,
     productFilterMiss: boolean,
     listing = false,
+    businessOrder?: readonly string[],
   ): Promise<SupportDirectoryEvidence | null> {
     if (!enabled || this.deps.directory === undefined) {
       return null;
@@ -1197,6 +1273,7 @@ export class AnswerSupportQuestion {
         ...(businessIds === undefined ? {} : { businessIds }),
         ...(productFilterMiss ? { productFilterMiss: true } : {}),
         ...(listing ? { listing: true } : {}),
+        ...(businessOrder === undefined ? {} : { businessOrder }),
       });
     } catch (error) {
       this.report("support-answer: directory evidence build failed", error);

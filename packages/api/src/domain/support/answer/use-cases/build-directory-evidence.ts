@@ -19,6 +19,7 @@ export type BuildDirectoryEvidenceInput = {
   readonly businessIds?: ReadonlySet<string>;
   readonly listing?: boolean;
   readonly productFilterMiss?: boolean;
+  readonly businessOrder?: readonly string[];
 };
 
 function categoryRank(category: SupportDirectoryEntry["businessCategory"]): number {
@@ -84,6 +85,17 @@ export class BuildDirectoryEvidence {
     }
 
     entries.sort((left, right) => {
+      if (input.businessOrder !== undefined) {
+        const leftOrder = input.businessOrder.indexOf(left.businessId);
+        const rightOrder = input.businessOrder.indexOf(right.businessId);
+        const normalizedLeft = leftOrder === -1 ? Number.POSITIVE_INFINITY : leftOrder;
+        const normalizedRight = rightOrder === -1 ? Number.POSITIVE_INFINITY : rightOrder;
+
+        if (normalizedLeft !== normalizedRight) {
+          return normalizedLeft - normalizedRight;
+        }
+      }
+
       const byCategory = categoryRank(left.businessCategory) - categoryRank(right.businessCategory);
 
       return byCategory !== 0

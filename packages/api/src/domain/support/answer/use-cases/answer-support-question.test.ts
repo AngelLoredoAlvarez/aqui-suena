@@ -250,11 +250,13 @@ class FakeMetrics {
 
 class FakeProductCatalog {
   readonly calls: ProductQuery[] = [];
+  readonly limits: (number | undefined)[] = [];
   results: VisibleProduct[] = [];
   error: Error | null = null;
 
-  async searchVisible(query: ProductQuery): Promise<VisibleProduct[]> {
+  async searchVisible(query: ProductQuery, limit?: number): Promise<VisibleProduct[]> {
     this.calls.push(query);
+    this.limits.push(limit);
 
     if (this.error !== null) {
       throw this.error;
@@ -365,6 +367,7 @@ function fixture(
   const answer = new FakeAnswer();
   const metrics = new FakeMetrics();
   const errors: string[] = [];
+  const productCatalog = options.productCatalog;
 
   const useCase = new AnswerSupportQuestion({
     plans: { retrieve: async () => plans },
@@ -376,7 +379,7 @@ function fixture(
     flags: {
       isEnabled: async () => options.flag ?? true,
     },
-    productCatalog: options.productCatalog,
+    productCatalog,
     directory: options.directory,
     plan: options.plan,
     metrics,
@@ -385,7 +388,7 @@ function fixture(
     },
   });
 
-  return { useCase, answer, evidence, metrics, errors, matches };
+  return { useCase, answer, evidence, metrics, errors, matches, productCatalog };
 }
 
 describe("AnswerSupportQuestion", () => {
@@ -2849,6 +2852,104 @@ describe("AnswerSupportQuestion conversation context", () => {
 
     expect(result.fallback).toBe(true);
     expect(result.persist).toBe(false);
+  });
+});
+
+describe("AnswerSupportQuestion price ranking", () => {
+  it("orders paid businesses first and by price inside each group", async () => {
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [
+      visibleProduct({
+        businessId: "biz-burger",
+        businessName: "Burger House",
+        planId: "commerce",
+        productId: "prod-classic",
+        productName: "Hamburguesa clásica",
+        productPrice: 12000,
+      }),
+      visibleProduct({
+        businessId: "biz-sofia",
+        businessName: "Lonchería Sofía",
+        planId: "community",
+        productId: "prod-bbq",
+        productName: "Hamburguesa BBQ",
+        productPrice: 9000,
+      }),
+    ];
+
+    const directory = new FakeDirectory();
+    directory.evidence = {
+      entries: [
+        directoryEntry({ businessId: "biz-burger", businessName: "Burger House" }),
+        directoryEntry({ businessId: "biz-sofia", businessName: "Lonchería Sofía" }),
+      ],
+      totalOpen: 2,
+    };
+
+    const {
+      useCase,
+      answer,
+      productCatalog: catalog,
+    } = fixture({
+      productCatalog,
+      directory,
+    });
+
+    const result = await useCase.execute({
+      message: "quiero cenar amburguesas, ¿cuales son las hamburguesas más baratas?",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Producto: Hamburguesa BBQ");
+    expect(result.reply).toContain("Precio: $90.00 MXN");
+    expect(result.reply).toContain("Producto: Hamburguesa clásica");
+    expect(result.reply).toContain("Precio: $120.00 MXN");
+    expect(result.reply.indexOf("Burger House")).toBeLessThan(
+      result.reply.indexOf("Lonchería Sofía"),
+    );
+    expect(answer.calls).toHaveLength(0);
+    expect(catalog?.limits).toEqual([100]);
+    expect(catalog?.calls[0]?.terms).toEqual(["hamburguesa"]);
+    expect(directory.calls[0]?.businessIds).toEqual(new Set(["biz-burger", "biz-sofia"]));
+    expect(directory.calls[0]?.businessOrder).toEqual(["biz-burger", "biz-sofia"]);
+  });
+
+  it("routes a standalone cheapest product question to the product path", async () => {
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [
+      visibleProduct({
+        businessId: "biz-burger",
+        businessName: "Burger House",
+        planId: "commerce",
+        productId: "prod-classic",
+        productName: "Hamburguesa clásica",
+        productPrice: 12000,
+      }),
+      visibleProduct({
+        businessId: "biz-sofia",
+        businessName: "Lonchería Sofía",
+        planId: "community",
+        productId: "prod-bbq",
+        productName: "Hamburguesa BBQ",
+        productPrice: 9000,
+      }),
+    ];
+
+    const { useCase, answer, productCatalog: catalog } = fixture({ productCatalog });
+
+    const result = await useCase.execute({
+      message: "¿cuáles son las hamburguesas más baratas?",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Precio: $90.00 MXN");
+    expect(result.reply.indexOf("Burger House")).toBeLessThan(
+      result.reply.indexOf("Lonchería Sofía"),
+    );
+    expect(answer.calls).toHaveLength(0);
+    expect(catalog?.limits).toEqual([100]);
   });
 });
 

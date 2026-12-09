@@ -123,6 +123,24 @@ describe("BuildDirectoryEvidence", () => {
     });
   });
 
+  it("keeps the requested business order before the evidence limit", async () => {
+    const entries = Array.from({ length: 12 }, (_, index) =>
+      entry(business(`biz-${index}`, `Negocio ${String(index).padStart(2, "0")}`, "food"), [
+        hour(`h-${index}`, `biz-${index}`, 6, 9 * 60, 15 * 60),
+      ]),
+    );
+
+    const { builder } = fixture(entries);
+    const businessOrder = Array.from({ length: 12 }, (_, index) => `biz-${11 - index}`);
+
+    const evidence = await builder.build({ businessOrder });
+
+    expect(evidence.entries).toHaveLength(10);
+    expect(evidence.entries[0]?.businessId).toBe("biz-11");
+    expect(evidence.entries[9]?.businessId).toBe("biz-2");
+    expect(evidence.totalOpen).toBe(12);
+  });
+
   it("lists every visible business in listing mode, including closed ones", async () => {
     const entries = [
       entry(business("biz-open", "Tacos El Profe", "food"), [
