@@ -238,6 +238,23 @@ query. Moderation and scope run on the original message only; the rewrite is
 never stored or shown as the user's message, and the corrected query only
 re-runs the deterministic intent, product and directory pipeline once.
 
+Price-qualified product queries are implemented deterministically. Price
+adjectives (`barato`, `barata`, `baratos`, `baratas`, `económico`, `económica`,
+`económicos`, `económicas`, `cheap`, `cheaper`, `cheapest`, `affordable`) are
+treated as qualifiers, not product terms, and a missing leading letter is
+tolerated when the shorter token is a suffix of the longer token and differs by
+one character. Leading-letter variants are deduplicated, so the reported
+"quiero cenar amburguesas, ¿cuáles son las hamburguesas más baratas?" resolves
+to the `hamburguesa` product filter. When a query explicitly asks for cheap or
+affordable options, product and directory replies order paid businesses first,
+cheapest within the paid group, then non-paying businesses, cheapest within the
+non-paying group; plan priority is the tie-breaker. The reply does not claim a
+global price order. Each price-ranked entry shows the cheapest matching product
+name and its price (`Producto: … | Precio: $… MXN`). Price queries request a
+bounded 100-product catalog search so the cheapest product per business is
+considered; non-price queries keep the default 20 and never render product or
+price lines. Prices come only from matched product evidence.
+
 The resulting evidence groups matching products by business with business name,
 category, address, phone, product name, description, price and totals. Product
 answers are deterministic: `renderProductReply` builds a short intro that names
@@ -347,8 +364,11 @@ than the current-open fallback.
 
 Common chat typos are normalized before scope, intent and retrieval: `q`, `k`
 and `ke` become `que`; `bende`/`benden`/`bendes`/`bendo` become the `vende`
-forms; `xq`, `pa` and `toy` expand to `porque`, `para` and `estoy`. Moderation
-still runs on the original message. Business-name matching folds accents, case
+forms; `xq`, `pa` and `toy` expand to `porque`, `para` and `estoy`. Price
+adjectives are treated as qualifiers, not product terms, and a missing leading
+letter is tolerated for product tokens, so "amburguesas … baratas" resolves to
+"hamburguesa". Moderation still runs on the original message. Business-name
+matching folds accents, case
 and punctuation, ignores stopwords and intent words, and compares tokens with a
 bounded edit distance (plus Spanish s/z and b/v phonetic equivalence), requiring
 a minimum score and preferring the base name over a longer branch. This lets

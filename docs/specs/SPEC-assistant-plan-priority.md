@@ -93,6 +93,16 @@ no-results message instead of listing unrelated open businesses. The product
 display label keeps the natural plural ("hotcakes") instead of the canonical
 match stem.
 
+Implementation note (2026-12-09, price ranking): an explicit cheap or affordable
+query is a stronger relevance signal than plan priority. Product and directory
+replies order paid businesses first, cheapest within the paid group, then
+non-paying businesses, cheapest within the non-paying group; the existing
+paid-plan order is the tie-breaker. The reply does not claim a global price
+order. Price-ranked entries show the cheapest matching product name and price.
+The highlighted paid block is unchanged; in product replies it follows the
+price-ordered main list so it never replaces the cheapest answer. Non-price
+queries keep the paid-first ordering and do not render product or price lines.
+
 ## Current state
 
 - Plans and prices: Comunidad $0, Oficios & Servicios $99, Comercios & Catálogo
