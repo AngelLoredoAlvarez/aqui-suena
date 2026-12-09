@@ -23,8 +23,8 @@ Runner: `pnpm test` (root scripts + turbo workspaces), `pnpm -r typecheck`, `bio
 - [x] T4 — Apply the seed locally and verify counts, R2 objects and product ranking (S1-S5) — inline — local counts below
 - [x] T5 — Admin media reingest endpoint with TDD (S6, S8) — delegated — 47 focused tests, 404 touched-area tests
 - [x] T6 — Update specs, README and deployment docs (S6-S8) — inline — README, API README, DEPLOY, media/chatbot specs
-- [ ] T7 — Run the full verification suite (S1-S8) — inline
-- [ ] T8 — Staging apply, reingest, backfill and assistant verification (S6-S7) — staging seed applied; backfill/reingest pending
+- [x] T7 — Run the full verification suite (S1-S8) — inline — 7/7 tasks, API 272 files / 2585 tests
+- [ ] T8 — Staging apply, reingest, backfill and assistant verification (S6-S7) — staging seed applied; 71 media uploaded; backfill/reingest blocked on the staging admin token
 
 ## Log
 
@@ -37,3 +37,4 @@ Runner: `pnpm test` (root scripts + turbo workspaces), `pnpm -r typecheck`, `bio
 - L7: Reingest endpoint (2026-12-09). Added `MediaInsightReingestSource`, the D1 adapter, `ReingestMediaInsights`, `mediaReingest` wiring and `POST /admin/reingest-media-insights`. RED/GREEN evidence: 13 focused tests failed before implementation; 60 focused tests passed after; the touched-area suite passed 60 files / 404 tests. Parent spot check: 3 files / 47 tests passed.
 - L8: Staging seed (2026-12-09). Applied the same catalog to `aqui-suena-db-staging` and uploaded 71 images to `aqui-suena-media-staging`. Staging now has 19 accounts, 19 businesses, 44 products, 21 services, 108 hours, 21 work entries, 84 media, 19 flyers, 65 photos, 13 existing insights and 11 subscriptions. The post-apply count query hit D1's 10-term compound-SELECT limit; it was split into two queries. Backfill of the 71 new media and reingest of the 13 existing flyers remain pending because the staging admin token was not available in the local shell.
 - L9: Documentation and formatting (2026-12-09). Updated `README.md`, `packages/api/README.md`, `packages/api/DEPLOY.md`, `docs/specs/SPEC-support-media-context.md` and `docs/specs/SPEC-support-chatbot.md`. `biome check .` reports 1198 files with no fixes applied.
+- L10: Verification and delivery (2026-12-09). `pnpm test` passed 7/7 tasks with API 272 files / 2585 tests; `pnpm typecheck` passed 7/7 tasks; `pnpm arch` reported no violations (1016 modules, 3032 dependencies); `pnpm check:singletons` reported 15 singletons with one physical copy each; `biome check .` checked 1198 files with no fixes. Commits `13ad902` (seed) and `178311b` (API) are on `chore/demo-catalog-normalization`; PR #244 targets `main`. Staging D1 and `aqui-suena-media-staging` hold the expanded catalog. The 71 new media still need the backfill and the 13 existing flyers still need the reingest because the staging admin token requires an interactive Infisical login; the new endpoint deploys automatically when PR #244 merges to `main`.
