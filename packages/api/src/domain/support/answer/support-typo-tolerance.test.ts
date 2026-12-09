@@ -1,0 +1,68 @@
+import {
+  buildSupportVocabulary,
+  correctTermWithVocabulary,
+  fuzzyTokenMatch,
+  isKnownVocabularyTerm,
+  type SupportVocabulary,
+} from "@aqui-suena/api/domain/support/answer/support-typo-tolerance";
+import { describe, expect, it } from "vitest";
+
+describe("fuzzyTokenMatch", () => {
+  it("matches common product spelling errors", () => {
+    expect(fuzzyTokenMatch("hamburgueza", "hamburguesa")).toBe(true);
+    expect(fuzzyTokenMatch("hotkek", "hotcakes")).toBe(true);
+    expect(fuzzyTokenMatch("monchys", "monchis")).toBe(true);
+  });
+
+  it("matches Spanish phonetic equivalents", () => {
+    expect(fuzzyTokenMatch("milaneza", "milanesa")).toBe(true);
+    expect(fuzzyTokenMatch("bistec", "bistek")).toBe(true);
+  });
+
+  it("never matches very short or unrelated tokens", () => {
+    expect(fuzzyTokenMatch("sala", "salsa")).toBe(false);
+    expect(fuzzyTokenMatch("torta", "tosta")).toBe(false);
+    expect(fuzzyTokenMatch("pizza", "piza")).toBe(false);
+    expect(fuzzyTokenMatch("taco", "pasta")).toBe(false);
+    expect(fuzzyTokenMatch("hola", "ola")).toBe(false);
+  });
+});
+
+describe("support vocabulary", () => {
+  const vocabulary: SupportVocabulary = buildSupportVocabulary({
+    productNames: ["Hamburguesa clásica", "Hot cakes"],
+    categoryNames: ["postres"],
+    businessNames: ["Monchis Food"],
+  });
+
+  it("indexes product, category and business terms", () => {
+    expect(isKnownVocabularyTerm("hamburguesa", vocabulary)).toBe(true);
+    expect(isKnownVocabularyTerm("hamburguesas", vocabulary)).toBe(true);
+    expect(isKnownVocabularyTerm("hotcakes", vocabulary)).toBe(true);
+    expect(isKnownVocabularyTerm("postre", vocabulary)).toBe(true);
+    expect(isKnownVocabularyTerm("monchis", vocabulary)).toBe(true);
+    expect(isKnownVocabularyTerm("Monchis Food", vocabulary)).toBe(true);
+  });
+
+  it("does not index unrelated terms", () => {
+    expect(isKnownVocabularyTerm("fideos", vocabulary)).toBe(false);
+    expect(isKnownVocabularyTerm("sushi", vocabulary)).toBe(false);
+  });
+
+  it("corrects a typo to the closest known surface term", () => {
+    expect(correctTermWithVocabulary("hamburgueza", vocabulary)).toBe("hamburguesa");
+    expect(correctTermWithVocabulary("hotkek", vocabulary)).toBe("hotcakes");
+    expect(correctTermWithVocabulary("monchys", vocabulary)).toBe("monchis");
+  });
+
+  it("keeps terms that are already known", () => {
+    expect(correctTermWithVocabulary("hamburguesa", vocabulary)).toBeNull();
+    expect(correctTermWithVocabulary("hotcakes", vocabulary)).toBeNull();
+  });
+
+  it("does not correct short or unrelated terms", () => {
+    expect(correctTermWithVocabulary("sala", vocabulary)).toBeNull();
+    expect(correctTermWithVocabulary("pizza", vocabulary)).toBeNull();
+    expect(correctTermWithVocabulary("fideos", vocabulary)).toBeNull();
+  });
+});

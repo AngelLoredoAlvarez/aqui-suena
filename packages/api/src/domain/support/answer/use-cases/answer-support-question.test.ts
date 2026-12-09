@@ -18,6 +18,10 @@ import {
   type ProductQuery,
   productQuery,
 } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import {
+  buildSupportVocabulary,
+  type SupportVocabulary,
+} from "@aqui-suena/api/domain/support/answer/support-typo-tolerance";
 import { AnswerSupportQuestion } from "@aqui-suena/api/domain/support/answer/use-cases/answer-support-question";
 import type { BuildDirectoryEvidenceInput } from "@aqui-suena/api/domain/support/answer/use-cases/build-directory-evidence";
 import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-support-evidence";
@@ -2845,5 +2849,381 @@ describe("AnswerSupportQuestion conversation context", () => {
 
     expect(result.fallback).toBe(true);
     expect(result.persist).toBe(false);
+  });
+});
+
+const typoVocabulary = buildSupportVocabulary({
+  productNames: ["Hamburguesa clásica", "Hot cakes", "Pastel de chocolate"],
+  categoryNames: ["postres"],
+  businessNames: ["Monchis Food"],
+});
+
+class FakeVocabulary {
+  calls = 0;
+
+  constructor(private readonly value: SupportVocabulary) {}
+
+  async load(): Promise<SupportVocabulary> {
+    this.calls += 1;
+
+    return this.value;
+  }
+}
+
+class TypoProductCatalog {
+  readonly calls: ProductQuery[] = [];
+  respond: (query: ProductQuery) => VisibleProduct[] = () => [];
+
+  async searchVisible(query: ProductQuery): Promise<VisibleProduct[]> {
+    this.calls.push(query);
+
+    return this.respond(query);
+  }
+}
+
+function rewriteReply(overrides: Record<string, unknown> = {}): string {
+  return JSON.stringify({
+    correctedQuery: "hamburguesas",
+    productTerms: ["hamburguesas"],
+    day: null,
+    businessName: null,
+    recommendation: true,
+    ...overrides,
+  });
+}
+
+function typoFixture(
+  options: {
+    rewrite?: FakeAnswer;
+    rewriteError?: Error;
+    vocabulary?: SupportVocabulary;
+    vocabularyError?: Error;
+    productCatalog?: TypoProductCatalog;
+    directory?: FakeDirectory;
+    profile?: { build: (message: string) => Promise<{ entries: SupportBusinessProfileEntry[] }> };
+    media?: { retrieve: (input: { text: string }) => Promise<MediaInsightRetrievalMatch[]> };
+    answer?: FakeAnswer;
+    textModeration?: FakeTextModeration;
+    scope?: SupportScopeGate;
+  } = {},
+) {
+  const answer = options.answer ?? new FakeAnswer();
+  const rewrite = options.rewrite ?? new FakeAnswer();
+  const productCatalog = options.productCatalog ?? new TypoProductCatalog();
+  const loadedVocabulary = options.vocabulary ?? typoVocabulary;
+  const vocabularyError = options.vocabularyError;
+
+  const vocabulary =
+    vocabularyError === undefined
+      ? new FakeVocabulary(loadedVocabulary)
+      : {
+          async load(): Promise<SupportVocabulary> {
+            throw vocabularyError;
+          },
+        };
+
+  const errors: string[] = [];
+
+  rewrite.error = options.rewriteError ?? null;
+
+  const useCase = new AnswerSupportQuestion({
+    plans: { retrieve: async () => plans },
+    media: options.media ?? { retrieve: async () => [] },
+    evidence: new FakeEvidence(new Map()),
+    ...(options.directory === undefined ? {} : { directory: options.directory }),
+    ...(options.profile === undefined ? {} : { profile: options.profile }),
+    productCatalog,
+    answer,
+    rewriteQuery: rewrite,
+    productVocabulary: vocabulary,
+    flags: { isEnabled: async () => true },
+    ...(options.textModeration === undefined ? {} : { textModeration: options.textModeration }),
+    ...(options.scope === undefined ? {} : { scope: options.scope }),
+    onError: (message) => {
+      errors.push(message);
+    },
+  });
+
+  return { useCase, answer, rewrite, productCatalog, vocabulary, errors };
+}
+
+describe("AnswerSupportQuestion typo tolerance", () => {
+  it("rewrites a product miss once and reruns the deterministic search", async () => {
+    const productCatalog = new TypoProductCatalog();
+    productCatalog.respond = (query) =>
+      query.terms.some((term) => term.startsWith("hamburgues"))
+        ? [visibleProduct({ productName: "Hamburguesa clásica" })]
+        : [];
+
+    const { useCase, answer, rewrite } = typoFixture({ productCatalog });
+
+    rewrite.reply = rewriteReply();
+
+    const result = await useCase.execute({ message: "hamburguezas por favor", locale: "es" });
+
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Estos negocios venden hamburguesas:");
+    expect(result.reply).toContain("‣ Tacos El Profe");
+    expect(rewrite.calls).toHaveLength(1);
+    expect(rewrite.calls[0]?.user).toContain("hamburguezas por favor");
+    expect(answer.calls).toHaveLength(0);
+    expect(productCatalog.calls.map((call) => call.terms)).toEqual([["hamburguesas"]]);
+  });
+
+  it("does not rewrite when the first-layer search finds the product", async () => {
+    const productCatalog = new TypoProductCatalog();
+    productCatalog.respond = () => [visibleProduct({ productName: "Hamburguesa clásica" })];
+
+    const { useCase, rewrite } = typoFixture({ productCatalog });
+
+    const result = await useCase.execute({ message: "hamburguezas", locale: "es" });
+
+    expect(result.fallback).toBe(false);
+    expect(rewrite.calls).toHaveLength(0);
+    expect(productCatalog.calls).toHaveLength(1);
+  });
+
+  it("does not rewrite when a business profile already matched", async () => {
+    const { useCase, rewrite } = typoFixture({
+      profile: {
+        async build() {
+          return {
+            entries: [
+              businessProfileEntry({ businessId: "biz-own", businessName: "Monchis Food" }),
+            ],
+          };
+        },
+      },
+    });
+
+    await useCase.execute({ message: "¿existe Monchis Food?", locale: "es" });
+
+    expect(rewrite.calls).toHaveLength(0);
+  });
+
+  it("does not rewrite a message without product or directory terms", async () => {
+    const { useCase, rewrite } = typoFixture();
+
+    await useCase.execute({ message: "hola", locale: "es" });
+
+    expect(rewrite.calls).toHaveLength(0);
+  });
+
+  it("does not rewrite terms that are not in the catalog vocabulary", async () => {
+    const { useCase, rewrite, productCatalog } = typoFixture();
+
+    await useCase.execute({ message: "tengo mucha hambre", locale: "es" });
+
+    expect(rewrite.calls).toHaveLength(0);
+    expect(productCatalog.calls).toHaveLength(0);
+  });
+
+  it("uses a corrected business name to rerun the profile pipeline", async () => {
+    const profileCalls: string[] = [];
+    const answer = new FakeAnswer();
+    answer.reply = "Monchis Food vende hamburguesas.";
+
+    const { useCase, rewrite } = typoFixture({
+      answer,
+      profile: {
+        async build(message) {
+          profileCalls.push(message);
+
+          return {
+            entries: [
+              businessProfileEntry({ businessId: "biz-own", businessName: "Monchis Food" }),
+            ],
+          };
+        },
+      },
+    });
+
+    rewrite.reply = rewriteReply({
+      correctedQuery: "monchis food",
+      productTerms: [],
+      businessName: "Monchis Food",
+      recommendation: false,
+    });
+
+    const result = await useCase.execute({ message: "monchys food", locale: "es" });
+
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Monchis Food");
+    expect(rewrite.calls).toHaveLength(1);
+    expect(profileCalls).toEqual(["monchis food"]);
+  });
+
+  it("does not rewrite when media evidence already matched", async () => {
+    const { useCase, rewrite } = typoFixture({
+      media: {
+        async retrieve() {
+          return [match("med-1", "biz-1", "community", 0.9)];
+        },
+      },
+    });
+
+    await useCase.execute({ message: "hamburguezas por favor", locale: "es" });
+
+    expect(rewrite.calls).toHaveLength(0);
+  });
+
+  it("falls back to the original query when the rewrite is malformed", async () => {
+    const { useCase, answer, rewrite, productCatalog } = typoFixture();
+
+    rewrite.reply = "not-json";
+
+    const result = await useCase.execute({ message: "hamburguezas", locale: "es" });
+
+    expect(result.reply).toContain("No encontré negocios");
+    expect(rewrite.calls).toHaveLength(1);
+    expect(productCatalog.calls).toHaveLength(1);
+    expect(answer.calls).toHaveLength(0);
+  });
+
+  it("falls back when the rewrite invents an unknown product", async () => {
+    const { useCase, rewrite, productCatalog } = typoFixture();
+
+    rewrite.reply = rewriteReply({ correctedQuery: "sushi", productTerms: ["sushi"] });
+
+    const result = await useCase.execute({ message: "hamburguezas", locale: "es" });
+
+    expect(result.reply).toContain("No encontré negocios");
+    expect(rewrite.calls).toHaveLength(1);
+    expect(productCatalog.calls).toHaveLength(1);
+  });
+
+  it("falls back when the AI budget is exhausted", async () => {
+    const { useCase, rewrite, productCatalog, errors } = typoFixture({
+      rewriteError: new AiBudgetExceededError("chat"),
+    });
+
+    const result = await useCase.execute({ message: "hamburguezas", locale: "es" });
+
+    expect(result.reply).toContain("No encontré negocios");
+    expect(rewrite.calls).toHaveLength(1);
+    expect(productCatalog.calls).toHaveLength(1);
+    expect(errors).toContain("support-answer: query rewrite failed");
+  });
+
+  it("skips the rewrite when the catalog vocabulary is unavailable", async () => {
+    const { useCase, rewrite, productCatalog, errors } = typoFixture({
+      vocabularyError: new Error("catalog unavailable"),
+    });
+
+    const result = await useCase.execute({ message: "hamburguezas", locale: "es" });
+
+    expect(result.reply).toContain("No encontré negocios");
+    expect(rewrite.calls).toHaveLength(0);
+    expect(productCatalog.calls).toHaveLength(1);
+    expect(errors).toContain("support-answer: product vocabulary failed");
+  });
+
+  it("never runs a second rewrite when the corrected query also misses", async () => {
+    const { useCase, rewrite, productCatalog } = typoFixture();
+
+    rewrite.reply = rewriteReply();
+
+    const result = await useCase.execute({ message: "hamburguezas", locale: "es" });
+
+    expect(result.reply).toContain("No encontré negocios");
+    expect(rewrite.calls).toHaveLength(1);
+    expect(productCatalog.calls.map((call) => call.terms)).toEqual([
+      ["hamburgueza"],
+      ["hamburguesas"],
+    ]);
+  });
+
+  it("runs moderation and scope on the original query only", async () => {
+    const textModeration = new FakeTextModeration();
+    const scopeCalls: string[] = [];
+
+    const productCatalog = new TypoProductCatalog();
+    productCatalog.respond = (query) =>
+      query.terms.some((term) => term.startsWith("hamburgues"))
+        ? [visibleProduct({ productName: "Hamburguesa" })]
+        : [];
+
+    const { useCase, rewrite } = typoFixture({
+      productCatalog,
+      textModeration,
+      scope: {
+        async classify() {
+          return "on_topic";
+        },
+        async classifyWithReason(message) {
+          scopeCalls.push(message);
+
+          return { scope: "on_topic", reason: "rules" };
+        },
+      },
+    });
+
+    rewrite.reply = rewriteReply();
+
+    await useCase.execute({ message: "hamburguezas por favor", locale: "es" });
+
+    expect(textModeration.calls).toEqual(["hamburguezas por favor"]);
+    expect(scopeCalls).toEqual(["hamburguezas por favor"]);
+    expect(rewrite.calls).toHaveLength(1);
+  });
+
+  it("never rewrites a moderation-blocked message", async () => {
+    const textModeration = new FakeTextModeration();
+    textModeration.decision = { allowed: false, categories: ["profanity"] };
+
+    const { useCase, rewrite, productCatalog } = typoFixture({ textModeration });
+
+    const result = await useCase.execute({ message: "hamburguezas", locale: "es" });
+
+    expect(result.fallback).toBe(true);
+    expect(result.persist).toBe(false);
+    expect(rewrite.calls).toHaveLength(0);
+    expect(productCatalog.calls).toHaveLength(0);
+    expect(textModeration.calls).toEqual(["hamburguezas"]);
+  });
+
+  it("uses the corrected hint for directory product filtering", async () => {
+    const directory = new FakeDirectory();
+    directory.evidence = {
+      entries: [directoryEntry({ businessId: "biz-burger", businessName: "Burger House" })],
+      totalOpen: 1,
+      requestedDay: 0,
+    };
+
+    const productCatalog = new TypoProductCatalog();
+    productCatalog.respond = (query) =>
+      query.terms.some((term) => term.startsWith("hamburgues"))
+        ? [
+            visibleProduct({
+              businessId: "biz-burger",
+              businessName: "Burger House",
+              productName: "Hamburguesa clásica",
+            }),
+          ]
+        : [];
+
+    const { useCase, rewrite } = typoFixture({ directory, productCatalog });
+
+    rewrite.reply = rewriteReply({
+      correctedQuery: "hamburguesas abren los domingos",
+      productTerms: ["hamburguesas"],
+      day: 0,
+    });
+
+    const result = await useCase.execute({
+      message: "¿qué hamburguezas abren los domingos?",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain(
+      "Estos negocios venden hamburguesas y tienen horario el domingo:",
+    );
+    expect(result.reply).toContain("Burger House");
+    expect(rewrite.calls).toHaveLength(1);
+    expect(directory.calls.at(-1)).toMatchObject({
+      day: 0,
+      businessIds: new Set(["biz-burger"]),
+    });
   });
 });

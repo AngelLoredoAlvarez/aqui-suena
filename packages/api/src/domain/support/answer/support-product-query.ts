@@ -1,4 +1,12 @@
-import { foldForMatch } from "@aqui-suena/api/domain/support/answer/support-chat-text";
+import {
+  foldForMatch,
+  termVariants,
+} from "@aqui-suena/api/domain/support/answer/support-chat-text";
+import {
+  correctTermWithVocabulary,
+  fuzzyTokenMatch,
+  type SupportVocabulary,
+} from "@aqui-suena/api/domain/support/answer/support-typo-tolerance";
 
 export const MAX_PRODUCT_QUERY_TERMS = 8;
 
@@ -465,22 +473,12 @@ const PRODUCT_CATEGORY_GROUPS: readonly {
   },
 ];
 
+export const PRODUCT_CATEGORY_KEYWORDS: readonly string[] = PRODUCT_CATEGORY_GROUPS.flatMap(
+  (group) => group.keywords,
+);
+
 function tokenize(text: string): string[] {
   return foldForMatch(text).match(/[a-z0-9]+/gu) ?? [];
-}
-
-function termVariants(term: string): string[] {
-  const variants = new Set<string>([term]);
-
-  if (term.length > 3 && term.endsWith("s")) {
-    variants.add(term.slice(0, -1));
-  }
-
-  if (term.length > 4 && term.endsWith("es")) {
-    variants.add(term.slice(0, -2));
-  }
-
-  return [...variants];
 }
 
 function canonicalTerm(term: string): string {
@@ -489,11 +487,29 @@ function canonicalTerm(term: string): string {
   );
 }
 
+function tokenMatches(term: string, tokens: ReadonlySet<string>): boolean {
+  if (tokens.has(term)) {
+    return true;
+  }
+
+  for (const token of tokens) {
+    if (fuzzyTokenMatch(term, token)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function categoryForToken(token: string): ProductQueryCategory | null {
   const variants = termVariants(token);
 
   for (const group of PRODUCT_CATEGORY_GROUPS) {
-    if (group.keywords.some((keyword) => variants.includes(keyword))) {
+    if (
+      group.keywords.some(
+        (keyword) => variants.includes(keyword) || fuzzyTokenMatch(token, keyword),
+      )
+    ) {
       return group.category;
     }
   }
@@ -575,11 +591,32 @@ export function matchesProductQuery(text: string, query: ProductQuery): boolean 
     }
   }
 
-  if (!query.terms.every((term) => tokens.has(term))) {
+  if (!query.terms.every((term) => tokenMatches(term, tokens))) {
     return false;
   }
 
   return query.categories.every((category) =>
-    category.alternatives.some((alternative) => tokens.has(alternative)),
+    category.alternatives.some((alternative) => tokenMatches(alternative, tokens)),
   );
+}
+
+export function correctProductQuery(
+  query: ProductQuery,
+  vocabulary: SupportVocabulary,
+): ProductQuery {
+  if (vocabulary.terms.size === 0) {
+    return query;
+  }
+
+  const terms: string[] = [];
+
+  for (const term of query.terms) {
+    const corrected = correctTermWithVocabulary(term, vocabulary) ?? term;
+
+    if (!terms.includes(corrected)) {
+      terms.push(corrected);
+    }
+  }
+
+  return { terms, categories: query.categories };
 }

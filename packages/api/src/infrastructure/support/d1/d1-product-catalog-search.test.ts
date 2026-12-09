@@ -1,4 +1,5 @@
 import { productQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import { isKnownVocabularyTerm } from "@aqui-suena/api/domain/support/answer/support-typo-tolerance";
 import { D1ProductCatalogSearch } from "@aqui-suena/api/infrastructure/support/d1/d1-product-catalog-search";
 import { FakeD1Database } from "@aqui-suena/api/testing/d1";
 import { normalizeSql } from "@aqui-suena/api/testing/sql";
@@ -33,7 +34,7 @@ describe("D1ProductCatalogSearch", () => {
     expect(fake.statements[0]?.params).toEqual([1000]);
   });
 
-  it("matches plural product names and accent-folded terms", async () => {
+  it("matches plurals and accent-folded terms", async () => {
     const fake = new FakeD1Database(() => ({
       all: [
         {
@@ -48,6 +49,78 @@ describe("D1ProductCatalogSearch", () => {
     const search = new D1ProductCatalogSearch(fake.db);
 
     expect(await search.searchVisible(productQuery("pastel de chocolate"))).toHaveLength(1);
+  });
+
+  it("matches product spelling errors against the visible catalog", async () => {
+    const fake = new FakeD1Database(() => ({
+      all: [
+        {
+          ...sampleRow,
+          id: "prod-burger",
+          name: "Hamburguesa clásica",
+          description: "Con queso",
+        },
+      ],
+    }));
+
+    const search = new D1ProductCatalogSearch(fake.db);
+
+    expect(await search.searchVisible(productQuery("hamburguezas"))).toHaveLength(1);
+  });
+
+  it("matches split product names with a spelling error", async () => {
+    const fake = new FakeD1Database(() => ({
+      all: [
+        {
+          ...sampleRow,
+          id: "prod-cakes",
+          name: "Hot cakes",
+          description: "Con miel",
+        },
+      ],
+    }));
+
+    const search = new D1ProductCatalogSearch(fake.db);
+
+    expect(await search.searchVisible(productQuery("hotkeks"))).toHaveLength(1);
+  });
+
+  it("does not fuzzy-match short or unrelated terms", async () => {
+    const fake = new FakeD1Database(() => ({
+      all: [
+        {
+          ...sampleRow,
+          id: "prod-salsa",
+          name: "Salsa verde",
+          description: "Con tomatillo",
+        },
+      ],
+    }));
+
+    const search = new D1ProductCatalogSearch(fake.db);
+
+    expect(await search.searchVisible(productQuery("sala"))).toEqual([]);
+    expect(await search.searchVisible(productQuery("pizza"))).toEqual([]);
+  });
+
+  it("builds a domain vocabulary from products, categories and business names", async () => {
+    const fake = new FakeD1Database(() => ({
+      all: [
+        {
+          ...sampleRow,
+          id: "prod-burger",
+          name: "Hamburguesa clásica",
+          description: "Con queso",
+        },
+      ],
+    }));
+
+    const search = new D1ProductCatalogSearch(fake.db);
+    const vocabulary = await search.load();
+
+    expect(isKnownVocabularyTerm("hamburguesa", vocabulary)).toBe(true);
+    expect(isKnownVocabularyTerm("food", vocabulary)).toBe(true);
+    expect(isKnownVocabularyTerm("Tacos El Profe", vocabulary)).toBe(true);
   });
 
   it("matches terms in the product description", async () => {
