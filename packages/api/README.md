@@ -44,6 +44,8 @@ gate that proves the types, exactly like the other packages.
 | `/admin/seed-plans`                  | `POST` (Bearer `ADMIN_TOKEN`) | Idempotently upserts the plan catalog into D1.                                                                 |
 | `/admin/seed-stations`               | `POST` (Bearer `ADMIN_TOKEN`) | Idempotently upserts the owned harness stations into D1.                                                       |
 | `/admin/seed-vectors`                | any (Bearer `ADMIN_TOKEN`)    | Embeds active plans into the Vectorize index.                                                                  |
+| `/admin/backfill-media-insights`     | `POST` (Bearer `ADMIN_TOKEN`) | Ingests public media that has no insight row yet, in bounded batches.                                          |
+| `/admin/reingest-media-insights`     | `POST` (Bearer `ADMIN_TOKEN`) | Re-runs the ingest pipeline for existing public insights after catalog changes.                                |
 | `/admin/purge-expired-businesses`    | any (Bearer `ADMIN_TOKEN`)    | Deletes businesses past their 90-day retention, their media objects and rows; answers `{ businesses, media }`. |
 | `/admin/content-reports`             | `GET` (Bearer `ADMIN_TOKEN`)  | Lists content reports by `status` (`pending` by default) with `limit` and `offset`.                            |
 | `/admin/content-reports/:id/resolve` | `POST` (Bearer `ADMIN_TOKEN`) | Sets `actioned` or `dismissed`; `block: true` hides the reported business.                                     |

@@ -3,6 +3,7 @@ import { DEFAULT_PLAN_CATALOG, seedPlans } from "@aqui-suena/api/domain/plans/ca
 import { harnessStations } from "@aqui-suena/api/domain/radio/harness";
 import { seedPlanVectors } from "@aqui-suena/api/domain/support/answer/plan-catalog";
 import { MEDIA_INSIGHT_BACKFILL_MAX_LIMIT } from "@aqui-suena/api/domain/support/media/use-cases/backfill-media-insights";
+import { MEDIA_INSIGHT_REINGEST_MAX_LIMIT } from "@aqui-suena/api/domain/support/media/use-cases/reingest-media-insights";
 import { ListContentReports } from "@aqui-suena/api/domain/support/reports/use-cases/list-content-reports";
 import { ResolveContentReport } from "@aqui-suena/api/domain/support/reports/use-cases/resolve-content-report";
 import { D1PlanCatalogWriter } from "@aqui-suena/api/infrastructure/plans/d1-plan-catalog-writer";
@@ -165,6 +166,40 @@ export async function handleAdminRequest(
     }
 
     const result = await core.mediaBackfill.execute(limit === undefined ? {} : { limit });
+
+    return Response.json(result, { status: result.disabled ? 409 : 200 });
+  }
+
+  if (pathname === "/admin/reingest-media-insights") {
+    if (!isAdminAuthorized(request, env.ADMIN_TOKEN)) {
+      return new Response("Not found", { status: 404 });
+    }
+
+    if (request.method !== "POST") {
+      return new Response("Method not allowed", { status: 405 });
+    }
+
+    if (core.mediaReingest === undefined) {
+      return new Response("media reingest is not configured", { status: 503 });
+    }
+
+    const url = new URL(request.url);
+
+    const rawLimit = url.searchParams.get("limit");
+
+    let limit: number | undefined;
+
+    if (rawLimit !== null) {
+      const parsed = Number(rawLimit);
+
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > MEDIA_INSIGHT_REINGEST_MAX_LIMIT) {
+        return new Response("invalid limit", { status: 400 });
+      }
+
+      limit = parsed;
+    }
+
+    const result = await core.mediaReingest.execute(limit === undefined ? {} : { limit });
 
     return Response.json(result, { status: result.disabled ? 409 : 200 });
   }

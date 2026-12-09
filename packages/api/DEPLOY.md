@@ -183,6 +183,16 @@ curl -fsS -X POST https://<worker>/admin/seed-stations \
 curl -fsS https://<worker>/admin/seed-vectors \
   -H "Authorization: Bearer $ADMIN_TOKEN"
 
+# Ingest existing public media that has no insight row yet. Repeat while
+# `remaining` is greater than zero.
+curl -fsS -X POST "https://<worker>/admin/backfill-media-insights?limit=20" \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+
+# Re-run the ingest pipeline for existing public insights after a catalog or
+# contact normalization. The unchanged content hash skips model calls.
+curl -fsS -X POST "https://<worker>/admin/reingest-media-insights?limit=20" \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+
 # Delete businesses past their 90-day retention window.
 curl -fsS -X POST https://<worker>/admin/purge-expired-businesses \
   -H "Authorization: Bearer $ADMIN_TOKEN"

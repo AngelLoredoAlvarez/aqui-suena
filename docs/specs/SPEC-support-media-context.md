@@ -305,6 +305,18 @@ keyword-only retrieval when the media embedding is blocked, and a retryable
     recorded 13 OCR calls (910 neurons) and the day recorded 41 embedding calls
     (41 neurons), including retrieval traffic outside the backfill.
 
+11. **Reingest.** After a catalog or contact normalization, the admin-only
+    `POST /admin/reingest-media-insights?limit=N` operation lists public
+    insights of visible businesses and re-runs `IngestMediaInsight` in bounded
+    batches. An unchanged `content_hash` returns `unchanged` without a model
+    call; a changed document re-runs flyer OCR and the embedding, then syncs
+    the FTS row. It respects the same `mediaContext` flag, stops when the AI
+    budget is exhausted, and reports attempted/ready/unchanged/failed/skipped/
+    remaining counts. The demo catalog expansion on 2026-12-09 added 71 public
+    media rows (44 product photos, 21 work photos and 6 flyers); the backfill
+    creates their insights and the reingest refreshes the 13 existing flyers
+    whose documents contain normalized contact data.
+
 Privacy: only public listing media is indexed. Owner-private media never enters
 the shared index; owner-scoped questions read D1/R2 directly.
 
@@ -570,10 +582,11 @@ images.
   threshold with real query images and decide the short-TTL image-hash cache
   (aggregate result only, no bytes) from measured hit rates.
 - Backfill and reconciliation: the admin backfill covers existing public
-  flyers and product photos, and staging ran it on 2026-12-06; product, work or
-  business edits still do not trigger re-ingest, and stale `pending` rows have
-  no sweep. Services/intent evidence and the client resize/EXIF contract are
-  also pending.
+  flyers and product photos, and staging ran it on 2026-12-06. The admin
+  `reingest` operation covers existing public insights after catalog or contact
+  changes; automatic re-ingest on every product, work or business edit and a
+  stale `pending` sweep remain pending. Services/intent evidence and the client
+  resize/EXIF contract are also pending.
 - Moderation rule before indexing public photos (people, plates, private
   interiors).
 - Whether AI Search becomes an optional managed accelerator after the free-tier

@@ -159,7 +159,11 @@ around a partial name, and selects the most specific matching visible business.
 The profile includes the business id, name, category, address, phone, weekly
 hours, current local time, timezone, `openNow`, `closesAt`, products and
 services. Products carry name, description and price; services carry name,
-description and base price. Evidence is bounded to 10 products and 10 services
+description and base price. A trades service may intentionally omit the base
+price when the job is quoted after diagnosis and materials: the evidence prints
+`price: not set`, the description carries the quote wording, and validation
+never treats the missing value as a price to invent. Evidence is bounded to 10
+products and 10 services
 per business, with total and omitted counts, and a product or service explicitly
 named in the question is prioritized first. A business with no products or
 services still produces a profile so the assistant can answer with its category,
