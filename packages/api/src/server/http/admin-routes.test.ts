@@ -34,6 +34,7 @@ function fakeCore(overrides: Partial<WorkerCore> = {}): WorkerCore {
     }),
     mediaIngest: undefined,
     mediaBackfill: undefined,
+    mediaReingest: undefined,
     mediaInsightRetriever: undefined,
     describeMediaImage: undefined,
     answerImage: undefined,
@@ -411,6 +412,143 @@ describe("handleAdminRequest media insight backfill", () => {
       request("/admin/backfill-media-insights", { method: "POST" }),
       ADMIN,
       fakeCore({ mediaBackfill: job }),
+    );
+
+    expect(response?.status).toBe(409);
+    expect(await response?.json()).toMatchObject({ disabled: true, remaining: 13 });
+  });
+});
+
+describe("handleAdminRequest media insight reingest", () => {
+  const ADMIN = { ADMIN_TOKEN: "secret" } as unknown as WorkerEnv;
+
+  function request(path: string, init: RequestInit = {}): Request {
+    return new Request(`https://worker.test${path}`, {
+      ...init,
+      headers: {
+        authorization: "Bearer secret",
+        ...init.headers,
+      },
+    });
+  }
+
+  function summary(overrides: Record<string, unknown> = {}) {
+    return {
+      attempted: 3,
+      ready: 1,
+      unchanged: 1,
+      failed: 0,
+      skipped: 1,
+      remaining: 4,
+      budgetExhausted: false,
+      disabled: false,
+      ...overrides,
+    };
+  }
+
+  function reingest(result = summary()) {
+    const limits: Array<number | undefined> = [];
+
+    return {
+      limits,
+      async execute(input: { limit?: number } = {}) {
+        limits.push(input.limit);
+
+        return result;
+      },
+    };
+  }
+
+  it("returns 404 without a matching admin token", async () => {
+    const response = await handleAdminRequest(
+      new Request("https://worker.test/admin/reingest-media-insights", { method: "POST" }),
+      ADMIN,
+      fakeCore({ mediaReingest: reingest() }),
+    );
+
+    expect(response?.status).toBe(404);
+  });
+
+  it("rejects non-POST requests", async () => {
+    const response = await handleAdminRequest(
+      request("/admin/reingest-media-insights"),
+      ADMIN,
+      fakeCore({ mediaReingest: reingest() }),
+    );
+
+    expect(response?.status).toBe(405);
+  });
+
+  it("returns 503 when the reingest is not configured", async () => {
+    const response = await handleAdminRequest(
+      request("/admin/reingest-media-insights", { method: "POST" }),
+      ADMIN,
+      fakeCore(),
+    );
+
+    expect(response?.status).toBe(503);
+  });
+
+  it("runs the reingest with a valid limit", async () => {
+    const job = reingest();
+
+    const response = await handleAdminRequest(
+      request("/admin/reingest-media-insights?limit=3", { method: "POST" }),
+      ADMIN,
+      fakeCore({ mediaReingest: job }),
+    );
+
+    expect(response?.status).toBe(200);
+    expect(await response?.json()).toEqual(summary());
+    expect(job.limits).toEqual([3]);
+  });
+
+  it("accepts the maximum limit", async () => {
+    const job = reingest();
+
+    const response = await handleAdminRequest(
+      request("/admin/reingest-media-insights?limit=20", { method: "POST" }),
+      ADMIN,
+      fakeCore({ mediaReingest: job }),
+    );
+
+    expect(response?.status).toBe(200);
+    expect(job.limits).toEqual([20]);
+  });
+
+  it("uses the default limit when none is given", async () => {
+    const job = reingest();
+
+    const response = await handleAdminRequest(
+      request("/admin/reingest-media-insights", { method: "POST" }),
+      ADMIN,
+      fakeCore({ mediaReingest: job }),
+    );
+
+    expect(response?.status).toBe(200);
+    expect(job.limits).toEqual([undefined]);
+  });
+
+  it.each(["0", "21", "1.5", "abc", "-1"])("rejects an invalid limit of %s", async (limit) => {
+    const job = reingest();
+
+    const response = await handleAdminRequest(
+      request(`/admin/reingest-media-insights?limit=${limit}`, { method: "POST" }),
+      ADMIN,
+      fakeCore({ mediaReingest: job }),
+    );
+
+    expect(response?.status).toBe(400);
+    expect(job.limits).toEqual([]);
+  });
+
+  it("returns 409 when the media context flag is disabled", async () => {
+    const job = reingest(summary({ disabled: true, attempted: 0, remaining: 13 }));
+
+    const response = await handleAdminRequest(
+      request("/admin/reingest-media-insights", { method: "POST" }),
+      ADMIN,
+      fakeCore({ mediaReingest: job }),
     );
 
     expect(response?.status).toBe(409);

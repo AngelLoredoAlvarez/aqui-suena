@@ -1,344 +1,52 @@
 import { spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { existsSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
+import {
+  BUSINESS_NORMALIZATION,
+  imageEntries,
+  imageProblems,
+  LAUNDRY_WORK_ENTRIES,
+  normalizationProblems,
+  SEED_CATALOG,
+  SEED_EPOCH,
+  SEED_SUBSCRIPTION_END,
+  SEED_SUBSCRIPTION_START,
+  seededUuid,
+  TRADES_CATALOG,
+  tradesProblems,
+} from "./seed-demo-data.mjs";
+
+export { SEED_CATALOG } from "./seed-demo-data.mjs";
 
 const REPO = resolve(import.meta.dirname, "..");
 const API_DIR = resolve(REPO, "packages/api");
 const STAGING_DB = "aqui-suena-db-staging";
+const STAGING_BUCKET = "aqui-suena-media-staging";
+const LOCAL_BUCKET_DEFAULT = "aqui-suena-media-dev";
+const ASSETS_DIR = resolve(REPO, ".dev", "seed-assets");
+const MEDIA_CONTENT_TYPE = "image/jpeg";
 
-export const SEED_CATALOG = [
-  {
-    businessName: "Comida Casera Riquísima",
-    category: "food",
-    products: [
-      {
-        id: "seed-comida-casera-riquisima-comida-corrida",
-        name: "Comida corrida",
-        description: "Sopa, guisado, arroz y tortillas",
-        price: 8500,
-      },
-      {
-        id: "seed-comida-casera-riquisima-enchiladas-verdes",
-        name: "Enchiladas verdes",
-        description: "Tortillas rellenas de pollo con salsa verde",
-        price: 7500,
-      },
-      {
-        id: "seed-comida-casera-riquisima-pollo-en-mole",
-        name: "Pollo en mole",
-        description: "Pollo bañado en mole poblano",
-        price: 9500,
-      },
-    ],
-    services: [],
-  },
-  {
-    businessName: "Comida Casera con Sabor a Perú",
-    category: "food",
-    products: [
-      {
-        id: "seed-comida-peru-lomo-saltado",
-        name: "Lomo saltado",
-        description: "Res salteada con papas y arroz",
-        price: 12000,
-      },
-      {
-        id: "seed-comida-peru-arroz-con-pollo",
-        name: "Arroz con pollo",
-        description: "Arroz verde con pollo y ensalada",
-        price: 10000,
-      },
-      {
-        id: "seed-comida-peru-causa-limena",
-        name: "Causa limeña",
-        description: "Papa amarilla rellena de pollo",
-        price: 8000,
-      },
-    ],
-    services: [],
-  },
-  {
-    businessName: "Desayunos La Estación",
-    category: "food",
-    products: [
-      {
-        id: "seed-desayunos-estacion-chilaquiles",
-        name: "Chilaquiles verdes",
-        description: "Con crema, queso y cebolla",
-        price: 8500,
-      },
-      {
-        id: "seed-desayunos-estacion-huevos-rancheros",
-        name: "Huevos rancheros",
-        description: "Con salsa roja y frijoles",
-        price: 9000,
-      },
-      {
-        id: "seed-desayunos-estacion-cafe-de-olla",
-        name: "Café de olla",
-        description: "Con canela y piloncillo",
-        price: 2500,
-      },
-    ],
-    services: [],
-  },
-  {
-    businessName: "El Sazón de Ale",
-    category: "food",
-    products: [
-      {
-        id: "seed-sazon-ale-enchiladas-suizas",
-        name: "Enchiladas suizas",
-        description: "Con salsa verde, crema y queso gratinado",
-        price: 9000,
-      },
-      {
-        id: "seed-sazon-ale-tacos-dorados",
-        name: "Tacos dorados",
-        description: "Con lechuga, crema y salsa",
-        price: 8000,
-      },
-      {
-        id: "seed-sazon-ale-agua-fresca",
-        name: "Agua fresca",
-        description: "Sabor del día",
-        price: 3000,
-      },
-    ],
-    services: [],
-  },
-  {
-    businessName: "El Sazón de Ale — Desayunos",
-    category: "food",
-    products: [
-      {
-        id: "seed-sazon-ale-desayunos-molletes",
-        name: "Molletes",
-        description: "Pan con frijoles, queso y pico de gallo",
-        price: 6500,
-      },
-      {
-        id: "seed-sazon-ale-desayunos-hot-cakes",
-        name: "Hot cakes",
-        description: "Con miel y mantequilla",
-        price: 7000,
-      },
-      {
-        id: "seed-sazon-ale-desayunos-licuado",
-        name: "Licuado de plátano",
-        description: "Con leche y avena",
-        price: 4500,
-      },
-    ],
-    services: [],
-  },
-  {
-    businessName: "La Hojarasca",
-    category: "food",
-    products: [
-      {
-        id: "seed-hojarasca-ensalada-casa",
-        name: "Ensalada de la casa",
-        description: "Con pollo, verduras y aderezo",
-        price: 9500,
-      },
-      {
-        id: "seed-hojarasca-sandwich-pollo",
-        name: "Sándwich de pollo",
-        description: "Con pan artesanal y papas",
-        price: 8500,
-      },
-      {
-        id: "seed-hojarasca-jugo-verde",
-        name: "Jugo verde",
-        description: "Con nopal, piña y apio",
-        price: 4000,
-      },
-    ],
-    services: [],
-  },
-  {
-    businessName: "Lonchería Sofía",
-    category: "food",
-    products: [
-      {
-        id: "seed-loncheria-sofia-torta-milanesa",
-        name: "Torta de milanesa",
-        description: "Con aguacate, queso y verduras",
-        price: 7500,
-      },
-      {
-        id: "seed-loncheria-sofia-sincronizada",
-        name: "Sincronizada",
-        description: "Tortilla con jamón y queso",
-        price: 6000,
-      },
-      {
-        id: "seed-loncheria-sofia-refresco",
-        name: "Refresco",
-        description: "Lata de 355 ml",
-        price: 2500,
-      },
-    ],
-    services: [],
-  },
-  {
-    businessName: "Monchis Food",
-    category: "food",
-    products: [
-      {
-        id: "seed-monchis-hamburguesa",
-        name: "Hamburguesa clásica",
-        description: "Con carne, queso y papas",
-        price: 11000,
-      },
-      {
-        id: "seed-monchis-papas",
-        name: "Papas a la francesa",
-        description: "Porción individual",
-        price: 4500,
-      },
-      {
-        id: "seed-monchis-malteada",
-        name: "Malteada",
-        description: "Sabor chocolate o vainilla",
-        price: 5500,
-      },
-    ],
-    services: [],
-  },
-  {
-    businessName: "Pollos Camperos El Gordo",
-    category: "food",
-    products: [
-      {
-        id: "seed-pollos-gordo-pollo-entero",
-        name: "Pollo entero asado",
-        description: "Con tortillas y salsa",
-        price: 22000,
-      },
-      {
-        id: "seed-pollos-gordo-medio-pollo",
-        name: "Medio pollo asado",
-        description: "Con tortillas y salsa",
-        price: 12000,
-      },
-      {
-        id: "seed-pollos-gordo-arroz",
-        name: "Complemento de arroz",
-        description: "Porción individual",
-        price: 3000,
-      },
-    ],
-    services: [],
-  },
-  {
-    businessName: "Repostería La Dulce",
-    category: "food",
-    products: [
-      {
-        id: "seed-reposteria-dulce-pastel-chocolate",
-        name: "Pastel de chocolate",
-        description: "Pastel húmedo de chocolate",
-        price: 25000,
-      },
-      {
-        id: "seed-reposteria-dulce-concha-vainilla",
-        name: "Concha de vainilla",
-        description: "Concha esponjosa con costra de vainilla",
-        price: 2500,
-      },
-      {
-        id: "seed-reposteria-dulce-galletas-nuez",
-        name: "Galletas de nuez",
-        description: "Paquete de seis piezas",
-        price: 6000,
-      },
-    ],
-    services: [],
-  },
-  {
-    businessName: 'Tacos "El Profe"',
-    category: "food",
-    products: [
-      {
-        id: "seed-tacos-profe-pastor",
-        name: "Taco de pastor",
-        description: "Con piña, cebolla y cilantro",
-        price: 2500,
-      },
-      {
-        id: "seed-tacos-profe-suadero",
-        name: "Taco de suadero",
-        description: "Con cebolla y cilantro",
-        price: 2800,
-      },
-      {
-        id: "seed-tacos-profe-quesadillas",
-        name: "Orden de quesadillas",
-        description: "Tres piezas con queso",
-        price: 7000,
-      },
-    ],
-    services: [],
-  },
-  {
-    businessName: "Tamales Doña Alicia",
-    category: "food",
-    products: [
-      {
-        id: "seed-tamales-alicia-rajas",
-        name: "Tamal de rajas",
-        description: "Con queso y salsa verde",
-        price: 2500,
-      },
-      {
-        id: "seed-tamales-alicia-mole",
-        name: "Tamal de mole",
-        description: "Con pollo y mole",
-        price: 2800,
-      },
-      {
-        id: "seed-tamales-alicia-atole",
-        name: "Atole de vainilla",
-        description: "Vaso de 12 oz",
-        price: 3000,
-      },
-    ],
-    services: [],
-  },
-  {
-    businessName: "Lavandería León",
-    category: "trades",
-    products: [],
-    services: [
-      {
-        id: "seed-lavanderia-leon-lavado-kilo",
-        name: "Lavado por kilo",
-        description: "Ropa lavada y doblada",
-        basePrice: 3500,
-      },
-      {
-        id: "seed-lavanderia-leon-edredon",
-        name: "Lavado de edredón",
-        description: "Edredón matrimonial",
-        basePrice: 12000,
-      },
-      {
-        id: "seed-lavanderia-leon-planchado",
-        name: "Planchado por pieza",
-        description: "Camisa o blusa",
-        basePrice: 2000,
-      },
-    ],
-  },
-];
+const BUSINESS_CATEGORIES = new Set([
+  "food",
+  "health",
+  "auto-parts",
+  "hardware",
+  "computing",
+  "clothing",
+  "beauty",
+  "trades",
+  "professional",
+  "other",
+]);
 
 export function parseArgs(argv) {
   let apply = false;
   let env = "staging";
+  let printImages = false;
+  let skipImages = false;
 
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -356,14 +64,52 @@ export function parseArgs(argv) {
       continue;
     }
 
+    if (arg === "--print-images") {
+      printImages = true;
+
+      continue;
+    }
+
+    if (arg === "--skip-images") {
+      skipImages = true;
+
+      continue;
+    }
+
     throw new Error(`unknown argument: ${String(arg)}`);
   }
 
-  if (env !== "staging") {
-    throw new Error("this seed is staging only; use --env staging");
+  if (env !== "staging" && env !== "local") {
+    throw new Error("this seed is local or staging only; use --env local|staging");
   }
 
-  return { apply, env };
+  return { apply, env, printImages, skipImages };
+}
+
+export function resolveLocalDatabasePath(env = process.env, repoRoot = REPO) {
+  const explicit = env.LOCAL_D1_PATH?.trim();
+
+  return explicit && explicit.length > 0
+    ? explicit
+    : join(repoRoot, ".dev", "d1", "aqui-suena.sqlite");
+}
+
+export function localBucketName(env = process.env) {
+  const explicit = env.R2_BUCKET_NAME?.trim();
+
+  return explicit && explicit.length > 0 ? explicit : LOCAL_BUCKET_DEFAULT;
+}
+
+function isText(value) {
+  return typeof value === "string" && value.length > 0 && value === value.trim();
+}
+
+function isNormalizedName(value) {
+  return isText(value) && !value.includes("  ") && /^\p{Lu}/u.test(value);
+}
+
+function isNormalizedDescription(value) {
+  return value === null || (isText(value) && !value.includes("  "));
 }
 
 export function catalogProblems(catalog) {
@@ -378,9 +124,24 @@ export function catalogProblems(catalog) {
 
     businessNames.add(entry.businessName);
 
+    if (!BUSINESS_CATEGORIES.has(entry.category)) {
+      problems.push(`invalid category: ${entry.businessName} (${entry.category})`);
+    }
+
     if (entry.products.length === 0 && entry.services.length === 0) {
       problems.push(`empty catalog entry: ${entry.businessName}`);
     }
+
+    if (entry.category === "food" && entry.products.length < 3) {
+      problems.push(`food business needs at least 3 products: ${entry.businessName}`);
+    }
+
+    if (entry.category === "trades" && entry.services.length < 2) {
+      problems.push(`trades business needs at least 2 services: ${entry.businessName}`);
+    }
+
+    const productNames = new Set();
+    const serviceNames = new Set();
 
     for (const product of entry.products) {
       if (!/^seed-[a-z0-9-]+$/.test(product.id)) {
@@ -392,6 +153,16 @@ export function catalogProblems(catalog) {
       }
 
       ids.add(product.id);
+
+      if (!isNormalizedName(product.name) || !isNormalizedDescription(product.description)) {
+        problems.push(`unnormalized product: ${product.id}`);
+      }
+
+      if (productNames.has(product.name)) {
+        problems.push(`duplicate product name: ${product.id}`);
+      }
+
+      productNames.add(product.name);
 
       if (!Number.isInteger(product.price) || product.price <= 0) {
         problems.push(`invalid price: ${product.id}`);
@@ -409,16 +180,39 @@ export function catalogProblems(catalog) {
 
       ids.add(service.id);
 
+      if (!isNormalizedName(service.name) || !isNormalizedDescription(service.description)) {
+        problems.push(`unnormalized service: ${service.id}`);
+      }
+
+      if (serviceNames.has(service.name)) {
+        problems.push(`duplicate service name: ${service.id}`);
+      }
+
+      serviceNames.add(service.name);
+
       if (
         service.basePrice !== null &&
         (!Number.isInteger(service.basePrice) || service.basePrice <= 0)
       ) {
         problems.push(`invalid price: ${service.id}`);
       }
+
+      if (service.basePrice === null && !/cotizar/i.test(service.description ?? "")) {
+        problems.push(`quote-required service must say cotizar: ${service.id}`);
+      }
     }
   }
 
   return problems;
+}
+
+export function demoProblems() {
+  return [
+    ...catalogProblems(SEED_CATALOG),
+    ...normalizationProblems(BUSINESS_NORMALIZATION),
+    ...tradesProblems(TRADES_CATALOG),
+    ...imageProblems(imageEntries()),
+  ];
 }
 
 function quote(value) {
@@ -427,32 +221,38 @@ function quote(value) {
   return `'${String(value).replaceAll("'", "''")}'`;
 }
 
-function nowSql() {
-  return "CAST(strftime('%s','now') AS INTEGER)";
+function noChangeGuard(columns, table) {
+  return columns.map((column) => `${table}.${column} IS NOT excluded.${column}`).join("\n   OR ");
 }
 
-export function buildSeedSql(catalog) {
+function productSql(entry) {
   const statements = [];
 
-  for (const entry of catalog) {
-    for (const product of entry.products) {
-      statements.push(
-        `INSERT INTO products (id, business_id, name, description, price, created_at)
-SELECT ${quote(product.id)}, b.id, ${quote(product.name)}, ${quote(product.description)}, ${product.price}, ${nowSql()}
+  for (const product of entry.products) {
+    statements.push(
+      `INSERT INTO products (id, business_id, name, description, price, created_at)
+SELECT ${quote(product.id)}, b.id, ${quote(product.name)}, ${quote(product.description)}, ${product.price}, ${SEED_EPOCH}
 FROM businesses b
 WHERE b.name = ${quote(entry.businessName)}
 ON CONFLICT(id) DO UPDATE SET
   business_id = excluded.business_id,
   name = excluded.name,
   description = excluded.description,
-  price = excluded.price;`,
-      );
-    }
+  price = excluded.price
+WHERE ${noChangeGuard(["business_id", "name", "description", "price"], "products")};`,
+    );
+  }
 
-    for (const service of entry.services) {
-      statements.push(
-        `INSERT INTO services (id, business_id, name, description, base_price, created_at, updated_at)
-SELECT ${quote(service.id)}, b.id, ${quote(service.name)}, ${quote(service.description)}, ${service.basePrice ?? "NULL"}, ${nowSql()}, ${nowSql()}
+  return statements;
+}
+
+function catalogServiceSql(entry) {
+  const statements = [];
+
+  for (const service of entry.services) {
+    statements.push(
+      `INSERT INTO services (id, business_id, name, description, base_price, created_at, updated_at)
+SELECT ${quote(service.id)}, b.id, ${quote(service.name)}, ${quote(service.description)}, ${service.basePrice ?? "NULL"}, ${SEED_EPOCH}, ${SEED_EPOCH}
 FROM businesses b
 WHERE b.name = ${quote(entry.businessName)}
 ON CONFLICT(id) DO UPDATE SET
@@ -460,12 +260,481 @@ ON CONFLICT(id) DO UPDATE SET
   name = excluded.name,
   description = excluded.description,
   base_price = excluded.base_price,
-  updated_at = excluded.updated_at;`,
-      );
+  updated_at = excluded.updated_at
+WHERE ${noChangeGuard(["business_id", "name", "description", "base_price"], "services")};`,
+    );
+  }
+
+  return statements;
+}
+
+function normalizationSql(normalization) {
+  return normalization.map(
+    (entry) => `UPDATE businesses
+SET phone = ${quote(entry.phone)},
+    address = ${quote(entry.address)},
+    updated_at = ${SEED_EPOCH}
+WHERE name = ${quote(entry.businessName)}
+  AND (phone IS NOT ${quote(entry.phone)} OR address IS NOT ${quote(entry.address)});`,
+  );
+}
+
+function tradeSql(entry) {
+  const subscriptionId = `seed-sub-${entry.accountId}`;
+  const statements = [];
+
+  statements.push(
+    `INSERT INTO accounts (id, email, plan_id, created_at, updated_at)
+VALUES (${quote(entry.accountId)}, ${quote(entry.email)}, 'trades', ${SEED_EPOCH}, ${SEED_EPOCH})
+ON CONFLICT(id) DO UPDATE SET
+  email = excluded.email,
+  plan_id = excluded.plan_id,
+  updated_at = excluded.updated_at
+WHERE ${noChangeGuard(["email", "plan_id"], "accounts")};`,
+  );
+
+  statements.push(
+    `INSERT INTO subscriptions (id, account_id, plan_id, status, started_at, ends_at, grace_end, created_at, updated_at, billing_interval)
+VALUES (${quote(subscriptionId)}, ${quote(entry.accountId)}, 'trades', 'active', ${SEED_SUBSCRIPTION_START}, ${SEED_SUBSCRIPTION_END}, NULL, ${SEED_EPOCH}, ${SEED_EPOCH}, 'monthly')
+ON CONFLICT(id) DO UPDATE SET
+  account_id = excluded.account_id,
+  plan_id = excluded.plan_id,
+  status = excluded.status,
+  started_at = excluded.started_at,
+  ends_at = excluded.ends_at,
+  grace_end = excluded.grace_end,
+  updated_at = excluded.updated_at,
+  billing_interval = excluded.billing_interval
+WHERE ${noChangeGuard(
+      ["account_id", "plan_id", "status", "started_at", "ends_at", "grace_end", "billing_interval"],
+      "subscriptions",
+    )};`,
+  );
+
+  statements.push(
+    `INSERT INTO businesses (id, account_id, name, category, subcategory, phone, email, address, timezone, delivery, hidden_at, retained_until, created_at, updated_at)
+VALUES (${quote(entry.businessId)}, ${quote(entry.accountId)}, ${quote(entry.name)}, 'trades', ${quote(entry.subcategory)}, ${quote(entry.phone)}, NULL, ${quote(entry.address)}, 'America/Mexico_City', ${entry.delivery ? 1 : 0}, NULL, NULL, ${SEED_EPOCH}, ${SEED_EPOCH})
+ON CONFLICT(id) DO UPDATE SET
+  account_id = excluded.account_id,
+  name = excluded.name,
+  category = excluded.category,
+  subcategory = excluded.subcategory,
+  phone = excluded.phone,
+  address = excluded.address,
+  timezone = excluded.timezone,
+  delivery = excluded.delivery,
+  updated_at = excluded.updated_at
+WHERE ${noChangeGuard(
+      ["account_id", "name", "category", "subcategory", "phone", "address", "timezone", "delivery"],
+      "businesses",
+    )};`,
+  );
+
+  for (let day = 1; day <= 6; day += 1) {
+    statements.push(
+      `INSERT INTO hours (id, business_id, day, open_minute, close_minute)
+VALUES (${quote(`seed-hour-${entry.businessId}-${day}`)}, ${quote(entry.businessId)}, ${day}, ${entry.hours.openMinute}, ${entry.hours.closeMinute})
+ON CONFLICT(id) DO UPDATE SET
+  business_id = excluded.business_id,
+  day = excluded.day,
+  open_minute = excluded.open_minute,
+  close_minute = excluded.close_minute
+WHERE ${noChangeGuard(["business_id", "day", "open_minute", "close_minute"], "hours")};`,
+    );
+  }
+
+  for (const service of entry.services) {
+    statements.push(
+      `INSERT INTO services (id, business_id, name, description, base_price, created_at, updated_at)
+VALUES (${quote(service.id)}, ${quote(entry.businessId)}, ${quote(service.name)}, ${quote(service.description)}, ${service.basePrice ?? "NULL"}, ${SEED_EPOCH}, ${SEED_EPOCH})
+ON CONFLICT(id) DO UPDATE SET
+  business_id = excluded.business_id,
+  name = excluded.name,
+  description = excluded.description,
+  base_price = excluded.base_price,
+  updated_at = excluded.updated_at
+WHERE ${noChangeGuard(["business_id", "name", "description", "base_price"], "services")};`,
+    );
+
+    statements.push(
+      `INSERT INTO work_entries (id, business_id, title, description, created_at, updated_at)
+VALUES (${quote(service.workEntry.id)}, ${quote(entry.businessId)}, ${quote(service.workEntry.title)}, ${quote(service.workEntry.description)}, ${SEED_EPOCH}, ${SEED_EPOCH})
+ON CONFLICT(id) DO UPDATE SET
+  business_id = excluded.business_id,
+  title = excluded.title,
+  description = excluded.description,
+  updated_at = excluded.updated_at
+WHERE ${noChangeGuard(["business_id", "title", "description"], "work_entries")};`,
+    );
+  }
+
+  return statements;
+}
+
+function laundryWorkEntrySql(entries, lookup) {
+  const statements = [];
+
+  for (const entry of entries) {
+    const business = lookup?.byName.get(entry.businessName);
+
+    if (business === undefined) {
+      throw new Error(`missing business for work entry: ${entry.businessName}`);
     }
+
+    statements.push(
+      `INSERT INTO work_entries (id, business_id, title, description, created_at, updated_at)
+VALUES (${quote(entry.id)}, ${quote(business.id)}, ${quote(entry.title)}, ${quote(entry.description)}, ${SEED_EPOCH}, ${SEED_EPOCH})
+ON CONFLICT(id) DO UPDATE SET
+  business_id = excluded.business_id,
+  title = excluded.title,
+  description = excluded.description,
+  updated_at = excluded.updated_at
+WHERE ${noChangeGuard(["business_id", "title", "description"], "work_entries")};`,
+    );
+  }
+
+  return statements;
+}
+
+export function buildSeedSql(
+  catalog,
+  { normalization = [], trades = [], laundryWorkEntries = [], lookup = null } = {},
+) {
+  const statements = [];
+
+  for (const entry of catalog) {
+    statements.push(...productSql(entry));
+    statements.push(...catalogServiceSql(entry));
+  }
+
+  statements.push(...normalizationSql(normalization));
+
+  for (const entry of trades) {
+    statements.push(...tradeSql(entry));
+  }
+
+  statements.push(...laundryWorkEntrySql(laundryWorkEntries, lookup));
+
+  return statements.join("\n\n");
+}
+
+function assetRelativePath(assetPath) {
+  return assetPath.replace(/^\.dev\/seed-assets\//, "");
+}
+
+function assetFilePath(assetPath, assetsDir = ASSETS_DIR) {
+  return resolve(assetsDir, assetRelativePath(assetPath));
+}
+
+function assetSize(assetPath, assetsDir) {
+  const filePath = assetFilePath(assetPath, assetsDir);
+
+  if (!existsSync(filePath)) {
+    throw new Error(`missing image asset: ${assetPath}`);
+  }
+
+  return statSync(filePath).size;
+}
+
+export function buildMediaEntries({
+  images = imageEntries(),
+  lookup,
+  trades = TRADES_CATALOG,
+  assetsDir = ASSETS_DIR,
+  requireAssets = true,
+} = {}) {
+  if (lookup === undefined || lookup === null) {
+    throw new Error("business lookup is required");
+  }
+
+  const tradesById = new Map(trades.map((entry) => [entry.businessId, entry]));
+  const media = [];
+  const flyers = [];
+  const photos = [];
+  const files = [];
+
+  const addFile = (assetPath, r2Key) => {
+    files.push({
+      r2Key,
+      filePath: assetFilePath(assetPath, assetsDir),
+      mime: MEDIA_CONTENT_TYPE,
+    });
+  };
+
+  const sizeOf = (assetPath) => (requireAssets ? assetSize(assetPath, assetsDir) : 0);
+
+  for (const image of images.products) {
+    const business = lookup.byName.get(image.businessName);
+
+    if (business === undefined) {
+      throw new Error(`missing business for product image: ${image.businessName}`);
+    }
+
+    const mediaId = seededUuid(`product:${image.id}`);
+    const r2Key = `media/v1/${business.accountId}/businesses/${business.id}/product-photo/${mediaId}.jpg`;
+
+    media.push({
+      id: mediaId,
+      ownerId: business.accountId,
+      businessId: business.id,
+      kind: "product-photo",
+      r2Key,
+      mime: MEDIA_CONTENT_TYPE,
+      size: sizeOf(image.assetPath),
+      createdAt: SEED_EPOCH,
+    });
+
+    photos.push({
+      id: `seed-photo-${image.id}`,
+      businessId: business.id,
+      workEntryId: null,
+      productId: image.id,
+      kind: "product",
+      mediaId,
+      createdAt: SEED_EPOCH,
+    });
+
+    addFile(image.assetPath, r2Key);
+  }
+
+  for (const image of images.work) {
+    const business =
+      image.businessId === undefined
+        ? lookup.byName.get(image.businessName)
+        : {
+            id: image.businessId,
+            accountId: tradesById.get(image.businessId)?.accountId,
+          };
+
+    if (business === undefined || business.id === undefined || business.accountId === undefined) {
+      throw new Error(`missing business for work image: ${image.id}`);
+    }
+
+    const mediaId = seededUuid(`work:${image.id}`);
+    const r2Key = `media/v1/${business.accountId}/businesses/${business.id}/product-photo/${mediaId}.jpg`;
+
+    media.push({
+      id: mediaId,
+      ownerId: business.accountId,
+      businessId: business.id,
+      kind: "product-photo",
+      r2Key,
+      mime: MEDIA_CONTENT_TYPE,
+      size: sizeOf(image.assetPath),
+      createdAt: SEED_EPOCH,
+    });
+
+    photos.push({
+      id: `seed-photo-${image.id}`,
+      businessId: business.id,
+      workEntryId: image.id,
+      productId: null,
+      kind: "work",
+      mediaId,
+      createdAt: SEED_EPOCH,
+    });
+
+    addFile(image.assetPath, r2Key);
+  }
+
+  for (const image of images.flyers) {
+    const trade = tradesById.get(image.businessId);
+
+    if (trade === undefined) {
+      throw new Error(`missing trades business for flyer: ${image.businessId}`);
+    }
+
+    const mediaId = seededUuid(`flyer:${image.id}`);
+    const r2Key = `media/v1/${trade.accountId}/businesses/${trade.businessId}/flyer/${mediaId}.jpg`;
+
+    media.push({
+      id: mediaId,
+      ownerId: trade.accountId,
+      businessId: trade.businessId,
+      kind: "flyer",
+      r2Key,
+      mime: MEDIA_CONTENT_TYPE,
+      size: sizeOf(image.assetPath),
+      createdAt: SEED_EPOCH,
+    });
+
+    flyers.push({
+      id: `seed-flyer-${trade.businessId}`,
+      businessId: trade.businessId,
+      mediaId,
+      replacedAt: SEED_EPOCH,
+      createdAt: SEED_EPOCH,
+      updatedAt: SEED_EPOCH,
+    });
+
+    addFile(image.assetPath, r2Key);
+  }
+
+  return { media, flyers, photos, files };
+}
+
+export function buildMediaSql({ media, flyers, photos }) {
+  const statements = [];
+
+  for (const row of media) {
+    statements.push(
+      `INSERT INTO media (id, owner_id, kind, r2_key, mime, size, created_at, business_id)
+VALUES (${quote(row.id)}, ${quote(row.ownerId)}, ${quote(row.kind)}, ${quote(row.r2Key)}, ${quote(row.mime)}, ${row.size}, ${row.createdAt}, ${quote(row.businessId)})
+ON CONFLICT(id) DO UPDATE SET
+  owner_id = excluded.owner_id,
+  kind = excluded.kind,
+  r2_key = excluded.r2_key,
+  mime = excluded.mime,
+  size = excluded.size,
+  business_id = excluded.business_id
+WHERE ${noChangeGuard(["owner_id", "kind", "r2_key", "mime", "size", "business_id"], "media")};`,
+    );
+  }
+
+  for (const row of flyers) {
+    statements.push(
+      `INSERT INTO flyers (id, business_id, media_id, url, replaced_at, created_at, updated_at)
+VALUES (${quote(row.id)}, ${quote(row.businessId)}, ${quote(row.mediaId)}, NULL, ${row.replacedAt}, ${row.createdAt}, ${row.updatedAt})
+ON CONFLICT(id) DO UPDATE SET
+  business_id = excluded.business_id,
+  media_id = excluded.media_id,
+  replaced_at = excluded.replaced_at,
+  updated_at = excluded.updated_at
+WHERE ${noChangeGuard(["business_id", "media_id", "replaced_at"], "flyers")};`,
+    );
+  }
+
+  for (const row of photos) {
+    statements.push(
+      `INSERT INTO photos (id, business_id, work_entry_id, product_id, kind, media_id, url, created_at)
+VALUES (${quote(row.id)}, ${quote(row.businessId)}, ${quote(row.workEntryId)}, ${quote(row.productId)}, ${quote(row.kind)}, ${quote(row.mediaId)}, NULL, ${row.createdAt})
+ON CONFLICT(id) DO UPDATE SET
+  business_id = excluded.business_id,
+  work_entry_id = excluded.work_entry_id,
+  product_id = excluded.product_id,
+  kind = excluded.kind,
+  media_id = excluded.media_id
+WHERE ${noChangeGuard(
+        ["business_id", "work_entry_id", "product_id", "kind", "media_id"],
+        "photos",
+      )};`,
+    );
   }
 
   return statements.join("\n\n");
+}
+
+export function buildLookup(businesses, accounts = [], flyers = [], media = []) {
+  const byName = new Map();
+  const byId = new Map();
+
+  for (const row of businesses) {
+    const entry = { id: row.id, name: row.name, accountId: row.account_id ?? row.accountId };
+
+    byName.set(entry.name, entry);
+    byId.set(entry.id, entry);
+  }
+
+  return {
+    byName,
+    byId,
+    accountEmails: new Map(accounts.map((row) => [row.email, row.id])),
+    flyerByBusiness: new Map(flyers.map((row) => [row.business_id, row.id])),
+    mediaByKey: new Map(media.map((row) => [row.r2_key, row.id])),
+  };
+}
+
+export function preflightProblems(lookup, images = imageEntries()) {
+  const problems = [];
+
+  for (const entry of SEED_CATALOG) {
+    if (!lookup.byName.has(entry.businessName)) {
+      problems.push(`missing business: ${entry.businessName}`);
+    }
+  }
+
+  for (const entry of BUSINESS_NORMALIZATION) {
+    if (!lookup.byName.has(entry.businessName)) {
+      problems.push(`missing normalization business: ${entry.businessName}`);
+    }
+  }
+
+  for (const entry of LAUNDRY_WORK_ENTRIES) {
+    if (!lookup.byName.has(entry.businessName)) {
+      problems.push(`missing laundry business: ${entry.businessName}`);
+    }
+  }
+
+  for (const entry of TRADES_CATALOG) {
+    const existingByName = lookup.byName.get(entry.name);
+
+    if (existingByName !== undefined && existingByName.id !== entry.businessId) {
+      problems.push(`business name already belongs to ${existingByName.id}: ${entry.name}`);
+    }
+
+    const existingAccount = lookup.accountEmails.get(entry.email);
+
+    if (existingAccount !== undefined && existingAccount !== entry.accountId) {
+      problems.push(`email already belongs to ${existingAccount}: ${entry.email}`);
+    }
+
+    const existingFlyer = lookup.flyerByBusiness.get(entry.businessId);
+
+    if (existingFlyer !== undefined && existingFlyer !== `seed-flyer-${entry.businessId}`) {
+      problems.push(`business already has a flyer: ${entry.businessId}`);
+    }
+  }
+
+  for (const image of [...images.products, ...images.work, ...images.flyers]) {
+    if (image.kind === "product" && !lookup.byName.has(image.businessName)) {
+      problems.push(`missing product business: ${image.businessName}`);
+    }
+  }
+
+  return problems;
+}
+
+export function openLocalDatabase(path) {
+  if (!existsSync(path)) {
+    throw new Error(`local D1 not found at ${path}; run the dev server once or set LOCAL_D1_PATH`);
+  }
+
+  const db = new DatabaseSync(path);
+
+  db.exec("PRAGMA busy_timeout = 5000");
+
+  return db;
+}
+
+export function queryLocal(db, sql) {
+  return db.prepare(sql).all();
+}
+
+export function applyLocalDatabase(db, sql) {
+  db.exec("BEGIN");
+
+  try {
+    db.exec(sql);
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}
+
+function loadLocalLookup(path) {
+  const db = openLocalDatabase(path);
+
+  try {
+    return buildLookup(
+      queryLocal(db, "SELECT id, name, account_id FROM businesses"),
+      queryLocal(db, "SELECT id, email FROM accounts"),
+      queryLocal(db, "SELECT id, business_id FROM flyers"),
+      queryLocal(db, "SELECT id, r2_key FROM media"),
+    );
+  } finally {
+    db.close();
+  }
 }
 
 function wrangler(args, { capture = false } = {}) {
@@ -483,7 +752,9 @@ function query(sql) {
   );
 
   if (result.status !== 0) {
-    throw new Error(`D1 query failed with exit ${result.status}: ${result.stderr ?? ""}`);
+    throw new Error(
+      `D1 query failed with exit ${result.status}: ${result.stderr || result.stdout || ""}`,
+    );
   }
 
   const parsed = JSON.parse(result.stdout);
@@ -492,33 +763,86 @@ function query(sql) {
   return first?.results ?? [];
 }
 
-function main() {
-  const args = parseArgs(process.argv.slice(2));
-  const problems = catalogProblems(SEED_CATALOG);
+function loadStagingLookup() {
+  return buildLookup(
+    query("SELECT id, name, account_id FROM businesses"),
+    query("SELECT id, email FROM accounts"),
+    query("SELECT id, business_id FROM flyers"),
+    query("SELECT id, r2_key FROM media"),
+  );
+}
 
-  if (problems.length > 0) {
-    console.error("Catalog seed is invalid:");
+function uploadFile(bucket, file) {
+  const result = wrangler(
+    [
+      "r2",
+      "object",
+      "put",
+      `${bucket}/${file.r2Key}`,
+      "--remote",
+      "--file",
+      file.filePath,
+      "--content-type",
+      file.mime,
+    ],
+    { capture: true },
+  );
 
-    for (const problem of problems) console.error(`- ${problem}`);
-
-    process.exitCode = 1;
-
-    return;
+  if (result.status !== 0) {
+    throw new Error(`R2 upload failed for ${file.r2Key}: ${result.stderr ?? ""}`);
   }
+}
 
-  const sql = buildSeedSql(SEED_CATALOG);
+function countTables(rows) {
+  return rows.map((row) => ({
+    table: row.table_name,
+    rows: row.rows,
+  }));
+}
 
-  if (!args.apply) {
-    console.log(sql);
-    console.log(
-      `\nDry run only. This would upsert ${SEED_CATALOG.flatMap((entry) => entry.products).length} products and ${SEED_CATALOG.flatMap((entry) => entry.services).length} services in staging.`,
-    );
-    console.log("Re-run with --apply to write to aqui-suena-db-staging.");
+function localCounts(db) {
+  return countTables(
+    queryLocal(
+      db,
+      `SELECT 'accounts' AS table_name, COUNT(*) AS rows FROM accounts
+       UNION ALL SELECT 'businesses', COUNT(*) FROM businesses
+       UNION ALL SELECT 'products', COUNT(*) FROM products
+       UNION ALL SELECT 'services', COUNT(*) FROM services
+       UNION ALL SELECT 'hours', COUNT(*) FROM hours
+       UNION ALL SELECT 'work_entries', COUNT(*) FROM work_entries
+       UNION ALL SELECT 'media', COUNT(*) FROM media
+       UNION ALL SELECT 'flyers', COUNT(*) FROM flyers
+       UNION ALL SELECT 'photos', COUNT(*) FROM photos
+       UNION ALL SELECT 'media_insights', COUNT(*) FROM media_insights
+       UNION ALL SELECT 'plans', COUNT(*) FROM plans
+       UNION ALL SELECT 'subscriptions', COUNT(*) FROM subscriptions`,
+    ),
+  );
+}
 
-    return;
-  }
+function stagingCounts() {
+  const catalog = query(
+    `SELECT 'accounts' AS table_name, COUNT(*) AS rows FROM accounts
+     UNION ALL SELECT 'businesses', COUNT(*) FROM businesses
+     UNION ALL SELECT 'products', COUNT(*) FROM products
+     UNION ALL SELECT 'services', COUNT(*) FROM services
+     UNION ALL SELECT 'hours', COUNT(*) FROM hours
+     UNION ALL SELECT 'work_entries', COUNT(*) FROM work_entries`,
+  );
+  const media = query(
+    `SELECT 'media' AS table_name, COUNT(*) AS rows FROM media
+     UNION ALL SELECT 'flyers', COUNT(*) FROM flyers
+     UNION ALL SELECT 'photos', COUNT(*) FROM photos
+     UNION ALL SELECT 'media_insights', COUNT(*) FROM media_insights
+     UNION ALL SELECT 'plans', COUNT(*) FROM plans
+     UNION ALL SELECT 'subscriptions', COUNT(*) FROM subscriptions`,
+  );
 
-  const file = join(tmpdir(), `aqui-suena-staging-catalog-${Date.now()}.sql`);
+  return countTables([...catalog, ...media]);
+}
+
+function applyStagingSql(sql) {
+  const file = join(tmpdir(), `aqui-suena-demo-catalog-${Date.now()}.sql`);
 
   writeFileSync(file, `${sql}\n`);
 
@@ -532,17 +856,110 @@ function main() {
   }
 
   process.stdout.write(result.stdout ?? "");
+}
 
-  const counts = query(
-    "SELECT 'products' AS table_name, COUNT(*) AS rows FROM products WHERE id LIKE 'seed-%' UNION ALL SELECT 'services', COUNT(*) FROM services WHERE id LIKE 'seed-%'",
-  );
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const problems = demoProblems();
 
-  console.log("\nSeeded staging catalog rows:");
-  console.table(counts);
+  if (problems.length > 0) {
+    console.error("Demo catalog is invalid:");
+
+    for (const problem of problems) console.error(`- ${problem}`);
+
+    process.exitCode = 1;
+
+    return;
+  }
+
+  const images = imageEntries();
+
+  if (args.printImages) {
+    console.log(JSON.stringify(images, null, 2));
+
+    return;
+  }
+
+  const lookup =
+    args.env === "staging" ? loadStagingLookup() : loadLocalLookup(resolveLocalDatabasePath());
+
+  const preflight = preflightProblems(lookup, images);
+
+  if (preflight.length > 0) {
+    console.error("Demo catalog preflight failed:");
+
+    for (const problem of preflight) console.error(`- ${problem}`);
+
+    process.exitCode = 1;
+
+    return;
+  }
+
+  const dataSql = buildSeedSql(SEED_CATALOG, {
+    normalization: BUSINESS_NORMALIZATION,
+    trades: TRADES_CATALOG,
+    laundryWorkEntries: LAUNDRY_WORK_ENTRIES,
+    lookup,
+  });
+
+  let mediaEntries = null;
+  let mediaSql = "";
+
+  if (!args.skipImages) {
+    mediaEntries = buildMediaEntries({ images, lookup, requireAssets: args.apply });
+    mediaSql = buildMediaSql(mediaEntries);
+  }
+
+  const sql = [dataSql, mediaSql].filter((part) => part.length > 0).join("\n\n");
+  const productCount = SEED_CATALOG.flatMap((entry) => entry.products).length;
+  const serviceCount =
+    SEED_CATALOG.flatMap((entry) => entry.services).length +
+    TRADES_CATALOG.flatMap((entry) => entry.services).length;
+
+  if (!args.apply) {
+    console.log(sql);
+    console.log(
+      `\nDry run only (${args.env}). This would upsert ${productCount} products, ${serviceCount} services, ${TRADES_CATALOG.length} trades businesses, ${BUSINESS_NORMALIZATION.length} normalized businesses and ${mediaEntries?.media.length ?? 0} media rows.`,
+    );
+
+    if (mediaEntries !== null) {
+      console.log(
+        `Images: ${images.products.length} product photos, ${images.work.length} work photos, ${images.flyers.length} flyers. Assets under .dev/seed-assets.`,
+      );
+    }
+
+    console.log("Re-run with --apply to write.");
+
+    return;
+  }
+
+  if (mediaEntries !== null) {
+    const bucket = args.env === "staging" ? STAGING_BUCKET : localBucketName();
+
+    console.log(`Uploading ${mediaEntries.files.length} images to ${bucket}...`);
+
+    for (const file of mediaEntries.files) uploadFile(bucket, file);
+  }
+
+  if (args.env === "staging") {
+    applyStagingSql(sql);
+    console.log("\nStaging demo catalog rows:");
+    console.table(stagingCounts());
+  } else {
+    const db = openLocalDatabase(resolveLocalDatabasePath());
+
+    try {
+      applyLocalDatabase(db, sql);
+      console.log("\nLocal demo catalog rows:");
+      console.table(localCounts(db));
+    } finally {
+      db.close();
+    }
+  }
 }
 
 const entryPoint = process.argv[1] === undefined ? "" : resolve(process.argv[1]);
 
 if (entryPoint === fileURLToPath(import.meta.url)) {
-  main();
+  await main();
 }

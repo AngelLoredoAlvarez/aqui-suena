@@ -29,6 +29,7 @@ import { AnswerImageQuery } from "@aqui-suena/api/domain/support/media/use-cases
 import { BackfillMediaInsights } from "@aqui-suena/api/domain/support/media/use-cases/backfill-media-insights";
 import { DescribeMediaImage } from "@aqui-suena/api/domain/support/media/use-cases/describe-media-image";
 import { IngestMediaInsight } from "@aqui-suena/api/domain/support/media/use-cases/ingest-media-insight";
+import { ReingestMediaInsights } from "@aqui-suena/api/domain/support/media/use-cases/reingest-media-insights";
 import { RetrieveMediaInsights } from "@aqui-suena/api/domain/support/media/use-cases/retrieve-media-insights";
 import type { ContentReportRepository } from "@aqui-suena/api/domain/support/reports/content-report";
 import {
@@ -48,6 +49,7 @@ import { D1ContentReports } from "@aqui-suena/api/infrastructure/support/d1/d1-c
 import { D1MediaInsightBacklog } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insight-backlog";
 import { D1MediaInsightCandidates } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insight-candidates";
 import { D1MediaInsightKeywordIndex } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insight-keyword-index";
+import { D1MediaInsightReingestSource } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insight-reingest-source";
 import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insights-repository";
 import { D1ModerationAbuseCounter } from "@aqui-suena/api/infrastructure/support/d1/d1-moderation-abuse-counter";
 import { D1ProductCatalogSearch } from "@aqui-suena/api/infrastructure/support/d1/d1-product-catalog-search";
@@ -118,6 +120,7 @@ export interface WorkerCore {
   readonly supportEvidence: BuildSupportEvidence;
   readonly mediaIngest: IngestMediaInsight | undefined;
   readonly mediaBackfill: Pick<BackfillMediaInsights, "execute"> | undefined;
+  readonly mediaReingest: Pick<ReingestMediaInsights, "execute"> | undefined;
   readonly mediaInsightRetriever: MediaInsightRetriever | undefined;
   readonly describeMediaImage: DescribeMediaImage | undefined;
   readonly answerImage: AnswerImageQuery | undefined;
@@ -219,6 +222,16 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
           onError: (message, error) => console.error(message, error),
         });
 
+  const mediaReingest =
+    mediaIngest === undefined
+      ? undefined
+      : new ReingestMediaInsights({
+          source: new D1MediaInsightReingestSource(env.aqui_suena_db),
+          ingest: mediaIngest,
+          flags: featureFlags,
+          onError: (message, error) => console.error(message, error),
+        });
+
   const mediaInsightRetriever =
     mediaEmbedding === undefined
       ? undefined
@@ -287,6 +300,7 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
     supportEvidence,
     mediaIngest,
     mediaBackfill,
+    mediaReingest,
     mediaInsightRetriever,
     describeMediaImage,
     answerImage,
