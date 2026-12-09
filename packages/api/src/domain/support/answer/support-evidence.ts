@@ -88,6 +88,7 @@ export type SupportProductMatchEntry = {
   readonly businessCategory: BusinessCategory;
   readonly businessAddress: string | null;
   readonly businessPhone: string | null;
+  readonly planId?: PlanId;
   readonly products: readonly SupportBusinessProduct[];
   readonly totalProducts: number;
 };

@@ -178,4 +178,19 @@ describe("D1ProductCatalogSearch", () => {
 
     expect(results.map((result) => result.productId)).toEqual(["prod-0", "prod-1"]);
   });
+
+  it("allows the bounded price-search limit", async () => {
+    const rows = Array.from({ length: 25 }, (_, index) => ({
+      ...sampleRow,
+      id: `prod-${index}`,
+      name: `Hamburguesa ${index}`,
+    }));
+
+    const fake = new FakeD1Database(() => ({ all: rows }));
+
+    const search = new D1ProductCatalogSearch(fake.db);
+
+    expect(await search.searchVisible(productQuery("hamburguesa"))).toHaveLength(20);
+    expect(await search.searchVisible(productQuery("hamburguesa"), 100)).toHaveLength(25);
+  });
 });

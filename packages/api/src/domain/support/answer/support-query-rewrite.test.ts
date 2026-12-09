@@ -36,6 +36,7 @@ describe("buildSupportQueryRewritePrompt", () => {
 
     expect(prompt.system).toContain("JSON");
     expect(prompt.system.toLowerCase()).toContain("no inventes");
+    expect(prompt.system).toContain("No incluyas palabras de precio");
     expect(prompt.user).toContain("hamburguezas");
     expect(prompt.user).toContain("hamburguesa");
     expect(prompt.user).toContain("postre");
@@ -47,6 +48,7 @@ describe("buildSupportQueryRewritePrompt", () => {
     const prompt = buildSupportQueryRewritePrompt("hamburguerz", "en", vocabulary);
 
     expect(prompt.system.toLowerCase()).toContain("do not invent");
+    expect(prompt.system).toContain("Do not include price");
     expect(prompt.user).toContain('"locale":"en"');
   });
 });

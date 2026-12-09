@@ -19,6 +19,7 @@ type BusinessGroup = {
   readonly businessCategory: VisibleProduct["businessCategory"];
   readonly businessAddress: string | null;
   readonly businessPhone: string | null;
+  readonly planId?: VisibleProduct["planId"];
   readonly products: SupportBusinessProduct[];
   productCount: number;
 };
@@ -50,6 +51,7 @@ export function buildProductMatchEvidence(
         businessCategory: product.businessCategory,
         businessAddress: product.businessAddress,
         businessPhone: product.businessPhone,
+        planId: product.planId,
         products: [],
         productCount: 0,
       };
@@ -71,6 +73,7 @@ export function buildProductMatchEvidence(
       businessCategory: group.businessCategory,
       businessAddress: group.businessAddress,
       businessPhone: group.businessPhone,
+      planId: group.planId,
       products: group.products,
       totalProducts: group.productCount,
     }));

@@ -1,9 +1,16 @@
 import type { Hour } from "@aqui-suena/api/domain/directory/model/hour";
+import { planPriority } from "@aqui-suena/api/domain/support/answer/plan-priority";
 import {
   businessDetails,
+  formatSupportPrice,
   productQueryDisplayLabel,
+  SUPPORT_PRODUCT_LABELS,
 } from "@aqui-suena/api/domain/support/answer/support-business-format";
-import type { SupportProductMatchEvidence } from "@aqui-suena/api/domain/support/answer/support-evidence";
+import type {
+  SupportBusinessProduct,
+  SupportProductMatchEntry,
+  SupportProductMatchEvidence,
+} from "@aqui-suena/api/domain/support/answer/support-evidence";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
 import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
 
@@ -13,7 +20,34 @@ export type RenderProductReplyInput = {
   readonly productQuery?: ProductQuery | null;
   readonly hoursByBusinessId?: ReadonlyMap<string, readonly Hour[]>;
   readonly featuredLines?: readonly string[];
+  readonly pricePreference?: boolean;
 };
+
+const PRODUCT_LABELS = SUPPORT_PRODUCT_LABELS;
+
+function cheapestProduct(entry: SupportProductMatchEntry): SupportBusinessProduct | null {
+  let best: SupportBusinessProduct | null = null;
+
+  for (const product of entry.products) {
+    if (best === null || product.price < best.price) {
+      best = product;
+    }
+  }
+
+  return best;
+}
+
+function productPrice(entry: SupportProductMatchEntry): number {
+  return cheapestProduct(entry)?.price ?? Number.POSITIVE_INFINITY;
+}
+
+function paidRank(entry: SupportProductMatchEntry): number {
+  return entry.planId === undefined ? 0 : planPriority(entry.planId);
+}
+
+function paidGroup(entry: SupportProductMatchEntry): number {
+  return paidRank(entry) > 0 ? 0 : 1;
+}
 
 function productSearchLabel(
   query: ProductQuery | null | undefined,
@@ -52,16 +86,29 @@ function entryLine(
   entry: SupportProductMatchEvidence["entries"][number],
   locale: SupportLocale,
   hoursByBusinessId: ReadonlyMap<string, readonly Hour[]> | undefined,
+  pricePreference: boolean,
 ): string {
-  const details = businessDetails(
-    {
-      businessAddress: entry.businessAddress,
-      businessPhone: entry.businessPhone,
-      hours: hoursByBusinessId?.get(entry.businessId) ?? [],
-    },
-    locale,
-    "listing",
-  );
+  const offer = pricePreference ? cheapestProduct(entry) : null;
+
+  const labels = PRODUCT_LABELS[locale];
+
+  const details = [
+    ...(offer === null
+      ? []
+      : [
+          `${labels.product}: ${offer.name}`,
+          `${labels.price}: ${formatSupportPrice(offer.price)}`,
+        ]),
+    ...businessDetails(
+      {
+        businessAddress: entry.businessAddress,
+        businessPhone: entry.businessPhone,
+        hours: hoursByBusinessId?.get(entry.businessId) ?? [],
+      },
+      locale,
+      "listing",
+    ),
+  ];
 
   return `‣ ${entry.businessName} | ${details.join(" | ")}`;
 }
@@ -86,12 +133,38 @@ function overflowNote(evidence: SupportProductMatchEvidence, locale: SupportLoca
 
 export function renderProductReply(input: RenderProductReplyInput): string {
   const { evidence, locale } = input;
+
+  const pricePreference = input.pricePreference === true;
+
+  const entries = pricePreference
+    ? [...evidence.entries].sort((left, right) => {
+        const byGroup = paidGroup(left) - paidGroup(right);
+
+        if (byGroup !== 0) {
+          return byGroup;
+        }
+
+        const byPrice = productPrice(left) - productPrice(right);
+
+        if (byPrice !== 0) {
+          return byPrice;
+        }
+
+        return paidRank(right) - paidRank(left);
+      })
+    : evidence.entries;
+
   const lines = [intro(locale, evidence, input.productQuery)];
+
   const featuredLines = input.featuredLines ?? [];
-  const businessLines = evidence.entries.map((entry) =>
-    entryLine(entry, locale, input.hoursByBusinessId),
+
+  const businessLines = entries.map((entry) =>
+    entryLine(entry, locale, input.hoursByBusinessId, pricePreference),
   );
-  const listLines = [...featuredLines, ...businessLines];
+
+  const listLines = pricePreference
+    ? [...businessLines, ...featuredLines]
+    : [...featuredLines, ...businessLines];
 
   if (listLines.length > 0) {
     lines.push("", ...listLines);

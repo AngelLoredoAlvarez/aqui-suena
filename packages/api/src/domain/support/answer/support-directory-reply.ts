@@ -1,7 +1,9 @@
 import {
   type BusinessDetailsMode,
   businessDetails,
+  formatSupportPrice,
   productQueryDisplayLabel,
+  SUPPORT_PRODUCT_LABELS,
 } from "@aqui-suena/api/domain/support/answer/support-business-format";
 import type { SupportDirectoryEvidence } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
@@ -12,11 +14,40 @@ const DAY_NAMES_FULL: Record<SupportLocale, readonly string[]> = {
   en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
 };
 
+export type SupportProductOffer = {
+  readonly name: string;
+  readonly price: number;
+};
+
 export type RenderDirectoryReplyInput = {
   readonly locale: SupportLocale;
   readonly evidence: SupportDirectoryEvidence;
   readonly productQuery?: ProductQuery | null;
+  readonly productOffers?: ReadonlyMap<string, SupportProductOffer>;
+  readonly businessPriority?: ReadonlyMap<string, number>;
+  readonly pricePreference?: boolean;
 };
+
+function offerPrice(
+  entry: SupportDirectoryEvidence["entries"][number],
+  offers: ReadonlyMap<string, SupportProductOffer> | undefined,
+): number {
+  return offers?.get(entry.businessId)?.price ?? Number.POSITIVE_INFINITY;
+}
+
+function businessPriority(
+  entry: SupportDirectoryEvidence["entries"][number],
+  priorities: ReadonlyMap<string, number> | undefined,
+): number {
+  return priorities?.get(entry.businessId) ?? 0;
+}
+
+function businessGroup(
+  entry: SupportDirectoryEvidence["entries"][number],
+  priorities: ReadonlyMap<string, number> | undefined,
+): number {
+  return businessPriority(entry, priorities) > 0 ? 0 : 1;
+}
 
 function intro(
   locale: SupportLocale,
@@ -123,9 +154,18 @@ function entryLine(
   entry: SupportDirectoryEvidence["entries"][number],
   locale: SupportLocale,
   mode: BusinessDetailsMode,
-  requestedDay?: number,
+  requestedDay: number | undefined,
+  offer: SupportProductOffer | undefined,
+  pricePreference: boolean,
 ): string {
-  const details = businessDetails(entry, locale, mode, requestedDay);
+  const labels = SUPPORT_PRODUCT_LABELS[locale];
+
+  const details = [
+    ...(pricePreference && offer !== undefined
+      ? [`${labels.product}: ${offer.name}`, `${labels.price}: ${formatSupportPrice(offer.price)}`]
+      : []),
+    ...businessDetails(entry, locale, mode, requestedDay),
+  ];
 
   return `‣ ${entry.businessName} | ${details.join(" | ")}`;
 }
@@ -173,6 +213,14 @@ function overflowNote(evidence: SupportDirectoryEvidence, locale: SupportLocale)
 export function renderDirectoryReply(input: RenderDirectoryReplyInput): string {
   const { evidence, locale } = input;
 
+  const pricePreference = input.pricePreference === true;
+
+  const productOffers = input.productOffers;
+
+  const showPrices =
+    pricePreference &&
+    evidence.entries.some((entry) => productOffers?.has(entry.businessId) === true);
+
   if (evidence.entries.length === 0) {
     return "";
   }
@@ -187,10 +235,42 @@ export function renderDirectoryReply(input: RenderDirectoryReplyInput): string {
     mode = "open";
   }
 
+  const entries = showPrices
+    ? [...evidence.entries].sort((left, right) => {
+        const byGroup =
+          businessGroup(left, input.businessPriority) -
+          businessGroup(right, input.businessPriority);
+
+        if (byGroup !== 0) {
+          return byGroup;
+        }
+
+        const byPrice = offerPrice(left, productOffers) - offerPrice(right, productOffers);
+
+        if (byPrice !== 0) {
+          return byPrice;
+        }
+
+        return (
+          businessPriority(right, input.businessPriority) -
+          businessPriority(left, input.businessPriority)
+        );
+      })
+    : evidence.entries;
+
   const lines = [
     intro(locale, evidence, input.productQuery),
     "",
-    ...evidence.entries.map((entry) => entryLine(entry, locale, mode, evidence.requestedDay)),
+    ...entries.map((entry) =>
+      entryLine(
+        entry,
+        locale,
+        mode,
+        evidence.requestedDay,
+        productOffers?.get(entry.businessId),
+        showPrices,
+      ),
+    ),
   ];
 
   const overflow = overflowNote(evidence, locale);

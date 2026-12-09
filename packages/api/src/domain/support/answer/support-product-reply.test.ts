@@ -100,6 +100,151 @@ describe("renderProductReply", () => {
     expect(reply).not.toContain("Hamburguesa BBQ");
   });
 
+  it("orders by cheapest product and renders product and price when requested", () => {
+    const reply = renderProductReply({
+      locale: "es",
+      evidence: {
+        entries: [
+          product({
+            businessId: "biz-burger",
+            businessName: "Burger House",
+            products: [
+              {
+                productId: "prod-classic",
+                name: "Hamburguesa clásica",
+                description: null,
+                price: 12000,
+              },
+            ],
+            totalProducts: 1,
+          }),
+          product({
+            businessId: "biz-sofia",
+            businessName: "Lonchería Sofía",
+            products: [
+              {
+                productId: "prod-bbq",
+                name: "Hamburguesa BBQ",
+                description: null,
+                price: 9000,
+              },
+            ],
+            totalProducts: 1,
+          }),
+        ],
+        totalBusinesses: 2,
+      },
+      productQuery: { terms: ["hamburguesa"], categories: [] },
+      pricePreference: true,
+    });
+
+    expect(reply.indexOf("Lonchería Sofía")).toBeLessThan(reply.indexOf("Burger House"));
+    expect(reply).toContain("Producto: Hamburguesa BBQ");
+    expect(reply).toContain("Precio: $90.00 MXN");
+    expect(reply).toContain("Producto: Hamburguesa clásica");
+    expect(reply).toContain("Precio: $120.00 MXN");
+  });
+
+  it("orders paid businesses before non-paying ones and by price inside each group", () => {
+    const reply = renderProductReply({
+      locale: "es",
+      evidence: {
+        entries: [
+          product({
+            businessId: "biz-community",
+            businessName: "Community Cheap",
+            planId: "community",
+            products: [
+              {
+                productId: "prod-community",
+                name: "Hamburguesa económica",
+                description: null,
+                price: 9000,
+              },
+            ],
+            totalProducts: 1,
+          }),
+          product({
+            businessId: "biz-trades",
+            businessName: "Trades Mid",
+            planId: "trades",
+            products: [
+              {
+                productId: "prod-trades",
+                name: "Hamburguesa de oficio",
+                description: null,
+                price: 12000,
+              },
+            ],
+            totalProducts: 1,
+          }),
+          product({
+            businessId: "biz-commerce",
+            businessName: "Commerce High",
+            planId: "commerce",
+            products: [
+              {
+                productId: "prod-commerce",
+                name: "Hamburguesa premium",
+                description: null,
+                price: 15000,
+              },
+            ],
+            totalProducts: 1,
+          }),
+        ],
+        totalBusinesses: 3,
+      },
+      productQuery: { terms: ["hamburguesa"], categories: [] },
+      pricePreference: true,
+    });
+
+    expect(reply.indexOf("Trades Mid")).toBeLessThan(reply.indexOf("Commerce High"));
+    expect(reply.indexOf("Commerce High")).toBeLessThan(reply.indexOf("Community Cheap"));
+    expect(reply).toContain("Precio: $120.00 MXN");
+    expect(reply).toContain("Precio: $150.00 MXN");
+    expect(reply).toContain("Precio: $90.00 MXN");
+  });
+
+  it("renders English price-ranked product replies", () => {
+    const reply = renderProductReply({
+      locale: "en",
+      evidence: {
+        entries: [
+          product({
+            products: [
+              {
+                productId: "prod-bbq",
+                name: "Hamburguesa BBQ",
+                description: null,
+                price: 9000,
+              },
+            ],
+            totalProducts: 1,
+          }),
+        ],
+        totalBusinesses: 1,
+      },
+      productQuery: { terms: ["hamburguesa"], categories: [] },
+      pricePreference: true,
+    });
+
+    expect(reply).toContain("Product: Hamburguesa BBQ");
+    expect(reply).toContain("Price: $90.00 MXN");
+  });
+
+  it("renders featured lines after price-ranked product matches", () => {
+    const reply = renderProductReply({
+      locale: "es",
+      evidence: { entries: [product()], totalBusinesses: 1 },
+      productQuery: { terms: ["hamburguesa"], categories: [] },
+      pricePreference: true,
+      featuredLines: ["★ Lonchería Sofía | Hamburguesas | Destacado"],
+    });
+
+    expect(reply.indexOf("‣ Burger House")).toBeLessThan(reply.indexOf("★ Lonchería Sofía"));
+  });
+
   it("renders unavailable hours when the directory has none", () => {
     const reply = renderProductReply({
       locale: "es",

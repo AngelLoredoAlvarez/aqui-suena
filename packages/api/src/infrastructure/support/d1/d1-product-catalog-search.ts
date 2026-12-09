@@ -4,6 +4,7 @@ import type {
   VisibleProduct,
 } from "@aqui-suena/api/domain/support/answer/product-catalog";
 import {
+  PRODUCT_CATALOG_PRICE_SEARCH_LIMIT,
   PRODUCT_CATALOG_SCAN_LIMIT,
   PRODUCT_CATALOG_SEARCH_LIMIT,
 } from "@aqui-suena/api/domain/support/answer/product-catalog";
@@ -52,7 +53,7 @@ export class D1ProductCatalogSearch implements ProductCatalogSearch, SupportVoca
     }
 
     const requested = Number.isFinite(limit) ? Math.trunc(limit) : PRODUCT_CATALOG_SEARCH_LIMIT;
-    const bounded = Math.max(1, Math.min(requested, PRODUCT_CATALOG_SEARCH_LIMIT));
+    const bounded = Math.max(1, Math.min(requested, PRODUCT_CATALOG_PRICE_SEARCH_LIMIT));
     const result = await this.db.prepare(SEARCH_SQL).bind(PRODUCT_CATALOG_SCAN_LIMIT).all();
     const vocabulary = this.vocabularyFromRows(result.results);
     const effectiveQuery = correctProductQuery(query, vocabulary);

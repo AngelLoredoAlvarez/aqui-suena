@@ -58,6 +58,81 @@ describe("renderDirectoryReply", () => {
     );
   });
 
+  it("orders by cheapest product and renders product and price when requested", () => {
+    const reply = renderDirectoryReply({
+      locale: "es",
+      evidence: {
+        entries: [
+          entry({ businessId: "biz-burger", businessName: "Burger House" }),
+          entry({ businessId: "biz-sofia", businessName: "Lonchería Sofía" }),
+        ],
+        totalOpen: 2,
+      },
+      productQuery: { terms: ["hamburguesa"], categories: [] },
+      productOffers: new Map([
+        ["biz-burger", { name: "Hamburguesa clásica", price: 12000 }],
+        ["biz-sofia", { name: "Hamburguesa BBQ", price: 9000 }],
+      ]),
+      pricePreference: true,
+    });
+
+    expect(reply.indexOf("Lonchería Sofía")).toBeLessThan(reply.indexOf("Burger House"));
+    expect(reply).toContain("Producto: Hamburguesa BBQ");
+    expect(reply).toContain("Precio: $90.00 MXN");
+    expect(reply).toContain("Producto: Hamburguesa clásica");
+    expect(reply).toContain("Precio: $120.00 MXN");
+  });
+
+  it("orders paid businesses before non-paying ones and by price inside each group", () => {
+    const reply = renderDirectoryReply({
+      locale: "es",
+      evidence: {
+        entries: [
+          entry({ businessId: "biz-community", businessName: "Community Cheap" }),
+          entry({ businessId: "biz-trades", businessName: "Trades Mid" }),
+          entry({ businessId: "biz-commerce", businessName: "Commerce High" }),
+        ],
+        totalOpen: 3,
+      },
+      productQuery: { terms: ["hamburguesa"], categories: [] },
+      productOffers: new Map([
+        ["biz-community", { name: "Hamburguesa económica", price: 9000 }],
+        ["biz-trades", { name: "Hamburguesa de oficio", price: 12000 }],
+        ["biz-commerce", { name: "Hamburguesa premium", price: 15000 }],
+      ]),
+      businessPriority: new Map([
+        ["biz-trades", 10],
+        ["biz-commerce", 20],
+      ]),
+      pricePreference: true,
+    });
+
+    expect(reply.indexOf("Trades Mid")).toBeLessThan(reply.indexOf("Commerce High"));
+    expect(reply.indexOf("Commerce High")).toBeLessThan(reply.indexOf("Community Cheap"));
+    expect(reply).toContain("Precio: $120.00 MXN");
+    expect(reply).toContain("Precio: $150.00 MXN");
+    expect(reply).toContain("Precio: $90.00 MXN");
+  });
+
+  it("keeps entries without a product offer after priced entries", () => {
+    const reply = renderDirectoryReply({
+      locale: "es",
+      evidence: {
+        entries: [
+          entry({ businessId: "biz-media", businessName: "Media Only" }),
+          entry({ businessId: "biz-burger", businessName: "Burger House" }),
+        ],
+        totalOpen: 2,
+      },
+      productQuery: { terms: ["hamburguesa"], categories: [] },
+      productOffers: new Map([["biz-burger", { name: "Hamburguesa clásica", price: 12000 }]]),
+      pricePreference: true,
+    });
+
+    expect(reply.indexOf("Burger House")).toBeLessThan(reply.indexOf("Media Only"));
+    expect(reply).not.toContain("Producto: undefined");
+  });
+
   it("puts the requested day in the intro and only its range per business", () => {
     const reply = renderDirectoryReply({
       locale: "es",
