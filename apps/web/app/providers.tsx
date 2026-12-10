@@ -9,6 +9,7 @@ import {
 import { defaultLocale, type SupportedLocale } from "@aqui-suena/ui/i18n/locales";
 import { PlaybackProvider } from "@aqui-suena/ui/playback";
 import { UiProvider } from "@aqui-suena/ui/shared";
+import { loadPersistedTheme, savePersistedTheme, type ThemePreference } from "@aqui-suena/ui/state";
 import { AppChrome } from "@aqui-suena/web/app/app-chrome";
 import { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -22,15 +23,18 @@ const queryClient = new QueryClient();
 
 // Client boundary for shared providers. The Tamagui provider itself lives
 // in shared code (@aqui-suena/ui) so web and native use the same setup.
-// Locale state starts at the default and resolves persisted-then-detected
-// in an effect: reading localStorage during render would break SSR
-// hydration, so the first paint uses `es` and the resolved locale applies
-// on mount. The manual choice persists in localStorage across reloads.
+// Locale and theme state start at their defaults and resolve
+// persisted-then-detected in an effect: reading localStorage during render
+// would break SSR hydration, so the first paint uses the defaults and the
+// resolved values apply on mount. Manual choices persist in localStorage
+// across reloads.
 export function Providers({ children }: ProvidersProps) {
   const [locale, setLocale] = useState<SupportedLocale>(defaultLocale);
+  const [theme, setTheme] = useState<ThemePreference>("noche");
 
   useEffect(() => {
     setLocale(loadPersistedLocale(window.localStorage) ?? detectWebLocale());
+    setTheme(loadPersistedTheme(window.localStorage) ?? "noche");
   }, []);
 
   const handleChange = useCallback((next: SupportedLocale) => {
@@ -38,8 +42,13 @@ export function Providers({ children }: ProvidersProps) {
     savePersistedLocale(window.localStorage, next);
   }, []);
 
+  const handleThemeChange = useCallback((next: ThemePreference) => {
+    setTheme(next);
+    savePersistedTheme(window.localStorage, next);
+  }, []);
+
   return (
-    <UiProvider queryClient={queryClient}>
+    <UiProvider queryClient={queryClient} theme={theme} onThemeChange={handleThemeChange}>
       <LocaleProvider locale={locale} onChange={handleChange}>
         <PlaybackProvider>
           <AppChrome>{children}</AppChrome>

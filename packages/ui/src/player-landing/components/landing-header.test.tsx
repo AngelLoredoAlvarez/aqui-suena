@@ -10,20 +10,20 @@ describe("LandingHeader", () => {
     cleanup();
   });
 
-  it("renders the compact mobile variant without the app title or theme toggle", () => {
+  it("renders the compact mobile variant with search and theme icon buttons", () => {
     renderWithProviders(<LandingHeader variant="mobile" />, { locale: "en" });
 
     expect(screen.getByTestId("landing-header")).toBeTruthy();
     expect(screen.getByTestId("landing-search")).toBeTruthy();
     expect(screen.getByTestId("landing-assistant")).toBeTruthy();
     expect(screen.getByTestId("landing-language")).toBeTruthy();
+    expect(screen.getByTestId("landing-theme")).toBeTruthy();
     expect(screen.getByTestId("landing-menu")).toBeTruthy();
     expect(screen.queryByText("Aquí Suena")).toBeNull();
     expect(screen.queryByTestId("landing-brand-mark")).toBeNull();
-    expect(screen.queryByTestId("landing-theme")).toBeNull();
   });
 
-  it("renders the screen mobile header with back and title instead of search", () => {
+  it("renders the screen mobile header with back, title and theme instead of search", () => {
     const onBack = vi.fn();
 
     renderWithProviders(<LandingHeader variant="mobile" onBack={onBack} />, { locale: "en" });
@@ -33,6 +33,7 @@ describe("LandingHeader", () => {
     expect(screen.queryByTestId("landing-search")).toBeNull();
     expect(screen.queryByTestId("landing-assistant")).toBeNull();
     expect(screen.getByTestId("landing-language")).toBeTruthy();
+    expect(screen.getByTestId("landing-theme")).toBeTruthy();
     expect(screen.getByTestId("landing-menu")).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("landing-back"));
@@ -50,9 +51,7 @@ describe("LandingHeader", () => {
   });
 
   it("renders the web variant with the app title, theme toggle and my-businesses button", () => {
-    renderWithProviders(<LandingHeader variant="web" onToggleTheme={() => {}} />, {
-      locale: "en",
-    });
+    renderWithProviders(<LandingHeader variant="web" />, { locale: "en" });
 
     expect(screen.getByText("Aquí Suena")).toBeTruthy();
     expect(screen.getByTestId("landing-brand-mark")).toBeTruthy();
@@ -61,13 +60,13 @@ describe("LandingHeader", () => {
     expect(screen.queryByTestId("landing-menu")).toBeNull();
   });
 
-  it("renders the tablet variant with the app title and a menu button but no theme toggle", () => {
+  it("renders the tablet variant with the app title, theme toggle and a menu button", () => {
     renderWithProviders(<LandingHeader variant="tablet" />, { locale: "en" });
 
     expect(screen.getByText("Aquí Suena")).toBeTruthy();
     expect(screen.getByTestId("landing-brand-mark")).toBeTruthy();
+    expect(screen.getByTestId("landing-theme")).toBeTruthy();
     expect(screen.getByTestId("landing-menu")).toBeTruthy();
-    expect(screen.queryByTestId("landing-theme")).toBeNull();
     expect(screen.queryByTestId("landing-my-businesses")).toBeNull();
   });
 
@@ -86,26 +85,35 @@ describe("LandingHeader", () => {
     expect(onOpenMenu).toHaveBeenCalledTimes(1);
   });
 
-  it("forwards the assistant, theme and my-businesses callbacks in the web variant", () => {
+  it("toggles the shared theme from the header", () => {
+    const onThemeChange = vi.fn();
+    renderWithProviders(<LandingHeader variant="web" />, {
+      locale: "en",
+      theme: "noche",
+      onThemeChange,
+    });
+
+    fireEvent.click(screen.getByTestId("landing-theme"));
+
+    expect(onThemeChange).toHaveBeenCalledWith("brasa");
+  });
+
+  it("forwards the assistant and my-businesses callbacks in the web variant", () => {
     const onOpenAssistant = vi.fn();
-    const onToggleTheme = vi.fn();
     const onOpenMyBusinesses = vi.fn();
     renderWithProviders(
       <LandingHeader
         variant="web"
         onOpenAssistant={onOpenAssistant}
-        onToggleTheme={onToggleTheme}
         onOpenMyBusinesses={onOpenMyBusinesses}
       />,
       { locale: "en" },
     );
 
     fireEvent.click(screen.getByTestId("landing-assistant"));
-    fireEvent.click(screen.getByTestId("landing-theme"));
     fireEvent.click(screen.getByTestId("landing-my-businesses"));
 
     expect(onOpenAssistant).toHaveBeenCalledTimes(1);
-    expect(onToggleTheme).toHaveBeenCalledTimes(1);
     expect(onOpenMyBusinesses).toHaveBeenCalledTimes(1);
   });
 });

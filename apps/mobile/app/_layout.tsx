@@ -10,6 +10,11 @@ import {
   UiProvider,
 } from "@aqui-suena/ui";
 import {
+  loadPersistedThemeAsync,
+  savePersistedThemeAsync,
+  type ThemePreference,
+} from "@aqui-suena/ui/state";
+import {
   PlusJakartaSans_400Regular,
   PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold,
@@ -23,12 +28,13 @@ import * as SplashScreen from "expo-splash-screen";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { useTheme } from "tamagui";
 
 void SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
-// Device persistence: the manual choice survives app reloads in AsyncStorage.
+// Device persistence: the manual choices survive app reloads in AsyncStorage.
 const deviceStore: AsyncLocaleStore = AsyncStorage;
 
 function initialNativeLocale(): SupportedLocale {
@@ -43,6 +49,8 @@ export default function RootLayout() {
   });
 
   const [locale, setLocale] = useState<SupportedLocale>(initialNativeLocale);
+  const [theme, setTheme] = useState<ThemePreference>("noche");
+
   useEffect(() => {
     if (!fontsLoaded) {
       return;
@@ -69,9 +77,30 @@ export default function RootLayout() {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const restore = async () => {
+      try {
+        const persisted = await loadPersistedThemeAsync(deviceStore);
+        if (active && persisted) {
+          setTheme(persisted);
+        }
+      } catch {}
+    };
+    void restore();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleChange = useCallback((next: SupportedLocale) => {
     setLocale(next);
     void savePersistedLocaleAsync(deviceStore, next);
+  }, []);
+
+  const handleThemeChange = useCallback((next: ThemePreference) => {
+    setTheme(next);
+    void savePersistedThemeAsync(deviceStore, next);
   }, []);
 
   if (!fontsLoaded) {
@@ -80,23 +109,32 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <UiProvider queryClient={queryClient}>
+      <UiProvider queryClient={queryClient} theme={theme} onThemeChange={handleThemeChange}>
         <LocaleProvider locale={locale} onChange={handleChange}>
           <PlaybackProvider>
-            <View style={{ flex: 1, backgroundColor: "#0F1720" }}>
-              <MobileAppHeader />
-              <View style={{ flex: 1 }}>
-                <Stack
-                  screenOptions={{
-                    headerShown: false,
-                    contentStyle: { backgroundColor: "#0F1720" },
-                  }}
-                />
-              </View>
-            </View>
+            <ThemedShell />
           </PlaybackProvider>
         </LocaleProvider>
       </UiProvider>
     </SafeAreaProvider>
+  );
+}
+
+function ThemedShell() {
+  const theme = useTheme();
+  const background = (theme as Record<string, { val?: string } | undefined>).bg?.val ?? "#0F1720";
+
+  return (
+    <View style={{ flex: 1, backgroundColor: background }}>
+      <MobileAppHeader />
+      <View style={{ flex: 1 }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: background },
+          }}
+        />
+      </View>
+    </View>
   );
 }

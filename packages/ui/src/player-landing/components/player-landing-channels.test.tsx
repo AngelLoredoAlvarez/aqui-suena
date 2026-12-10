@@ -61,7 +61,6 @@ beforeEach(() => {
 
 function renderLanding(
   locale: SupportedLocale = "en",
-  scheme: "noche" | "brasa" = "noche",
   props: Partial<ComponentProps<typeof PlayerLanding>> = {},
 ) {
   const queryClient = new QueryClient({
@@ -81,7 +80,7 @@ function renderLanding(
     </JotaiProvider>
   );
 
-  return render(<PlayerLanding scheme={scheme} {...props} />, { wrapper });
+  return render(<PlayerLanding {...props} />, { wrapper });
 }
 
 describe("PlayerLanding with channels", () => {
@@ -206,7 +205,7 @@ describe("PlayerLanding composition", () => {
   });
 
   it("keeps the player mounted and flips the visual order when the position changes", async () => {
-    renderLanding("es", "noche");
+    renderLanding("es");
 
     await screen.findByText(/escuchando/);
 
@@ -288,7 +287,7 @@ describe("PlayerLanding search navigation", () => {
 
   it("forwards the mobile search pill to onOpenSearch", () => {
     const onOpenSearch = vi.fn();
-    renderLanding("en", "noche", { onOpenSearch });
+    renderLanding("en", { onOpenSearch });
 
     fireEvent.click(screen.getByTestId("landing-search"));
 

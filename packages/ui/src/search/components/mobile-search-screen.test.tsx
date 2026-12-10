@@ -71,6 +71,8 @@ describe("MobileSearchScreen", () => {
   it("renders every category from the shared taxonomy", () => {
     renderScreen();
 
+    expect(screen.getByTestId("landing-theme")).toBeTruthy();
+
     for (const category of BUSINESS_CATEGORY_ORDER) {
       expect(screen.getByTestId(`mobile-search-category-${category}`)).toBeTruthy();
     }

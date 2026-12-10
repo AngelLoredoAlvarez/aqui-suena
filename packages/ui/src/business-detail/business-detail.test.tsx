@@ -266,6 +266,7 @@ describe("BusinessProductsScreen", () => {
     expect(await screen.findByText("Hot cakes (3 pz)")).toBeTruthy();
     expect(screen.queryByTestId("business-products-call")).toBeNull();
     expect(screen.getByTestId("business-products-scroll-thumb")).toBeTruthy();
+    expect(screen.getByTestId("landing-theme")).toBeTruthy();
     fireEvent.click(screen.getByTestId("business-detail-product-prod-1"));
 
     expect(onOpenProduct).toHaveBeenCalledWith("prod-1");

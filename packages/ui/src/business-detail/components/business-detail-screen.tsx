@@ -166,7 +166,7 @@ export function BusinessDetailScreen({
 }: BusinessDetailScreenProps) {
   const { dictionary } = useLocale();
   const query = useBusinessDetail(businessId, load);
-  const isWeb = variant === "web";
+  const isWideVariant = variant === "web";
   const player = <PersistentPlayer />;
 
   if (query.isPending) {
@@ -175,7 +175,7 @@ export function BusinessDetailScreen({
 
   if (query.isError || query.data === undefined) {
     return (
-      <YStack flex={1} minH={0} bg="bg" pb={isWeb ? 12 : 16}>
+      <YStack flex={1} minH={0} bg="bg" pb={isWideVariant ? 12 : 16}>
         <PlayerDockLayout player={player}>
           <YStack flex={1} minH={0} items="center" justify="center" gap={12} p={24}>
             <Text testID="business-detail-error" role="alert" color="error" fontSize={14}>
@@ -203,7 +203,7 @@ export function BusinessDetailScreen({
   }
 
   return (
-    <YStack flex={1} minH={0} bg="bg" pt={isWeb ? 0 : 8} pb={isWeb ? 12 : 16}>
+    <YStack flex={1} minH={0} bg="bg" pt={isWideVariant ? 0 : 8} pb={isWideVariant ? 12 : 16}>
       <PlayerDockLayout player={player}>
         <YStack flex={1} minH={0}>
           <BusinessDetailView

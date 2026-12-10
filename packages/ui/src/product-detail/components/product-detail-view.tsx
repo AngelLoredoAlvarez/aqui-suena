@@ -13,6 +13,7 @@ import { useLocale } from "@aqui-suena/ui/i18n";
 import { OptimizedImage } from "@aqui-suena/ui/optimized-image";
 import { Icon } from "@aqui-suena/ui/shared";
 import { BackButton } from "@aqui-suena/ui/shared/back-button";
+import { ThemeToggleButton } from "@aqui-suena/ui/shared/theme-toggle-button";
 import { openExternal } from "@aqui-suena/ui/shared/utils/open-external";
 import { Button, ScrollView, Text, useMedia, XStack, YStack } from "tamagui";
 
@@ -36,7 +37,7 @@ export function ProductDetailView({
   const { dictionary } = useLocale();
   const media = useMedia();
   const photo = productPhoto(photos, product.id);
-  const isWeb = variant === "web";
+  const isWideVariant = variant === "web";
   const isWide = media.xl;
   const wa = whatsappUrl(business.phone);
   const cta = whatsappActionLabel(business.category, {
@@ -62,6 +63,7 @@ export function ProductDetailView({
           {dictionary.productLabel}
         </Text>
       </YStack>
+      {isWideVariant ? null : <ThemeToggleButton />}
     </XStack>
   );
 
@@ -77,10 +79,16 @@ export function ProductDetailView({
   const summary = (
     <>
       <XStack justify="space-between" items="flex-start" gap={10}>
-        <Text color="text" fontWeight="700" fontSize={isWeb ? 26 : 22} flex={1} numberOfLines={3}>
+        <Text
+          color="text"
+          fontWeight="700"
+          fontSize={isWideVariant ? 26 : 22}
+          flex={1}
+          numberOfLines={3}
+        >
           {product.name}
         </Text>
-        <Text color="accent" fontWeight="700" fontSize={isWeb ? 26 : 22}>
+        <Text color="accent" fontWeight="700" fontSize={isWideVariant ? 26 : 22}>
           {formatMoney(product.price)}
         </Text>
       </XStack>
@@ -100,7 +108,7 @@ export function ProductDetailView({
       <Button
         testID="product-detail-whatsapp"
         type="button"
-        mt={isWeb ? "auto" : undefined}
+        mt={isWideVariant ? "auto" : undefined}
         minH={48}
         gap={8}
         items="center"
@@ -117,13 +125,13 @@ export function ProductDetailView({
     ) : null;
 
   const info = (
-    <YStack flex={isWeb ? 1 : undefined} minW={0} gap={10}>
+    <YStack flex={isWideVariant ? 1 : undefined} minW={0} gap={10}>
       {summary}
       {whatsappAction}
     </YStack>
   );
 
-  if (!isWeb) {
+  if (!isWideVariant) {
     return (
       <YStack testID="product-detail" flex={1} minH={0} bg="bg" px={12} gap={12}>
         <XStack height={56} gap={8} items="center">

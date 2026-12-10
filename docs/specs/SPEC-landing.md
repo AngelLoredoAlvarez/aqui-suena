@@ -1,9 +1,9 @@
 # Spec: landing — Aquí Suena (by 17Labs)
 
 > **Status: partial (2026-12-06).** The shared responsive shell ships: mobile
-> header/search pill/assistant/language/menu + carousel + player dock; tablet/web
+> header/search icon/assistant/language/theme/menu + carousel + player dock; tablet/web
 > header + sponsored directory (300/380 px) + carousel detail panel with contact
-> rows/actions + dock; the web theme toggle works and persists. The top header
+> rows/actions + dock; the theme toggle works and persists on web and native. The top header
 > is persistent on every non-landing route on web and native, rendered by the
 > shared app shell; on mobile non-landing views it shows a back button and the
 > "Aquí Suena" label instead of the search pill, while the landing keeps its own.
@@ -47,11 +47,14 @@ the directory/carousel is used, and no station screen is introduced.
 
 ### Mobile (390×844) — `Main` / `Owner`
 
-- Header: search pill, assistant icon button, language `ES`/`EN` pill, menu icon.
-  The language pill opens a compact dropdown sized to its options (Español /
-  English) with an active check. The search pill pushes `/search` on native and
-  web; playback is app-level, so opening the search never stops the stream.
-- Search screen (`/search`): a back control and the shared search field with a
+- Header: search icon button, assistant icon button, language `ES`/`EN` pill,
+  theme toggle, menu icon. The language pill opens a compact dropdown sized to
+  its options (Español / English) with an active check. The search icon button
+  pushes `/search` on native and web; playback is app-level, so opening the
+  search never stops the stream. The theme toggle switches Noche/Brasa from
+  every header and persists on the device.
+- Search screen (`/search`): a back control, the theme toggle and the shared
+  search field with a
   300 ms debounce. With an empty term it shows a two-column grid of the ten
   giros from the shared taxonomy, each label shrunk through the shared fitting
   helper against its measured width, adjusted by the system font scale, so it
@@ -71,11 +74,11 @@ the directory/carousel is used, and no station screen is introduced.
   12 px gap below the header and the card starts 12 px below the dock, so the
   carousel margins do not grow with the position.
 - Light theme (`Owner`) reuses the same layout with the dock above the card;
-  the manual theme toggle is a web header control for now.
+  the theme toggle is available in every header on web and native.
 
 ### Tablet (1024×768) — `TabletLanding`
 
-- Header: brand lockup (logo mark + "Aquí Suena"), assistant pill, language pill, menu icon, with the design's 8 px top padding above the row.
+- Header: brand lockup (logo mark + "Aquí Suena"), assistant pill, language pill, theme toggle, menu icon, with the design's 8 px top padding above the row.
 - Left column (300 px): search field with a 300 ms debounce and a clear action,
   a chip for every taxonomy category plus open/delivery in a single horizontally
   scrollable row, "Negocios" list of unique sponsored businesses (initials
@@ -134,7 +137,8 @@ the directory/carousel is used, and no station screen is introduced.
 
 - Header: brand lockup (logo mark + "Aquí Suena"), assistant pill, language pill, theme toggle, "Mis negocios".
 - Left column (380 px) and right panel scaled up (480 px flyer), same content as
-  tablet. The theme toggle switches Noche/Brasa and persists in localStorage.
+  tablet. The theme toggle switches Noche/Brasa and persists on the device
+  (localStorage on web, AsyncStorage on native).
   The player dock keeps a 12 px bottom margin. When moved above the
   carousel it keeps the same 12 px gap below the header, so its outer margins
   do not grow with the position; the content keeps its 20 px top gap when the
@@ -201,7 +205,8 @@ to a separate screen.
 ## Interactions
 
 - Working: language menu (the ES/EN pill opens a dropdown listing Español and
-  English, with the active check), web theme toggle + persistence, directory
+  English, with the active check), theme toggle + persistence on web and native
+  (sun while Noche is active, moon while Brasa is), directory
   filters, the tablet/web sidebar search (debounce, filters, status, empty
   state), recent searches (focus, select, clear, local persistence), the mobile
   search screen (`/search`: categories, recents, filters, results, empty state;
@@ -224,12 +229,12 @@ to a separate screen.
 
 - No station screens: the player switches stations in place.
 - No directory detail route or owner portal in this shell.
-- No system-following theme yet; the manual web toggle is the current control.
+- No system-following theme yet; the manual toggle in every header is the current control.
 
 ## Testing
 
 - Unit: header/sidebar/contact rendering, schedule formatting, theme
-  persistence, recent search storage/classification and sidebar focus/select/
+  persistence and the shared theme toggle, recent search storage/classification and sidebar focus/select/
   clear behavior, the mobile search screen (categories, recents, results, empty),
   app-level playback activation and continuity across a consumer remount, the
   category-label resolver and the shared status line, existing player/carousel

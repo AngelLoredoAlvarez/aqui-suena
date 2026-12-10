@@ -12,8 +12,40 @@ const ui = vi.hoisted(() => ({
   savePersistedLocaleAsync: vi.fn(async (): Promise<void> => {}),
 }));
 
+const theme = vi.hoisted(() => ({
+  loadPersistedThemeAsync: vi.fn(async (): Promise<"noche" | "brasa" | undefined> => undefined),
+  savePersistedThemeAsync: vi.fn(async (): Promise<void> => {}),
+}));
+
+vi.mock("@aqui-suena/ui/state", () => ({
+  loadPersistedThemeAsync: theme.loadPersistedThemeAsync,
+  savePersistedThemeAsync: theme.savePersistedThemeAsync,
+}));
+
+vi.mock("tamagui", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("tamagui")>()),
+  useTheme: () => ({}),
+}));
+
 vi.mock("@aqui-suena/ui", () => ({
-  UiProvider: ({ children }: { children?: unknown }) => children,
+  UiProvider: ({
+    theme: scheme,
+    onThemeChange,
+    children,
+  }: {
+    theme?: string;
+    onThemeChange?: (next: string) => void;
+    children?: React.ReactNode;
+  }) =>
+    React.createElement(
+      "div",
+      {
+        "data-testid": "ui-provider",
+        "data-theme": scheme,
+        onClick: () => onThemeChange?.("brasa"),
+      },
+      children,
+    ),
   PlaybackProvider: ({ children }: { children?: unknown }) => children,
   LocaleProvider: ({
     locale,
@@ -46,6 +78,7 @@ beforeEach(() => {
     null,
   ]);
   ui.loadPersistedLocaleAsync.mockResolvedValue(undefined);
+  theme.loadPersistedThemeAsync.mockResolvedValue(undefined);
 });
 
 describe("RootLayout", () => {
@@ -91,5 +124,22 @@ describe("RootLayout", () => {
     fireEvent.click(screen.getByTestId("locale-provider"));
 
     expect(ui.savePersistedLocaleAsync).toHaveBeenCalledWith(expect.anything(), "en");
+  });
+
+  it("restores the persisted theme", async () => {
+    theme.loadPersistedThemeAsync.mockResolvedValueOnce("brasa");
+
+    render(<RootLayout />);
+    await act(async () => {});
+
+    expect(screen.getByTestId("ui-provider").dataset.theme).toBe("brasa");
+  });
+
+  it("persists a manual theme change", () => {
+    render(<RootLayout />);
+
+    fireEvent.click(screen.getByTestId("ui-provider"));
+
+    expect(theme.savePersistedThemeAsync).toHaveBeenCalledWith(expect.anything(), "brasa");
   });
 });

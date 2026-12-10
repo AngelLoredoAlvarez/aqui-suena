@@ -23,6 +23,7 @@ import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb"
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
 import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
+import { ThemeToggleButton } from "@aqui-suena/ui/shared/theme-toggle-button";
 import { deviceFontScale } from "@aqui-suena/ui/shared/utils/device-font-scale";
 import { fitNameFontSize } from "@aqui-suena/ui/shared/utils/fit-name-font-size";
 import { mobileScreenTopPadding } from "@aqui-suena/ui/shared/utils/mobile-screen-top-padding";
@@ -109,7 +110,7 @@ export function MobileSearchScreen({
   const { dictionary } = useLocale();
   const insets = usePlayerInsets();
   const media = useMedia();
-  const isMobile = !media.md;
+  const isCompact = !media.md;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
@@ -209,7 +210,7 @@ export function MobileSearchScreen({
       flex={1}
       bg="bg"
       px={12}
-      pt={mobileScreenTopPadding(insets.top, isMobile)}
+      pt={mobileScreenTopPadding(insets.top, isCompact)}
       pb={insets.bottom + 16}
       gap={12}
     >
@@ -230,6 +231,7 @@ export function MobileSearchScreen({
         <YStack flex={1} minW={0}>
           <SearchField value={query} onChange={setQuery} onClear={() => setQuery("")} />
         </YStack>
+        {isCompact ? <ThemeToggleButton /> : null}
       </XStack>
 
       {active ? (

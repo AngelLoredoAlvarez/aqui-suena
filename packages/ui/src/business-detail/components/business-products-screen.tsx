@@ -14,6 +14,7 @@ import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb"
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
 import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
+import { ThemeToggleButton } from "@aqui-suena/ui/shared/theme-toggle-button";
 import { openExternal } from "@aqui-suena/ui/shared/utils/open-external";
 import { useRef } from "react";
 import {
@@ -186,6 +187,7 @@ export function BusinessProductsScreen({
                 />
               </XStack>
             </YStack>
+            <ThemeToggleButton />
             {isWeb || call === null ? null : (
               <Button
                 testID="business-products-call"

@@ -33,7 +33,7 @@ export default function AssistantScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const isMobile = width < 768;
+  const isCompact = width < 768;
   const keyboardVisible = useKeyboardVisible();
   const { dictionary, locale } = useLocale();
   const chat = useSupportChat({
@@ -70,10 +70,10 @@ export default function AssistantScreen() {
         flex={1}
         minH={0}
         bg="bg"
-        pt={mobileScreenTopPadding(insets.top, isMobile)}
+        pt={mobileScreenTopPadding(insets.top, isCompact)}
         pb={keyboardVisible ? 0 : insets.bottom + 16}
       >
-        {isMobile ? (
+        {isCompact ? (
           <SupportChatScreen
             onClose={() => router.back()}
             onOpenLink={openLink}
