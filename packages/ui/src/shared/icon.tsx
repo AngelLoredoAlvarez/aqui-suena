@@ -61,6 +61,14 @@ const shapes: Record<IconName, ReactNode> = {
       <path d="M5 21h14" />
     </>
   ),
+  share: (
+    <>
+      <circle cx={18} cy={5} r={3} />
+      <circle cx={6} cy={12} r={3} />
+      <circle cx={18} cy={19} r={3} />
+      <path d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4" />
+    </>
+  ),
   image: (
     <>
       <rect x={3} y={4} width={18} height={16} rx={3} />

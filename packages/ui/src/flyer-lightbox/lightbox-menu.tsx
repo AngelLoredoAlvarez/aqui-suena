@@ -6,11 +6,13 @@ import { Button, XStack } from "tamagui";
 export type FlyerLightboxMenuProps = {
   readonly scale: number;
   readonly bottom: number;
-  readonly downloading: boolean;
+  readonly busy: boolean;
+  readonly saveLabel: string;
   readonly onZoomIn: () => void;
   readonly onZoomOut: () => void;
   readonly onReset: () => void;
-  readonly onDownload: () => void;
+  readonly onSave: () => void;
+  readonly onShare?: () => void;
 };
 
 function MenuButton({
@@ -51,11 +53,13 @@ function MenuButton({
 export function FlyerLightboxMenu({
   scale,
   bottom,
-  downloading,
+  busy,
+  saveLabel,
   onZoomIn,
   onZoomOut,
   onReset,
-  onDownload,
+  onSave,
+  onShare,
 }: FlyerLightboxMenuProps) {
   const { dictionary } = useLocale();
   const atMin = scale <= MIN_SCALE;
@@ -95,12 +99,21 @@ export function FlyerLightboxMenu({
           onPress={onReset}
         />
         <MenuButton
-          testID="flyer-download"
-          label={dictionary.downloadFlyer}
+          testID="flyer-save"
+          label={saveLabel}
           icon="download"
-          disabled={downloading}
-          onPress={onDownload}
+          disabled={busy}
+          onPress={onSave}
         />
+        {onShare === undefined ? null : (
+          <MenuButton
+            testID="flyer-share"
+            label={dictionary.shareFlyer}
+            icon="share"
+            disabled={busy}
+            onPress={onShare}
+          />
+        )}
       </XStack>
     </XStack>
   );

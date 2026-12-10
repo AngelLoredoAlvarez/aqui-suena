@@ -100,7 +100,7 @@ describe("FlyerLightbox", () => {
   it("downloads the flyer with the business name", async () => {
     renderWithProviders(<FlyerLightbox item={ITEM} onClose={() => {}} />, { locale: "es" });
 
-    fireEvent.click(screen.getByTestId("flyer-download"));
+    fireEvent.click(screen.getByTestId("flyer-save"));
 
     await waitFor(() => {
       expect(downloadFlyer).toHaveBeenCalledWith("https://example.com/a.png", "El Sazón de Ale");

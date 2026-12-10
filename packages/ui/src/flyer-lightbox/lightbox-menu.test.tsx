@@ -10,11 +10,12 @@ function renderMenu(overrides: Partial<Parameters<typeof FlyerLightboxMenu>[0]> 
     <FlyerLightboxMenu
       scale={1}
       bottom={0}
-      downloading={false}
+      busy={false}
+      saveLabel="Save flyer"
       onZoomIn={() => {}}
       onZoomOut={() => {}}
       onReset={() => {}}
-      onDownload={() => {}}
+      onSave={() => {}}
       {...overrides}
     />,
     { locale: "en" },
@@ -26,13 +27,20 @@ describe("FlyerLightboxMenu", () => {
     cleanup();
   });
 
-  it("renders the four menu actions", () => {
+  it("renders the four actions without a share handler", () => {
     renderMenu();
 
     expect(screen.getByRole("button", { name: "Zoom in" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Zoom out" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Reset zoom" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Download flyer" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save flyer" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Share flyer" })).toBeNull();
+  });
+
+  it("renders the share action when a share handler is provided", () => {
+    renderMenu({ onShare: () => {} });
+
+    expect(screen.getByRole("button", { name: "Share flyer" })).toBeTruthy();
   });
 
   it("disables zoom out and reset at the minimum scale", () => {
@@ -53,11 +61,14 @@ describe("FlyerLightboxMenu", () => {
     expect(screen.getByRole("button", { name: "Zoom in" }).getAttribute("disabled")).not.toBeNull();
   });
 
-  it("disables download while downloading", () => {
-    renderMenu({ downloading: true });
+  it("disables save and share while busy", () => {
+    renderMenu({ busy: true, onShare: () => {} });
 
     expect(
-      screen.getByRole("button", { name: "Download flyer" }).getAttribute("disabled"),
+      screen.getByRole("button", { name: "Save flyer" }).getAttribute("disabled"),
+    ).not.toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Share flyer" }).getAttribute("disabled"),
     ).not.toBeNull();
   });
 
@@ -65,29 +76,21 @@ describe("FlyerLightboxMenu", () => {
     const onZoomIn = vi.fn();
     const onZoomOut = vi.fn();
     const onReset = vi.fn();
-    const onDownload = vi.fn();
+    const onSave = vi.fn();
+    const onShare = vi.fn();
 
-    renderWithProviders(
-      <FlyerLightboxMenu
-        scale={2}
-        bottom={0}
-        downloading={false}
-        onZoomIn={onZoomIn}
-        onZoomOut={onZoomOut}
-        onReset={onReset}
-        onDownload={onDownload}
-      />,
-      { locale: "en" },
-    );
+    renderMenu({ scale: 2, onZoomIn, onZoomOut, onReset, onSave, onShare });
 
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset zoom" }));
-    fireEvent.click(screen.getByRole("button", { name: "Download flyer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save flyer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share flyer" }));
 
     expect(onZoomIn).toHaveBeenCalledTimes(1);
     expect(onZoomOut).toHaveBeenCalledTimes(1);
     expect(onReset).toHaveBeenCalledTimes(1);
-    expect(onDownload).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onShare).toHaveBeenCalledTimes(1);
   });
 });

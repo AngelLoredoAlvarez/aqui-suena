@@ -47,6 +47,14 @@
           "cameraPermission": false
         }
       ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": false,
+          "savePhotosPermission": "Aquí Suena needs permission to save flyers to your photo library.",
+          "granularPermissions": []
+        }
+      ],
       "./plugins/with-arm64-only"
     ],
     "extra": {

@@ -1,22 +1,55 @@
 import { flyerDownloadName } from "@aqui-suena/ui/flyer-lightbox/download-name";
 import { File, Paths } from "expo-file-system";
+import { Asset, requestPermissionsAsync } from "expo-media-library";
 import * as Sharing from "expo-sharing";
-import { Linking } from "react-native";
+import { Linking, Platform } from "react-native";
 
-export async function downloadFlyer(imageUrl: string, name: string): Promise<void> {
-  if (!(await Sharing.isAvailableAsync())) {
-    await Linking.openURL(imageUrl);
+export type FlyerSaveResult =
+  | { readonly status: "saved" }
+  | { readonly status: "denied"; readonly canAskAgain: boolean };
 
-    return;
+function needsPhotoPermission(): boolean {
+  if (Platform.OS === "ios") {
+    return true;
   }
 
+  return Platform.OS === "android" && Number(Platform.Version) < 30;
+}
+
+async function cacheFlyer(imageUrl: string, name: string): Promise<File> {
   const destination = new File(Paths.cache, flyerDownloadName(name, imageUrl));
 
   if (destination.exists) {
     destination.delete();
   }
 
-  const file = await File.downloadFileAsync(imageUrl, destination);
+  return File.downloadFileAsync(imageUrl, destination);
+}
+
+export async function saveFlyerToLibrary(imageUrl: string, name: string): Promise<FlyerSaveResult> {
+  if (needsPhotoPermission()) {
+    const permission = await requestPermissionsAsync(true, ["photo"]);
+
+    if (permission.status !== "granted") {
+      return { status: "denied", canAskAgain: permission.canAskAgain };
+    }
+  }
+
+  const file = await cacheFlyer(imageUrl, name);
+
+  await Asset.create(file.uri);
+
+  return { status: "saved" };
+}
+
+export async function shareFlyer(imageUrl: string, name: string): Promise<void> {
+  if (!(await Sharing.isAvailableAsync())) {
+    await Linking.openURL(imageUrl);
+
+    return;
+  }
+
+  const file = await cacheFlyer(imageUrl, name);
 
   await Sharing.shareAsync(file.uri);
 }

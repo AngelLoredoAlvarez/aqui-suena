@@ -47,6 +47,11 @@ export type Dictionary = {
   readonly zoomOut: string;
   readonly resetZoom: string;
   readonly downloadFlyer: string;
+  readonly saveFlyer: string;
+  readonly shareFlyer: string;
+  readonly saveFlyerDeniedTitle: string;
+  readonly saveFlyerDeniedMessage: string;
+  readonly openSettings: string;
   readonly searchBusinesses: string;
   readonly searchBusinessesAria: string;
   readonly categories: string;
@@ -263,6 +268,11 @@ export const es: Dictionary = {
   zoomOut: "Alejar",
   resetZoom: "Restablecer zoom",
   downloadFlyer: "Descargar flyer",
+  saveFlyer: "Guardar flyer",
+  shareFlyer: "Compartir flyer",
+  saveFlyerDeniedTitle: "No se pudo guardar el flyer",
+  saveFlyerDeniedMessage: "Permite el acceso a tus fotos para guardar el flyer en tu galería.",
+  openSettings: "Abrir ajustes",
   searchBusinesses: "Buscar",
   searchBusinessesAria: "Buscar negocios por nombre, categoría o producto",
   categories: "Categorías",
@@ -399,6 +409,11 @@ export const en: Dictionary = {
   zoomOut: "Zoom out",
   resetZoom: "Reset zoom",
   downloadFlyer: "Download flyer",
+  saveFlyer: "Save flyer",
+  shareFlyer: "Share flyer",
+  saveFlyerDeniedTitle: "Couldn't save the flyer",
+  saveFlyerDeniedMessage: "Allow photo access to save the flyer to your photo library.",
+  openSettings: "Open settings",
   searchBusinesses: "Search",
   searchBusinessesAria: "Search businesses by name, category, or product",
   categories: "Categories",
