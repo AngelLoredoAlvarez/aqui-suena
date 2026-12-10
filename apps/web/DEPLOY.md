@@ -24,9 +24,9 @@ NEXT_PUBLIC_API_BASE_URL=https://<worker> pnpm deploy:web
 ```
 
 This builds the static export with the Worker URL baked in and uploads
-`apps/web/out` to the Pages project `aqui-suena-web`. Override the project name
+`apps/web/out` to the Pages project `aqui-suena`. Override the project name
 with `PAGES_PROJECT=<name>`. The deploy forces a production deployment so the
-URL is stable: `https://aqui-suena-web.pages.dev`.
+URL is stable: `https://aqui-suena.pages.dev`.
 
 Staging is a separate Pages project. Deploy it with the variable set, so the
 build and the `ALLOWED_ORIGINS` entry in `packages/api/wrangler.toml` agree:
