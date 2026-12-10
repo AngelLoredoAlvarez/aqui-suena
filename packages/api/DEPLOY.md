@@ -23,7 +23,7 @@ pnpm --filter @aqui-suena/api deploy:worker
 
 This runs `wrangler deploy`, which bundles `src/server/worker.ts` (and its relative
 imports) with esbuild and uploads the Worker. Note the URL it prints, e.g.
-`https://aqui-suena-api.<your-subdomain>.workers.dev`.
+`https://aqui-suena.<your-subdomain>.workers.dev`.
 
 `nodejs_compat` is enabled in `wrangler.toml` as a safety net for any Node
 built-ins the `@trpc/server` bundle references; it can be removed later if the
