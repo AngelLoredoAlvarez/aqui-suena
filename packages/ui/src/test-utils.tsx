@@ -1,6 +1,7 @@
 import type { SupportedLocale } from "@aqui-suena/ui/i18n";
 import { LocaleProvider } from "@aqui-suena/ui/i18n";
 import { UiProvider } from "@aqui-suena/ui/shared";
+import type { ThemePreference } from "@aqui-suena/ui/state";
 import { type RenderOptions, type RenderResult, render } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -10,12 +11,15 @@ import type { ReactElement, ReactNode } from "react";
 // (e.g. a new context) updates every test at once instead of N files.
 export function renderWithProviders(
   ui: ReactElement,
-  options?: RenderOptions & { locale?: SupportedLocale },
+  options?: RenderOptions & {
+    locale?: SupportedLocale;
+    theme?: ThemePreference;
+    onThemeChange?: (next: ThemePreference) => void;
+  },
 ): RenderResult {
-  const locale = options?.locale ?? "en";
-  const { locale: _locale, ...renderOptions } = options ?? {};
+  const { locale = "en", theme, onThemeChange, ...renderOptions } = options ?? {};
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <UiProvider>
+    <UiProvider theme={theme} onThemeChange={onThemeChange}>
       <LocaleProvider locale={locale} onChange={() => {}}>
         {children}
       </LocaleProvider>

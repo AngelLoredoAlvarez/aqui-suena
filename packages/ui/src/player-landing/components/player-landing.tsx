@@ -23,25 +23,19 @@ import type { PlayerCardPosition } from "@aqui-suena/ui/state";
 import { playerCardPositionAtom, selectedStationIdAtom } from "@aqui-suena/ui/state";
 import { useAtom } from "jotai";
 import { useEffect, useState } from "react";
-import { isWeb, Theme, useMedia, XStack, YStack } from "tamagui";
-
-export type LandingScheme = "noche" | "brasa";
+import { isWeb, useMedia, XStack, YStack } from "tamagui";
 
 export function PlayerLanding({
-  scheme = "noche",
   trayBridge = noopTrayBridge,
   onPositionChange,
-  onSchemeChange,
   initialPosition,
   recentSearchStore,
   onOpenSearch,
   onOpenAssistant,
   onSelectBusiness,
 }: {
-  scheme?: LandingScheme;
   trayBridge?: TrayBridge;
   onPositionChange?: (position: PlayerCardPosition) => void;
-  onSchemeChange?: (scheme: LandingScheme) => void;
   initialPosition?: PlayerCardPosition;
   recentSearchStore?: RecentSearchStore;
   onOpenSearch?: () => void;
@@ -49,7 +43,6 @@ export function PlayerLanding({
   onSelectBusiness?: (businessId: string) => void;
 }) {
   const [mounted, setMounted] = useState(false);
-  const [activeScheme, setActiveScheme] = useState<LandingScheme>(scheme);
   const [selectedStationId, setSelectedStationId] = useAtom(selectedStationIdAtom);
   const [position, setPosition] = useAtom(playerCardPositionAtom);
 
@@ -59,17 +52,13 @@ export function PlayerLanding({
     }
   }, [initialPosition, setPosition]);
 
-  useEffect(() => {
-    setActiveScheme(scheme);
-  }, [scheme]);
-
   const listenerQuery = useListenerStatus(defaultStationId);
   const adsQuery = useAdsCarousel();
   const supportStatus = useSupportStatus();
   const assistantEnabled = supportStatus.data?.enabled ?? true;
   const media = useMedia();
-  const isMobile = !media.md;
-  const isWebLayout = media.xl;
+  const isCompact = !media.md;
+  const isDesktopLayout = media.xl;
   const isWide = media.md;
   const insets = usePlayerInsets();
   const maxW = isWide ? 1440 : 390;
@@ -81,13 +70,6 @@ export function PlayerLanding({
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  const toggleTheme = (): void => {
-    const next = activeScheme === "noche" ? "brasa" : "noche";
-
-    setActiveScheme(next);
-    onSchemeChange?.(next);
-  };
 
   const player = (
     <StationPlayer
@@ -102,13 +84,13 @@ export function PlayerLanding({
 
   let headerVariant: "mobile" | "tablet" | "web" = "mobile";
 
-  if (isWebLayout) {
+  if (isDesktopLayout) {
     headerVariant = "web";
   } else if (isWide) {
     headerVariant = "tablet";
   }
 
-  const contentPaddingX = isWebLayout ? 24 : 12;
+  const contentPaddingX = isDesktopLayout ? 24 : 12;
 
   if (!mounted) {
     return (
@@ -183,72 +165,69 @@ export function PlayerLanding({
   }
 
   return (
-    <Theme name={activeScheme}>
-      <YStack
-        testID="landing-root"
-        flex={1}
-        width="100%"
-        maxW={isWeb ? undefined : maxW}
-        className={isWeb ? "app-shell-width" : undefined}
-        minH={isWeb ? "100vh" : undefined}
-        mx="auto"
-        bg="bg"
-        overflow="hidden"
-        pt={landingShellTopPadding(insets.top, isWebLayout)}
-        pb={insets.bottom + (isMobile ? 16 : 12)}
-      >
-        <LandingHeader
-          variant={headerVariant}
-          onToggleTheme={toggleTheme}
-          onOpenSearch={onOpenSearch}
-          onOpenAssistant={onOpenAssistant}
-          assistantEnabled={assistantEnabled}
-        />
+    <YStack
+      testID="landing-root"
+      flex={1}
+      width="100%"
+      maxW={isWeb ? undefined : maxW}
+      className={isWeb ? "app-shell-width" : undefined}
+      minH={isWeb ? "100vh" : undefined}
+      mx="auto"
+      bg="bg"
+      overflow="hidden"
+      pt={landingShellTopPadding(insets.top, isDesktopLayout)}
+      pb={insets.bottom + (isCompact ? 16 : 12)}
+    >
+      <LandingHeader
+        variant={headerVariant}
+        onOpenSearch={onOpenSearch}
+        onOpenAssistant={onOpenAssistant}
+        assistantEnabled={assistantEnabled}
+      />
 
-        {/* Keep the player mounted; a remount would start a second audio element. */}
-        <YStack
-          testID="landing-body"
-          data-position={position}
-          flex={1}
-          minH={0}
-          gap={12}
-          pt={landingTopPadding(position, isWebLayout)}
-          flexDirection={position === "top" ? "column-reverse" : "column"}
-        >
-          <YStack testID="landing-content" flex={1} minH={0} px={isMobile ? 0 : contentPaddingX}>
-            {isMobile ? (
-              <YStack flex={1} minH={0} mx={12} gap={12}>
-                <YStack flex={1} minH={0}>
-                  <AdsCarousel
-                    items={items}
-                    onOpenBusiness={onSelectBusiness}
-                    loading={adsQuery.isPending}
-                  />
-                </YStack>
-              </YStack>
-            ) : (
-              <XStack flex={1} minH={0} gap={isWebLayout ? 20 : 16}>
-                <LandingSidebar
+      {/* Keep the player mounted; a remount would start a second audio element. */}
+      <YStack
+        testID="landing-body"
+        data-position={position}
+        flex={1}
+        minH={0}
+        gap={12}
+        pt={landingTopPadding(position, isDesktopLayout)}
+        flexDirection={position === "top" ? "column-reverse" : "column"}
+      >
+        <YStack testID="landing-content" flex={1} minH={0} px={isCompact ? 0 : contentPaddingX}>
+          {isCompact ? (
+            <YStack flex={1} minH={0} mx={12} gap={12}>
+              <YStack flex={1} minH={0}>
+                <AdsCarousel
                   items={items}
-                  width={isWebLayout ? 380 : 300}
-                  recentSearchStore={recentSearchStore}
-                  onSelectBusiness={onSelectBusiness}
+                  onOpenBusiness={onSelectBusiness}
                   loading={adsQuery.isPending}
                 />
-                <YStack flex={1} minW={0} minH={0}>
-                  <AdsCarousel
-                    items={items}
-                    onOpenBusiness={onSelectBusiness}
-                    loading={adsQuery.isPending}
-                  />
-                </YStack>
-              </XStack>
-            )}
-          </YStack>
-
-          {player}
+              </YStack>
+            </YStack>
+          ) : (
+            <XStack flex={1} minH={0} gap={isDesktopLayout ? 20 : 16}>
+              <LandingSidebar
+                items={items}
+                width={isDesktopLayout ? 380 : 300}
+                recentSearchStore={recentSearchStore}
+                onSelectBusiness={onSelectBusiness}
+                loading={adsQuery.isPending}
+              />
+              <YStack flex={1} minW={0} minH={0}>
+                <AdsCarousel
+                  items={items}
+                  onOpenBusiness={onSelectBusiness}
+                  loading={adsQuery.isPending}
+                />
+              </YStack>
+            </XStack>
+          )}
         </YStack>
+
+        {player}
       </YStack>
-    </Theme>
+    </YStack>
   );
 }

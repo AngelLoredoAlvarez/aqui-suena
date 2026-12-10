@@ -59,6 +59,7 @@ describe("ProductDetailView", () => {
     expect(screen.getByText("Miel maple o lechera")).toBeTruthy();
     expect(screen.getByText("Información proporcionada por el negocio.")).toBeTruthy();
     expect(screen.getByText("Pedir por WhatsApp")).toBeTruthy();
+    expect(screen.queryByTestId("landing-theme")).toBeNull();
   });
 
   it("uses the service CTA for health businesses", () => {
@@ -73,6 +74,7 @@ describe("ProductDetailView", () => {
     );
 
     expect(screen.getByText("Agendar por WhatsApp")).toBeTruthy();
+    expect(screen.getByTestId("landing-theme")).toBeTruthy();
   });
 
   it("navigates back", () => {

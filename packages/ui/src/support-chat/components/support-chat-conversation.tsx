@@ -5,6 +5,7 @@ import { BackButton } from "@aqui-suena/ui/shared/back-button";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
+import { ThemeToggleButton } from "@aqui-suena/ui/shared/theme-toggle-button";
 import { ChipsScroller } from "@aqui-suena/ui/support-chat/components/chips-scroller";
 import { scrollChatToEnd } from "@aqui-suena/ui/support-chat/components/support-chat-scroll";
 import { parseSupportMessageBlocks } from "@aqui-suena/ui/support-chat/components/support-message-blocks";
@@ -508,6 +509,7 @@ export function SupportChatConversation({
             </Text>
           </XStack>
         </YStack>
+        {variant === "screen" ? <ThemeToggleButton /> : null}
         {variant === "panel" ? (
           <Button
             testID="support-chat-close"

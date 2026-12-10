@@ -17,3 +17,7 @@ export {
   type ThemePreference,
   type ThemeStore,
 } from "@aqui-suena/ui/state/theme";
+export {
+  ThemePreferenceProvider,
+  useThemePreference,
+} from "@aqui-suena/ui/state/theme-preference";

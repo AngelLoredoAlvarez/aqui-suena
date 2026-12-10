@@ -241,9 +241,9 @@ export function BusinessDetailView({
   const media = useMedia();
   const height = useViewportHeight();
   const hero = businessPhoto(photos);
-  const isWebLayout = variant === "web";
+  const isWideVariant = variant === "web";
   const isXl = media.xl;
-  const compact = isWebLayout && isXl && height > 0 && height < 840;
+  const compact = isWideVariant && isXl && height > 0 && height < 840;
   const hasProducts = products.length > 0;
   const call = callUrl(business.phone);
   const wa = whatsappUrl(business.phone);
@@ -278,8 +278,8 @@ export function BusinessDetailView({
           icon="phone"
           label={dictionary.phone}
           value={business.phone}
-          showIcon={!isWebLayout}
-          minH={isWebLayout ? 56 : 52}
+          showIcon={!isWideVariant}
+          minH={isWideVariant ? 56 : 52}
         />
       ) : null}
       {business.phone !== null && whatsappUrl(business.phone) !== null ? (
@@ -288,8 +288,8 @@ export function BusinessDetailView({
           icon="message-circle"
           label={dictionary.whatsapp}
           value={business.phone}
-          showIcon={!isWebLayout}
-          minH={isWebLayout ? 56 : 52}
+          showIcon={!isWideVariant}
+          minH={isWideVariant ? 56 : 52}
         />
       ) : null}
       {business.address !== null ? (
@@ -298,20 +298,20 @@ export function BusinessDetailView({
           icon="map-pin"
           label={dictionary.address}
           value={business.address}
-          showIcon={!isWebLayout}
-          minH={isWebLayout ? 56 : 52}
+          showIcon={!isWideVariant}
+          minH={isWideVariant ? 56 : 52}
         />
       ) : null}
       {hours.length > 0 ? (
         <YStack
           testID="business-detail-hours"
-          minH={isWebLayout ? 56 : 52}
+          minH={isWideVariant ? 56 : 52}
           py={10}
           gap={12}
           flexDirection="row"
           items="center"
         >
-          {isWebLayout ? null : (
+          {isWideVariant ? null : (
             <YStack
               width={36}
               height={36}
@@ -444,7 +444,7 @@ export function BusinessDetailView({
 
   const nameRow = (
     <XStack shrink={0} gap={8} items="center">
-      {isWebLayout && onBack !== undefined ? (
+      {isWideVariant && onBack !== undefined ? (
         <BackButton testID="business-detail-back" label={dictionary.back} onPress={onBack} />
       ) : null}
       <FittedText
@@ -501,7 +501,7 @@ export function BusinessDetailView({
     </YStack>
   );
 
-  if (!isWebLayout) {
+  if (!isWideVariant) {
     return (
       <YStack testID="business-detail" flex={1} minH={0} bg="bg" px={12}>
         <YStack

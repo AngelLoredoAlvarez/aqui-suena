@@ -21,6 +21,7 @@ test.describe("tablet landing header", () => {
     await page.goto("/");
 
     await expect(page.getByTestId("landing-header")).toBeVisible();
+    await expect(page.getByTestId("landing-theme")).toHaveCount(1);
     const header = await page.getByTestId("landing-header").boundingBox();
 
     expect(header?.y).toBe(8);
@@ -34,6 +35,7 @@ test.describe("mobile search header", () => {
     await page.goto("/search");
 
     await expect(page.getByTestId("mobile-search")).toBeVisible();
+    await expect(page.getByTestId("landing-theme")).toHaveCount(1);
     await page.waitForTimeout(500);
     await expect(page.getByTestId("landing-header")).toHaveCount(0);
   });
@@ -46,6 +48,7 @@ test.describe("tablet search header", () => {
     await page.goto("/search");
 
     await expect(page.getByTestId("mobile-search")).toBeVisible();
+    await expect(page.getByTestId("landing-theme")).toHaveCount(1);
     await expect(page.getByTestId("landing-header")).toHaveCount(1);
   });
 });
@@ -57,6 +60,7 @@ test.describe("mobile assistant header", () => {
     await page.goto("/assistant");
 
     await expect(page.getByTestId("support-chat")).toBeVisible();
+    await expect(page.getByTestId("landing-theme")).toHaveCount(1);
     await page.waitForTimeout(500);
     await expect(page.getByTestId("landing-header")).toHaveCount(0);
   });
@@ -69,6 +73,36 @@ test.describe("tablet assistant header", () => {
     await page.goto("/assistant");
 
     await expect(page.getByTestId("support-chat")).toBeVisible();
+    await expect(page.getByTestId("landing-theme")).toHaveCount(1);
     await expect(page.getByTestId("landing-header")).toHaveCount(1);
+  });
+});
+
+test.describe("mobile landing theme toggle", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("switches the palette and persists the choice", async ({ page }) => {
+    await page.goto("/");
+
+    const toggle = page.getByTestId("landing-theme");
+
+    await expect(toggle).toBeVisible();
+    await expect(toggle.locator("circle")).toHaveCount(1);
+    await toggle.click();
+    await expect(toggle.locator("circle")).toHaveCount(0);
+    await expect(page.getByTestId("landing-root")).toHaveCSS(
+      "background-color",
+      "rgb(246, 243, 238)",
+    );
+    expect(await page.evaluate(() => window.localStorage.getItem("aqui-suena.theme"))).toBe(
+      "brasa",
+    );
+
+    await page.reload();
+    await expect(page.getByTestId("landing-root")).toHaveCSS(
+      "background-color",
+      "rgb(246, 243, 238)",
+    );
+    await expect(page.getByTestId("landing-theme").locator("circle")).toHaveCount(0);
   });
 });

@@ -28,6 +28,7 @@ const shapes: Record<IconName, ReactNode> = {
       <path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" />
     </>
   ),
+  moon: <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   "chevron-down": <path d="M6 9l6 6 6-6" />,
   "chevron-left": <path d="M15 6l-6 6 6 6" />,

@@ -1,4 +1,4 @@
-import { Icon } from "@aqui-suena/ui/shared";
+import { Icon, type IconName } from "@aqui-suena/ui/shared";
 import { Button } from "tamagui";
 
 export function IconButton({
@@ -9,7 +9,7 @@ export function IconButton({
 }: {
   testID: string;
   label: string;
-  icon: "menu" | "sun" | "chevron-left";
+  icon: IconName;
   onPress?: () => void;
 }) {
   return (

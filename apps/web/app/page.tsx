@@ -1,12 +1,10 @@
 "use client";
 
 import { PlayerLanding } from "@aqui-suena/ui/player-landing";
-import type { PlayerCardPosition, ThemePreference } from "@aqui-suena/ui/state";
+import type { PlayerCardPosition } from "@aqui-suena/ui/state";
 import {
   loadPersistedPlayerCardPosition,
-  loadPersistedTheme,
   savePersistedPlayerCardPosition,
-  savePersistedTheme,
 } from "@aqui-suena/ui/state";
 import { trayBridge } from "@aqui-suena/web/app/tray-bridge";
 import { useRouter } from "next/navigation";
@@ -15,7 +13,6 @@ import { useCallback, useEffect, useState } from "react";
 export default function HomePage() {
   const router = useRouter();
   const [initialPosition, setInitialPosition] = useState<PlayerCardPosition | undefined>(undefined);
-  const [initialScheme, setInitialScheme] = useState<ThemePreference | undefined>(undefined);
 
   useEffect(() => {
     const persistedPosition = loadPersistedPlayerCardPosition(window.localStorage);
@@ -23,20 +20,10 @@ export default function HomePage() {
     if (persistedPosition) {
       setInitialPosition(persistedPosition);
     }
-
-    const persistedTheme = loadPersistedTheme(window.localStorage);
-
-    if (persistedTheme) {
-      setInitialScheme(persistedTheme);
-    }
   }, []);
 
   const handlePositionChange = useCallback((next: PlayerCardPosition) => {
     savePersistedPlayerCardPosition(window.localStorage, next);
-  }, []);
-
-  const handleSchemeChange = useCallback((next: ThemePreference) => {
-    savePersistedTheme(window.localStorage, next);
   }, []);
 
   const handleOpenSearch = useCallback(() => {
@@ -56,10 +43,8 @@ export default function HomePage() {
 
   return (
     <PlayerLanding
-      scheme={initialScheme ?? "noche"}
       trayBridge={trayBridge}
       onPositionChange={handlePositionChange}
-      onSchemeChange={handleSchemeChange}
       initialPosition={initialPosition}
       recentSearchStore={typeof window === "undefined" ? undefined : window.localStorage}
       onOpenSearch={handleOpenSearch}

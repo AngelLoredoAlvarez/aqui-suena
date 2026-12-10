@@ -29,7 +29,7 @@ export default function AssistantPage() {
   const { dictionary, locale } = useLocale();
   const ads = useAdsCarousel();
   const media = useMedia();
-  const isMobile = !media.md;
+  const isCompact = !media.md;
   const [mounted, setMounted] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -95,7 +95,7 @@ export default function AssistantPage() {
 
   return (
     <YStack flex={1} width="100%" minH={0} bg="bg">
-      {isMobile ? (
+      {isCompact ? (
         <YStack flex={1} width="100%" maxW={390} minH={0} mx="auto" pt={8} pb={16}>
           <SupportChatScreen
             onClose={() => router.push("/")}

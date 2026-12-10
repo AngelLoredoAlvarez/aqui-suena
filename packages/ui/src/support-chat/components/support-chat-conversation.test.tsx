@@ -56,5 +56,6 @@ describe("SupportChatConversation", () => {
     const scroll = screen.getByTestId("support-chat-scroll");
 
     expect(scroll.getAttribute("data-keyboard-should-persist-taps")).toBe("handled");
+    expect(screen.getByTestId("landing-theme")).toBeTruthy();
   });
 });

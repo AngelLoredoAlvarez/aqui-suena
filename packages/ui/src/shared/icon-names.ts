@@ -4,6 +4,7 @@ export type IconName =
   | "sparkles"
   | "globe"
   | "sun"
+  | "moon"
   | "menu"
   | "chevron-down"
   | "chevron-left"

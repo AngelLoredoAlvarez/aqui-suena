@@ -14,8 +14,8 @@ export function AppChrome({ children }: { children: ReactNode }) {
   const media = useMedia();
   const [mounted, setMounted] = useState(false);
   // useMedia tracks only keys read during render; read them before the landing early return.
-  const isTablet = media.md;
-  const isWide = media.xl;
+  const atLeastTablet = media.md;
+  const atLeastWide = media.xl;
 
   useEffect(() => {
     setMounted(true);
@@ -26,18 +26,19 @@ export function AppChrome({ children }: { children: ReactNode }) {
   }
 
   let variant: "mobile" | "tablet" | "web" = "mobile";
-  if (isWide) {
+  if (atLeastWide) {
     variant = "web";
-  } else if (isTablet) {
+  } else if (atLeastTablet) {
     variant = "tablet";
   }
+  const sharedHeaderVisible = atLeastTablet;
   const hideHeader =
-    !isTablet &&
+    !sharedHeaderVisible &&
     (pathname === "/product" ||
       pathname === "/business/products" ||
       pathname === "/search" ||
       pathname === "/assistant");
-  const headerTopPadding = !isTablet && pathname === "/business" ? 8 : undefined;
+  const headerTopPadding = !sharedHeaderVisible && pathname === "/business" ? 8 : undefined;
 
   const goBack = (): void => {
     if (typeof window !== "undefined" && window.history.length > 1) {
