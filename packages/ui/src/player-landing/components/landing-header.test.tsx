@@ -23,22 +23,47 @@ describe("LandingHeader", () => {
     expect(screen.queryByTestId("landing-brand-mark")).toBeNull();
   });
 
-  it("renders the screen mobile header with back, title and theme instead of search", () => {
+  it("renders the screen mobile header with back, search and assistant", () => {
     const onBack = vi.fn();
+    const onOpenSearch = vi.fn();
+    const onOpenAssistant = vi.fn();
 
-    renderWithProviders(<LandingHeader variant="mobile" onBack={onBack} />, { locale: "en" });
+    renderWithProviders(
+      <LandingHeader
+        variant="mobile"
+        onBack={onBack}
+        onOpenSearch={onOpenSearch}
+        onOpenAssistant={onOpenAssistant}
+      />,
+      { locale: "en" },
+    );
 
     expect(screen.getByTestId("landing-header")).toBeTruthy();
-    expect(screen.getByText("Aquí Suena")).toBeTruthy();
-    expect(screen.queryByTestId("landing-search")).toBeNull();
-    expect(screen.queryByTestId("landing-assistant")).toBeNull();
+    expect(screen.queryByText("Aquí Suena")).toBeNull();
+    expect(screen.getByTestId("landing-back")).toBeTruthy();
+    expect(screen.getByTestId("landing-search")).toBeTruthy();
+    expect(screen.getByTestId("landing-assistant")).toBeTruthy();
     expect(screen.getByTestId("landing-language")).toBeTruthy();
     expect(screen.getByTestId("landing-theme")).toBeTruthy();
     expect(screen.getByTestId("landing-menu")).toBeTruthy();
 
-    fireEvent.click(screen.getByTestId("landing-back"));
+    const back = screen.getByTestId("landing-back");
+    const search = screen.getByTestId("landing-search");
+    const assistant = screen.getByTestId("landing-assistant");
+    const language = screen.getByTestId("landing-language");
+
+    expect(back.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      assistant.compareDocumentPosition(language) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(back);
+    fireEvent.click(search);
+    fireEvent.click(assistant);
 
     expect(onBack).toHaveBeenCalledTimes(1);
+    expect(onOpenSearch).toHaveBeenCalledTimes(1);
+    expect(onOpenAssistant).toHaveBeenCalledTimes(1);
   });
 
   it("hides the assistant entry point when the global switch is off", () => {
@@ -50,14 +75,15 @@ describe("LandingHeader", () => {
     expect(screen.queryByTestId("landing-assistant")).toBeNull();
   });
 
-  it("renders the web variant with the app title, theme toggle and my-businesses button", () => {
+  it("renders the web variant with the app title, theme toggle and menu button", () => {
     renderWithProviders(<LandingHeader variant="web" />, { locale: "en" });
 
     expect(screen.getByText("Aquí Suena")).toBeTruthy();
     expect(screen.getByTestId("landing-brand-mark")).toBeTruthy();
     expect(screen.getByTestId("landing-theme")).toBeTruthy();
-    expect(screen.getByTestId("landing-my-businesses")).toBeTruthy();
-    expect(screen.queryByTestId("landing-menu")).toBeNull();
+    expect(screen.getByTestId("landing-menu")).toBeTruthy();
+    expect(screen.queryByTestId("landing-my-businesses")).toBeNull();
+    expect(screen.queryByTestId("landing-search")).toBeNull();
   });
 
   it("renders the tablet variant with the app title, theme toggle and a menu button", () => {
@@ -68,7 +94,36 @@ describe("LandingHeader", () => {
     expect(screen.getByTestId("landing-theme")).toBeTruthy();
     expect(screen.getByTestId("landing-menu")).toBeTruthy();
     expect(screen.queryByTestId("landing-my-businesses")).toBeNull();
+    expect(screen.queryByTestId("landing-search")).toBeNull();
   });
+
+  it.each(["tablet", "web"] as const)(
+    "adds the landing search before the assistant on non-landing %s headers",
+    (variant) => {
+      const onOpenSearch = vi.fn();
+
+      renderWithProviders(
+        <LandingHeader
+          variant={variant}
+          onBack={() => {}}
+          onOpenSearch={onOpenSearch}
+          onOpenAssistant={() => {}}
+        />,
+        { locale: "en" },
+      );
+
+      const search = screen.getByTestId("landing-search");
+      const assistant = screen.getByTestId("landing-assistant");
+
+      expect(
+        search.compareDocumentPosition(assistant) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+
+      fireEvent.click(search);
+
+      expect(onOpenSearch).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("opens search and the menu from the mobile variant", () => {
     const onOpenSearch = vi.fn();
@@ -98,22 +153,18 @@ describe("LandingHeader", () => {
     expect(onThemeChange).toHaveBeenCalledWith("brasa");
   });
 
-  it("forwards the assistant and my-businesses callbacks in the web variant", () => {
+  it("forwards the assistant and menu callbacks in the web variant", () => {
     const onOpenAssistant = vi.fn();
-    const onOpenMyBusinesses = vi.fn();
+    const onOpenMenu = vi.fn();
     renderWithProviders(
-      <LandingHeader
-        variant="web"
-        onOpenAssistant={onOpenAssistant}
-        onOpenMyBusinesses={onOpenMyBusinesses}
-      />,
+      <LandingHeader variant="web" onOpenAssistant={onOpenAssistant} onOpenMenu={onOpenMenu} />,
       { locale: "en" },
     );
 
     fireEvent.click(screen.getByTestId("landing-assistant"));
-    fireEvent.click(screen.getByTestId("landing-my-businesses"));
+    fireEvent.click(screen.getByTestId("landing-menu"));
 
     expect(onOpenAssistant).toHaveBeenCalledTimes(1);
-    expect(onOpenMyBusinesses).toHaveBeenCalledTimes(1);
+    expect(onOpenMenu).toHaveBeenCalledTimes(1);
   });
 });

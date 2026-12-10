@@ -17,12 +17,8 @@ export function MobileAppHeader() {
   const isCompact = width < 768;
   const isBusinessProducts = pathname.startsWith("/business/") && pathname.endsWith("/products");
   const isBusinessDetail = pathname.startsWith("/business/") && !isBusinessProducts;
-  const hideHeader =
-    isCompact &&
-    (pathname.startsWith("/product/") ||
-      isBusinessProducts ||
-      pathname === "/search" ||
-      pathname === "/assistant");
+  const isProductDetail = pathname.startsWith("/product/");
+  const hideHeader = isCompact && (pathname === "/search" || pathname === "/assistant");
 
   if (hideHeader) {
     return null;
@@ -46,7 +42,13 @@ export function MobileAppHeader() {
   };
 
   return (
-    <YStack bg="bg" pt={insets.top + (isCompact && isBusinessDetail ? 8 : 0)}>
+    <YStack
+      bg="bg"
+      pt={
+        insets.top +
+        (isCompact && (isBusinessDetail || isBusinessProducts || isProductDetail) ? 8 : 0)
+      }
+    >
       <LandingHeader
         variant={variant}
         onOpenSearch={() => router.push("/search")}

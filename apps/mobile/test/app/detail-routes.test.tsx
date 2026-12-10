@@ -25,17 +25,14 @@ vi.mock("tamagui", () => ({
 vi.mock("@aqui-suena/ui", () => ({
   BusinessProductsScreen: ({
     businessId,
-    onBack,
     onOpenProduct,
   }: {
     businessId?: string;
-    onBack?: () => void;
     onOpenProduct?: (id: string) => void;
   }) =>
     React.createElement(
       "div",
       { "data-testid": "business-products", "data-business": businessId },
-      React.createElement("button", { type: "button", onClick: onBack }, "products-back"),
       React.createElement(
         "button",
         { type: "button", onClick: () => onOpenProduct?.("p1") },
@@ -80,9 +77,6 @@ describe("BusinessProductsRoute", () => {
     render(<BusinessProductsRoute />);
 
     expect(screen.getByTestId("business-products").dataset.business).toBe("b1");
-
-    fireEvent.click(screen.getByText("products-back"));
-    expect(router.back).toHaveBeenCalled();
 
     fireEvent.click(screen.getByText("products-product"));
     expect(router.push).toHaveBeenCalledWith("/product/p1");

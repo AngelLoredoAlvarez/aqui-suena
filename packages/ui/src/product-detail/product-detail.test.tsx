@@ -74,7 +74,6 @@ describe("ProductDetailView", () => {
     );
 
     expect(screen.getByText("Agendar por WhatsApp")).toBeTruthy();
-    expect(screen.getByTestId("landing-theme")).toBeTruthy();
   });
 
   it("navigates back", () => {

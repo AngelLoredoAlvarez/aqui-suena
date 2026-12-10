@@ -5,13 +5,17 @@
 > header + sponsored directory (300/380 px) + carousel detail panel with contact
 > rows/actions + dock; the theme toggle works and persists on web and native. The top header
 > is persistent on every non-landing route on web and native, rendered by the
-> shared app shell; on mobile non-landing views it shows a back button and the
-> "Aquí Suena" label instead of the search pill, while the landing keeps its own.
-> On web mobile and native phones the shared header is hidden on the business
-> products list, the product detail, `/search` and `/assistant`, where the
-> designs use their own back + business name + section header; the search and
+> shared app shell; on mobile non-landing views it shows the back button beside
+> the landing search button, plus the assistant, a compact language pill, theme
+> and menu controls, while the landing keeps its own. The business products list
+> and the product detail use the shared header directly; their old title rows and
+> header contact actions are removed. On web mobile and native phones the shared header is
+> shown on the business products list and the product detail, and hidden on `/search`
+> and `/assistant`, where
+> the designs use their own back + business name + section header; the search and
 > assistant screens keep their own back control and absorb the safe-area top
-> inset. Tablet and desktop keep the shared header. The tablet/web
+> inset. Tablet and desktop keep the shared header, with the search icon left
+> of the assistant on non-landing routes. The tablet/web
 > sidebar search queries `search.businesses` with a 300 ms debounce and keeps the
 > last five searches locally; the mobile search pill opens the `/search` route
 > on native and web with categories, recent searches and results. Playback is
@@ -135,7 +139,7 @@ the directory/carousel is used, and no station screen is introduced.
 
 ### Web (1440×900) — `WebLanding`
 
-- Header: brand lockup (logo mark + "Aquí Suena"), assistant pill, language pill, theme toggle, "Mis negocios".
+- Header: brand lockup (logo mark + "Aquí Suena"), assistant pill, language pill, theme toggle, menu button.
 - Left column (380 px) and right panel scaled up (480 px flyer), same content as
   tablet. The theme toggle switches Noche/Brasa and persists on the device
   (localStorage on web, AsyncStorage on native).

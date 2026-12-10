@@ -13,7 +13,7 @@ import { useLocale } from "@aqui-suena/ui/i18n";
 import { OptimizedImage } from "@aqui-suena/ui/optimized-image";
 import { Icon } from "@aqui-suena/ui/shared";
 import { BackButton } from "@aqui-suena/ui/shared/back-button";
-import { ThemeToggleButton } from "@aqui-suena/ui/shared/theme-toggle-button";
+import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
 import { openExternal } from "@aqui-suena/ui/shared/utils/open-external";
 import { Button, ScrollView, Text, useMedia, XStack, YStack } from "tamagui";
 
@@ -47,7 +47,7 @@ export function ProductDetailView({
   });
 
   const header = (
-    <XStack shrink={0} gap={8} items="center">
+    <XStack width="100%" minW={0} gap={8} items="center">
       {onBack !== undefined ? (
         <BackButton
           testID="product-detail-back"
@@ -56,14 +56,19 @@ export function ProductDetailView({
         />
       ) : null}
       <YStack flex={1} minW={0} gap={1}>
-        <Text color="text" fontWeight="700" fontSize={18} numberOfLines={1}>
-          {business.name}
-        </Text>
+        <XStack width="100%" minW={0}>
+          <FittedText
+            text={business.name}
+            maxFontSize={18}
+            minFontSize={10}
+            color="text"
+            fontWeight="700"
+          />
+        </XStack>
         <Text color="muted" fontSize={13}>
           {dictionary.productLabel}
         </Text>
       </YStack>
-      {isWideVariant ? null : <ThemeToggleButton />}
     </XStack>
   );
 
@@ -134,9 +139,6 @@ export function ProductDetailView({
   if (!isWideVariant) {
     return (
       <YStack testID="product-detail" flex={1} minH={0} bg="bg" px={12} gap={12}>
-        <XStack height={56} gap={8} items="center">
-          {header}
-        </XStack>
         <YStack
           flex={1}
           minH={0}

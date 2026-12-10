@@ -77,13 +77,6 @@ export function ProductDetailSkeleton({ variant }: { variant: ProductDetailVaria
 
   return (
     <YStack testID="product-detail-loading" flex={1} minH={0} bg="bg" px={12} gap={12}>
-      <XStack height={56} gap={8} items="center">
-        <Skeleton width={28} height={24} rounded={8} />
-        <YStack flex={1} gap={6}>
-          <Skeleton width="55%" height={16} />
-          <Skeleton width="35%" height={11} />
-        </YStack>
-      </XStack>
       <YStack
         flex={1}
         minH={0}

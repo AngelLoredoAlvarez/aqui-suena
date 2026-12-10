@@ -141,13 +141,29 @@ test.describe("mobile web business navigation", () => {
 
     await expect(page.getByTestId("business-products")).toBeVisible();
     await expect(page.getByTestId("business-detail-product-prod-1")).toBeVisible();
-    await expect(page.getByTestId("landing-header")).toHaveCount(0);
+    await expect(page.getByTestId("landing-header")).toBeVisible();
+    await expect(page.getByTestId("landing-back")).toBeVisible();
+    await expect(page.getByTestId("landing-assistant")).toBeVisible();
+    await expect(page.getByTestId("landing-language")).toBeVisible();
+    await expect(page.getByTestId("landing-theme")).toBeVisible();
+    await expect(page.getByTestId("landing-menu")).toBeVisible();
+    const productsHeader = await page.getByTestId("landing-header").boundingBox();
+
+    expect(productsHeader?.y).toBe(8);
 
     await page.getByTestId("business-detail-product-prod-1").click();
     await page.waitForURL("**/product?id=prod-1");
 
     await expect(page.getByTestId("product-detail")).toBeVisible();
-    await expect(page.getByTestId("landing-header")).toHaveCount(0);
+    await expect(page.getByTestId("landing-header")).toBeVisible();
+    await expect(page.getByTestId("landing-back")).toBeVisible();
+    await expect(page.getByTestId("landing-assistant")).toBeVisible();
+    await expect(page.getByTestId("landing-language")).toBeVisible();
+    await expect(page.getByTestId("landing-theme")).toBeVisible();
+    await expect(page.getByTestId("landing-menu")).toBeVisible();
+    const productHeader = await page.getByTestId("landing-header").boundingBox();
+
+    expect(productHeader?.y).toBe(8);
     await expect(page.getByText("Cuernito")).toBeVisible();
     await expect(page.getByTestId("product-detail-whatsapp")).toBeInViewport();
     const cta = await page.getByTestId("product-detail-whatsapp").boundingBox();
@@ -201,6 +217,7 @@ test.describe("tablet web business navigation", () => {
     expect(cardBox?.width).toBe(380);
 
     await expect(page.getByTestId("landing-brand-mark")).toBeVisible();
+    await expect(page.getByTestId("landing-search")).toBeVisible();
     await expect(page.getByTestId("landing-back")).toHaveCount(0);
     await expect(page.getByTestId("player-dock")).toBeVisible();
     await expectPlayerBottomGap(page, 12);
@@ -219,6 +236,7 @@ test.describe("tablet web business navigation", () => {
     await page.goto("/product?id=prod-1");
 
     await expect(page.getByTestId("product-detail")).toBeVisible();
+    await expect(page.getByTestId("landing-search")).toBeVisible();
     const photo = await page.getByTestId("product-detail-photo").boundingBox();
     const info = await page.getByTestId("product-detail-whatsapp").boundingBox();
 
@@ -243,8 +261,9 @@ test.describe("wide web business navigation", () => {
     await expect(page.getByTestId("business-detail")).toBeVisible();
     await expect(page.getByTestId("business-detail-product-prod-1")).toBeVisible();
     await expect(page.getByTestId("landing-brand-mark")).toBeVisible();
+    await expect(page.getByTestId("landing-search")).toBeVisible();
     await expect(page.getByTestId("landing-back")).toHaveCount(0);
-    await expect(page.getByTestId("landing-my-businesses")).toBeVisible();
+    await expect(page.getByTestId("landing-menu")).toBeVisible();
     await expect(page.getByTestId("player-dock")).toBeVisible();
     await expectPlayerBottomGap(page, 12);
     await expectCardsPlayerGap(page, 12);
@@ -307,6 +326,7 @@ test.describe("wide web business navigation", () => {
 
     await expect(page.getByTestId("product-detail")).toBeVisible();
     await expect(page.getByTestId("landing-header")).toBeVisible();
+    await expect(page.getByTestId("landing-search")).toBeVisible();
     await expect(page.getByTestId("player-dock")).toBeVisible();
     await expectPlayerBottomGap(page, 12);
   });

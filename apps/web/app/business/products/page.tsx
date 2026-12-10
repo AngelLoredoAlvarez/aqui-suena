@@ -48,7 +48,6 @@ function BusinessProductsPageContent() {
       <YStack width="100%" maxW={390} flex={1} mx="auto">
         <BusinessProductsScreen
           businessId={businessId}
-          onBack={() => router.back()}
           onOpenProduct={(productId) => router.push(`/product?id=${encodeURIComponent(productId)}`)}
         />
       </YStack>

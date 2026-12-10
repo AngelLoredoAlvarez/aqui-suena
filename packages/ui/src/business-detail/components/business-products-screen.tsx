@@ -3,19 +3,15 @@ import {
   type BusinessDetailLoader,
   useBusinessDetail,
 } from "@aqui-suena/ui/business-detail/hooks/use-business-detail";
-import { callUrl, productPhoto, whatsappUrl } from "@aqui-suena/ui/business-detail/utils/format";
+import { productPhoto } from "@aqui-suena/ui/business-detail/utils/format";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { PersistentPlayer } from "@aqui-suena/ui/player-landing/components/persistent-player";
 import { PlayerDockLayout } from "@aqui-suena/ui/player-landing/components/player-dock-layout";
-import { Icon } from "@aqui-suena/ui/shared";
-import { BackButton } from "@aqui-suena/ui/shared/back-button";
 import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
 import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
-import { ThemeToggleButton } from "@aqui-suena/ui/shared/theme-toggle-button";
-import { openExternal } from "@aqui-suena/ui/shared/utils/open-external";
 import { useRef } from "react";
 import {
   Button,
@@ -30,7 +26,6 @@ import {
 
 export type BusinessProductsScreenProps = {
   businessId: string;
-  onBack?: () => void;
   onOpenProduct: (productId: string) => void;
   load?: BusinessDetailLoader;
 };
@@ -38,14 +33,6 @@ export type BusinessProductsScreenProps = {
 export function BusinessProductsSkeleton() {
   return (
     <YStack testID="business-products-loading" flex={1} minH={0} bg="bg" px={12} gap={12}>
-      <XStack height={56} gap={10} items="center">
-        <Skeleton width={32} height={24} rounded={8} />
-        <YStack flex={1} gap={6}>
-          <Skeleton width="55%" height={16} />
-          <Skeleton width="35%" height={11} />
-        </YStack>
-        <Skeleton width={44} height={44} rounded={999} />
-      </XStack>
       <YStack
         flex={1}
         minH={0}
@@ -98,7 +85,6 @@ export function BusinessProductsLoading() {
 
 export function BusinessProductsScreen({
   businessId,
-  onBack,
   onOpenProduct,
   load,
 }: BusinessProductsScreenProps) {
@@ -150,75 +136,13 @@ export function BusinessProductsScreen({
     );
   }
 
-  const business = query.data.business;
   const products = query.data.products.items;
   const photos = query.data.photos.items;
-  const call = callUrl(business.phone);
-  const wa = whatsappUrl(business.phone);
 
   return (
     <YStack testID="business-products" flex={1} minH={0} bg="bg" pb={16}>
       <PlayerDockLayout player={<PersistentPlayer />}>
         <YStack flex={1} minH={0} px={12} gap={12}>
-          <XStack height={56} gap={10} items="center">
-            {onBack !== undefined ? (
-              <BackButton
-                testID="business-products-back"
-                label={dictionary.backToProducts}
-                onPress={onBack}
-              />
-            ) : null}
-            <YStack flex={1} minW={0} gap={1}>
-              <XStack width="100%" minW={0}>
-                <FittedText
-                  text={business.name}
-                  maxFontSize={18}
-                  minFontSize={10}
-                  color="text"
-                  fontWeight="700"
-                />
-              </XStack>
-              <XStack width="100%" minW={0}>
-                <FittedText
-                  text={dictionary.productsTitle}
-                  maxFontSize={13}
-                  minFontSize={9}
-                  color="muted"
-                />
-              </XStack>
-            </YStack>
-            <ThemeToggleButton />
-            {isWeb || call === null ? null : (
-              <Button
-                testID="business-products-call"
-                type="button"
-                aria-label={dictionary.call}
-                width={44}
-                height={44}
-                px={0}
-                bg="surface2"
-                rounded={999}
-                onPress={() => openExternal(call)}
-              >
-                <Icon name="phone" size={20} tone="text" />
-              </Button>
-            )}
-            {wa !== null ? (
-              <Button
-                testID="business-products-whatsapp"
-                type="button"
-                aria-label={dictionary.whatsapp}
-                width={44}
-                height={44}
-                px={0}
-                bg="accent"
-                rounded={999}
-                onPress={() => openExternal(wa)}
-              >
-                <Icon name="message-circle" size={20} tone="onAccent" />
-              </Button>
-            ) : null}
-          </XStack>
           <YStack
             flex={1}
             minH={0}

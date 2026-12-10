@@ -2,7 +2,6 @@
 
 import type { BusinessDetailData } from "@aqui-suena/api/client";
 import { BusinessDetailView } from "@aqui-suena/ui/business-detail/components/business-detail-view";
-import { BusinessProductsScreen } from "@aqui-suena/ui/business-detail/components/business-products-screen";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -75,24 +74,5 @@ describe("BusinessDetailView on native", () => {
     expect(screen.getByTestId("business-detail-action-whatsapp")).toBeTruthy();
     expect(screen.getByTestId("business-detail-action-directions")).toBeTruthy();
     expect(screen.getByTestId("business-detail-phone").tagName).not.toBe("BUTTON");
-  });
-});
-
-describe("BusinessProductsScreen on native", () => {
-  afterEach(() => {
-    cleanup();
-  });
-
-  it("shows the call action", async () => {
-    renderWithProviders(
-      <BusinessProductsScreen
-        businessId="biz-1"
-        onOpenProduct={() => {}}
-        load={async () => DATA}
-      />,
-      { locale: "es" },
-    );
-
-    expect(await screen.findByTestId("business-products-call")).toBeTruthy();
   });
 });

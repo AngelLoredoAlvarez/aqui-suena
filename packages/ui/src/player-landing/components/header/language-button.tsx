@@ -8,7 +8,7 @@ const LANGUAGES = [
   { value: "en", label: "English" },
 ] as const;
 
-export function LanguageButton() {
+export function LanguageButton({ compact = false }: { compact?: boolean }) {
   const { locale, onChange, dictionary } = useLocale();
   const [open, setOpen] = useState(false);
 
@@ -23,16 +23,16 @@ export function LanguageButton() {
           aria-expanded={open}
           height={44}
           px={12}
-          gap={6}
+          gap={compact ? 0 : 6}
           items="center"
           bg="surface2"
           rounded={999}
         >
-          <Icon name="globe" size={20} tone="text" />
+          {compact ? null : <Icon name="globe" size={20} tone="text" />}
           <Text color="text" fontWeight="700" fontSize={14}>
             {locale.toUpperCase()}
           </Text>
-          <Icon name="chevron-down" size={14} tone="muted" />
+          {compact ? null : <Icon name="chevron-down" size={14} tone="muted" />}
         </Button>
       </Popover.Trigger>
       <Popover.Content
