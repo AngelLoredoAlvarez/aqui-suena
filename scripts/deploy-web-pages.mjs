@@ -6,14 +6,14 @@ import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEFAULT_PROJECT = "aqui-suena-web";
+const DEFAULT_PROJECT = "aqui-suena";
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 const projectName = process.env.PAGES_PROJECT ?? DEFAULT_PROJECT;
 
 if (!apiBaseUrl) {
   console.error(
     "error: NEXT_PUBLIC_API_BASE_URL is required (the deployed Worker URL).\n" +
-      "       example: NEXT_PUBLIC_API_BASE_URL=https://aqui-suena-api.<subdomain>.workers.dev pnpm deploy:web",
+      "       example: NEXT_PUBLIC_API_BASE_URL=https://aqui-suena.<subdomain>.workers.dev pnpm deploy:web",
   );
   process.exit(1);
 }
