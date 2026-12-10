@@ -1,6 +1,6 @@
 # Spec: ads-display — Aquí Suena (by 17Labs)
 
-> **Status: partial (2026-12-07).** `ads.carousel` ships ranked inventory with the designed empty state, and the shared card renders the flyer (`object-fit: contain`), the conditional delivery chip and the open-status badge, plus a fullscreen `FlyerLightbox` viewer with zoom and download. The card and the "Ver negocio" CTA open the business detail route on web, mobile and desktop; the standalone business-sheet placeholder is superseded. Flyer delivery marks the first carousel image as high fetch priority, starts the ads request and the first flyer download from an inline bootstrap before hydration, and no longer issues a full-size prefetch for adjacent flyers. The approved 5 s auto-advance is unchanged; a later flyer with a larger contained area renews the LCP candidate, so Lighthouse LCP on the landing reflects the rotation rather than the initial flyer download.
+> **Status: partial (2026-12-07).** `ads.carousel` ships ranked inventory with the designed empty state, and the shared card renders the flyer (`object-fit: contain`), the conditional delivery chip and the open-status badge, plus a fullscreen `FlyerLightbox` viewer with zoom, save and share. The card and the "Ver negocio" CTA open the business detail route on web, mobile and desktop; the standalone business-sheet placeholder is superseded. Flyer delivery marks the first carousel image as high fetch priority, starts the ads request and the first flyer download from an inline bootstrap before hydration, and no longer issues a full-size prefetch for adjacent flyers. The approved 5 s auto-advance is unchanged; a later flyer with a larger contained area renews the LCP candidate, so Lighthouse LCP on the landing reflects the rotation rather than the initial flyer download.
 
 ## Objective
 
@@ -75,6 +75,15 @@ Conventions: sheet overlays content but never unmounts the player; carousel auto
   viewer or the 44×44 close button. Native: transparent `Modal` with
   `onRequestClose`. Auto-advance pauses while the viewer is open and a
   navigation drag never opens it.
+- The viewer exposes save and share as separate actions. Native save writes the
+  cached flyer to the photo library through `expo-media-library`; write-only
+  photo access is requested only where the platform requires it (iOS and
+  Android 10 or older), while Android 11+ inserts through MediaStore without a
+  runtime permission. A denied permission shows one alert with an "Open
+  settings" shortcut only when it cannot be requested again. Native share opens
+  the system share sheet with the same cached file through `expo-sharing`. Web
+  keeps a single download action from a blob. Save and share disable together
+  while one is in flight.
 - Zoom range is 1×–3×: both platforms pinch with two fingers and drag to pan;
   web/desktop also uses ctrl/meta + wheel, double click and `+`/`-`/`0`. The
   zoom resets when the viewer closes or the flyer changes, and panning is

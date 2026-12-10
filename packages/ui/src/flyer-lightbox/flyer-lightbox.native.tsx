@@ -1,4 +1,7 @@
-import { downloadFlyer } from "@aqui-suena/ui/flyer-lightbox/download-flyer.native";
+import {
+  saveFlyerToLibrary,
+  shareFlyer,
+} from "@aqui-suena/ui/flyer-lightbox/download-flyer.native";
 import type { FlyerLightboxProps } from "@aqui-suena/ui/flyer-lightbox/flyer-lightbox";
 import { FlyerLightboxMenu } from "@aqui-suena/ui/flyer-lightbox/lightbox-menu";
 import { useLocale } from "@aqui-suena/ui/i18n";
@@ -7,7 +10,7 @@ import { Icon } from "@aqui-suena/ui/shared";
 import type { ZoomableImageHandle } from "@aqui-suena/ui/zoomable-image/types";
 import { ZoomableImage } from "@aqui-suena/ui/zoomable-image/zoomable-image.native";
 import { useEffect, useRef, useState } from "react";
-import { Modal } from "react-native";
+import { Alert, Linking, Modal } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, YStack } from "tamagui";
 
@@ -21,26 +24,58 @@ export function FlyerLightbox({ item, onClose }: FlyerLightboxProps) {
   const insets = useSafeAreaInsets();
   const zoomRef = useRef<ZoomableImageHandle | null>(null);
   const [scale, setScale] = useState(1);
-  const [downloading, setDownloading] = useState(false);
+  const [busy, setBusy] = useState(false);
   const itemId = item?.id ?? null;
 
   useEffect(() => {
     setScale(1);
   }, [itemId]);
 
-  const handleDownload = async (): Promise<void> => {
+  const handleSave = async (): Promise<void> => {
     if (item === null) {
       return;
     }
 
-    setDownloading(true);
+    setBusy(true);
 
     try {
-      await downloadFlyer(item.imageUrl, item.name);
+      const result = await saveFlyerToLibrary(item.imageUrl, item.name);
+
+      if (result.status === "denied") {
+        Alert.alert(
+          dictionary.saveFlyerDeniedTitle,
+          dictionary.saveFlyerDeniedMessage,
+          result.canAskAgain
+            ? undefined
+            : [
+                { text: dictionary.reportCancel, style: "cancel" },
+                {
+                  text: dictionary.openSettings,
+                  onPress: () => void Linking.openSettings(),
+                },
+              ],
+        );
+      }
     } catch (error) {
-      console.error("flyer download failed", error);
+      console.error("flyer save failed", error);
     } finally {
-      setDownloading(false);
+      setBusy(false);
+    }
+  };
+
+  const handleShare = async (): Promise<void> => {
+    if (item === null) {
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      await shareFlyer(item.imageUrl, item.name);
+    } catch (error) {
+      console.error("flyer share failed", error);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -78,11 +113,13 @@ export function FlyerLightbox({ item, onClose }: FlyerLightboxProps) {
           <FlyerLightboxMenu
             scale={scale}
             bottom={insets.bottom + 16}
-            downloading={downloading}
+            busy={busy}
+            saveLabel={dictionary.saveFlyer}
             onZoomIn={() => zoomRef.current?.zoomIn()}
             onZoomOut={() => zoomRef.current?.zoomOut()}
             onReset={() => zoomRef.current?.reset()}
-            onDownload={() => void handleDownload()}
+            onSave={() => void handleSave()}
+            onShare={() => void handleShare()}
           />
           <Button
             testID="flyer-lightbox-close"

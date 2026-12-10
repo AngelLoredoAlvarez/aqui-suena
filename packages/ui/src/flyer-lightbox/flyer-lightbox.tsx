@@ -80,11 +80,12 @@ export function FlyerLightbox({ item, onClose }: FlyerLightboxProps) {
       <FlyerLightboxMenu
         scale={scale}
         bottom={24}
-        downloading={downloading}
+        busy={downloading}
+        saveLabel={dictionary.downloadFlyer}
         onZoomIn={() => zoomRef.current?.zoomIn()}
         onZoomOut={() => zoomRef.current?.zoomOut()}
         onReset={() => zoomRef.current?.reset()}
-        onDownload={() => void handleDownload()}
+        onSave={() => void handleDownload()}
       />
       <Button
         testID="flyer-lightbox-close"

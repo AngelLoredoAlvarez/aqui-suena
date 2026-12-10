@@ -17,6 +17,7 @@ export type IconName =
   | "minus"
   | "reset"
   | "download"
+  | "share"
   | "check"
   | "image"
   | "send"
