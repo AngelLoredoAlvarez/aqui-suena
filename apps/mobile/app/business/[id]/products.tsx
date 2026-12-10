@@ -24,10 +24,9 @@ export default function BusinessProductsRoute() {
   }, [businessId, isWide, router]);
 
   return (
-    <YStack flex={1} bg="bg" pt={isWide ? 0 : insets.top} pb={insets.bottom}>
+    <YStack flex={1} bg="bg" pb={insets.bottom}>
       <BusinessProductsScreen
         businessId={businessId}
-        onBack={() => router.back()}
         onOpenProduct={(productId) => router.push(`/product/${encodeURIComponent(productId)}`)}
       />
     </YStack>

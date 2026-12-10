@@ -17,7 +17,7 @@ export default function ProductScreen() {
   const isWide = width >= 768;
 
   return (
-    <YStack flex={1} bg="bg" pt={isWide ? 0 : insets.top} pb={insets.bottom}>
+    <YStack flex={1} bg="bg" pb={insets.bottom}>
       <ProductDetailScreen
         productId={productId}
         variant={isWide ? "web" : "mobile"}

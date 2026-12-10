@@ -4,7 +4,7 @@ import { BrandMark } from "@aqui-suena/ui/player-landing/components/header/brand
 import { IconButton } from "@aqui-suena/ui/player-landing/components/header/icon-button";
 import { LanguageButton } from "@aqui-suena/ui/player-landing/components/header/language-button";
 import { ThemeToggleButton } from "@aqui-suena/ui/shared/theme-toggle-button";
-import { Button, H1, isWeb, Text, XStack, YStack } from "tamagui";
+import { H1, isWeb, XStack, YStack } from "tamagui";
 
 export type LandingHeaderVariant = "mobile" | "tablet" | "web";
 
@@ -14,7 +14,6 @@ export type LandingHeaderProps = {
   assistantEnabled?: boolean;
   onOpenMenu?: () => void;
   onOpenSearch?: () => void;
-  onOpenMyBusinesses?: () => void;
   onBack?: () => void;
 };
 
@@ -24,7 +23,6 @@ export function LandingHeader({
   assistantEnabled = true,
   onOpenMenu,
   onOpenSearch,
-  onOpenMyBusinesses,
   onBack,
 }: LandingHeaderProps) {
   const { dictionary } = useLocale();
@@ -32,26 +30,32 @@ export function LandingHeader({
   if (variant === "mobile") {
     if (onBack !== undefined) {
       return (
-        <XStack testID="landing-header" width="100%" height={48} px={12} gap={8} items="center">
-          <XStack flex={1} minW={0} gap={10} items="center">
+        <XStack testID="landing-header" width="100%" height={48} px={12} gap={6} items="center">
+          <XStack flex={1} minW={0} gap={6} items="center">
             <IconButton
               testID="landing-back"
               label={dictionary.back}
               icon="chevron-left"
               onPress={onBack}
             />
-            <H1 color="text" fontWeight="700" fontSize={20} m={0} numberOfLines={1}>
-              {dictionary.appTitle}
-            </H1>
+            <IconButton
+              testID="landing-search"
+              label={dictionary.searchBusinessesAria}
+              icon="search"
+              onPress={onOpenSearch}
+            />
           </XStack>
-          <LanguageButton />
-          <ThemeToggleButton />
-          <IconButton
-            testID="landing-menu"
-            label={dictionary.openMenu}
-            icon="menu"
-            onPress={onOpenMenu}
-          />
+          <XStack gap={6} items="center">
+            {assistantEnabled ? <AssistantButton compact onPress={onOpenAssistant} /> : null}
+            <LanguageButton compact />
+            <ThemeToggleButton />
+            <IconButton
+              testID="landing-menu"
+              label={dictionary.openMenu}
+              icon="menu"
+              onPress={onOpenMenu}
+            />
+          </XStack>
         </XStack>
       );
     }
@@ -105,32 +109,23 @@ export function LandingHeader({
         </H1>
       </XStack>
       <XStack gap={8} items="center">
+        {onBack !== undefined ? (
+          <IconButton
+            testID="landing-search"
+            label={dictionary.searchBusinessesAria}
+            icon="search"
+            onPress={onOpenSearch}
+          />
+        ) : null}
         {assistantEnabled ? <AssistantButton compact={false} onPress={onOpenAssistant} /> : null}
         <LanguageButton />
         <ThemeToggleButton />
-        {variant === "web" ? (
-          <Button
-            testID="landing-my-businesses"
-            type="button"
-            aria-label={dictionary.myBusinesses}
-            onPress={onOpenMyBusinesses}
-            height={44}
-            px={18}
-            bg="accent"
-            rounded={999}
-          >
-            <Text color="onAccent" fontWeight="700" fontSize={14}>
-              {dictionary.myBusinesses}
-            </Text>
-          </Button>
-        ) : (
-          <IconButton
-            testID="landing-menu"
-            label={dictionary.openMenu}
-            icon="menu"
-            onPress={onOpenMenu}
-          />
-        )}
+        <IconButton
+          testID="landing-menu"
+          label={dictionary.openMenu}
+          icon="menu"
+          onPress={onOpenMenu}
+        />
       </XStack>
     </XStack>
   );

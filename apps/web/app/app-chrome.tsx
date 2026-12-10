@@ -32,13 +32,12 @@ export function AppChrome({ children }: { children: ReactNode }) {
     variant = "tablet";
   }
   const sharedHeaderVisible = atLeastTablet;
-  const hideHeader =
+  const hideHeader = !sharedHeaderVisible && (pathname === "/search" || pathname === "/assistant");
+  const headerTopPadding =
     !sharedHeaderVisible &&
-    (pathname === "/product" ||
-      pathname === "/business/products" ||
-      pathname === "/search" ||
-      pathname === "/assistant");
-  const headerTopPadding = !sharedHeaderVisible && pathname === "/business" ? 8 : undefined;
+    (pathname === "/business" || pathname === "/business/products" || pathname === "/product")
+      ? 8
+      : undefined;
 
   const goBack = (): void => {
     if (typeof window !== "undefined" && window.history.length > 1) {

@@ -101,14 +101,39 @@ describe("MobileAppHeader", () => {
     expect(router.push).toHaveBeenNthCalledWith(2, "/assistant");
   });
 
-  it.each(["/product/abc", "/business/abc/products", "/search", "/assistant"])(
-    "hides the header on a phone for %s",
+  it.each(["/search", "/assistant"])("hides the header on a phone for %s", (pathname) => {
+    navigation.pathname = pathname;
+
+    const { container } = render(<MobileAppHeader />);
+
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("keeps the phone header on the business products route", () => {
+    navigation.pathname = "/business/abc/products";
+
+    render(<MobileAppHeader />);
+
+    expect(screen.getByTestId("landing-header").getAttribute("data-variant")).toBe("mobile");
+  });
+
+  it("keeps the phone header on the product route", () => {
+    navigation.pathname = "/product/abc";
+
+    render(<MobileAppHeader />);
+
+    expect(screen.getByTestId("landing-header").getAttribute("data-variant")).toBe("mobile");
+  });
+
+  it.each(["/business/abc/products", "/product/abc"])(
+    "adds the designed top margin above the %s header",
     (pathname) => {
+      vi.mocked(useSafeAreaInsets).mockReturnValue({ top: 24, bottom: 0, left: 0, right: 0 });
       navigation.pathname = pathname;
 
-      const { container } = render(<MobileAppHeader />);
+      render(<MobileAppHeader />);
 
-      expect(container.firstChild).toBeNull();
+      expect(screen.getByTestId("header-shell").getAttribute("data-pt")).toBe("32");
     },
   );
 
