@@ -39,16 +39,11 @@ export function AppChrome({ children }: { children: ReactNode }) {
     variant = "tablet";
   }
   const sharedHeaderVisible = atLeastTablet;
-  const hideHeader = !sharedHeaderVisible && (pathname === "/search" || pathname === "/assistant");
+  const hideHeader = !sharedHeaderVisible && pathname === "/search";
+  const hideThemeToggle = !sharedHeaderVisible && pathname === "/assistant";
 
   const compactMenuHeader = !sharedHeaderVisible && pathname === "/menu";
-
-  const headerTopPadding =
-    compactMenuHeader ||
-    (!sharedHeaderVisible &&
-      (pathname === "/business" || pathname === "/business/products" || pathname === "/product"))
-      ? 8
-      : undefined;
+  const headerTopPadding = atLeastWide ? undefined : 8;
 
   const goBack = (): void => {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -78,6 +73,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
               onOpenAssistant={() => router.push("/assistant")}
               onOpenMenu={menu.toggle}
               onBack={goBack}
+              showThemeToggle={!hideThemeToggle}
             />
           ) : (
             <LandingHeaderSkeleton />

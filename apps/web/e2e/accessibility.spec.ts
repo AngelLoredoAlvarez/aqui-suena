@@ -56,13 +56,17 @@ test.describe("tablet search header", () => {
 test.describe("mobile assistant header", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("hides the shared header on the assistant route", async ({ page }) => {
+  test("keeps the shared header on the assistant route without the theme toggle", async ({
+    page,
+  }) => {
     await page.goto("/assistant");
 
     await expect(page.getByTestId("support-chat")).toBeVisible();
-    await expect(page.getByTestId("landing-theme")).toHaveCount(1);
-    await page.waitForTimeout(500);
-    await expect(page.getByTestId("landing-header")).toHaveCount(0);
+    await expect(page.getByTestId("landing-header")).toHaveCount(1);
+    await expect(page.getByTestId("landing-theme")).toHaveCount(0);
+    const header = await page.getByTestId("landing-header").boundingBox();
+
+    expect(header?.y).toBe(8);
   });
 });
 
@@ -75,6 +79,24 @@ test.describe("tablet assistant header", () => {
     await expect(page.getByTestId("support-chat")).toBeVisible();
     await expect(page.getByTestId("landing-theme")).toHaveCount(1);
     await expect(page.getByTestId("landing-header")).toHaveCount(1);
+    const header = await page.getByTestId("landing-header").boundingBox();
+
+    expect(header?.y).toBe(8);
+  });
+});
+
+test.describe("web assistant header", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("keeps the shared header flush on the wide layout", async ({ page }) => {
+    await page.goto("/assistant");
+
+    await expect(page.getByTestId("support-chat")).toBeVisible();
+    await expect(page.getByTestId("landing-theme")).toHaveCount(1);
+    await expect(page.getByTestId("landing-header")).toHaveCount(1);
+    const header = await page.getByTestId("landing-header").boundingBox();
+
+    expect(header?.y).toBe(0);
   });
 });
 

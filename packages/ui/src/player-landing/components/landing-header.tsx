@@ -15,6 +15,7 @@ export type LandingHeaderProps = {
   onOpenMenu?: () => void;
   onOpenSearch?: () => void;
   onBack?: () => void;
+  showThemeToggle?: boolean;
 };
 
 export function LandingHeader({
@@ -24,6 +25,7 @@ export function LandingHeader({
   onOpenMenu,
   onOpenSearch,
   onBack,
+  showThemeToggle = true,
 }: LandingHeaderProps) {
   const { dictionary } = useLocale();
 
@@ -48,7 +50,7 @@ export function LandingHeader({
           <XStack gap={6} items="center">
             {assistantEnabled ? <AssistantButton compact onPress={onOpenAssistant} /> : null}
             <LanguageButton compact />
-            <ThemeToggleButton />
+            {showThemeToggle ? <ThemeToggleButton /> : null}
             <IconButton
               testID="landing-menu"
               label={dictionary.openMenu}
@@ -79,7 +81,7 @@ export function LandingHeader({
         <XStack gap={8} items="center">
           {assistantEnabled ? <AssistantButton compact onPress={onOpenAssistant} /> : null}
           <LanguageButton />
-          <ThemeToggleButton />
+          {showThemeToggle ? <ThemeToggleButton /> : null}
           <IconButton
             testID="landing-menu"
             label={dictionary.openMenu}
@@ -119,7 +121,7 @@ export function LandingHeader({
         ) : null}
         {assistantEnabled ? <AssistantButton compact={false} onPress={onOpenAssistant} /> : null}
         <LanguageButton />
-        <ThemeToggleButton />
+        {showThemeToggle ? <ThemeToggleButton /> : null}
         <IconButton
           testID="landing-menu"
           label={dictionary.openMenu}

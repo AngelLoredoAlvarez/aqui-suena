@@ -75,6 +75,15 @@ describe("LandingHeader", () => {
     expect(screen.queryByTestId("landing-assistant")).toBeNull();
   });
 
+  it("hides the theme toggle when a focused screen asks for it", () => {
+    renderWithProviders(<LandingHeader variant="mobile" showThemeToggle={false} />, {
+      locale: "en",
+    });
+
+    expect(screen.getByTestId("landing-search")).toBeTruthy();
+    expect(screen.queryByTestId("landing-theme")).toBeNull();
+  });
+
   it("renders the web variant with the app title, theme toggle and menu button", () => {
     renderWithProviders(<LandingHeader variant="web" />, { locale: "en" });
 
