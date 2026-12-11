@@ -16,10 +16,3 @@ export function landingTopPadding(position: PlayerCardPosition, isDesktopLayout:
 export function landingShellTopPadding(insetsTop: number, isDesktopLayout: boolean): number {
   return insetsTop + (isDesktopLayout ? 0 : 8);
 }
-
-export function playerSpacing(isWide: boolean, insets: PlayerInsets) {
-  return {
-    paddingTop: (isWide ? 24 : 20) + insets.top,
-    paddingBottom: (isWide ? 24 : 8) + insets.bottom,
-  };
-}

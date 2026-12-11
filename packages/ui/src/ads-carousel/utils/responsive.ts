@@ -1,20 +1,14 @@
+import { pageCanvasWidth } from "@aqui-suena/config/breakpoints";
+
 export type ResponsiveMedia = {
   readonly md: boolean;
   readonly lg: boolean;
   readonly xl: boolean;
 };
 
+// The card fills its column from the wide layout up; below it keeps the phone canvas.
 export function getResponsiveCarouselMaxW(media: ResponsiveMedia): number {
-  if (media.xl) {
-    return 1440;
-  }
-  if (media.lg) {
-    return 1024;
-  }
-  if (media.md) {
-    return 768;
-  }
-  return 390;
+  return pageCanvasWidth(media.md);
 }
 
 export function getResponsiveFlyerWidth(media: ResponsiveMedia): number | undefined {
