@@ -1,5 +1,6 @@
 "use client";
 
+import { MenuDialog, useMenuController } from "@aqui-suena/ui/menu";
 import { PlayerLanding } from "@aqui-suena/ui/player-landing";
 import type { PlayerCardPosition } from "@aqui-suena/ui/state";
 import {
@@ -7,12 +8,21 @@ import {
   savePersistedPlayerCardPosition,
 } from "@aqui-suena/ui/state";
 import { trayBridge } from "@aqui-suena/web/app/tray-bridge";
+import { useViewportAtLeast } from "@aqui-suena/web/app/use-viewport-at-least";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 export default function HomePage() {
   const router = useRouter();
+  const isWide = useViewportAtLeast(768);
   const [initialPosition, setInitialPosition] = useState<PlayerCardPosition | undefined>(undefined);
+
+  const navigate = useCallback((path: string) => router.push(path), [router]);
+  const menu = useMenuController({
+    isOverlay: isWide === true,
+    pathname: "/",
+    onNavigate: navigate,
+  });
 
   useEffect(() => {
     const persistedPosition = loadPersistedPlayerCardPosition(window.localStorage);
@@ -42,14 +52,26 @@ export default function HomePage() {
   );
 
   return (
-    <PlayerLanding
-      trayBridge={trayBridge}
-      onPositionChange={handlePositionChange}
-      initialPosition={initialPosition}
-      recentSearchStore={typeof window === "undefined" ? undefined : window.localStorage}
-      onOpenSearch={handleOpenSearch}
-      onOpenAssistant={handleOpenAssistant}
-      onSelectBusiness={handleSelectBusiness}
-    />
+    <>
+      <PlayerLanding
+        trayBridge={trayBridge}
+        onPositionChange={handlePositionChange}
+        initialPosition={initialPosition}
+        recentSearchStore={typeof window === "undefined" ? undefined : window.localStorage}
+        onOpenSearch={handleOpenSearch}
+        onOpenAssistant={handleOpenAssistant}
+        onOpenMenu={menu.toggle}
+        onSelectBusiness={handleSelectBusiness}
+      />
+      {isWide === true && menu.open ? (
+        <MenuDialog
+          onClose={menu.close}
+          onReport={() => {
+            menu.close();
+            router.push("/report");
+          }}
+        />
+      ) : null}
+    </>
   );
 }

@@ -32,6 +32,7 @@ export function PlayerLanding({
   recentSearchStore,
   onOpenSearch,
   onOpenAssistant,
+  onOpenMenu,
   onSelectBusiness,
 }: {
   trayBridge?: TrayBridge;
@@ -40,6 +41,7 @@ export function PlayerLanding({
   recentSearchStore?: RecentSearchStore;
   onOpenSearch?: () => void;
   onOpenAssistant?: () => void;
+  onOpenMenu?: () => void;
   onSelectBusiness?: (businessId: string) => void;
 }) {
   const [mounted, setMounted] = useState(false);
@@ -182,6 +184,7 @@ export function PlayerLanding({
         variant={headerVariant}
         onOpenSearch={onOpenSearch}
         onOpenAssistant={onOpenAssistant}
+        onOpenMenu={onOpenMenu}
         assistantEnabled={assistantEnabled}
       />
 

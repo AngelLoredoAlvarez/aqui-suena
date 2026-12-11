@@ -23,6 +23,12 @@ const shapes: Record<IconName, ReactNode> = {
       <Path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
     </>
   ),
+  mail: (
+    <>
+      <Rect x={3} y={5} width={18} height={14} rx={2} />
+      <Path d="M3 7l9 6 9-6" />
+    </>
+  ),
   sun: (
     <>
       <Circle cx={12} cy={12} r={4} />
@@ -37,6 +43,12 @@ const shapes: Record<IconName, ReactNode> = {
   "arrow-right": <Path d="M5 12h14M13 6l6 6-6 6" />,
   store: (
     <Path d="M4 9l1-5h14l1 5M4 9v11h16V9M4 9a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 6 0 2.5 2.5 0 0 0 5 0M10 20v-6h4v6" />
+  ),
+  user: (
+    <>
+      <Circle cx={12} cy={8} r={4} />
+      <Path d="M4 21a8 8 0 0 1 16 0" />
+    </>
   ),
   home: (
     <>

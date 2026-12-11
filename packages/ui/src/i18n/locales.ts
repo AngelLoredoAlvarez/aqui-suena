@@ -61,6 +61,14 @@ export type Dictionary = {
   readonly changeLanguage: string;
   readonly languageLabel: string;
   readonly openMenu: string;
+  readonly menuTitle: string;
+  readonly menuBusinessTitle: string;
+  readonly menuBusinessDescription: string;
+  readonly menuLoginTitle: string;
+  readonly menuLoginDescription: string;
+  readonly closeMenu: string;
+  readonly labsTagline: string;
+  readonly labsDescription: string;
   readonly changeTheme: string;
   readonly advertisements: string;
   readonly myBusinesses: string;
@@ -282,6 +290,14 @@ export const es: Dictionary = {
   changeLanguage: "Cambiar idioma",
   languageLabel: "Idioma",
   openMenu: "Abrir menú",
+  menuTitle: "Menú",
+  menuBusinessTitle: "Tengo un negocio",
+  menuBusinessDescription: "Crea tu cuenta y publica tu anuncio",
+  menuLoginTitle: "Iniciar sesión",
+  menuLoginDescription: "Ya tengo una cuenta",
+  closeMenu: "Cerrar menú",
+  labsTagline: "Software a medida",
+  labsDescription: "Creamos apps, sistemas y sitios web a la medida de tu negocio.",
   changeTheme: "Cambiar tema",
   advertisements: "Anuncios",
   myBusinesses: "Mis negocios",
@@ -423,6 +439,14 @@ export const en: Dictionary = {
   changeLanguage: "Change language",
   languageLabel: "Language",
   openMenu: "Open menu",
+  menuTitle: "Menu",
+  menuBusinessTitle: "I have a business",
+  menuBusinessDescription: "Create your account and publish your ad",
+  menuLoginTitle: "Sign in",
+  menuLoginDescription: "I already have an account",
+  closeMenu: "Close menu",
+  labsTagline: "Custom software",
+  labsDescription: "We build apps, systems and websites tailored to your business.",
   changeTheme: "Change theme",
   advertisements: "Advertisements",
   myBusinesses: "My businesses",
