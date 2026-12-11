@@ -120,10 +120,10 @@ test("centers the social button content", async ({ page }) => {
     for (const provider of ["google", "facebook"]) {
       const metrics = await page.evaluate((id) => {
         const button = document.querySelector(`[data-testid="auth-social-${id}"]`);
-        const labelText = id === "google" ? "Continuar con Google" : "Continuar con Facebook";
+        const labelText = button?.getAttribute("aria-label");
         const badgeText = id === "google" ? "G" : "f";
 
-        if (button === null) {
+        if (button === null || labelText === null) {
           return null;
         }
 
@@ -166,21 +166,32 @@ test("keeps the legal notice on one line at phone width", async ({ page }) => {
   await page.goto("/login");
   await expect(page.getByTestId("landing-header")).toBeVisible();
 
-  const metrics = await page.evaluate(() => {
-    const legal = document.querySelector('[data-testid="auth-legal-notice"]');
+  const readMetrics = async () =>
+    page.evaluate(() => {
+      const legal = document.querySelector('[data-testid="auth-legal-notice"]');
 
-    if (legal === null) {
-      return null;
-    }
+      if (legal === null) {
+        return null;
+      }
 
-    const rect = legal.getBoundingClientRect();
+      const rect = legal.getBoundingClientRect();
 
-    return {
-      height: rect.height,
-      scrollWidth: legal.scrollWidth,
-      clientWidth: legal.clientWidth,
-    };
-  });
+      return {
+        height: rect.height,
+        scrollWidth: legal.scrollWidth,
+        clientWidth: legal.clientWidth,
+      };
+    });
+
+  await expect
+    .poll(async () => {
+      const metrics = await readMetrics();
+
+      return metrics !== null && metrics.scrollWidth <= metrics.clientWidth + 1;
+    })
+    .toBe(true);
+
+  const metrics = await readMetrics();
 
   expect(metrics).not.toBeNull();
 
@@ -189,7 +200,6 @@ test("keeps the legal notice on one line at phone width", async ({ page }) => {
   }
 
   expect(metrics.height).toBeLessThanOrEqual(20);
-  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
 });
 
 test("balances the card space above and below", async ({ page }) => {
