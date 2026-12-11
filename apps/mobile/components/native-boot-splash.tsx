@@ -24,7 +24,7 @@ export function NativeBootSplash() {
   const { width } = useWindowDimensions();
   const { wide, logoSize, titleSize, trackWidth, trackMargin, footerBottom, footerSize, markSize } =
     splashLayout(width);
-  const { reduceMotion, cursorVisible, arc, arcAlt, fill, bars } = useBootSplashAnimation();
+  const { reduceMotion, arc, arcAlt, fill, bars } = useBootSplashAnimation();
   const insets = useSafeAreaInsets();
 
   const equalizerBars = zipEqualizerBars(bars);
@@ -136,9 +136,6 @@ export function NativeBootSplash() {
         footerBottom={footerBottom + insets.bottom}
         footerSize={footerSize}
         markSize={markSize}
-        arcOpacity={arcOpacity}
-        reduceMotion={reduceMotion}
-        cursorVisible={cursorVisible}
       />
     </View>
   );

@@ -3,7 +3,6 @@ import { AccessibilityInfo, Animated, Easing } from "react-native";
 
 export interface BootSplashAnimation {
   readonly reduceMotion: boolean;
-  readonly cursorVisible: boolean;
   readonly arc: Animated.Value;
   readonly arcAlt: Animated.Value;
   readonly fill: Animated.Value;
@@ -12,7 +11,6 @@ export interface BootSplashAnimation {
 
 export function useBootSplashAnimation(): BootSplashAnimation {
   const [reduceMotion, setReduceMotion] = useState(false);
-  const [cursorVisible, setCursorVisible] = useState(true);
   const arc = useRef(new Animated.Value(0)).current;
   const arcAlt = useRef(new Animated.Value(0)).current;
   const fill = useRef(new Animated.Value(0.05)).current;
@@ -115,23 +113,8 @@ export function useBootSplashAnimation(): BootSplashAnimation {
     };
   }, [arc, arcAlt, bar1, bar2, bar3, fill, reduceMotion]);
 
-  useEffect(() => {
-    if (reduceMotion) {
-      setCursorVisible(true);
-
-      return;
-    }
-
-    const timer = setInterval(() => {
-      setCursorVisible((visible) => !visible);
-    }, 500);
-
-    return () => clearInterval(timer);
-  }, [reduceMotion]);
-
   return {
     reduceMotion,
-    cursorVisible,
     arc,
     arcAlt,
     fill,

@@ -1,5 +1,6 @@
 "use client";
 
+import { LabsMark } from "@aqui-suena/ui/shared/labs-mark";
 import { useLayoutEffect } from "react";
 
 export function BootSplash() {
@@ -71,49 +72,7 @@ export function BootSplash() {
       </div>
       <div className="boot-splash__by" role="img" aria-label="by 17Labs">
         <span className="boot-splash__by-label">by</span>
-        <span className="boot-splash__by-mark">
-          <svg viewBox="-4 -10 72 72" aria-hidden="true" focusable="false">
-            <g className="boot-splash__code">
-              <path
-                d="M24 6h16M26 6v20L10 54q-2 5 3 5h38q5 0 3-5L38 26V6"
-                fill="none"
-                stroke="#F2F5F7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="4"
-              />
-              <path
-                d="M27 40l-8 8 8 8M37 40l8 8-8 8M34 39l-4 18"
-                fill="none"
-                stroke="#14B8A6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="3.5"
-              />
-            </g>
-            <g
-              className="boot-splash__bits"
-              fill="none"
-              stroke="#14B8A6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="1.6"
-            >
-              <path d="M32.2 -8.5l1.6-1.1v5.2" />
-              <ellipse cx="30.5" cy="-1" rx="1.5" ry="2.2" />
-              <ellipse cx="33.5" cy="12.2" rx="1.5" ry="2.2" />
-              <path d="M29.2 16.3l1.6-1.1v5.2" />
-              <ellipse cx="33.5" cy="23.4" rx="1.5" ry="2.2" />
-              <path d="M29.2 27.5l1.6-1.1v5.2" />
-              <ellipse cx="33.5" cy="34.6" rx="1.5" ry="2.2" />
-            </g>
-          </svg>
-          <span className="boot-splash__wordmark">
-            <strong>17</strong>
-            <span>Labs</span>
-            <i className="boot-splash__cursor" aria-hidden="true" />
-          </span>
-        </span>
+        <LabsMark />
       </div>
     </div>
   );

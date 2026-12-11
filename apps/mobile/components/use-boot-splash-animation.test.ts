@@ -98,17 +98,6 @@ describe("useBootSplashAnimation", () => {
     expect(native.loops).toBe(0);
   });
 
-  it("blinks the cursor only when motion is not reduced", async () => {
-    const { result } = renderHook(() => useBootSplashAnimation());
-    const initial = result.current.cursorVisible;
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(500);
-    });
-
-    expect(result.current.cursorVisible).toBe(!initial);
-  });
-
   it("stops the loops on unmount", () => {
     const { unmount } = renderHook(() => useBootSplashAnimation());
     unmount();
