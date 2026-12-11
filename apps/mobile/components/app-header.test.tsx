@@ -31,16 +31,22 @@ vi.mock("@aqui-suena/ui", () => ({
     onOpenSearch,
     onOpenAssistant,
     onOpenMenu,
+    showThemeToggle,
   }: {
     variant: string;
     onBack?: () => void;
     onOpenSearch?: () => void;
     onOpenAssistant?: () => void;
     onOpenMenu?: () => void;
+    showThemeToggle?: boolean;
   }) =>
     React.createElement(
       "div",
-      { "data-testid": "landing-header", "data-variant": variant },
+      {
+        "data-testid": "landing-header",
+        "data-variant": variant,
+        "data-show-theme-toggle": String(showThemeToggle ?? true),
+      },
       React.createElement("button", { type: "button", onClick: onBack }, "back"),
       React.createElement("button", { type: "button", onClick: onOpenSearch }, "search"),
       React.createElement("button", { type: "button", onClick: onOpenAssistant }, "assistant"),
@@ -173,12 +179,23 @@ describe("MobileAppHeader", () => {
     expect(screen.queryByTestId("menu-dialog")).toBeNull();
   });
 
-  it.each(["/search", "/assistant"])("hides the header on a phone for %s", (pathname) => {
-    navigation.pathname = pathname;
+  it("hides the header on a phone for /search", () => {
+    navigation.pathname = "/search";
 
     const { container } = render(<MobileAppHeader />);
 
     expect(container.firstChild).toBeNull();
+  });
+
+  it("keeps the phone header on the assistant route without the theme toggle", () => {
+    navigation.pathname = "/assistant";
+
+    render(<MobileAppHeader />);
+
+    const header = screen.getByTestId("landing-header");
+
+    expect(header.getAttribute("data-variant")).toBe("mobile");
+    expect(header.getAttribute("data-show-theme-toggle")).toBe("false");
   });
 
   it("keeps the phone header on the business products route", () => {
@@ -197,7 +214,7 @@ describe("MobileAppHeader", () => {
     expect(screen.getByTestId("landing-header").getAttribute("data-variant")).toBe("mobile");
   });
 
-  it.each(["/business/abc/products", "/product/abc"])(
+  it.each(["/business/abc/products", "/product/abc", "/assistant", "/report"])(
     "adds the designed top margin above the %s header",
     (pathname) => {
       vi.mocked(useSafeAreaInsets).mockReturnValue({ top: 24, bottom: 0, left: 0, right: 0 });
@@ -251,13 +268,21 @@ describe("MobileAppHeader", () => {
     expect(screen.getByTestId("landing-header").getAttribute("data-variant")).toBe("web");
   });
 
-  it("applies the safe-area top padding", () => {
+  it("applies the designed top margin on a wide screen", () => {
     vi.mocked(useSafeAreaInsets).mockReturnValue({ top: 24, bottom: 0, left: 0, right: 0 });
+
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+
     navigation.pathname = "/report";
 
     render(<MobileAppHeader />);
 
-    expect(screen.getByTestId("header-shell").getAttribute("data-pt")).toBe("24");
+    expect(screen.getByTestId("header-shell").getAttribute("data-pt")).toBe("32");
   });
 
   it("keeps the tablet header on the assistant route", () => {
@@ -272,6 +297,9 @@ describe("MobileAppHeader", () => {
     render(<MobileAppHeader />);
 
     expect(screen.getByTestId("landing-header").getAttribute("data-variant")).toBe("tablet");
+    expect(screen.getByTestId("landing-header").getAttribute("data-show-theme-toggle")).toBe(
+      "true",
+    );
   });
 
   it("adds the designed top margin above the business detail header", () => {
@@ -283,7 +311,7 @@ describe("MobileAppHeader", () => {
     expect(screen.getByTestId("header-shell").getAttribute("data-pt")).toBe("32");
   });
 
-  it("keeps the extra top margin out of the tablet business detail", () => {
+  it("keeps the designed top margin on the tablet business detail", () => {
     vi.mocked(useSafeAreaInsets).mockReturnValue({ top: 24, bottom: 0, left: 0, right: 0 });
     vi.mocked(useWindowDimensions).mockReturnValue({
       width: 800,
@@ -295,6 +323,6 @@ describe("MobileAppHeader", () => {
 
     render(<MobileAppHeader />);
 
-    expect(screen.getByTestId("header-shell").getAttribute("data-pt")).toBe("24");
+    expect(screen.getByTestId("header-shell").getAttribute("data-pt")).toBe("32");
   });
 });

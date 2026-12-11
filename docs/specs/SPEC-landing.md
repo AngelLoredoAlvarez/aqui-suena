@@ -10,11 +10,14 @@
 > and menu controls, while the landing keeps its own. The business products list
 > and the product detail use the shared header directly; their old title rows and
 > header contact actions are removed. On web mobile and native phones the shared header is
-> shown on the business products list and the product detail, and hidden on `/search`
-> and `/assistant`, where
-> the designs use their own back + business name + section header; the search and
-> assistant screens keep their own back control and absorb the safe-area top
-> inset. Tablet and desktop keep the shared header, with the search icon left
+> shown on the business products list, the product detail and `/assistant`, and hidden on
+> `/search`, where the design uses its own back + search field header; the search screen
+> keeps its own back control and absorbs the safe-area top inset. Every route that renders
+> the shared header keeps the same designed 8 px top margin at phone and tablet widths,
+> including `/report`; the web wide header uses 0 to match the landing. The compact
+> assistant header also omits the theme toggle, and the assistant conversation keeps its own
+> back + title row below it. Tablet and desktop keep the shared header, with the search icon
+> left
 > of the assistant on non-landing routes. The tablet/web
 > sidebar search queries `search.businesses` with a 300 ms debounce and keeps the
 > last five searches locally; the mobile search pill opens the `/search` route
@@ -60,7 +63,10 @@ the directory/carousel is used, and no station screen is introduced.
   its options (Español / English) with an active check. The search icon button
   pushes `/search` on native and web; playback is app-level, so opening the
   search never stops the stream. The theme toggle switches Noche/Brasa from
-  every header and persists on the device.
+  every header except the compact assistant header and persists on the device.
+  The shared header keeps the same designed 8 px top margin on every route that
+  renders it at phone and tablet widths; the web wide header uses 0 to match the
+  landing, and only the landing and `/search` use their own headers.
 - Search screen (`/search`): a back control, the theme toggle and the shared
   search field with a
   300 ms debounce. With an empty term it shows a two-column grid of the ten
@@ -72,6 +78,10 @@ the directory/carousel is used, and no station screen is introduced.
   normal name/category/product search. The search state shows the filter chips,
   status line, result cards and the empty state with a clear action. The
   assistant CTA remains pending with the assistant feature.
+- Assistant screen (`/assistant`): the shared header renders above the chat with
+  back, search, assistant, language and menu controls, without the theme toggle,
+  and keeps the designed 8 px top margin; the conversation keeps its own back +
+  title row and no longer renders a theme toggle.
 - Content: one ads card (flyer, open badge, navigation arrows, name, localized meta, CTA),
   starting 12 px below the header.
 - Player dock: circular play/pause, status/listener line, station selector,
@@ -82,7 +92,8 @@ the directory/carousel is used, and no station screen is introduced.
   12 px gap below the header and the card starts 12 px below the dock, so the
   carousel margins do not grow with the position.
 - Light theme (`Owner`) reuses the same layout with the dock above the card;
-  the theme toggle is available in every header on web and native.
+  the theme toggle is available in every header on web and native except the
+  compact assistant header.
 
 ### Tablet (1024×768) — `TabletLanding`
 

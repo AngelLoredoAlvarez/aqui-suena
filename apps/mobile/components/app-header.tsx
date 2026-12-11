@@ -22,12 +22,10 @@ export function MobileAppHeader() {
   }
 
   const isCompact = width < 768;
-  const isBusinessProducts = pathname.startsWith("/business/") && pathname.endsWith("/products");
-  const isBusinessDetail = pathname.startsWith("/business/") && !isBusinessProducts;
-  const isProductDetail = pathname.startsWith("/product/");
   const isMenu = pathname === "/menu";
   const compactMenuHeader = isCompact && isMenu;
-  const hideHeader = isCompact && (pathname === "/search" || pathname === "/assistant");
+  const hideHeader = isCompact && pathname === "/search";
+  const hideThemeToggle = isCompact && pathname === "/assistant";
 
   if (hideHeader) {
     return null;
@@ -62,22 +60,14 @@ export function MobileAppHeader() {
 
   return (
     <>
-      <YStack
-        bg="bg"
-        pt={
-          insets.top +
-          (isCompact && (isBusinessDetail || isBusinessProducts || isProductDetail || isMenu)
-            ? 8
-            : 0)
-        }
-        pb={compactMenuHeader ? 12 : 0}
-      >
+      <YStack bg="bg" pt={insets.top + 8} pb={compactMenuHeader ? 12 : 0}>
         <LandingHeader
           variant={variant}
           onOpenSearch={() => router.push("/search")}
           onOpenAssistant={() => router.push("/assistant")}
           onOpenMenu={openMenu}
           onBack={goBack}
+          showThemeToggle={!hideThemeToggle}
         />
       </YStack>
       {!isCompact && menuOpen ? (

@@ -70,7 +70,7 @@ export default function AssistantScreen() {
         flex={1}
         minH={0}
         bg="bg"
-        pt={mobileScreenTopPadding(insets.top, isCompact)}
+        pt={mobileScreenTopPadding(insets.top, false)}
         pb={keyboardVisible ? 0 : insets.bottom + 16}
       >
         {isCompact ? (

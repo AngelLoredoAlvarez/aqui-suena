@@ -76,7 +76,7 @@ the safe-area content:
 
 ```tsx
 <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-  <YStack flex={1} minH={0} bg="bg" pt={insets.top + 8} pb={insets.bottom + 16}>
+  <YStack flex={1} minH={0} bg="bg" pt={mobileScreenTopPadding(insets.top, false)} pb={insets.bottom + 16}>
     <SupportChatScreen ... />
   </YStack>
 </KeyboardAvoidingView>
@@ -86,6 +86,9 @@ Rules:
 
 - The wrapper owns the keyboard offset; `keyboardVerticalOffset` is `0` while
   the native stack header is hidden.
+- The shared app header renders on `/assistant` and owns the safe-area top
+  inset; the route keeps the designed 8 px top padding
+  (`mobileScreenTopPadding(insets.top, false)`).
 - The route `YStack` sets `minH={0}` so the flex column can shrink; without it
   the content overflows under the keyboard on shorter screens.
 - If a navigation header is introduced later, pass `useHeaderHeight()` as

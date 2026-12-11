@@ -25,8 +25,9 @@ questions that name a weekday return that day's schedule instead of the
 current-open state.
 The router and the web/mobile assistant UI are live for unauthenticated
 listeners. Native tablets render the wide layout with the sidebar search and
-business list plus the chat panel; phones keep the full-width screen with the
-search above the chat. The multimodal media-retrieval section
+business list plus the chat panel; phones keep the full-width screen under the
+shared app header, with the search above the chat and no theme toggle in the
+assistant header. The multimodal media-retrieval section
 below is a historical design note and its 512-dimension and AI Search
 assumptions are not current; the
 listener image-query section is implemented (T10) and keeps its original design
