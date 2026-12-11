@@ -18,7 +18,7 @@ export function AuthLegalNotice({
         testID="auth-legal-notice"
         text={legalText}
         maxFontSize={12}
-        minFontSize={10}
+        minFontSize={9}
         color="muted"
         textAlign="center"
       >
