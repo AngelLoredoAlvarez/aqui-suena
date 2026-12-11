@@ -1,4 +1,10 @@
 import { animations } from "@aqui-suena/config/animations";
+import {
+  BREAKPOINT_LG,
+  BREAKPOINT_MD,
+  BREAKPOINT_XL,
+  BREAKPOINT_XXL,
+} from "@aqui-suena/config/breakpoints";
 import { defaultConfig } from "@tamagui/config/v5";
 import { createTamagui } from "tamagui";
 
@@ -107,9 +113,24 @@ const brasaTheme = {
   categoryComputing: nocheBrasa.brasaCategoryComputing,
 } as const;
 
+const mediaQueryForceNonOverlap = 0.02;
+
+const appMedia = {
+  ...defaultConfig.media,
+  md: { minWidth: BREAKPOINT_MD },
+  lg: { minWidth: BREAKPOINT_LG },
+  xl: { minWidth: BREAKPOINT_XL },
+  xxl: { minWidth: BREAKPOINT_XXL },
+  "max-md": { maxWidth: BREAKPOINT_MD - mediaQueryForceNonOverlap },
+  "max-lg": { maxWidth: BREAKPOINT_LG - mediaQueryForceNonOverlap },
+  "max-xl": { maxWidth: BREAKPOINT_XL - mediaQueryForceNonOverlap },
+  "max-xxl": { maxWidth: BREAKPOINT_XXL - mediaQueryForceNonOverlap },
+} as const;
+
 const tamaguiConfig = createTamagui({
   ...defaultConfig,
   animations,
+  media: appMedia,
   tokens: {
     ...defaultConfig.tokens,
     color: {
