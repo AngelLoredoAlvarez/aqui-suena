@@ -1,10 +1,11 @@
 import { deviceFontScale } from "@aqui-suena/ui/shared/utils/device-font-scale";
 import { fitNameFontSize } from "@aqui-suena/ui/shared/utils/fit-name-font-size";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { isWeb, type TamaguiTextElement, Text } from "tamagui";
 
 export function FittedText({
   text,
+  children,
   maxFontSize,
   minFontSize,
   color,
@@ -16,6 +17,7 @@ export function FittedText({
   textDecorationLine,
 }: {
   text: string;
+  children?: ReactNode;
   maxFontSize: number;
   minFontSize: number;
   color: "text" | "muted" | "onAccent" | "accent" | "ok" | "error";
@@ -71,7 +73,7 @@ export function FittedText({
       minW={0}
       onLayout={isWeb ? undefined : (event) => setWidth(event.nativeEvent.layout.width)}
     >
-      {text}
+      {children ?? text}
     </Text>
   );
 }

@@ -1,6 +1,32 @@
 export type { AdsCarouselItem, AdsCarouselProps } from "@aqui-suena/ui/ads-carousel";
 export { AdsCarousel } from "@aqui-suena/ui/ads-carousel";
 export {
+  AuthAlert,
+  AuthDivider,
+  AuthLegalNotice,
+  AuthLinkButton,
+  AuthOtpInput,
+  AuthPasswordField,
+  AuthScreenLayout,
+  AuthScrollView,
+  AuthSubmitButton,
+  AuthSuccessPanel,
+  type AuthTab,
+  AuthTabs,
+  AuthTextField,
+  type AuthVariant,
+  ForgotPasswordScreen,
+  type LoginError,
+  LoginScreen,
+  PasswordUpdatedScreen,
+  RecoverySentScreen,
+  RegisterScreen,
+  ResetPasswordScreen,
+  SocialAuthButtons,
+  type VerifyEmailError,
+  VerifyEmailScreen,
+} from "@aqui-suena/ui/auth";
+export {
   BusinessDetailLoading,
   BusinessDetailScreen,
   type BusinessDetailScreenProps,

@@ -36,6 +36,29 @@ describe("i18n contract", () => {
     expect(getDictionary(undefined).pause).toBe(es.pause);
   });
 
+  it("ships the auth translations in both locales", () => {
+    expect(es.signIn).toBe("Iniciar sesión");
+    expect(en.signIn).toBe("Sign in");
+    expect(es.createAccount).toBe("Crear cuenta");
+    expect(en.createAccount).toBe("Create account");
+    expect(es.emailLabel).toBe("Correo");
+    expect(en.emailLabel).toBe("Email");
+    expect(es.passwordLabel).toBe("Contraseña");
+    expect(en.passwordLabel).toBe("Password");
+    expect(es.showPassword).toBe("Mostrar contraseña");
+    expect(en.showPassword).toBe("Show password");
+    expect(es.hidePassword).toBe("Ocultar contraseña");
+    expect(en.hidePassword).toBe("Hide password");
+    expect(es.forgotPassword).toBe("¿Olvidaste tu contraseña?");
+    expect(en.forgotPassword).toBe("Forgot your password?");
+    expect(es.invalidCredentials).toContain("Correo o contraseña incorrectos");
+    expect(en.invalidCredentials).toContain("Incorrect email or password");
+    expect(es.codeSentTo("hola@example.com")).toContain("hola@example.com");
+    expect(en.codeSentTo("hola@example.com")).toContain("hola@example.com");
+    expect(es.otpDigitLabel(3)).toBe("Dígito 3");
+    expect(en.otpDigitLabel(3)).toBe("Digit 3");
+  });
+
   it("ships spot translations", () => {
     expect(es.playing).toBe("Reproduciendo");
     expect(en.playing).toBe("Playing");

@@ -18,6 +18,18 @@ describe("Icon", () => {
     expect(svg?.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("renders the password visibility icons", () => {
+    for (const name of ["eye", "eye-off"] as const) {
+      cleanup();
+
+      const { container } = renderWithProviders(<Icon name={name} />);
+      const svg = container.querySelector("svg");
+
+      expect(svg).not.toBeNull();
+      expect(svg?.querySelectorAll("path").length).toBeGreaterThan(0);
+    }
+  });
+
   it("applies the requested size", () => {
     const { container } = renderWithProviders(<Icon name="menu" size={22} />);
 

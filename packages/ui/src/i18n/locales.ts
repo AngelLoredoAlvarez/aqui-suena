@@ -150,6 +150,55 @@ export type Dictionary = {
   readonly pricesInMxn: string;
   readonly assistantImageAttached: string;
   readonly assistantRemoveImage: string;
+  readonly signIn: string;
+  readonly createAccount: string;
+  readonly emailLabel: string;
+  readonly passwordLabel: string;
+  readonly confirmPasswordLabel: string;
+  readonly showPassword: string;
+  readonly hidePassword: string;
+  readonly continueWithGoogle: string;
+  readonly continueWithFacebook: string;
+  readonly orWithEmail: string;
+  readonly forgotPassword: string;
+  readonly signingIn: string;
+  readonly creatingAccount: string;
+  readonly savingPassword: string;
+  readonly emailUsageHint: string;
+  readonly invalidCredentials: string;
+  readonly tooManyAttempts: string;
+  readonly tryAgainIn: (time: string) => string;
+  readonly verifyEmailTitle: string;
+  readonly enterCode: string;
+  readonly codeSentTo: (email: string) => string;
+  readonly codeSentToShort: (email: string) => string;
+  readonly resendCodeIn: (time: string) => string;
+  readonly resendCode: string;
+  readonly verifyAction: string;
+  readonly codeInvalid: string;
+  readonly codeExpired: string;
+  readonly sendNewCode: string;
+  readonly recoverPasswordTitle: string;
+  readonly recoverIntro: string;
+  readonly sendCode: string;
+  readonly checkEmailTitle: string;
+  readonly checkEmailBody: (email: string) => string;
+  readonly enterCodeAction: string;
+  readonly newPasswordTitle: string;
+  readonly newPasswordHeading: string;
+  readonly newPasswordIntro: string;
+  readonly savePassword: string;
+  readonly passwordUpdatedTitle: string;
+  readonly passwordUpdatedBody: string;
+  readonly authTermsPrefix: string;
+  readonly authTermsConjunction: string;
+  readonly authTermsSuffix: string;
+  readonly requiredField: string;
+  readonly invalidEmail: string;
+  readonly passwordTooShort: (minimum: number) => string;
+  readonly passwordMismatch: string;
+  readonly codeRequired: string;
+  readonly otpDigitLabel: (index: number) => string;
 };
 
 const categoryLabelsEs: Readonly<Record<string, string>> = {
@@ -381,6 +430,59 @@ export const es: Dictionary = {
   pricesInMxn: "Precios en MXN",
   assistantImageAttached: "Imagen adjunta",
   assistantRemoveImage: "Quitar imagen",
+  signIn: "Iniciar sesión",
+  createAccount: "Crear cuenta",
+  emailLabel: "Correo",
+  passwordLabel: "Contraseña",
+  confirmPasswordLabel: "Confirmar contraseña",
+  showPassword: "Mostrar contraseña",
+  hidePassword: "Ocultar contraseña",
+  continueWithGoogle: "Continuar con Google",
+  continueWithFacebook: "Continuar con Facebook",
+  orWithEmail: "o con tu correo",
+  forgotPassword: "¿Olvidaste tu contraseña?",
+  signingIn: "Iniciando sesión…",
+  creatingAccount: "Creando cuenta…",
+  savingPassword: "Guardando…",
+  emailUsageHint: "Usaremos tu correo para iniciar sesión y recuperar tu cuenta.",
+  invalidCredentials: "Correo o contraseña incorrectos. Revisa tus datos e intenta de nuevo.",
+  tooManyAttempts:
+    "Demasiados intentos. Por seguridad, espera para volver a intentar. También puedes recuperar tu contraseña.",
+  tryAgainIn: (time: string) => `Intentar de nuevo en ${time}`,
+  verifyEmailTitle: "Verifica tu correo",
+  enterCode: "Ingresa el código",
+  codeSentTo: (email: string) =>
+    `Enviamos un código de 6 dígitos a ${email}. Vence en 10 minutos y solo funciona una vez.`,
+  codeSentToShort: (email: string) => `Enviamos un código de 6 dígitos a ${email}.`,
+  resendCodeIn: (time: string) => `Reenviar código en ${time}`,
+  resendCode: "Reenviar código",
+  verifyAction: "Verificar",
+  codeInvalid: "El código no es correcto. Inténtalo de nuevo.",
+  codeExpired: "El código venció. Solicita uno nuevo; cada código solo funciona una vez.",
+  sendNewCode: "Enviar código nuevo",
+  recoverPasswordTitle: "Recuperar contraseña",
+  recoverIntro:
+    "Te enviaremos un código de 6 dígitos para restablecerla. Vence en 10 minutos y solo funciona una vez.",
+  sendCode: "Enviar código",
+  checkEmailTitle: "Revisa tu correo",
+  checkEmailBody: (email: string) =>
+    `Enviamos un código a ${email}. Escríbelo en la siguiente pantalla.`,
+  enterCodeAction: "Ingresar código",
+  newPasswordTitle: "Nueva contraseña",
+  newPasswordHeading: "Crea una contraseña nueva",
+  newPasswordIntro: "Código verificado. Elige tu nueva contraseña.",
+  savePassword: "Guardar contraseña",
+  passwordUpdatedTitle: "Contraseña actualizada",
+  passwordUpdatedBody: "Ya puedes iniciar sesión con tu nueva contraseña.",
+  authTermsPrefix: "Al continuar aceptas los ",
+  authTermsConjunction: " y el ",
+  authTermsSuffix: ".",
+  requiredField: "Este campo es obligatorio.",
+  invalidEmail: "Escribe un correo válido.",
+  passwordTooShort: (minimum: number) => `La contraseña debe tener al menos ${minimum} caracteres.`,
+  passwordMismatch: "Las contraseñas no coinciden.",
+  codeRequired: "Escribe el código de 6 dígitos.",
+  otpDigitLabel: (index: number) => `Dígito ${index}`,
 };
 
 export const en: Dictionary = {
@@ -529,6 +631,58 @@ export const en: Dictionary = {
   pricesInMxn: "Prices in MXN",
   assistantImageAttached: "Image attached",
   assistantRemoveImage: "Remove image",
+  signIn: "Sign in",
+  createAccount: "Create account",
+  emailLabel: "Email",
+  passwordLabel: "Password",
+  confirmPasswordLabel: "Confirm password",
+  showPassword: "Show password",
+  hidePassword: "Hide password",
+  continueWithGoogle: "Continue with Google",
+  continueWithFacebook: "Continue with Facebook",
+  orWithEmail: "or with your email",
+  forgotPassword: "Forgot your password?",
+  signingIn: "Signing in…",
+  creatingAccount: "Creating account…",
+  savingPassword: "Saving…",
+  emailUsageHint: "We'll use your email to sign in and recover your account.",
+  invalidCredentials: "Incorrect email or password. Check your details and try again.",
+  tooManyAttempts:
+    "Too many attempts. For security, wait before trying again. You can also recover your password.",
+  tryAgainIn: (time: string) => `Try again in ${time}`,
+  verifyEmailTitle: "Verify your email",
+  enterCode: "Enter the code",
+  codeSentTo: (email: string) =>
+    `We sent a 6-digit code to ${email}. It expires in 10 minutes and works only once.`,
+  codeSentToShort: (email: string) => `We sent a 6-digit code to ${email}.`,
+  resendCodeIn: (time: string) => `Resend code in ${time}`,
+  resendCode: "Resend code",
+  verifyAction: "Verify",
+  codeInvalid: "The code is incorrect. Try again.",
+  codeExpired: "The code expired. Request a new one; each code works only once.",
+  sendNewCode: "Send new code",
+  recoverPasswordTitle: "Recover password",
+  recoverIntro:
+    "We'll send you a 6-digit code to reset it. It expires in 10 minutes and works only once.",
+  sendCode: "Send code",
+  checkEmailTitle: "Check your email",
+  checkEmailBody: (email: string) => `We sent a code to ${email}. Enter it on the next screen.`,
+  enterCodeAction: "Enter code",
+  newPasswordTitle: "New password",
+  newPasswordHeading: "Create a new password",
+  newPasswordIntro: "Code verified. Choose your new password.",
+  savePassword: "Save password",
+  passwordUpdatedTitle: "Password updated",
+  passwordUpdatedBody: "You can now sign in with your new password.",
+  authTermsPrefix: "By continuing you accept the ",
+  authTermsConjunction: " and the ",
+  authTermsSuffix: ".",
+  requiredField: "This field is required.",
+  invalidEmail: "Enter a valid email.",
+  passwordTooShort: (minimum: number) => `Password must be at least ${minimum} characters.`,
+  passwordMismatch: "Passwords do not match.",
+  codeRequired: "Enter the 6-digit code.",
+  otpDigitLabel: (index: number) => `Digit ${index}`,
 };
 
 export const defaultLocale: SupportedLocale = "es";
