@@ -209,7 +209,16 @@ is searched and returns untouched. Directory detail routes (`/business`,
 `/product`), the assistant (`/assistant`), contact actions and report content
 (`/report`) are built on web and mobile, and the landing links open them. The
 header menu opens the phone menu screen (`/menu`) or the tablet/desktop dialog;
-its report action routes to `/report`.
+its report action routes to `/report`. Authentication forms ship as shared UI on
+web and mobile: `/login`, `/register`, `/verify-email`, `/forgot-password`,
+`/recovery-sent`, `/reset-password` and `/password-updated` render the shared
+header and the persistent player dock; credential submission remains a provider
+seam (see `docs/specs/SPEC-auth-forms.md`). Their cards follow the design widths
+per breakpoint (register pairs email and password on tablet) and stay centered
+between the header and the player dock, which shares the header's centered
+1440 px canvas and side margins. The Google and Facebook buttons center the badge and label as one group, the legal notice shrinks to one line on phones, and the auth scroll area uses the shared auto-hiding scrollbar. The menu's "Tengo un negocio" and "Iniciar sesión" actions navigate
+to `/register` and `/login` on every surface (landing overlay, shared header
+dialog and phone menu screen).
 
 ## 🚀 Web performance
 
@@ -244,6 +253,7 @@ The carousel keeps its approved 5 s auto-advance. Lighthouse LCP on the landing 
 | `docs/specs/SPEC-support-reply-formatting.md`     | Plain-text answer formatting: paragraphs, bullets and Markdown removal |
 | `docs/specs/SPEC-native-keyboard-handling.md`     | Native text inputs above the software keyboard                         |
 | `docs/specs/SPEC-support-media-context.md`        | Chatbot media context: flyers, work photos, product photos             |
+| `docs/specs/SPEC-auth-forms.md`                   | Login, signup, verification and password-recovery forms                |
 | `CAPABILITY-MAP.md`                               | Module map                                                             |
 | `odd/tasks/`                                      | Per-task execution trackers                                            |
 | `odd/tasks/backlog.md`                            | Cross-feature TODO list                                                |
@@ -257,9 +267,11 @@ The carousel keeps its approved 5 s auto-advance. Lighthouse LCP on the landing 
 - **Environments**: staging only (Worker + D1 + R2 + Pages). Production has no deployment, no company CSD and no payment provider, so production-only work is not tracked here.
 - **Proven on staging**: media round trip (presign → R2 → confirm → list → delete), account provisioning on a first request, account deletion with fiscal tombstone, CFDI issuing through the sandbox PAC, delivery by email with both attachments, invoice history with signed downloads, cancellation with motive `03`, the fifteen-minute cancellation sweep firing on its own, one-off Conekta charges (card, cash, SPEI) with the renewal scheduler, and cancellation with motive `01` (substitution).
 - **Not proven anywhere**: archiving a _real_ acuse (the sandbox returns a canned one, which the code now rejects), receiver acceptance or rejection, and the positive ficta.
-- **Not built**: signup and verification, owner portal, push notifications, and offline handling.
+- **Not built**: the signup/verification provider flow, owner portal, push notifications, and offline handling. The authentication screens and their validation ship as UI with a provider seam.
 
 ### History
+
+- **Authentication forms (2026-12-11)**: shared login, signup, email-verification and password-recovery screens ship in `packages/ui/src/auth` with fitted field and action labels, responsive phone/tablet/web composition and pure validation. Web and mobile expose `/login`, `/register`, `/verify-email`, `/forgot-password`, `/recovery-sent`, `/reset-password` and `/password-updated`, each with the shared header and the persistent player dock. Credential submission and social sign-in remain provider seams. See `docs/specs/SPEC-auth-forms.md`.
 
 The radio-playback MVP is done and published to main (scaffold, UI foundation, status API mock, player core, PlayerCard, web + native autoplay, headed e2e, visual design). The stack now matches the T4 Stack (Hono, Valibot, D1/SQLite, ts-pattern, jotai, Supabase; Million.js/PattyCake deferred — webpack-only, Turbopack-incompatible; revisit if compatible options emerge). Business-plan documentation now defines three tiers — Comunidad, Oficios & Servicios, and Comercios & Catálogo — fully implemented; the previous FREE/PREMIUM track is historical. New features tracked with their specs:
 

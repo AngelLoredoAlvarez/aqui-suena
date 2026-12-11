@@ -6,6 +6,10 @@ export { MenuContent, type MenuContentProps } from "@aqui-suena/ui/menu/componen
 export { MenuDialog, type MenuDialogProps } from "@aqui-suena/ui/menu/components/menu-dialog";
 export { MenuScreen, type MenuScreenProps } from "@aqui-suena/ui/menu/components/menu-screen";
 export {
+  createMenuAuthActions,
+  type MenuAuthActions,
+} from "@aqui-suena/ui/menu/menu-actions";
+export {
   type MenuController,
   type UseMenuControllerOptions,
   useMenuController,

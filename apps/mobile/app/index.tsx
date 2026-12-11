@@ -1,6 +1,6 @@
 import { NativeBootSplash } from "@aqui-suena/mobile/components/native-boot-splash";
 import { PlayerLanding } from "@aqui-suena/ui";
-import { MenuDialog, useMenuController } from "@aqui-suena/ui/menu";
+import { createMenuAuthActions, MenuDialog, useMenuController } from "@aqui-suena/ui/menu";
 import type { PlayerCardPosition } from "@aqui-suena/ui/state";
 import {
   loadPersistedPlayerCardPositionAsync,
@@ -19,10 +19,16 @@ export default function Index() {
   const [booted, setBooted] = useState(false);
   const [initialPosition, setInitialPosition] = useState<PlayerCardPosition | undefined>(undefined);
   const isWide = width >= 768;
+
   const menu = useMenuController({
     isOverlay: isWide,
     pathname: "/",
     onNavigate: (path) => router.push(path),
+  });
+
+  const menuAuth = createMenuAuthActions({
+    push: (path) => router.push(path),
+    close: menu.close,
   });
 
   useEffect(() => {
@@ -76,6 +82,8 @@ export default function Index() {
       {isWide && menu.open ? (
         <MenuDialog
           onClose={menu.close}
+          onCreateAccount={menuAuth.onCreateAccount}
+          onLogin={menuAuth.onLogin}
           onReport={() => {
             menu.close();
             router.push("/report");

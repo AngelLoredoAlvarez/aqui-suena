@@ -15,11 +15,49 @@ vi.mock("tamagui", () => ({
 }));
 
 vi.mock("@aqui-suena/ui/menu", () => ({
-  MenuScreen: ({ onReport }: { onReport: () => void }) =>
+  createMenuAuthActions: ({
+    push,
+    close,
+  }: {
+    push: (path: string) => void;
+    close?: () => void;
+  }) => ({
+    onCreateAccount: () => {
+      close?.();
+      push("/register");
+    },
+    onLogin: () => {
+      close?.();
+      push("/login");
+    },
+  }),
+  MenuScreen: ({
+    onReport,
+    onCreateAccount,
+    onLogin,
+  }: {
+    onReport: () => void;
+    onCreateAccount?: () => void;
+    onLogin?: () => void;
+  }) =>
     React.createElement(
-      "button",
-      { type: "button", "data-testid": "menu-report", onClick: onReport },
-      "report",
+      "div",
+      null,
+      React.createElement(
+        "button",
+        { type: "button", "data-testid": "menu-report", onClick: onReport },
+        "report",
+      ),
+      React.createElement(
+        "button",
+        { type: "button", "data-testid": "menu-business", onClick: onCreateAccount },
+        "business",
+      ),
+      React.createElement(
+        "button",
+        { type: "button", "data-testid": "menu-login", onClick: onLogin },
+        "login",
+      ),
     ),
 }));
 
@@ -36,5 +74,21 @@ describe("MenuRoute", () => {
     fireEvent.click(screen.getByTestId("menu-report"));
 
     expect(router.push).toHaveBeenCalledWith("/report");
+  });
+
+  it("opens sign in from the menu", () => {
+    render(<MenuRoute />);
+
+    fireEvent.click(screen.getByTestId("menu-login"));
+
+    expect(router.push).toHaveBeenCalledWith("/login");
+  });
+
+  it("opens registration from the menu", () => {
+    render(<MenuRoute />);
+
+    fireEvent.click(screen.getByTestId("menu-business"));
+
+    expect(router.push).toHaveBeenCalledWith("/register");
   });
 });

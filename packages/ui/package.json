@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./package.json": "./package.json",
     "./ads-carousel": "./src/ads-carousel/index.ts",
+    "./auth": "./src/auth/index.ts",
     "./drivers": "./src/drivers/index.ts",
     "./i18n": "./src/i18n/index.ts",
     "./player-card": "./src/player-card/index.ts",

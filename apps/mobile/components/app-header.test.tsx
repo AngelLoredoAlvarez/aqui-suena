@@ -55,12 +55,40 @@ vi.mock("@aqui-suena/ui", () => ({
 }));
 
 vi.mock("@aqui-suena/ui/menu", () => ({
-  MenuDialog: ({ onClose, onReport }: { onClose: () => void; onReport: () => void }) =>
+  createMenuAuthActions: ({
+    push,
+    close,
+  }: {
+    push: (path: string) => void;
+    close?: () => void;
+  }) => ({
+    onCreateAccount: () => {
+      close?.();
+      push("/register");
+    },
+    onLogin: () => {
+      close?.();
+      push("/login");
+    },
+  }),
+  MenuDialog: ({
+    onClose,
+    onReport,
+    onCreateAccount,
+    onLogin,
+  }: {
+    onClose: () => void;
+    onReport: () => void;
+    onCreateAccount?: () => void;
+    onLogin?: () => void;
+  }) =>
     React.createElement(
       "div",
       { "data-testid": "menu-dialog" },
       React.createElement("button", { type: "button", onClick: onClose }, "close-menu"),
       React.createElement("button", { type: "button", onClick: onReport }, "report-menu"),
+      React.createElement("button", { type: "button", onClick: onCreateAccount }, "business-menu"),
+      React.createElement("button", { type: "button", onClick: onLogin }, "login-menu"),
     ),
 }));
 
@@ -176,6 +204,28 @@ describe("MobileAppHeader", () => {
     fireEvent.click(screen.getByText("report-menu"));
 
     expect(router.push).toHaveBeenCalledWith("/report");
+    expect(screen.queryByTestId("menu-dialog")).toBeNull();
+  });
+
+  it("opens sign in and registration from the tablet menu", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    navigation.pathname = "/business/abc";
+
+    render(<MobileAppHeader />);
+
+    fireEvent.click(screen.getByText("menu"));
+    fireEvent.click(screen.getByText("login-menu"));
+    expect(router.push).toHaveBeenCalledWith("/login");
+    expect(screen.queryByTestId("menu-dialog")).toBeNull();
+
+    fireEvent.click(screen.getByText("menu"));
+    fireEvent.click(screen.getByText("business-menu"));
+    expect(router.push).toHaveBeenCalledWith("/register");
     expect(screen.queryByTestId("menu-dialog")).toBeNull();
   });
 

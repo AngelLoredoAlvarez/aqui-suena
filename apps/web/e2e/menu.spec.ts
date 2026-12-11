@@ -185,6 +185,17 @@ test.describe("mobile menu", () => {
     await page.waitForURL("**/report**");
   });
 
+  test("opens sign in and registration from the phone menu", async ({ page }) => {
+    await page.goto("/menu");
+
+    await page.getByTestId("menu-login").click();
+    await page.waitForURL("**/login");
+
+    await page.goto("/menu");
+    await page.getByTestId("menu-business").click();
+    await page.waitForURL("**/register");
+  });
+
   test("opens the menu screen from a business header", async ({ page }) => {
     await page.goto("/business?id=biz-casa");
 
@@ -228,6 +239,19 @@ test.describe("narrow phone menu", () => {
 
 test.describe("tablet menu", () => {
   test.use({ viewport: { width: 1024, height: 768 } });
+
+  test("opens sign in and registration from the tablet menu", async ({ page }) => {
+    await page.goto("/");
+
+    await page.getByTestId("landing-menu").click();
+    await page.getByTestId("menu-login").click();
+    await page.waitForURL("**/login");
+
+    await page.goto("/");
+    await page.getByTestId("landing-menu").click();
+    await page.getByTestId("menu-business").click();
+    await page.waitForURL("**/register");
+  });
 
   test("opens the tablet menu as an overlay and closes it", async ({ page }, testInfo) => {
     const copy = copyOf(testInfo.project.name);

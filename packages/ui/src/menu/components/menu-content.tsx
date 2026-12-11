@@ -5,7 +5,7 @@ import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
 import { Button, XStack, YStack } from "tamagui";
 
 export type MenuContentProps = {
-  readonly onBusiness?: () => void;
+  readonly onCreateAccount?: () => void;
   readonly onLogin?: () => void;
   readonly onPrivacy?: () => void;
   readonly onTerms?: () => void;
@@ -13,7 +13,7 @@ export type MenuContentProps = {
 };
 
 export function MenuContent({
-  onBusiness,
+  onCreateAccount,
   onLogin,
   onPrivacy,
   onTerms,
@@ -34,7 +34,7 @@ export function MenuContent({
         testID="menu-business"
         type="button"
         aria-label={dictionary.menuBusinessTitle}
-        onPress={onBusiness}
+        onPress={onCreateAccount}
         minH={60}
         px={14}
         gap={12}

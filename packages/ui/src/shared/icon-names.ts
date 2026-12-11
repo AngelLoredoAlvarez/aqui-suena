@@ -4,6 +4,8 @@ export type IconName =
   | "sparkles"
   | "globe"
   | "mail"
+  | "eye"
+  | "eye-off"
   | "sun"
   | "moon"
   | "menu"
