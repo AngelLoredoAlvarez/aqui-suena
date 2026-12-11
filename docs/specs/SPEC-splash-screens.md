@@ -42,6 +42,7 @@ The source is `docs/designs/tokens.md` (local design reference; not committed). 
 - Cursor: `.cur`, `blink 1 s steps(1) infinite`.
 - Splash theme: dark `--sf2 #2C3E52`, `--tl #14B8A6`, `--tt #5EEAD4`; light `--sf2 #DDD5C9`, `--tl`/`--tt #0B7A63`.
 - Reduced motion: all six animations off; the fill stays at `40%`; the rest renders in its static frame.
+- The 17 Labs terminal mark is shared by the splash and the menu's 17 Labs card on web and native. The web mark keeps the CSS keyframes; the native mark runs the same `Animated` bits and cursor loop and respects reduced motion. The menu card passes the design's per-theme logo palette (`lg1`..`lg4`); the splash keeps the fixed dark palette.
 
 ## Timing policy
 

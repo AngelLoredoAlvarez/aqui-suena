@@ -3,6 +3,7 @@
 import Index from "@aqui-suena/mobile/app/index";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
+import { useWindowDimensions } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const ui = vi.hoisted(() => ({
@@ -20,12 +21,14 @@ vi.mock("@aqui-suena/ui", () => ({
     onPositionChange,
     onOpenSearch,
     onOpenAssistant,
+    onOpenMenu,
     onSelectBusiness,
   }: {
     initialPosition?: string;
     onPositionChange?: (next: string) => void;
     onOpenSearch?: () => void;
     onOpenAssistant?: () => void;
+    onOpenMenu?: () => void;
     onSelectBusiness?: (id: string) => void;
   }) =>
     React.createElement(
@@ -53,6 +56,15 @@ vi.mock("@aqui-suena/ui", () => ({
         "button",
         {
           type: "button",
+          "data-testid": "open-menu",
+          onClick: onOpenMenu,
+        },
+        "menu",
+      ),
+      React.createElement(
+        "button",
+        {
+          type: "button",
           "data-testid": "open-business",
           onClick: () => onSelectBusiness?.("abc"),
         },
@@ -60,6 +72,45 @@ vi.mock("@aqui-suena/ui", () => ({
       ),
     ),
 }));
+
+vi.mock("@aqui-suena/ui/menu", async () => {
+  const React = await import("react");
+
+  return {
+    useMenuController: ({
+      isOverlay,
+      pathname,
+      onNavigate,
+    }: {
+      isOverlay: boolean;
+      pathname: string;
+      onNavigate: (path: string) => void;
+    }) => {
+      const [open, setOpen] = React.useState(false);
+
+      return {
+        open,
+        toggle: () => {
+          if (isOverlay) {
+            setOpen((current) => !current);
+
+            return;
+          }
+
+          onNavigate(pathname === "/menu" ? "/" : "/menu");
+        },
+        close: () => setOpen(false),
+      };
+    },
+    MenuDialog: ({ onClose, onReport }: { onClose: () => void; onReport: () => void }) =>
+      React.createElement(
+        "div",
+        { "data-testid": "menu-dialog" },
+        React.createElement("button", { type: "button", onClick: onClose }, "close-menu"),
+        React.createElement("button", { type: "button", onClick: onReport }, "report-menu"),
+      ),
+  };
+});
 
 vi.mock("@aqui-suena/ui/state", () => ({
   loadPersistedPlayerCardPositionAsync: ui.loadPosition,
@@ -75,6 +126,12 @@ beforeEach(() => {
   vi.useFakeTimers();
   ui.loadPosition.mockResolvedValue(undefined);
   router.push.mockClear();
+  vi.mocked(useWindowDimensions).mockReturnValue({
+    width: 375,
+    height: 812,
+    scale: 1,
+    fontScale: 1,
+  });
 });
 
 describe("Index", () => {
@@ -139,5 +196,48 @@ describe("Index", () => {
     fireEvent.click(screen.getByTestId("open-business"));
 
     expect(router.push).toHaveBeenCalledWith("/business/abc");
+  });
+
+  it("opens the menu screen from the landing on phones", () => {
+    render(<Index />);
+
+    fireEvent.click(screen.getByTestId("open-menu"));
+
+    expect(router.push).toHaveBeenCalledWith("/menu");
+  });
+
+  it("opens the menu overlay from the landing on tablets", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    render(<Index />);
+
+    fireEvent.click(screen.getByTestId("open-menu"));
+
+    expect(screen.getByTestId("menu-dialog")).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText("close-menu"));
+
+    expect(screen.queryByTestId("menu-dialog")).toBeNull();
+  });
+
+  it("reports content from the tablet menu", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    render(<Index />);
+
+    fireEvent.click(screen.getByTestId("open-menu"));
+    fireEvent.click(screen.getByText("report-menu"));
+
+    expect(router.push).toHaveBeenCalledWith("/report");
+    expect(screen.queryByTestId("menu-dialog")).toBeNull();
   });
 });

@@ -214,7 +214,20 @@ to a separate screen.
   filters, the tablet/web sidebar search (debounce, filters, status, empty
   state), recent searches (focus, select, clear, local persistence), the mobile
   search screen (`/search`: categories, recents, filters, results, empty state;
-  routed on native and web, with playback surviving the navigation), carousel
+  routed on native and web, with playback surviving the navigation), the header
+  menu (phones navigate to `/menu` with the menu card and player dock and
+  the header's 8 px top and 12 px bottom spacing;
+  tablet/desktop open the tablet-designed 400 px dialog with backdrop, close,
+  Escape and backdrop dismissal; report content navigates to `/report`; the
+  menu places the 17 Labs card, with its email/WhatsApp/phone contacts, above
+  the action buttons on phones and in the dialog; the card is content-sized,
+  the dialog is content-sized instead of full height, and on phones the player
+  dock and the card share the same width; the card carries the splash's
+  animated terminal mark in the design's per-theme logo colors;
+  menu labels and the account-button hints use the shared fitted text and the
+  whole menu text and 17 Labs mark scale down with the viewport below the
+  390 px reference width; language/theme stay in the header),
+  carousel
   auto-advance, arrows and drag, station selector, play/pause, move-player
   control, the assistant route, business cards and the carousel "Ver negocio"
   CTA opening the business detail on web (phone, tablet and wide layouts) and
@@ -225,7 +238,10 @@ to a separate screen.
   the same shell footprint (CSS-responsive 390/1440 width), a neutral header
   placeholder and a full-height landing skeleton, so refreshing never flashes
   the mobile header or leaves the dock skeleton under it.
-- Inert: my businesses. The legal footer (privacy, terms and report) was removed
+- Inert: my businesses, and the menu's "Tengo un negocio", "Iniciar sesión",
+  "Aviso de privacidad" and "Términos y condiciones" destinations, which render
+  in the menu but have no route yet. Report content navigates to `/report`. The
+  legal footer (privacy, terms and report) was removed
   from the landing and moves to its own screen; report content stays reachable
   from the business detail.
 

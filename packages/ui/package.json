@@ -12,8 +12,27 @@
     "./i18n": "./src/i18n/index.ts",
     "./player-card": "./src/player-card/index.ts",
     "./station-sheet": "./src/station-sheet/index.ts",
+    "./menu": "./src/menu/index.ts",
+    "./menu/components/labs-info-card": "./src/menu/components/labs-info-card.tsx",
+    "./menu/components/menu-content": "./src/menu/components/menu-content.tsx",
+    "./menu/components/menu-dialog": {
+      "react-native": "./src/menu/components/menu-dialog.native.tsx",
+      "default": "./src/menu/components/menu-dialog.tsx"
+    },
+    "./menu/components/menu-screen": "./src/menu/components/menu-screen.tsx",
+    "./menu/menu-scale": "./src/menu/menu-scale.ts",
+    "./menu/use-menu-controller": "./src/menu/use-menu-controller.ts",
+    "./menu/use-menu-scale": {
+      "react-native": "./src/menu/use-menu-scale.native.ts",
+      "default": "./src/menu/use-menu-scale.ts"
+    },
     "./state": "./src/state/index.ts",
     "./shared": "./src/shared/index.ts",
+    "./shared/labs-mark": {
+      "react-native": "./src/shared/labs-mark.native.tsx",
+      "default": "./src/shared/labs-mark.tsx"
+    },
+    "./shared/labs-mark-palette": "./src/shared/labs-mark-palette.ts",
     "./shared/utils/mobile-screen-top-padding": "./src/shared/utils/mobile-screen-top-padding.ts",
     "./optimized-image": "./src/optimized-image/index.ts"
   },

@@ -1,5 +1,6 @@
 "use client";
 
+import { MenuDialog, useMenuController } from "@aqui-suena/ui/menu";
 import {
   LandingHeader,
   LandingHeaderSkeleton,
@@ -17,6 +18,12 @@ export function AppChrome({ children }: { children: ReactNode }) {
   const atLeastTablet = media.md;
   const atLeastWide = media.xl;
 
+  const menu = useMenuController({
+    isOverlay: atLeastTablet,
+    pathname,
+    onNavigate: (path) => router.push(path),
+  });
+
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -33,9 +40,13 @@ export function AppChrome({ children }: { children: ReactNode }) {
   }
   const sharedHeaderVisible = atLeastTablet;
   const hideHeader = !sharedHeaderVisible && (pathname === "/search" || pathname === "/assistant");
+
+  const compactMenuHeader = !sharedHeaderVisible && pathname === "/menu";
+
   const headerTopPadding =
-    !sharedHeaderVisible &&
-    (pathname === "/business" || pathname === "/business/products" || pathname === "/product")
+    compactMenuHeader ||
+    (!sharedHeaderVisible &&
+      (pathname === "/business" || pathname === "/business/products" || pathname === "/product"))
       ? 8
       : undefined;
 
@@ -52,12 +63,20 @@ export function AppChrome({ children }: { children: ReactNode }) {
   return (
     <YStack flex={1} minH="100vh" bg="bg">
       {hideHeader ? null : (
-        <YStack className="app-shell-width" width="100%" mx="auto" bg="bg" pt={headerTopPadding}>
+        <YStack
+          className="app-shell-width"
+          width="100%"
+          mx="auto"
+          bg="bg"
+          pt={headerTopPadding}
+          pb={compactMenuHeader ? 12 : undefined}
+        >
           {mounted ? (
             <LandingHeader
               variant={variant}
               onOpenSearch={() => router.push("/search")}
               onOpenAssistant={() => router.push("/assistant")}
+              onOpenMenu={menu.toggle}
               onBack={goBack}
             />
           ) : (
@@ -68,6 +87,15 @@ export function AppChrome({ children }: { children: ReactNode }) {
       <main style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
         {children}
       </main>
+      {atLeastTablet && menu.open ? (
+        <MenuDialog
+          onClose={menu.close}
+          onReport={() => {
+            menu.close();
+            router.push("/report");
+          }}
+        />
+      ) : null}
     </YStack>
   );
 }

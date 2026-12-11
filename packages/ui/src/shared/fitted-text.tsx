@@ -13,6 +13,7 @@ export function FittedText({
   fill = true,
   availableWidth,
   textAlign = "left",
+  textDecorationLine,
 }: {
   text: string;
   maxFontSize: number;
@@ -23,6 +24,7 @@ export function FittedText({
   fill?: boolean;
   availableWidth?: number;
   textAlign?: "left" | "center" | "right";
+  textDecorationLine?: "underline" | "none";
 }) {
   const [width, setWidth] = useState<number>();
   const ref = useRef<TamaguiTextElement>(null);
@@ -62,6 +64,7 @@ export function FittedText({
       color={color}
       fontWeight={fontWeight}
       fontSize={fontSize}
+      textDecorationLine={textDecorationLine}
       flex={fill ? 1 : undefined}
       grow={fill ? undefined : 0}
       shrink={fill ? undefined : 1}

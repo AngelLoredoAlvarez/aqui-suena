@@ -27,6 +27,11 @@ vi.mock("tamagui", async (importOriginal) => ({
   useTheme: () => ({}),
 }));
 
+vi.mock("@aqui-suena/ui/menu", () => ({
+  MenuDialog: () => null,
+  useMenuController: () => ({ open: false, toggle: () => {}, close: () => {} }),
+}));
+
 vi.mock("@aqui-suena/ui", () => ({
   UiProvider: ({
     theme: scheme,

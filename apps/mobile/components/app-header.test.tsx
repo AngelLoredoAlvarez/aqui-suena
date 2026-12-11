@@ -30,11 +30,13 @@ vi.mock("@aqui-suena/ui", () => ({
     onBack,
     onOpenSearch,
     onOpenAssistant,
+    onOpenMenu,
   }: {
     variant: string;
     onBack?: () => void;
     onOpenSearch?: () => void;
     onOpenAssistant?: () => void;
+    onOpenMenu?: () => void;
   }) =>
     React.createElement(
       "div",
@@ -42,6 +44,17 @@ vi.mock("@aqui-suena/ui", () => ({
       React.createElement("button", { type: "button", onClick: onBack }, "back"),
       React.createElement("button", { type: "button", onClick: onOpenSearch }, "search"),
       React.createElement("button", { type: "button", onClick: onOpenAssistant }, "assistant"),
+      React.createElement("button", { type: "button", onClick: onOpenMenu }, "menu"),
+    ),
+}));
+
+vi.mock("@aqui-suena/ui/menu", () => ({
+  MenuDialog: ({ onClose, onReport }: { onClose: () => void; onReport: () => void }) =>
+    React.createElement(
+      "div",
+      { "data-testid": "menu-dialog" },
+      React.createElement("button", { type: "button", onClick: onClose }, "close-menu"),
+      React.createElement("button", { type: "button", onClick: onReport }, "report-menu"),
     ),
 }));
 
@@ -99,6 +112,65 @@ describe("MobileAppHeader", () => {
     fireEvent.click(screen.getByText("assistant"));
     expect(router.push).toHaveBeenNthCalledWith(1, "/search");
     expect(router.push).toHaveBeenNthCalledWith(2, "/assistant");
+  });
+
+  it("opens the menu screen from the phone header", () => {
+    navigation.pathname = "/business/abc";
+
+    render(<MobileAppHeader />);
+
+    fireEvent.click(screen.getByText("menu"));
+
+    expect(router.push).toHaveBeenCalledWith("/menu");
+  });
+
+  it("returns home from the menu screen on phones", () => {
+    navigation.pathname = "/menu";
+
+    render(<MobileAppHeader />);
+
+    fireEvent.click(screen.getByText("menu"));
+
+    expect(router.push).toHaveBeenCalledWith("/");
+  });
+
+  it("opens the menu dialog on tablets", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    navigation.pathname = "/business/abc";
+
+    render(<MobileAppHeader />);
+
+    fireEvent.click(screen.getByText("menu"));
+
+    expect(screen.getByTestId("menu-dialog")).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText("close-menu"));
+
+    expect(screen.queryByTestId("menu-dialog")).toBeNull();
+  });
+
+  it("reports content from the tablet menu", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    navigation.pathname = "/business/abc";
+
+    render(<MobileAppHeader />);
+
+    fireEvent.click(screen.getByText("menu"));
+    fireEvent.click(screen.getByText("report-menu"));
+
+    expect(router.push).toHaveBeenCalledWith("/report");
+    expect(screen.queryByTestId("menu-dialog")).toBeNull();
   });
 
   it.each(["/search", "/assistant"])("hides the header on a phone for %s", (pathname) => {

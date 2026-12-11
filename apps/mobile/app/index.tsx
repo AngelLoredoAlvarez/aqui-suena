@@ -1,5 +1,6 @@
 import { NativeBootSplash } from "@aqui-suena/mobile/components/native-boot-splash";
 import { PlayerLanding } from "@aqui-suena/ui";
+import { MenuDialog, useMenuController } from "@aqui-suena/ui/menu";
 import type { PlayerCardPosition } from "@aqui-suena/ui/state";
 import {
   loadPersistedPlayerCardPositionAsync,
@@ -8,14 +9,21 @@ import {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 
 const deviceStore = AsyncStorage;
 
 export default function Index() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const [booted, setBooted] = useState(false);
   const [initialPosition, setInitialPosition] = useState<PlayerCardPosition | undefined>(undefined);
+  const isWide = width >= 768;
+  const menu = useMenuController({
+    isOverlay: isWide,
+    pathname: "/",
+    onNavigate: (path) => router.push(path),
+  });
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -62,8 +70,18 @@ export default function Index() {
         recentSearchStore={deviceStore}
         onOpenSearch={() => router.push("/search")}
         onOpenAssistant={() => router.push("/assistant")}
+        onOpenMenu={menu.toggle}
         onSelectBusiness={handleSelectBusiness}
       />
+      {isWide && menu.open ? (
+        <MenuDialog
+          onClose={menu.close}
+          onReport={() => {
+            menu.close();
+            router.push("/report");
+          }}
+        />
+      ) : null}
       {!booted ? (
         <View style={styles.splash}>
           <NativeBootSplash />
