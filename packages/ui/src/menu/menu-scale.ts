@@ -1,4 +1,6 @@
-const REFERENCE_WIDTH = 390;
+import { CANVAS_PHONE } from "@aqui-suena/config/breakpoints";
+
+const REFERENCE_WIDTH = CANVAS_PHONE;
 const MIN_SCALE = 0.8;
 
 export function menuScaleForWidth(width: number): number {

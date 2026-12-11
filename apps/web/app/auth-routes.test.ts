@@ -1,9 +1,4 @@
-import {
-  authEmailFromParam,
-  authEmailPath,
-  authRoutes,
-  authVariantFor,
-} from "@aqui-suena/web/app/auth-routes";
+import { authEmailFromParam, authEmailPath, authRoutes } from "@aqui-suena/web/app/auth-routes";
 import { describe, expect, it } from "vitest";
 
 describe("auth routes", () => {
@@ -17,13 +12,6 @@ describe("auth routes", () => {
       resetPassword: "/reset-password",
       passwordUpdated: "/password-updated",
     });
-  });
-
-  it("maps viewport media flags to the shared variants", () => {
-    expect(authVariantFor({ xl: true, md: true })).toBe("web");
-    expect(authVariantFor({ xl: false, md: true })).toBe("tablet");
-    expect(authVariantFor({ xl: false, md: false })).toBe("mobile");
-    expect(authVariantFor({})).toBe("mobile");
   });
 
   it("builds an email query path", () => {

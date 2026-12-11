@@ -7,19 +7,13 @@ import {
 import { describe, expect, it } from "vitest";
 
 describe("getResponsiveCarouselMaxW", () => {
-  it("returns 390 for mobile (no breakpoint)", () => {
+  it("returns the phone canvas below the wide layout", () => {
     expect(getResponsiveCarouselMaxW({ md: false, lg: false, xl: false })).toBe(390);
   });
 
-  it("returns 768 for small tablet (md)", () => {
-    expect(getResponsiveCarouselMaxW({ md: true, lg: false, xl: false })).toBe(768);
-  });
-
-  it("returns 1024 for tablet (lg)", () => {
-    expect(getResponsiveCarouselMaxW({ md: true, lg: true, xl: false })).toBe(1024);
-  });
-
-  it("returns 1440 for web (xl)", () => {
+  it("fills the wide column from md up", () => {
+    expect(getResponsiveCarouselMaxW({ md: true, lg: false, xl: false })).toBe(1440);
+    expect(getResponsiveCarouselMaxW({ md: true, lg: true, xl: false })).toBe(1440);
     expect(getResponsiveCarouselMaxW({ md: true, lg: true, xl: true })).toBe(1440);
   });
 });

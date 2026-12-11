@@ -200,6 +200,13 @@ test.describe("mobile web business navigation", () => {
 test.describe("tablet web business navigation", () => {
   test.use({ viewport: { width: 1024, height: 768 } });
 
+  test("uses the tablet sidebar width in the assistant", async ({ page }) => {
+    await page.goto("/assistant");
+
+    const sidebar = await page.getByTestId("landing-sidebar").boundingBox();
+    expect(sidebar?.width).toBe(300);
+  });
+
   test("opens the business from the tablet sidebar", async ({ page }) => {
     await page.goto("/");
 
@@ -306,6 +313,9 @@ test.describe("wide web business navigation", () => {
 
   test("opens the business from the assistant sidebar", async ({ page }) => {
     await page.goto("/assistant");
+
+    const sidebar = await page.getByTestId("landing-sidebar").boundingBox();
+    expect(sidebar?.width).toBe(380);
 
     await page.getByTestId("business-card-biz-casa").click();
     await page.waitForURL("**/business?id=biz-casa");

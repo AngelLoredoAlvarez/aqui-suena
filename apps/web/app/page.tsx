@@ -8,19 +8,19 @@ import {
   savePersistedPlayerCardPosition,
 } from "@aqui-suena/ui/state";
 import { trayBridge } from "@aqui-suena/web/app/tray-bridge";
-import { useViewportAtLeast } from "@aqui-suena/web/app/use-viewport-at-least";
+import { useResponsive } from "@aqui-suena/web/app/use-responsive";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 export default function HomePage() {
   const router = useRouter();
-  const isWide = useViewportAtLeast(768);
+  const { isWide } = useResponsive();
   const [initialPosition, setInitialPosition] = useState<PlayerCardPosition | undefined>(undefined);
 
   const navigate = useCallback((path: string) => router.push(path), [router]);
 
   const menu = useMenuController({
-    isOverlay: isWide === true,
+    isOverlay: isWide,
     pathname: "/",
     onNavigate: navigate,
   });
@@ -66,7 +66,7 @@ export default function HomePage() {
         onOpenMenu={menu.toggle}
         onSelectBusiness={handleSelectBusiness}
       />
-      {isWide === true && menu.open ? (
+      {isWide && menu.open ? (
         <MenuDialog
           onClose={menu.close}
           onCreateAccount={menuAuth.onCreateAccount}

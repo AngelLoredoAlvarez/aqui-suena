@@ -1,7 +1,8 @@
 "use client";
 
+import { CANVAS_PHONE } from "@aqui-suena/config/breakpoints";
 import { BusinessProductsLoading, BusinessProductsScreen, useLocale } from "@aqui-suena/ui";
-import { useViewportAtLeast } from "@aqui-suena/web/app/use-viewport-at-least";
+import { useResponsive } from "@aqui-suena/web/app/use-responsive";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { Text, YStack } from "tamagui";
@@ -10,11 +11,11 @@ function BusinessProductsPageContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { dictionary } = useLocale();
-  const isWide = useViewportAtLeast(768);
+  const { isWide, ready } = useResponsive();
   const businessId = params.get("id") ?? "";
 
   useEffect(() => {
-    if (isWide === true && businessId.length > 0) {
+    if (isWide && businessId.length > 0) {
       router.replace(`/business?id=${encodeURIComponent(businessId)}`);
     }
   }, [businessId, isWide, router]);
@@ -29,10 +30,10 @@ function BusinessProductsPageContent() {
     );
   }
 
-  if (isWide === null) {
+  if (!ready) {
     return (
       <YStack flex={1} minH={0} bg="bg" pt={8}>
-        <YStack width="100%" maxW={390} flex={1} mx="auto">
+        <YStack width="100%" maxW={CANVAS_PHONE} flex={1} mx="auto">
           <BusinessProductsLoading />
         </YStack>
       </YStack>
@@ -45,7 +46,7 @@ function BusinessProductsPageContent() {
 
   return (
     <YStack flex={1} minH={0} bg="bg" pt={8}>
-      <YStack width="100%" maxW={390} flex={1} mx="auto">
+      <YStack width="100%" maxW={CANVAS_PHONE} flex={1} mx="auto">
         <BusinessProductsScreen
           businessId={businessId}
           onOpenProduct={(productId) => router.push(`/product?id=${encodeURIComponent(productId)}`)}

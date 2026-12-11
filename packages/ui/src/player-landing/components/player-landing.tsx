@@ -1,4 +1,5 @@
 import { defaultStationId } from "@aqui-suena/config";
+import { layoutVariantForMedia, pageCanvasWidth } from "@aqui-suena/config/breakpoints";
 import { noopTrayBridge, type TrayBridge } from "@aqui-suena/player";
 import { AdsCarousel, useAdsCarousel } from "@aqui-suena/ui/ads-carousel";
 import {
@@ -62,8 +63,9 @@ export function PlayerLanding({
   const isCompact = !media.md;
   const isDesktopLayout = media.xl;
   const isWide = media.md;
+  const headerVariant = layoutVariantForMedia(media);
   const insets = usePlayerInsets();
-  const maxW = isWide ? 1440 : 390;
+  const maxW = pageCanvasWidth(isWide);
   const items = adsQuery.data ?? [];
 
   const listenerState = selectListenerStatus(listenerQuery);
@@ -83,14 +85,6 @@ export function PlayerLanding({
       onPositionChange={onPositionChange}
     />
   );
-
-  let headerVariant: "mobile" | "tablet" | "web" = "mobile";
-
-  if (isDesktopLayout) {
-    headerVariant = "web";
-  } else if (isWide) {
-    headerVariant = "tablet";
-  }
 
   const contentPaddingX = isDesktopLayout ? 24 : 12;
 

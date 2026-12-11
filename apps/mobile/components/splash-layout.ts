@@ -9,10 +9,11 @@ export interface SplashLayout {
   readonly markSize: number;
 }
 
-const WIDE_BREAKPOINT = 600;
+// Splash-only scale breakpoint; not an app layout breakpoint.
+const SPLASH_WIDE_BREAKPOINT = 600;
 
 export function splashLayout(width: number): SplashLayout {
-  const wide = width >= WIDE_BREAKPOINT;
+  const wide = width >= SPLASH_WIDE_BREAKPOINT;
 
   return {
     wide,

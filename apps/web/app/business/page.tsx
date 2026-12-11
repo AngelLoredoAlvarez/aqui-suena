@@ -1,6 +1,7 @@
 "use client";
 
 import { fetchFlyer } from "@aqui-suena/api/client";
+import { pageCanvasWidth } from "@aqui-suena/config/breakpoints";
 import {
   BusinessDetailLoading,
   BusinessDetailScreen,
@@ -8,18 +9,17 @@ import {
   reportContentRoute,
   useLocale,
 } from "@aqui-suena/ui";
-import { useViewportAtLeast } from "@aqui-suena/web/app/use-viewport-at-least";
+import { useResponsive } from "@aqui-suena/web/app/use-responsive";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense } from "react";
 import { Text, YStack } from "tamagui";
 
 function BusinessPageContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { dictionary } = useLocale();
-  const isWide = useViewportAtLeast(768);
-  const [mounted, setMounted] = useState(false);
+  const { isWide, ready } = useResponsive();
   const businessId = params.get("id") ?? "";
   const flyerId = params.get("flyer");
 
@@ -29,10 +29,6 @@ function BusinessPageContent() {
     enabled: flyerId !== null && flyerId.length > 0,
     retry: false,
   });
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   if (businessId.length === 0) {
     return (
@@ -44,12 +40,12 @@ function BusinessPageContent() {
     );
   }
 
-  if (!mounted || isWide === null) {
-    const loadingVariant = isWide === true ? "web" : "mobile";
+  if (!ready) {
+    const loadingVariant = isWide ? "web" : "mobile";
 
     return (
       <YStack flex={1} minH={0} bg="bg">
-        <YStack width="100%" maxW={isWide === true ? 1440 : 390} flex={1} mx="auto">
+        <YStack width="100%" maxW={pageCanvasWidth(isWide)} flex={1} mx="auto">
           <BusinessDetailLoading variant={loadingVariant} />
         </YStack>
       </YStack>
@@ -68,7 +64,7 @@ function BusinessPageContent() {
 
   return (
     <YStack flex={1} minH={0} bg="bg">
-      <YStack width="100%" maxW={isWide ? 1440 : 390} flex={1} mx="auto">
+      <YStack width="100%" maxW={pageCanvasWidth(isWide)} flex={1} mx="auto">
         <BusinessDetailScreen
           businessId={businessId}
           variant={isWide ? "web" : "mobile"}
