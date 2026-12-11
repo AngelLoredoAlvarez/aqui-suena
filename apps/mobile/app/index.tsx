@@ -1,4 +1,5 @@
 import { NativeBootSplash } from "@aqui-suena/mobile/components/native-boot-splash";
+import { useResponsive } from "@aqui-suena/mobile/lib/use-responsive";
 import { PlayerLanding } from "@aqui-suena/ui";
 import { createMenuAuthActions, MenuDialog, useMenuController } from "@aqui-suena/ui/menu";
 import type { PlayerCardPosition } from "@aqui-suena/ui/state";
@@ -9,16 +10,15 @@ import {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 const deviceStore = AsyncStorage;
 
 export default function Index() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { isWide } = useResponsive();
   const [booted, setBooted] = useState(false);
   const [initialPosition, setInitialPosition] = useState<PlayerCardPosition | undefined>(undefined);
-  const isWide = width >= 768;
 
   const menu = useMenuController({
     isOverlay: isWide,

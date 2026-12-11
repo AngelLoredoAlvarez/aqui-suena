@@ -1,8 +1,8 @@
 import { fetchFlyer } from "@aqui-suena/api/client";
+import { useResponsive } from "@aqui-suena/mobile/lib/use-responsive";
 import { BusinessDetailScreen, FlyerLightbox, reportContentRoute, useLocale } from "@aqui-suena/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { YStack } from "tamagui";
 
@@ -14,11 +14,11 @@ export default function BusinessScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { dictionary } = useLocale();
-  const { width } = useWindowDimensions();
+  const { isWide } = useResponsive();
   const params = useLocalSearchParams<{ id: string | string[]; flyer?: string | string[] }>();
   const businessId = first(params.id);
   const flyerId = first(params.flyer);
-  const variant = width >= 768 ? "web" : "mobile";
+  const variant = isWide ? "web" : "mobile";
 
   const flyer = useQuery({
     queryKey: ["flyer", flyerId],

@@ -1,8 +1,8 @@
+import { useResponsive } from "@aqui-suena/mobile/lib/use-responsive";
 import { LandingHeader } from "@aqui-suena/ui";
 import { createMenuAuthActions, MenuDialog } from "@aqui-suena/ui/menu";
 import { usePathname, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { YStack } from "tamagui";
 
@@ -10,7 +10,7 @@ export function MobileAppHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { isCompact, variant } = useResponsive();
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -21,7 +21,6 @@ export function MobileAppHeader() {
     return null;
   }
 
-  const isCompact = width < 768;
   const isMenu = pathname === "/menu";
   const compactMenuHeader = isCompact && isMenu;
   const hideHeader = isCompact && pathname === "/search";
@@ -29,13 +28,6 @@ export function MobileAppHeader() {
 
   if (hideHeader) {
     return null;
-  }
-
-  let variant: "mobile" | "tablet" | "web" = "mobile";
-  if (width >= 1280) {
-    variant = "web";
-  } else if (width >= 768) {
-    variant = "tablet";
   }
 
   const goBack = (): void => {

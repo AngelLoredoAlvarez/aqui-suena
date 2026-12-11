@@ -3,10 +3,12 @@ import {
   recordSupportLinkClick,
   sendSupportChat,
 } from "@aqui-suena/api/client";
+import { CANVAS_WIDE } from "@aqui-suena/config/breakpoints";
 import { supportCredentialStore } from "@aqui-suena/mobile/lib/support-credentials";
 import { pickSupportImage } from "@aqui-suena/mobile/lib/support-image";
 import { supportLinkRoute } from "@aqui-suena/mobile/lib/support-routes";
 import { useKeyboardVisible } from "@aqui-suena/mobile/lib/use-keyboard-visible";
+import { useResponsive } from "@aqui-suena/mobile/lib/use-responsive";
 import {
   type ChatLink,
   LandingSidebar,
@@ -21,7 +23,7 @@ import { useAdsCarousel } from "@aqui-suena/ui/ads-carousel";
 import { mobileScreenTopPadding } from "@aqui-suena/ui/shared/utils/mobile-screen-top-padding";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
-import { KeyboardAvoidingView, Platform, useWindowDimensions } from "react-native";
+import { KeyboardAvoidingView, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { XStack, YStack } from "tamagui";
 
@@ -32,8 +34,7 @@ type SupportChatController = ReturnType<typeof useSupportChat>;
 export default function AssistantScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const isCompact = width < 768;
+  const { isCompact, isDesktop } = useResponsive();
   const keyboardVisible = useKeyboardVisible();
   const { dictionary, locale } = useLocale();
   const chat = useSupportChat({
@@ -84,6 +85,7 @@ export default function AssistantScreen() {
         ) : (
           <TabletAssistant
             chat={chat}
+            isDesktop={isDesktop}
             onClose={() => router.back()}
             onOpenLink={openLink}
             onSelectBusiness={selectBusiness}
@@ -96,11 +98,13 @@ export default function AssistantScreen() {
 
 function TabletAssistant({
   chat,
+  isDesktop,
   onClose,
   onOpenLink,
   onSelectBusiness,
 }: {
   readonly chat: SupportChatController;
+  readonly isDesktop: boolean;
   readonly onClose: () => void;
   readonly onOpenLink: (link: ChatLink) => void;
   readonly onSelectBusiness: (businessId: string) => void;
@@ -109,11 +113,11 @@ function TabletAssistant({
 
   return (
     <PlayerDockLayout player={<PersistentPlayer />}>
-      <YStack width="100%" maxW={1440} flex={1} minH={0} mx="auto" px={16} pt={8}>
+      <YStack width="100%" maxW={CANVAS_WIDE} flex={1} minH={0} mx="auto" px={16} pt={8}>
         <XStack flex={1} minH={0} gap={16}>
           <LandingSidebar
             items={ads.data ?? []}
-            width={300}
+            width={isDesktop ? 380 : 300}
             recentSearchStore={deviceStore}
             onSelectBusiness={onSelectBusiness}
             loading={ads.isPending}
