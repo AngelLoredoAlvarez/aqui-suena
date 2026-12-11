@@ -25,7 +25,7 @@ width) with three stacked bands and 12px rounded corners at the top and bottom:
 3. **Footer**, background `#172230`, padding 22px 32px, text 13/20px `#A3B3C2`, links
    `#FF8A65`. Lines: "**Aquí Suena** · {tagline}" (name in `#F2F5F7`);
    "{¿Necesitas ayuda?} {supportEmail}" (mailto); "{Abrir Aquí Suena} · {Mi
-   suscripción}" (appUrl, billingUrl). Below, margin 16: 17 Labs logo (40×40) and the
+   suscripción}" (appUrl, billingUrl). Below, margin 16: 17Labs logo (40×40) and the
    text "by 17Labs" (monospace 13px; "17" white weight 800, "Labs" `#5EEAD4`).
 
 Preheader: hidden div (`display:none`, `max-height:0`, `overflow:hidden`) at the start
@@ -71,7 +71,7 @@ audio bars** cut out: the middle one taller, the left and right shorter. On each
 the longer outer one in `#FFC4B3`. Storefront and inner arc in `#FF8A65`. Rounded
 40-unit stroke on a 1024 canvas.
 
-## 17 Labs logo (footer)
+## 17Labs logo (footer)
 
 Laboratory flask in white stroke (`#FFFFFF`) with `</>` in `#14B8A6` inside the body
 and bits (ovals and small arrows in `#14B8A6`) falling down the neck.

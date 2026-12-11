@@ -1,10 +1,12 @@
 # Deploying the web app to Cloudflare Pages
 
-The web app is a single static landing: it has no server routes and does its
-data work in the browser. It is built as a static export (`output: "export"`,
-enabled with `STATIC_EXPORT=1`) and served by Cloudflare Pages. The page calls
-the API Worker over tRPC (`listener.getStatus`, `ads.carousel`) and fetches audio
-through the `/stream` proxy, so the Worker URL must be baked in at build time.
+The web app is a multi-route static export (`/`, `/search`, `/assistant`,
+`/business`, `/business/products`, `/product`, `/menu`, `/report`): it has no
+server routes and does its data work in the browser. It is built as a static
+export (`output: "export"`, enabled with `STATIC_EXPORT=1`) and served by
+Cloudflare Pages. The routes call the API Worker over tRPC (player, directory,
+ads and support procedures) and fetch audio through the `/stream` proxy, so the
+Worker URL must be baked in at build time.
 
 ## Prerequisites
 

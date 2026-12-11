@@ -1,6 +1,6 @@
 # Spec: landing — Aquí Suena (by 17Labs)
 
-> **Status: partial (2026-12-06).** The shared responsive shell ships: mobile
+> **Status: partial (2026-12-10).** The shared responsive shell ships: mobile
 > header/search icon/assistant/language/theme/menu + carousel + player dock; tablet/web
 > header + sponsored directory (300/380 px) + carousel detail panel with contact
 > rows/actions + dock; the theme toggle works and persists on web and native. The top header
@@ -21,7 +21,11 @@
 > on native and web with categories, recent searches and results. Playback is
 > provided above the router, so the stream keeps running across navigation. The
 > assistant, directory detail routes and contact actions open their app routes;
-> on native tablets the `/assistant` route uses the shared wide composition from
+> the guest header menu opens the dedicated `/menu` phone screen or a
+> content-sized tablet/desktop dialog with the 17Labs contact card, report action
+> and placeholder auth/legal destinations; its labels scale with the viewport and
+> the phone header keeps 8 px above and 12 px below. On native tablets the
+> `/assistant` route uses the shared wide composition from
 > 768 px: sidebar search with the sponsored business list on the left and the
 > chat panel on the right, while phones keep the full-width assistant screen
 > with the search above the chat. On web the business detail renders its wide
@@ -203,8 +207,9 @@ and back), assistant, language, menu, theme, my businesses, businesses, filters,
 contact labels, call/WhatsApp/directions, weekdays, and the existing
 carousel labels ship in `es` and `en` with key parity. The language button's
 accessible name includes the visible locale and the localized language label.
-The landing no longer renders the privacy/terms/report footer; those links move
-to a separate screen.
+The landing no longer renders the privacy/terms/report footer; report content
+lives at `/report`, while privacy and terms remain placeholders until those
+screens ship.
 
 ## Interactions
 
@@ -219,13 +224,13 @@ to a separate screen.
   the header's 8 px top and 12 px bottom spacing;
   tablet/desktop open the tablet-designed 400 px dialog with backdrop, close,
   Escape and backdrop dismissal; report content navigates to `/report`; the
-  menu places the 17 Labs card, with its email/WhatsApp/phone contacts, above
+  menu places the 17Labs card, with its email/WhatsApp/phone contacts, above
   the action buttons on phones and in the dialog; the card is content-sized,
   the dialog is content-sized instead of full height, and on phones the player
   dock and the card share the same width; the card carries the splash's
   animated terminal mark in the design's per-theme logo colors;
   menu labels and the account-button hints use the shared fitted text and the
-  whole menu text and 17 Labs mark scale down with the viewport below the
+  whole menu text and 17Labs mark scale down with the viewport below the
   390 px reference width; language/theme stay in the header),
   carousel
   auto-advance, arrows and drag, station selector, play/pause, move-player
@@ -241,14 +246,14 @@ to a separate screen.
 - Inert: my businesses, and the menu's "Tengo un negocio", "Iniciar sesión",
   "Aviso de privacidad" and "Términos y condiciones" destinations, which render
   in the menu but have no route yet. Report content navigates to `/report`. The
-  legal footer (privacy, terms and report) was removed
-  from the landing and moves to its own screen; report content stays reachable
-  from the business detail.
+  legal footer (privacy, terms and report) was removed from the landing; report
+  content stays reachable from the business detail, while privacy and terms
+  remain placeholders.
 
 ## Non-goals
 
 - No station screens: the player switches stations in place.
-- No directory detail route or owner portal in this shell.
+- No owner portal in this shell.
 - No system-following theme yet; the manual toggle in every header is the current control.
 
 ## Testing
@@ -257,10 +262,13 @@ to a separate screen.
   persistence and the shared theme toggle, recent search storage/classification and sidebar focus/select/
   clear behavior, the mobile search screen (categories, recents, results, empty),
   app-level playback activation and continuity across a consumer remount, the
-  category-label resolver and the shared status line, existing player/carousel
+  category-label resolver and the shared status line, the guest menu content,
+  dialog and screen, the menu controller and scale, existing player/carousel
   suites.
 - E2E: 390×844 mobile shell, the mobile search route (open, query, back and
   browser back, playback continuity, no autoplay on a direct `/search` load),
-  1024×768 two-column shell, 1440×900 web shell, theme toggle + reload
-  persistence, one `<main>` landmark on the landing and on a non-landing route,
-  and the existing player/splash specs.
+  the phone `/menu` route and the tablet/desktop dialog (content-sized, Escape
+  and backdrop close, report navigation, equal player/card width), 1024×768
+  two-column shell, 1440×900 web shell, theme toggle + reload persistence, one
+  `<main>` landmark on the landing and on a non-landing route, and the existing
+  player/splash specs.
