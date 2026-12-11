@@ -226,7 +226,8 @@ screens ship.
 
 - Working: language menu (the ES/EN pill opens a dropdown listing Español and
   English, with the active check), theme toggle + persistence on web and native
-  (sun while Noche is active, moon while Brasa is), directory
+  (sun while Noche is active, moon while Brasa is), the tablet/web brand lockup
+  returning to the landing on non-landing routes, directory
   filters, the tablet/web sidebar search (debounce, filters, status, empty
   state), recent searches (focus, select, clear, local persistence), the mobile
   search screen (`/search`: categories, recents, filters, results, empty state;

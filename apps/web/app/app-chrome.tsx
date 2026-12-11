@@ -70,6 +70,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
               onOpenAssistant={() => router.push("/assistant")}
               onOpenMenu={menu.toggle}
               onBack={goBack}
+              onOpenHome={() => router.push("/")}
               showThemeToggle={!hideThemeToggle}
             />
           ) : (

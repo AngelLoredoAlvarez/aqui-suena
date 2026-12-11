@@ -209,7 +209,8 @@ is searched and returns untouched. Directory detail routes (`/business`,
 `/product`), the assistant (`/assistant`), contact actions and report content
 (`/report`) are built on web and mobile, and the landing links open them. The
 header menu opens the phone menu screen (`/menu`) or the tablet/desktop dialog;
-its report action routes to `/report`. Authentication forms ship as shared UI on
+its report action routes to `/report`, and the tablet/web brand lockup returns
+to the landing from any non-landing route. Authentication forms ship as shared UI on
 web and mobile: `/login`, `/register`, `/verify-email`, `/forgot-password`,
 `/recovery-sent`, `/reset-password` and `/password-updated` render the shared
 header and the persistent player dock; credential submission remains a provider

@@ -207,6 +207,15 @@ test.describe("tablet web business navigation", () => {
     expect(sidebar?.width).toBe(300);
   });
 
+  test("returns to the landing from the brand", async ({ page }) => {
+    await page.goto("/business?id=biz-casa");
+
+    await page.getByTestId("landing-brand").click();
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId("landing-root")).toBeVisible();
+  });
+
   test("opens the business from the tablet sidebar", async ({ page }) => {
     await page.goto("/");
 
