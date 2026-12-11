@@ -64,6 +64,7 @@ export function MobileAppHeader() {
           onOpenAssistant={() => router.push("/assistant")}
           onOpenMenu={openMenu}
           onBack={goBack}
+          onOpenHome={() => router.push("/")}
           showThemeToggle={!hideThemeToggle}
         />
       </YStack>

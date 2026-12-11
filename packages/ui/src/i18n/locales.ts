@@ -22,6 +22,7 @@ export type Dictionary = {
   readonly playbackFailed: string;
   readonly listening: (count: number) => string;
   readonly appTitle: string;
+  readonly goHome: string;
   readonly trayPlay: string;
   readonly trayPause: string;
   readonly trayStations: string;
@@ -300,6 +301,7 @@ export const es: Dictionary = {
   playbackFailed: "Falló la reproducción.",
   listening: (count: number) => `${count} escuchando`,
   appTitle: "Aquí Suena",
+  goHome: "Ir al inicio",
   trayPlay: "Reproducir",
   trayPause: "Pausar",
   trayStations: "Estaciones",
@@ -502,6 +504,7 @@ export const en: Dictionary = {
   playbackFailed: "Playback failed.",
   listening: (count: number) => `${count} listening`,
   appTitle: "Aquí Suena",
+  goHome: "Go home",
   trayPlay: "Play",
   trayPause: "Pause",
   trayStations: "Stations",

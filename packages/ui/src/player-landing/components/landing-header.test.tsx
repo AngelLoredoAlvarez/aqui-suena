@@ -134,6 +134,22 @@ describe("LandingHeader", () => {
     },
   );
 
+  it.each(["tablet", "web"] as const)("navigates home from the %s brand", (variant) => {
+    const onOpenHome = vi.fn();
+
+    renderWithProviders(<LandingHeader variant={variant} onOpenHome={onOpenHome} />, {
+      locale: "en",
+    });
+
+    const brand = screen.getByTestId("landing-brand");
+
+    expect(brand.getAttribute("aria-label")).toBe("Go home");
+
+    fireEvent.click(brand);
+
+    expect(onOpenHome).toHaveBeenCalledTimes(1);
+  });
+
   it("opens search and the menu from the mobile variant", () => {
     const onOpenSearch = vi.fn();
     const onOpenMenu = vi.fn();

@@ -4,7 +4,7 @@ import { BrandMark } from "@aqui-suena/ui/player-landing/components/header/brand
 import { IconButton } from "@aqui-suena/ui/player-landing/components/header/icon-button";
 import { LanguageButton } from "@aqui-suena/ui/player-landing/components/header/language-button";
 import { ThemeToggleButton } from "@aqui-suena/ui/shared/theme-toggle-button";
-import { H1, isWeb, XStack, YStack } from "tamagui";
+import { Button, H1, isWeb, XStack, YStack } from "tamagui";
 
 export type LandingHeaderVariant = "mobile" | "tablet" | "web";
 
@@ -14,6 +14,7 @@ export type LandingHeaderProps = {
   assistantEnabled?: boolean;
   onOpenMenu?: () => void;
   onOpenSearch?: () => void;
+  onOpenHome?: () => void;
   onBack?: () => void;
   showThemeToggle?: boolean;
 };
@@ -24,6 +25,7 @@ export function LandingHeader({
   assistantEnabled = true,
   onOpenMenu,
   onOpenSearch,
+  onOpenHome,
   onBack,
   showThemeToggle = true,
 }: LandingHeaderProps) {
@@ -93,6 +95,16 @@ export function LandingHeader({
     );
   }
 
+  const brandGap = variant === "web" ? 10 : 8;
+  const brand = (
+    <>
+      <BrandMark size={variant === "web" ? 32 : 26} testID="landing-brand-mark" />
+      <H1 color="text" fontWeight="700" fontSize={variant === "web" ? 22 : 20} m={0}>
+        {dictionary.appTitle}
+      </H1>
+    </>
+  );
+
   return (
     <XStack
       testID="landing-header"
@@ -104,12 +116,28 @@ export function LandingHeader({
       borderBottomWidth={variant === "web" ? 1 : 0}
       borderColor="borderColor"
     >
-      <XStack items="center" gap={variant === "web" ? 10 : 8}>
-        <BrandMark size={variant === "web" ? 32 : 26} testID="landing-brand-mark" />
-        <H1 color="text" fontWeight="700" fontSize={variant === "web" ? 22 : 20} m={0}>
-          {dictionary.appTitle}
-        </H1>
-      </XStack>
+      {onOpenHome === undefined ? (
+        <XStack items="center" gap={brandGap}>
+          {brand}
+        </XStack>
+      ) : (
+        <Button
+          testID="landing-brand"
+          type="button"
+          aria-label={dictionary.goHome}
+          onPress={onOpenHome}
+          bg="transparent"
+          borderWidth={0}
+          p={0}
+          minH={0}
+          flexDirection="row"
+          items="center"
+          gap={brandGap}
+          rounded={8}
+        >
+          {brand}
+        </Button>
+      )}
       <XStack gap={8} items="center">
         {onBack !== undefined ? (
           <IconButton
