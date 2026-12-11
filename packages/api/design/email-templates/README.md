@@ -82,4 +82,4 @@ Node server has no mail transport and leaves them unconfigured.
 
 The logo is inline SVG; Gmail and Outlook do not render it. In production use a PNG
 with a transparent background (about 124×82 px for the symbol) with `alt` and fixed
-dimensions. The same applies to the 17 Labs footer logo.
+dimensions. The same applies to the 17Labs footer logo.

@@ -1,6 +1,6 @@
 # Spec: owner-portal — Aquí Suena for Business (by 17Labs)
 
-> **Status: partial (2026-11-18).** The directory and billing procedures the portal consumes are implemented in `packages/api` — including account deletion, CFDI issuing with email delivery, invoice history with signed downloads and cancellation with motives `01` (substitution), `02` and `03` — and lazy account provisioning means a first authenticated request already has its `accounts` row. No `/owner` route, form or billing view exists in `apps/web` yet: the only page there is the landing player.
+> **Status: partial (2026-12-10).** The directory and billing procedures the portal consumes are implemented in `packages/api` — including account deletion, CFDI issuing with email delivery, invoice history with signed downloads and cancellation with motives `01` (substitution), `02` and `03` — and lazy account provisioning means a first authenticated request already has its `accounts` row. No `/owner` route, form or billing view exists in `apps/web` yet; the current routes are the landing shell, search, assistant, business/product detail, report content and the guest menu.
 
 ## Objective
 
@@ -160,7 +160,7 @@ Contract note: Comercios & Catálogo catalog categories are a controlled shared 
 - Photos render on listener sheet in <2s on 4G.
 - Hours saved here drive correct open/closed in directory immediately.
 - Comunidad-plan caps show inline upgrade hints, never silent failures.
-- Oficios & Servicios and Comercios & Catálogo owners get an in-app suggestions/feedback channel to 17 Labs (design pending with Claude Design).
+- Oficios & Servicios and Comercios & Catálogo owners get an in-app suggestions/feedback channel to 17Labs (design pending with Claude Design).
 - Auth provider is Supabase Auth (supersedes prior email-only OTP text where it contradicts). Enabled methods: Google, Facebook, email/password, OTP. Free-tier note: 50k MAU included.
 - Web (Next.js App Router): session via `@supabase/ssr` cookie helpers with httpOnly, secure, sameSite cookies; secrets via env only; redirect/callback allowlists per provider.
 - Native (Expo): session via SecureStore adapter; OAuth callback via custom-scheme deep link with dev build (auth.expo.io proxy deprecated); secrets via env only; redirect/callback allowlists per provider.

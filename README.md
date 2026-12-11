@@ -1,15 +1,122 @@
-# Aquí Suena
+<p align="center">
+  <img src="docs/assets/icon.png" width="96" alt="Aquí Suena" />
+</p>
 
-Open-stream radio with autoplay plus local business discovery, by 17Labs. A Turborepo monorepo where Next.js (web), Expo (mobile), and Tauri (desktop) share one Tamagui UI and one playback core from day one.
+<h1 align="center">Aquí Suena</h1>
 
-## Quick path
+<p align="center">
+  <strong>Open-stream radio with autoplay + local business discovery.</strong><br />
+  One shared UI across web, mobile and desktop, by <a href="https://github.com/AngelLoredoAlvarez">17Labs</a>.
+</p>
+
+<p align="center">
+  <a href="https://aqui-suena-web-staging.pages.dev"><img alt="Live demo" src="https://img.shields.io/badge/LIVE_DEMO-staging-FF8A65?style=for-the-badge&logo=cloudflarepages&logoColor=white"></a>
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js_16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white">
+  <img alt="Expo 58" src="https://img.shields.io/badge/Expo_58-000020?style=for-the-badge&logo=expo&logoColor=white">
+  <img alt="Tauri" src="https://img.shields.io/badge/Tauri-24C8DB?style=for-the-badge&logo=tauri&logoColor=white">
+  <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare_Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white">
+  <img alt="3,000+ tests" src="https://img.shields.io/badge/tests-3%2C000%2B-14B8A6?style=for-the-badge&logo=vitest&logoColor=white">
+</p>
+
+<p align="center">
+  <a href="https://github.com/AngelLoredoAlvarez"><img src="docs/assets/17labs-mark.gif" width="150" alt="17Labs" /></a>
+</p>
+
+> [!TIP]
+> **Live demo (staging):** https://aqui-suena-web-staging.pages.dev
+>
+> **Status:** in development. Staging only; there is no production deployment yet.
+
+## 🎬 Demo
+
+<a href="docs/assets/demo-landing.gif"><img src="docs/assets/demo-landing.gif" alt="Landing with the radio player, sponsored directory and ads carousel"></a>
+
+|                                                                        🏪 Business detail                                                                        |                                                                          🤖 AI assistant                                                                           |
+| :--------------------------------------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------: |
+| <a href="docs/assets/demo-business.gif"><img src="docs/assets/demo-business.gif" width="480" alt="Business detail with products, hours and contact actions"></a> | <a href="docs/assets/demo-assistant.gif"><img src="docs/assets/demo-assistant.gif" width="480" alt="AI assistant answering a question about a local business"></a> |
+
+<sub>Click any demo to open it at full size.</sub>
+
+## 📻 What it does
+
+- 📻 **Radio player.** Autoplay of open streams with a mirror fallback. Playback keeps running while you browse the directory.
+- 🏪 **Local business directory.** Listings with contact details, products, services, hours and promotional flyers. Search by name, category or product, with open/delivery filters and paid-plan-first ranking.
+- 📣 **Ads carousel.** Sponsored flyers ranked by plan, with swipe gestures and a fullscreen viewer with zoom.
+- 🤖 **AI assistant.** Answers questions about the registered businesses (what they sell, opening hours, prices, services) using RAG on Cloudflare Vectorize and Workers AI.
+- 💳 **Plans and billing.** Three business plans, Conekta payments and CFDI 4.0 invoicing through a PAC (sandbox).
+
+## 🤖 How the assistant works
+
+1. Flyers, work photos and product photos are indexed per business (OCR and embeddings) and stored next to the directory data in D1.
+2. A question is routed to the right source: the directory (hours, open now, plan catalog, product search) or the media index.
+3. Retrieval is hybrid: FTS5 keyword search plus cosine similarity over embeddings.
+4. Directory answers are rendered deterministically, without calling the model. Free-form answers go through the model and are validated afterwards (unsupported prices, phones and times are rejected or removed).
+5. Scope gate, text and image moderation, and a fail-closed daily/monthly AI budget wrap the whole flow.
+
+Details: [`docs/specs/SPEC-support-chatbot.md`](docs/specs/SPEC-support-chatbot.md) and [`docs/specs/SPEC-support-media-context.md`](docs/specs/SPEC-support-media-context.md).
+
+## 🏗️ Architecture at a glance
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    W[Web · Next.js]
+    M[Mobile · Expo]
+    D[Desktop · Tauri]
+  end
+  UI[packages/ui · Tamagui + playback core]
+  W --- UI
+  M --- UI
+  D --- UI
+  W -->|tRPC| API[Hono API · Cloudflare Worker]
+  M -->|tRPC| API
+  D -->|tRPC| API
+  API --> DB[(D1 / SQLite · Drizzle)]
+  API --> R2[(R2 media)]
+  API --> AI[(Vectorize + Workers AI)]
+  API --> EXT[Conekta · PAC · Resend · Supabase]
+```
+
+## 🧰 Tech stack
+
+| Area                 | Tools                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| 🧱 Monorepo          | Turborepo, pnpm                                                                         |
+| 🖥️ Clients           | Next.js 16 (App Router), Expo SDK 58 (Expo Router), Tauri, React Native Web             |
+| 🎨 UI                | Tamagui, shared `packages/ui` and `packages/player`                                     |
+| 🔌 API               | tRPC, Hono, Valibot, ts-pattern                                                         |
+| 🗄️ Data              | Cloudflare D1 (SQLite), Drizzle ORM, R2                                                 |
+| 🧠 AI                | Cloudflare Vectorize, Workers AI, AI Gateway                                            |
+| 🔐 Auth and services | Supabase, Conekta, Facturama (PAC sandbox), Resend                                      |
+| ✅ Quality           | Biome, dependency-cruiser, Playwright e2e and unit suites, gitleaks, required CI checks |
+
+## ✅ Quality gates
+
+- ✅ More than 3,000 automated tests across the API, UI, mobile, web, db, player and config packages.
+- 🔒 `main` is protected: changes land through pull requests with `verify` and `scan` passing.
+- 🧪 Typecheck, Biome, architecture rules (`pnpm arch`) and per-package coverage thresholds run in CI on every pull request.
+
+## 🚧 Current scope
+
+- ✅ **Built:** player, directory, search, ads carousel, assistant, memberships, billing, CFDI and transactional email.
+- 🚧 **Not built yet:** signup and verification, owner portal, push notifications and offline handling.
+
+## 🔐 Running it locally
+
+Secrets are injected with Infisical and the variables are declared in `.env.schema`, so a full local run needs access to an Infisical project (or equivalent values for those variables). To explore the product without setting anything up, use the live demo above.
+
+The rest of this README covers the commands, layout, deploys and conventions.
+
+---
+
+## ⚡ Quick path
 
 1. Install: `pnpm install` (requires Node 24, see `.nvmrc`; pnpm 12.26.0)
 2. Run everything: `pnpm dev` → API on :3001, web on :3000, Metro on :8081 and the desktop window. Add `--android` to open mobile on an emulator. If a service is already listening on its port, `pnpm dev` reuses it instead of restarting it; the desktop window still opens and waits for :3000 to answer (Ctrl-C stops only what this invocation started).
 3. Run a single client: `pnpm dev:web`, `pnpm dev:mobile`, `pnpm dev:desktop` (this one starts its own web).
 4. Verify: `pnpm build && pnpm typecheck && pnpm exec biome check .`
 
-## Layout
+## 🗂️ Layout
 
 | Path              | What lives there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -17,12 +124,12 @@ Open-stream radio with autoplay plus local business discovery, by 17Labs. A Turb
 | `apps/mobile`     | Expo SDK 58 + Expo Router                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `apps/desktop`    | Tauri shell that wraps the web static export                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `packages/config` | Canonical `tamagui.config` (tokens, themes, fonts, media)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `packages/ui`     | Shared Tamagui provider + landing components (player card + station sheet, ads carousel, flyer lightbox viewer + zoom, optimized image, landing shell, support chat, business/product detail, report content, i18n, state helpers) — no `next/link`, no web-only CSS                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `packages/ui`     | Shared Tamagui provider + landing components (player card + station sheet, ads carousel, flyer lightbox viewer + zoom, optimized image, landing shell, support chat, business/product detail, report content, guest menu (phone screen, tablet/desktop dialog, controller, 17Labs card and shared Labs mark), i18n, state helpers) — no `next/link`, no web-only CSS                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `packages/player` | Playback core (`usePlayer`, mirror fallback, error mapper) + desktop tray integration (menu model, sync, close-to-tray)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `packages/api`    | tRPC contract (radio, directory, ads, plans, subscriptions, billing and payments, media, account and support) + Hono backend (Node + Cloudflare Worker) + `/stream` proxy + transactional email (sender wired; subscription lifecycle, renewal reminders, payment pending/receipt and CFDI delivery are live; account welcome/verification wait on signup) + AI support chatbot (full plan catalog explanations, directory hours/open-now and weekday schedules, product search with category matching, business products/services, media context; Vectorize RAG + AI Gateway, both optional)                                                                                                                                                                                                                                        |
 | `packages/db`     | Drizzle schema (SQLite/D1: `stations`, `listen_sessions`, `accounts`, `account_preferences`, `plans`, `subscriptions` (with `grace_end`), `subscription_reminders`, `payments`, `payment_events`, `cfdi_invoices`, `businesses` (with `hidden_at`/`retained_until`, cascading directory children), `services`, `work_entries`, `products`, `photos`, `flyers`, `hours`, `media` (nullable business scope, unique object key), `media_insights` (per-image support context, FTS5 keyword index kept by the application), `ai_usage` (daily AI budget counters), `assistant_stats` (daily assistant citation/impression counters), `content_reports` (report queue: target, reason, hashed IP and review state), `support_conversations` and `support_messages` (server-persisted chat context with hashed credentials and retention)) |
 
-## Scripts
+## 🛠️ Scripts
 
 | Command                             | Effect                                                                                                                                                                                                                             |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,11 +150,11 @@ Open-stream radio with autoplay plus local business discovery, by 17Labs. A Turb
 | `pnpm lint`                         | `biome check --write .`                                                                                                                                                                                                            |
 | `pnpm arch`                         | Dependency-cruiser architecture check                                                                                                                                                                                              |
 
-## Dependency policy
+## 📦 Dependency policy
 
 Direct dependencies track their latest published release, except the packages an Expo SDK owns: those stay at the version declared in `expo/bundledNativeModules.json`, because bumping one of them forks the native module set away from the SDK. `scripts/expo-managed-versions.test.mjs` fails when a manifest or the shared catalog drifts from that pin, and `scripts/tauri-version-parity.test.mjs` fails when the Tauri CLI, the JS API and the Rust crate stop sharing one minor version. The pnpm pin is recorded in `package.json`, `README.md` and `pnpm-lock.yaml` together.
 
-## Mobile playback
+## 🎧 Mobile playback
 
 `pnpm dev` does not start the emulator by default. To boot an available
 emulator and open the app on it, run `pnpm dev -- --android` (or
@@ -65,7 +172,7 @@ Expo Go runs `expo-audio` for foreground playback, but it ships its own fixed An
 
 Those two features need a development build: `pnpm dev:mobile:build` installs the app with the `expo-audio` config plugin applied, which declares the service. It starts its own Metro, so stop `pnpm dev` first, or pass `--no-bundler` when Metro is already running.
 
-## Desktop packaging
+## 🖥️ Desktop packaging
 
 Tauri embeds a **static export** of `apps/web` (`apps/web/out`), built by `pnpm build:desktop:web`. A static bundle has no backend of its own, so:
 
@@ -76,7 +183,7 @@ Because the export cannot host dynamic route handlers, `apps/web/app/**/route.ts
 
 Both the dashboard build and the export compile from `apps/web`, and Next takes an exclusive lock on `.next`, so `pnpm build` orders them: `desktop#build` waits for `web#build`. The export runs last, which leaves `.next` holding the static export; run `pnpm --filter web build` if you need the server build there.
 
-## Deploys
+## ☁️ Deploys
 
 | Target                       | Command                                                                                                                                         | Where                                                                                     |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -86,7 +193,7 @@ Both the dashboard build and the export compile from `apps/web`, and Next takes 
 
 The web app builds as a static export with `NEXT_PUBLIC_API_BASE_URL` baked, so the browser calls the deployed Worker for audio. See `apps/web/DEPLOY.md`, `packages/api/DEPLOY.md`, and `apps/mobile/STAGING.md`.
 
-## Routes
+## 🧭 Routes
 
 Landing `/` is the player + sponsored directory shell + ads carousel on both
 platforms, rendered from shared code. There are no station screens by product
@@ -100,9 +207,11 @@ with category taps browsing through `search.businesses`. Playback is provided
 above the router on both apps, so the stream keeps running while the directory
 is searched and returns untouched. Directory detail routes (`/business`,
 `/product`), the assistant (`/assistant`), contact actions and report content
-(`/report`) are built on web and mobile, and the landing links open them.
+(`/report`) are built on web and mobile, and the landing links open them. The
+header menu opens the phone menu screen (`/menu`) or the tablet/desktop dialog;
+its report action routes to `/report`.
 
-## Web performance
+## 🚀 Web performance
 
 The web landing ships a static export that starts its data and image work before hydration:
 
@@ -113,13 +222,13 @@ The web landing ships a static export that starts its data and image work before
 
 The carousel keeps its approved 5 s auto-advance. Lighthouse LCP on the landing is bounded by that rotation because a later flyer with a larger contained area renews the LCP candidate; changing it is a product decision.
 
-## Docs and planning
+## 📚 Docs and planning
 
 | Doc                                               | Purpose                                                                |
 | ------------------------------------------------- | ---------------------------------------------------------------------- |
 | `docs/specs/SPEC-ads-display.md`                  | Sponsor carousel during listening                                      |
 | `docs/specs/SPEC-business-directory.md`           | Listings: products, services, photos, hours, flyers                    |
-| `docs/specs/SPEC-landing.md`                      | Responsive landing shell: directory, carousel, dock, theme             |
+| `docs/specs/SPEC-landing.md`                      | Responsive landing shell: directory, carousel, dock, theme, guest menu |
 | `docs/specs/SPEC-live-listener-count.md`          | Superseded decision record for the heartbeat                           |
 | `docs/specs/SPEC-media-storage.md`                | Media storage: R2 upload + image optimization (free tier)              |
 | `docs/specs/SPEC-memberships.md`                  | Three business plans, entitlements, and carousel priority              |
@@ -139,12 +248,12 @@ The carousel keeps its approved 5 s auto-advance. Lighthouse LCP on the landing 
 | `odd/tasks/`                                      | Per-task execution trackers                                            |
 | `odd/tasks/backlog.md`                            | Cross-feature TODO list                                                |
 
-## Status
+## 📈 Status
 
-### Current state (2026-12-07)
+### Current state (2026-12-10)
 
-- **API** ships the public player surface, the business directory, memberships and billing, media storage, fiscal archives (XML, PDF and acuse) and transactional email. API 2562 tests across 270 files; the UI, mobile, web, db, player and config suites add 613, 83, 33, 85, 66 and 14 tests; `typecheck`, `biome`, `pnpm arch` and `check:singletons` are green on every commit.
-- **Clients**: web and mobile render the responsive landing shell (sponsored directory, ads carousel and player dock) from shared `packages/ui` code; desktop is a dev-only Tauri shell. Both clients also ship the support assistant (`/assistant`), business/product detail (`/business`, `/product`), report content (`/report`) and the web/mobile search routes. Native tablets render the assistant with the wide composition (sidebar search and business list plus the chat panel); phones keep the search above the chat. The assistant restores its recent text conversation when a stored credential exists. The owner portal and billing view are not built.
+- **API** ships the public player surface, the business directory, memberships and billing, media storage, fiscal archives (XML, PDF and acuse) and transactional email. API 2585 tests across 272 files; the UI, mobile, web, db, player and config suites add 647, 95, 33, 85, 66 and 14 tests; `typecheck`, `biome`, `pnpm arch` and `check:singletons` are green in CI on every pull request.
+- **Clients**: web and mobile render the responsive landing shell (sponsored directory, ads carousel and player dock) from shared `packages/ui` code; desktop is a dev-only Tauri shell. Both clients also ship the support assistant (`/assistant`), business/product detail (`/business`, `/product`), report content (`/report`), the web/mobile search routes and the guest header menu (phone `/menu` screen or tablet/desktop dialog with the 17Labs contact card). Native tablets render the assistant with the wide composition (sidebar search and business list plus the chat panel); phones keep the search above the chat. The assistant restores its recent text conversation when a stored credential exists. The owner portal and billing view are not built.
 - **Environments**: staging only (Worker + D1 + R2 + Pages). Production has no deployment, no company CSD and no payment provider, so production-only work is not tracked here.
 - **Proven on staging**: media round trip (presign → R2 → confirm → list → delete), account provisioning on a first request, account deletion with fiscal tombstone, CFDI issuing through the sandbox PAC, delivery by email with both attachments, invoice history with signed downloads, cancellation with motive `03`, the fifteen-minute cancellation sweep firing on its own, one-off Conekta charges (card, cash, SPEI) with the renewal scheduler, and cancellation with motive `01` (substitution).
 - **Not proven anywhere**: archiving a _real_ acuse (the sandbox returns a canned one, which the code now rejects), receiver acceptance or rejection, and the positive ficta.
@@ -189,7 +298,7 @@ Next, tracked in `odd/tasks/backlog.md` and the `free-test-stations` feature:
 - **Web mobile search route (2026-12-01)**: the web mobile header search pill navigates to `/search` like the native app. Playback moved to an app-level `PlaybackProvider` mounted above the router on web and native, so the audio element and player state survive the route change: opening and leaving the search never stops or restarts the stream. Playback still starts only when the landing mounts, so a direct `/search` load does not autoplay. E2E covers open/query/back, the browser back gesture, playback continuity and the direct-load gate.
 - **Android tablet fix (2026-12-01)**: the debug build crashed at startup on the Pixel Tablet because the sidebar search input received a string corner radius on an `AndroidTextInput` float prop. The input now pins a numeric `rounded={0}` (the wrapper owns the pill); verified headed on the tablet, including the landing and `/search`.
 - **Recent searches (2026-12-01)**: the tablet/web sidebar keeps the last five searches locally (`localStorage` on web, AsyncStorage on native) and lists them under "Recientes" while the empty field is focused. Each row shows a clock icon, the term and a Nombre/Categoría badge recorded when the search runs (Categoría when the term matches a localized giro/subcategory label at that moment); selecting a row fills the field and runs the search, and clearing keeps the focus so the list comes back. Entries dedupe by case and accents, newest first, and a denied store is ignored.
-- Landing v2 shell — DONE (2026-11-23): mobile header/search/assistant/language/menu + carousel + dock; tablet/web header + 300/380 px sponsored directory + carousel detail panel with contact rows/actions + dock; web theme toggle persists Noche/Brasa. Navigation, the assistant, business detail and contact actions are inert until their routes land. Unit tests, the web build, and Playwright at 390×844, 1024×768 and 1440×900 are green. See `docs/specs/SPEC-landing.md`.
+- Landing v2 shell — DONE (2026-11-23): mobile header/search/assistant/language/menu + carousel + dock; tablet/web header + 300/380 px sponsored directory + carousel detail panel with contact rows/actions + dock; web theme toggle persists Noche/Brasa. Navigation, the assistant, business detail and contact actions were still inert at that point; later entries cover those routes. Unit tests, the web build, and Playwright at 390×844, 1024×768 and 1440×900 were green. See `docs/specs/SPEC-landing.md`.
 - Ads carousel now serves real ranked inventory by plan (Comercios > Oficios > Comunidad, recency tie-break) via `ads.carousel` (F1+F2 complete); no static seed, empty state shown when no sponsors. Carousel now expands 1/2/3 appearances per cycle with consecutive-repeat avoidance (Task 1 (b)).
 - Business plan Task 1 complete (2026-11-09): business count caps, downgrade/grace helpers, DB schema (hiddenAt/retainedUntil, grace status + graceEnd), 90-day cleanup, email warnings (grace period), and renewal/downgrade notifications (EmailSender port + notifiers) all implemented. The sender is wired through the composition root; `subscriptions.cancel` and `billing.requestInvoice` are the live call sites. Only plan selection/billing views (Task 2) and directory data/owner forms (Task 3) remain.
 - Directory security P0 complete (2026-11-10): every directory mutation requires business ownership (a foreign or missing resource answers `NOT_FOUND`), hidden businesses are excluded from public reads and child lists while their owner keeps access, and the eight child foreign keys cascade on business deletion so the 90-day retention cleanup works. The cascade migration was applied to the staging D1 on 2026-11-10, and the production D1 was created on 2026-11-16 with the full schema applied. See `odd/tasks/fix-p0-directory-security.md`.
@@ -216,7 +325,7 @@ Next, tracked in `odd/tasks/backlog.md` and the `free-test-stations` feature:
 - Cron query indexes and reminder batching (2026-11-20): migration `0012` adds indexes for the scheduled sweep filters (`cfdi_invoices`, `payments`, `subscriptions` and `businesses`) and turns the full-table scans into bounded range reads. The renewal reminder sweep now selects only subscriptions that still owe the reminder due in the current UTC day window, so a full five-row batch no longer starves the subscriptions behind it; deleted accounts and owners with reminders disabled are filtered in the query.
 - Reminders per billing period (2026-11-20): migration `0013` scopes `subscription_reminders` by `period_ends_at`, so a renewed subscription gets its own 7-day and 1-day reminders instead of inheriting the previous period's log. Existing rows backfill from the subscription's current end, with `sent_at` as the fallback.
 - Desktop boot splash (2026-11-23): the Tauri shell marks the document before first paint and shows the Noche y Brasa splash (`WSplash`) from the static export while the webview boots; the design's splash animations run (2.4 s fill loop, arc/bar/bit/code/cursor) and the overlay fades out after 2 s, and the Tauri window background is `#0F1720` so no white frame leaks. Browser and PWA visitors keep the ungated landing. Covered by `apps/web/e2e/splash.spec.ts`; animation and timing policy: `docs/specs/SPEC-splash-screens.md`.
-- Native boot splash (2026-11-23): the Expo shell keeps the system splash visible until Plus Jakarta Sans loads, then shows the `MSplash`/`TSplash` boot screen (logo, title, the design's arc/bar/fill/bit/code/cursor animations and 17Labs mark) for 2 s. The system splash uses the transparent `splash-logo-dark.png` on `#0F1720` through the `expo-splash-screen` plugin. The light `MSplashL`/`TSplashL` variants wait for the theme switch. See `docs/specs/SPEC-splash-screens.md`.
+- Native boot splash (2026-11-23): the Expo shell keeps the system splash visible until Plus Jakarta Sans loads, then shows the `MSplash`/`TSplash` boot screen (logo, title, the design's arc/bar/fill/bit/code/cursor animations and 17Labs mark) for 2 s. The system splash uses the transparent `splash-logo-dark.png` on `#0F1720` through the `expo-splash-screen` plugin. The light `MSplashL`/`TSplashL` variants are still pending the theme switch. See `docs/specs/SPEC-splash-screens.md`.
 - Web business navigation (2026-12-06): the business detail is reachable from every web viewport and entry point. The wide sidebar cards, the wide advertisement "Ver negocio" CTA, the search results and the assistant sidebar open `/business?id=<id>`; the assistant business and flyer links route to the detail instead of the landing; the business page renders the phone layout below 768 px and the shared wide two-column layout from 768 px, so the desktop webview keeps the listing; `/business/products` on a wide viewport forwards to the business detail, where products render inline. Covered by unit tests plus `apps/web/e2e/business-navigation.spec.ts` at 390×844, 1024×768 and 1280×900.
 - Business card contact rows (2026-12-06): the wide landing card renders phone, WhatsApp, address and hours as informational rows, so opening the phone, WhatsApp or maps no longer happens by tapping the list; the pinned action buttons own those actions. The labels and values use the shared fitted-text sizing so they adapt to the available width. The Call action is hidden on web and desktop, where the browser cannot place a call, while WhatsApp and Get directions stay; native keeps Call. On web, WhatsApp carries the primary accent now that Call is absent.
 - Responsive business detail card (2026-12-06): the mobile detail is a full-height sheet with a scrollable contact list (icon circles and a clock for hours), products CTA and pinned actions. The tablet/wide detail sizes itself to the viewport and content (380 px at tablet, 480 px with products at wide, full-width capped when it stands alone), with 100/220 px heroes that drop to 100 px on short viewports, breakpoint text sizes, fitted product/contact text and text-only contact rows (no icon circles), plus an internal contact scroll. Native tablet uses the wide layout from 768 px. The contact rows are informational and the card exposes WhatsApp and Get directions actions, with Call kept native-only; on web WhatsApp carries the primary accent. The wide detail places the back button beside the business name; phones use the shared header, which pairs the back button with the search button and no longer repeats the app title.
@@ -224,7 +333,7 @@ Next, tracked in `odd/tasks/backlog.md` and the `free-test-stations` feature:
 
 - Persistent top menu (2026-12-06): the shared header now renders on every non-landing route on web, tablet, desktop and native, while the landing keeps its own. On mobile non-landing views it shows the back button beside the landing search button, plus assistant, a compact ES language pill, theme and menu; the app title is not repeated. tablet/web keep the brand, search, assistant, language, theme and menu controls, including after client-side navigation from the landing. The web shell width and the first-paint header skeleton are CSS-driven, so refreshing at tablet/desktop no longer flashes the mobile header before growing. On web mobile and native phones the shared header is shown on the business products list and the product detail, and hidden on `/search` and `/assistant`, where the designs use their own back + business name + section header. The theme toggle was landing-only at that point because the manual theme was landing-local; it now lives in every header (see the 2026-12-09 entry). Page shells switched from 100vh roots to flex fills so the header never pushes the player dock out of the viewport.
 - Theme toggle in every header (2026-12-09): the manual Noche/Brasa switch now renders in the shared header on all three breakpoints (web and native) and in the phone headers that replace it on `/search` and `/assistant`. Its icon reflects the action: sun while Noche is active, moon while Brasa is. Theme state moved from `PlayerLanding` to a shared `ThemePreferenceProvider` inside `UiProvider`, so every screen repaints on toggle; the web app persists the choice in `localStorage` and the native app in AsyncStorage, restoring it on boot. The mobile landing header swaps the "Buscar" pill for a 44 px search icon button, keeping the accessible name and leaving room for the theme control.
-- **Header menu (2026-12-10)**: the header menu button now opens the guest menu. Phones navigate to a full `/menu` screen with the menu card and player dock, keeping the header's 8 px top and 12 px bottom spacing; tablet and desktop open the tablet-designed 400 px right-side dialog with backdrop, close button, Escape and backdrop dismissal. The menu lists Tengo un negocio, Iniciar sesión, Aviso de privacidad, Términos y condiciones and Reportar contenido; report content navigates to `/report`, while the auth and legal destinations stay placeholders until those screens ship. A 17 Labs card (tagline, description and email/WhatsApp/contact-phone rows) sits above the action buttons on phones and in the tablet/desktop dialog, sized to its content; the dialog is also content-sized instead of full height, and on phones the player dock and the 17 Labs card share the same width. Its mark is the animated 17 Labs terminal from the splash, shared across web and native with the same animation and the design's per-theme logo colors. Menu labels and the account-button hints use the shared fitted text so they shrink instead of overflowing or wrapping; below the 390 px reference width the whole menu text and the 17 Labs mark scale down with the viewport. Language and theme remain in the header.
+- **Header menu (2026-12-10)**: the header menu button now opens the guest menu. Phones navigate to a full `/menu` screen with the menu card and player dock, keeping the header's 8 px top and 12 px bottom spacing; tablet and desktop open the tablet-designed 400 px right-side dialog with backdrop, close button, Escape and backdrop dismissal. The menu lists Tengo un negocio, Iniciar sesión, Aviso de privacidad, Términos y condiciones and Reportar contenido; report content navigates to `/report`, while the auth and legal destinations stay placeholders until those screens ship. A 17Labs card (tagline, description and email/WhatsApp/contact-phone rows) sits above the action buttons on phones and in the tablet/desktop dialog, sized to its content; the dialog is also content-sized instead of full height, and on phones the player dock and the 17Labs card share the same width. Its mark is the animated 17Labs terminal from the splash, shared across web and native with the same animation and the design's per-theme logo colors. Menu labels and the account-button hints use the shared fitted text so they shrink instead of overflowing or wrapping; below the 390 px reference width the whole menu text and the 17Labs mark scale down with the viewport. Language and theme remain in the header.
 - Tablet assistant layout (2026-12-07): the native `/assistant` route uses the shared wide composition from 768 px. The landing sidebar with the search field, category chips and business list renders on the left, the chat panel on the right and the player dock below; phones keep the full-width assistant screen with the search above the chat. The route shares one chat controller across both layouts, so rotating the tablet keeps the conversation. Verified headed on the Pixel Tablet emulator with Expo Go; the sidebar cards load when the API is available.
 - Assistant business card alignment (2026-12-08): business cards in assistant replies hug their content width up to the bubble and align to the left edge; name, kind and detail lines stay left-aligned in both the plain and the linked button card, so address, phone and hours no longer center. Covered by `apps/web/e2e/support-card-alignment.spec.ts`.
 - Featured assistant cards (2026-12-08): the highlighted paid block renders as left-aligned cards with the summary, address, hours, a `Destacado` pill and an accent left border. The API emits a dedicated `★` marker, so summaries with hyphens no longer break into extra bullets, and the highlighted links are not repeated as generic cards below the message. Covered by unit tests plus `apps/web/e2e/support-card-alignment.spec.ts`.
@@ -247,7 +356,7 @@ Ordered by what unblocks what; the live list is `odd/tasks/backlog.md`.
 3. **Push notifications**, **offline handling**, responsive image variants, ads countdown state, system-following themes, `ZStack` overlay cleanup.
 4. **Windows/macOS signing and publishing**; desktop stays dev-only until then.
 
-## Conventions
+## 🤝 Conventions
 
 - Documents in English; Biome for lint/format (no ESLint/Prettier).
 - Email design templates (`packages/api/design/email-templates/**/*.html`) disable
