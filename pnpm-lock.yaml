@@ -232,8 +232,8 @@ importers:
         specifier: 2.6.10
         version: 2.6.10
       '@infisical/cli':
-        specifier: ^0.45.20
-        version: 0.45.20
+        specifier: ^0.45.21
+        version: 0.45.21
       '@swc/core':
         specifier: 1.16.30
         version: 1.16.30(@swc/helpers@0.5.24)
@@ -2183,8 +2183,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@infisical/cli@0.45.20':
-    resolution: {integrity: sha512-zx0ujw30iOdSYMaChczEPLR4Jhd1YA7DnaY03GRQvrInEBNM2plYIyR2U2cYSrle8gUBDOyZg/E88VdxT8GVjQ==}
+  '@infisical/cli@0.45.21':
+    resolution: {integrity: sha512-/+DEotaOu6WQ31SFMP1X/PVEseau10qOQesf02+IGisXwMCyLOVZoIP3U4J+X6BT/lSvRG85cR0x0joRezXzYA==}
     hasBin: true
 
   '@isaacs/fs-minipass@4.0.1':
@@ -7865,7 +7865,7 @@ snapshots:
   '@img/sharp-win32-x64@0.35.6':
     optional: true
 
-  '@infisical/cli@0.45.20':
+  '@infisical/cli@0.45.21':
     dependencies:
       tar: 7.5.24
       yauzl: 3.4.0
