@@ -11,7 +11,7 @@ packages:
 # react-dom, gesture-handler and reanimated follow the installed SDK table).
 catalog:
   "@tamagui/image": 3.3.3
-  "@tanstack/react-query": 5.108.4
+  "@tanstack/react-query": 5.108.7
   "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
   expo-audio: 58.0.12
@@ -19,15 +19,16 @@ catalog:
   jotai: 3.1.0
   react: 19.3.0
   react-dom: 19.3.0
-  react-native: 0.88.1
+  react-native: 0.88.2
   react-native-gesture-handler: 3.3.0
   react-native-reanimated: 4.7.1
   react-native-safe-area-context: 5.11.1
-  react-native-screens: 4.30.1
+  react-native-screens: 4.31.0
   tamagui: 3.3.3
 
 # Hard enforcement even if a transitive dependency asks for something else.
 overrides:
+  "@react-native/metro-config": 0.88.2
   "@types/react": "catalog:"
   "@types/react-dom": "catalog:"
   react: "catalog:"
