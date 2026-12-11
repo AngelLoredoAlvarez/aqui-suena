@@ -1,13 +1,15 @@
 "use client";
 
+import { pageCanvasWidth } from "@aqui-suena/config/breakpoints";
 import { MobileSearchScreen } from "@aqui-suena/ui";
+import { useResponsive } from "@aqui-suena/web/app/use-responsive";
 import { useRouter } from "next/navigation";
-import { useMedia, YStack } from "tamagui";
+import { YStack } from "tamagui";
 
 export default function SearchPage() {
   const router = useRouter();
-  const media = useMedia();
-  const maxW = media.md ? 1440 : 390;
+  const { isWide } = useResponsive();
+  const maxW = pageCanvasWidth(isWide);
 
   return (
     <YStack flex={1} width="100%" maxW={maxW} minH={0} mx="auto" bg="bg">

@@ -1,3 +1,5 @@
+/* Keep the 768/1280 thresholds in sync with packages/config/src/breakpoints.ts:
+   CSS media queries cannot import the shared TypeScript constants. */
 .app-shell-width {
   width: 100%;
   max-width: 390px;

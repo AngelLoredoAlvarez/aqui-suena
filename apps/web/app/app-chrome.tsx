@@ -5,18 +5,16 @@ import {
   LandingHeader,
   LandingHeaderSkeleton,
 } from "@aqui-suena/ui/player-landing/components/landing-header";
+import { useResponsive } from "@aqui-suena/web/app/use-responsive";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
-import { useMedia, YStack } from "tamagui";
+import { YStack } from "tamagui";
 
 export function AppChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const media = useMedia();
+  const { isWide: atLeastTablet, isDesktop: atLeastWide, variant } = useResponsive();
   const [mounted, setMounted] = useState(false);
-  // useMedia tracks only keys read during render; read them before the landing early return.
-  const atLeastTablet = media.md;
-  const atLeastWide = media.xl;
 
   const menu = useMenuController({
     isOverlay: atLeastTablet,
@@ -35,13 +33,6 @@ export function AppChrome({ children }: { children: ReactNode }) {
 
   if (pathname === "/") {
     return <main style={{ display: "contents" }}>{children}</main>;
-  }
-
-  let variant: "mobile" | "tablet" | "web" = "mobile";
-  if (atLeastWide) {
-    variant = "web";
-  } else if (atLeastTablet) {
-    variant = "tablet";
   }
 
   const sharedHeaderVisible = atLeastTablet;

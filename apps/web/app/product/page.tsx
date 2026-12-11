@@ -1,22 +1,18 @@
 "use client";
 
+import { pageCanvasWidth } from "@aqui-suena/config/breakpoints";
 import { ProductDetailLoading, ProductDetailScreen, useLocale } from "@aqui-suena/ui";
-import { useViewportAtLeast } from "@aqui-suena/web/app/use-viewport-at-least";
+import { useResponsive } from "@aqui-suena/web/app/use-responsive";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense } from "react";
 import { Text, YStack } from "tamagui";
 
 function ProductPageContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { dictionary } = useLocale();
-  const isWide = useViewportAtLeast(768);
-  const [mounted, setMounted] = useState(false);
+  const { isWide, ready } = useResponsive();
   const productId = params.get("id") ?? "";
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   if (productId.length === 0) {
     return (
@@ -28,12 +24,12 @@ function ProductPageContent() {
     );
   }
 
-  if (!mounted || isWide === null) {
-    const loadingVariant = isWide === true ? "web" : "mobile";
+  if (!ready) {
+    const loadingVariant = isWide ? "web" : "mobile";
 
     return (
       <YStack flex={1} minH={0} bg="bg">
-        <YStack width="100%" maxW={isWide === true ? 1440 : 390} flex={1} mx="auto">
+        <YStack width="100%" maxW={pageCanvasWidth(isWide)} flex={1} mx="auto">
           <ProductDetailLoading variant={loadingVariant} />
         </YStack>
       </YStack>
@@ -42,7 +38,7 @@ function ProductPageContent() {
 
   return (
     <YStack flex={1} minH={0} bg="bg">
-      <YStack width="100%" maxW={isWide ? 1440 : 390} flex={1} mx="auto">
+      <YStack width="100%" maxW={pageCanvasWidth(isWide)} flex={1} mx="auto">
         <ProductDetailScreen
           productId={productId}
           variant={isWide ? "web" : "mobile"}

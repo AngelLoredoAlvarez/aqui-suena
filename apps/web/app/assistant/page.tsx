@@ -5,6 +5,7 @@ import {
   recordSupportLinkClick,
   sendSupportChat,
 } from "@aqui-suena/api/client";
+import { CANVAS_PHONE, CANVAS_WIDE } from "@aqui-suena/config/breakpoints";
 import {
   type ChatLink,
   createSyncSupportCredentialStore,
@@ -20,17 +21,16 @@ import {
 import { useAdsCarousel } from "@aqui-suena/ui/ads-carousel";
 import { prepareSupportImage } from "@aqui-suena/web/app/support-image";
 import { supportLinkPath } from "@aqui-suena/web/app/support-routes";
+import { useResponsive } from "@aqui-suena/web/app/use-responsive";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useMedia, XStack, YStack } from "tamagui";
+import { useCallback, useRef } from "react";
+import { XStack, YStack } from "tamagui";
 
 export default function AssistantPage() {
   const router = useRouter();
   const { dictionary, locale } = useLocale();
   const ads = useAdsCarousel();
-  const media = useMedia();
-  const isCompact = !media.md;
-  const [mounted, setMounted] = useState(false);
+  const { ready, isCompact, isDesktop } = useResponsive();
   const fileInput = useRef<HTMLInputElement>(null);
 
   // Recreated per render on purpose: during the static prerender `window` is
@@ -47,10 +47,6 @@ export default function AssistantPage() {
     credentials,
     loadHistory: fetchSupportHistory,
   });
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const pickImage = useCallback((): Promise<SupportChatImage | null> => {
     return new Promise((resolve, reject) => {
@@ -89,14 +85,14 @@ export default function AssistantPage() {
     router.push(supportLinkPath(link));
   };
 
-  if (!mounted) {
+  if (!ready) {
     return <YStack flex={1} width="100%" minH={0} bg="bg" />;
   }
 
   return (
     <YStack flex={1} width="100%" minH={0} bg="bg">
       {isCompact ? (
-        <YStack flex={1} width="100%" maxW={390} minH={0} mx="auto" pt={8} pb={16}>
+        <YStack flex={1} width="100%" maxW={CANVAS_PHONE} minH={0} mx="auto" pt={8} pb={16}>
           <SupportChatScreen
             onClose={() => router.push("/")}
             onOpenLink={openLink}
@@ -108,21 +104,21 @@ export default function AssistantPage() {
           />
         </YStack>
       ) : (
-        <YStack flex={1} minH={0} bg="bg" pb={media.xl ? 12 : 16}>
+        <YStack flex={1} minH={0} bg="bg" pb={isDesktop ? 12 : 16}>
           <PlayerDockLayout player={<PersistentPlayer />}>
             <YStack
               width="100%"
-              maxW={1440}
+              maxW={CANVAS_WIDE}
               flex={1}
               minH={0}
               mx="auto"
-              px={media.xl ? 24 : 12}
-              pt={media.xl ? 20 : 8}
+              px={isDesktop ? 24 : 12}
+              pt={isDesktop ? 20 : 8}
             >
-              <XStack flex={1} minH={0} gap={media.xl ? 20 : 16}>
+              <XStack flex={1} minH={0} gap={isDesktop ? 20 : 16}>
                 <LandingSidebar
                   items={ads.data ?? []}
-                  width={380}
+                  width={isDesktop ? 380 : 300}
                   recentSearchStore={
                     typeof window === "undefined" ? undefined : window.localStorage
                   }
