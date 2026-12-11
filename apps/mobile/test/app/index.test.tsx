@@ -102,11 +102,12 @@ vi.mock("@aqui-suena/ui/menu", async () => {
         close: () => setOpen(false),
       };
     },
-    MenuDialog: ({ onClose }: { onClose: () => void }) =>
+    MenuDialog: ({ onClose, onReport }: { onClose: () => void; onReport: () => void }) =>
       React.createElement(
         "div",
         { "data-testid": "menu-dialog" },
         React.createElement("button", { type: "button", onClick: onClose }, "close-menu"),
+        React.createElement("button", { type: "button", onClick: onReport }, "report-menu"),
       ),
   };
 });
@@ -221,6 +222,22 @@ describe("Index", () => {
 
     fireEvent.click(screen.getByText("close-menu"));
 
+    expect(screen.queryByTestId("menu-dialog")).toBeNull();
+  });
+
+  it("reports content from the tablet menu", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    render(<Index />);
+
+    fireEvent.click(screen.getByTestId("open-menu"));
+    fireEvent.click(screen.getByText("report-menu"));
+
+    expect(router.push).toHaveBeenCalledWith("/report");
     expect(screen.queryByTestId("menu-dialog")).toBeNull();
   });
 });
