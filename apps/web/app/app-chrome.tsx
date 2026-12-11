@@ -1,6 +1,6 @@
 "use client";
 
-import { MenuDialog, useMenuController } from "@aqui-suena/ui/menu";
+import { createMenuAuthActions, MenuDialog, useMenuController } from "@aqui-suena/ui/menu";
 import {
   LandingHeader,
   LandingHeaderSkeleton,
@@ -24,6 +24,11 @@ export function AppChrome({ children }: { children: ReactNode }) {
     onNavigate: (path) => router.push(path),
   });
 
+  const menuAuth = createMenuAuthActions({
+    push: (path) => router.push(path),
+    close: menu.close,
+  });
+
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -38,6 +43,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
   } else if (atLeastTablet) {
     variant = "tablet";
   }
+
   const sharedHeaderVisible = atLeastTablet;
   const hideHeader = !sharedHeaderVisible && pathname === "/search";
   const hideThemeToggle = !sharedHeaderVisible && pathname === "/assistant";
@@ -86,6 +92,8 @@ export function AppChrome({ children }: { children: ReactNode }) {
       {atLeastTablet && menu.open ? (
         <MenuDialog
           onClose={menu.close}
+          onCreateAccount={menuAuth.onCreateAccount}
+          onLogin={menuAuth.onLogin}
           onReport={() => {
             menu.close();
             router.push("/report");

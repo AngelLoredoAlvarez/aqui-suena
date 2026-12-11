@@ -1,5 +1,5 @@
 import { LandingHeader } from "@aqui-suena/ui";
-import { MenuDialog } from "@aqui-suena/ui/menu";
+import { createMenuAuthActions, MenuDialog } from "@aqui-suena/ui/menu";
 import { usePathname, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { useWindowDimensions } from "react-native";
@@ -58,6 +58,11 @@ export function MobileAppHeader() {
     setMenuOpen(true);
   };
 
+  const menuAuth = createMenuAuthActions({
+    push: (path) => router.push(path),
+    close: () => setMenuOpen(false),
+  });
+
   return (
     <>
       <YStack bg="bg" pt={insets.top + 8} pb={compactMenuHeader ? 12 : 0}>
@@ -73,6 +78,8 @@ export function MobileAppHeader() {
       {!isCompact && menuOpen ? (
         <MenuDialog
           onClose={() => setMenuOpen(false)}
+          onCreateAccount={menuAuth.onCreateAccount}
+          onLogin={menuAuth.onLogin}
           onReport={() => {
             setMenuOpen(false);
             router.push("/report");

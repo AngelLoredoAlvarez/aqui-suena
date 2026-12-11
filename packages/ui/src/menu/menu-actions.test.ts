@@ -1,0 +1,33 @@
+import { createMenuAuthActions } from "@aqui-suena/ui/menu/menu-actions";
+import { describe, expect, it, vi } from "vitest";
+
+describe("menu auth actions", () => {
+  it("closes the menu and opens the register route", () => {
+    const push = vi.fn();
+    const close = vi.fn();
+
+    createMenuAuthActions({ push, close }).onCreateAccount();
+
+    expect(close).toHaveBeenCalledOnce();
+    expect(push).toHaveBeenCalledWith("/register");
+    expect(close.mock.invocationCallOrder[0]).toBeLessThan(push.mock.invocationCallOrder[0] ?? 0);
+  });
+
+  it("closes the menu and opens the sign-in route", () => {
+    const push = vi.fn();
+    const close = vi.fn();
+
+    createMenuAuthActions({ push, close }).onLogin();
+
+    expect(close).toHaveBeenCalledOnce();
+    expect(push).toHaveBeenCalledWith("/login");
+  });
+
+  it("navigates when there is no close handler", () => {
+    const push = vi.fn();
+
+    createMenuAuthActions({ push }).onLogin();
+
+    expect(push).toHaveBeenCalledWith("/login");
+  });
+});

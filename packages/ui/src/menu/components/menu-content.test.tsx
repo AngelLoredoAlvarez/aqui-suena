@@ -25,7 +25,7 @@ describe("MenuContent", () => {
   });
 
   it("calls the provided handlers from every action", () => {
-    const onBusiness = vi.fn();
+    const onCreateAccount = vi.fn();
     const onLogin = vi.fn();
     const onPrivacy = vi.fn();
     const onTerms = vi.fn();
@@ -33,7 +33,7 @@ describe("MenuContent", () => {
 
     renderWithProviders(
       <MenuContent
-        onBusiness={onBusiness}
+        onCreateAccount={onCreateAccount}
         onLogin={onLogin}
         onPrivacy={onPrivacy}
         onTerms={onTerms}
@@ -48,7 +48,7 @@ describe("MenuContent", () => {
     fireEvent.click(screen.getByTestId("menu-terms"));
     fireEvent.click(screen.getByTestId("menu-report"));
 
-    expect(onBusiness).toHaveBeenCalledTimes(1);
+    expect(onCreateAccount).toHaveBeenCalledTimes(1);
     expect(onLogin).toHaveBeenCalledTimes(1);
     expect(onPrivacy).toHaveBeenCalledTimes(1);
     expect(onTerms).toHaveBeenCalledTimes(1);
