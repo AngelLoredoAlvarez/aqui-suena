@@ -13,8 +13,8 @@ describe("openingStateAt", () => {
 
     expect(state).toEqual({
       status: "open",
-      currentLocalTime: "2026-10-26 10:00",
-      closesAt: "20:00",
+      currentLocalTime: "2026-10-26 10:00 AM",
+      closesAt: "8:00 PM",
     });
   });
 
@@ -44,7 +44,7 @@ describe("openingStateAt", () => {
     );
 
     expect(state.status).toBe("closed");
-    expect(state.currentLocalTime).toBe("2026-10-27 10:00");
+    expect(state.currentLocalTime).toBe("2026-10-27 10:00 AM");
   });
 
   it("keeps the overnight range open on both sides of midnight and closes at the next day", () => {
@@ -70,13 +70,13 @@ describe("openingStateAt", () => {
 
     expect(beforeMidnight).toEqual({
       status: "open",
-      currentLocalTime: "2026-10-24 22:30",
-      closesAt: "2:00",
+      currentLocalTime: "2026-10-24 10:30 PM",
+      closesAt: "2:00 AM",
     });
     expect(afterMidnight).toEqual({
       status: "open",
-      currentLocalTime: "2026-10-25 1:00",
-      closesAt: "2:00",
+      currentLocalTime: "2026-10-25 1:00 AM",
+      closesAt: "2:00 AM",
     });
     expect(afterClose.status).toBe("closed");
   });
@@ -86,7 +86,7 @@ describe("openingStateAt", () => {
 
     expect(state).toEqual({
       status: "unknown",
-      currentLocalTime: "2026-10-26 10:00",
+      currentLocalTime: "2026-10-26 10:00 AM",
       closesAt: null,
     });
   });
@@ -126,7 +126,7 @@ describe("openingStateAt", () => {
 
     expect(mexico.status).toBe("open");
     expect(tokyo.status).toBe("closed");
-    expect(tokyo.currentLocalTime).toBe("2026-10-27 1:00");
+    expect(tokyo.currentLocalTime).toBe("2026-10-27 1:00 AM");
   });
 
   it("uses the nearest closing time when a day has split shifts", () => {
@@ -143,16 +143,16 @@ describe("openingStateAt", () => {
       new Date("2026-10-26T22:00:00Z"),
     );
 
-    expect(midday).toMatchObject({ status: "open", closesAt: "12:00" });
-    expect(afternoon).toMatchObject({ status: "open", closesAt: "20:00" });
+    expect(midday).toMatchObject({ status: "open", closesAt: "12:00 PM" });
+    expect(afternoon).toMatchObject({ status: "open", closesAt: "8:00 PM" });
   });
 
-  it("formats local midnight as 00:00", () => {
+  it("formats local midnight as 12:00 AM", () => {
     const midnight = [{ day: 1, openMinute: 0, closeMinute: 8 * 60 }];
     const state = openingStateAt(midnight, "America/Mexico_City", new Date("2026-10-26T06:00:00Z"));
 
     expect(state.status).toBe("open");
-    expect(state.currentLocalTime).toBe("2026-10-26 0:00");
-    expect(state.closesAt).toBe("8:00");
+    expect(state.currentLocalTime).toBe("2026-10-26 12:00 AM");
+    expect(state.closesAt).toBe("8:00 AM");
   });
 });

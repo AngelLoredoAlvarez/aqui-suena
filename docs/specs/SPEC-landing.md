@@ -177,8 +177,8 @@ the directory/carousel is used, and no station screen is introduced.
   category grid sends an empty `q` with a category or subcategory and receives
   the visible businesses in that filter with `match: "category"`, ranked
   paid-first.
-- The wide contact panel formats weekly hours into a compact range
-  (`Lun–Sáb 9:00 – 17:00`) with `formatSchedule`.
+- The wide contact panel formats weekly hours into a compact 12-hour range
+  (`Lun–Sáb 9:00 AM – 5:00 PM`) with `formatSchedule`.
 - The player keeps audio running while the carousel advances, filters change, or
   the station sheet opens.
 - Playback state (the audio element, status and active URL) lives in a provider

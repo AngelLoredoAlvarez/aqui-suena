@@ -152,10 +152,10 @@ describe("BuildBusinessProfileEvidence", () => {
       businessAddress: "Calle Reforma 10",
       businessPhone: "+525512345678",
       hours: [hour("hour-bakery", "biz-bakery")],
-      currentLocalTime: "2026-12-05 12:00",
+      currentLocalTime: "2026-12-05 12:00 PM",
       timezone: "America/Mexico_City",
       openNow: true,
-      closesAt: "15:00",
+      closesAt: "3:00 PM",
       products: [
         {
           productId: "prod-cake",

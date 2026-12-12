@@ -58,6 +58,7 @@ import {
 } from "@aqui-suena/api/domain/support/reports/report-contract";
 import * as v from "valibot";
 
+export { formatTime12h } from "@aqui-suena/api/domain/directory/contracts/listing";
 export type { ListenerStatus } from "@aqui-suena/api/domain/radio/listener";
 export { listenerStatusInput, listenerStatusOutput } from "@aqui-suena/api/domain/radio/listener";
 export type { SupportStatus } from "@aqui-suena/api/domain/support/answer/support-status";

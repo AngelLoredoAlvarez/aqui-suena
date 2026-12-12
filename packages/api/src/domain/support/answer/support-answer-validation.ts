@@ -1,3 +1,4 @@
+import { formatTime24h } from "@aqui-suena/api/domain/directory/contracts/listing";
 import type { Plan } from "@aqui-suena/api/domain/plans/plans";
 import type {
   SupportBusinessProfileEntry,
@@ -115,14 +116,6 @@ export function stripInvalidTimes(reply: string, violations: readonly string[]):
     .trim();
 }
 
-function formatMinute(minute: number): string {
-  const normalized = ((minute % 1440) + 1440) % 1440;
-  const hour = Math.floor(normalized / 60);
-  const mins = normalized % 60;
-
-  return `${hour}:${String(mins).padStart(2, "0")}`;
-}
-
 function evidenceText(entry: SupportEvidenceEntry): string {
   return [
     entry.businessName,
@@ -234,9 +227,9 @@ function evidencePhones(
 function clockTime(value: string | null): string | null {
   if (value === null) return null;
 
-  const match = /\b([01]?\d|2[0-3]):([0-5]\d)\b/u.exec(value);
+  const [time] = times(value);
 
-  return match === null ? null : `${Number(match[1])}:${match[2]}`;
+  return time ?? null;
 }
 
 function evidenceTimes(
@@ -248,8 +241,8 @@ function evidenceTimes(
 
   for (const entry of entries) {
     for (const hour of entry.hours) {
-      result.add(formatMinute(hour.openMinute));
-      result.add(formatMinute(hour.closeMinute));
+      result.add(formatTime24h(hour.openMinute));
+      result.add(formatTime24h(hour.closeMinute));
     }
 
     for (const time of times(evidenceText(entry))) {
@@ -259,8 +252,8 @@ function evidenceTimes(
 
   for (const entry of directory) {
     for (const hour of entry.hours) {
-      result.add(formatMinute(hour.openMinute));
-      result.add(formatMinute(hour.closeMinute));
+      result.add(formatTime24h(hour.openMinute));
+      result.add(formatTime24h(hour.closeMinute));
     }
 
     const currentLocalTime = clockTime(entry.currentLocalTime);
@@ -278,8 +271,8 @@ function evidenceTimes(
 
   for (const profile of profiles) {
     for (const hour of profile.hours) {
-      result.add(formatMinute(hour.openMinute));
-      result.add(formatMinute(hour.closeMinute));
+      result.add(formatTime24h(hour.openMinute));
+      result.add(formatTime24h(hour.closeMinute));
     }
 
     const currentLocalTime = clockTime(profile.currentLocalTime);

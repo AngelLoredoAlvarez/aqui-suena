@@ -15,7 +15,7 @@ const ITEMS: readonly AdsCarouselItem[] = [
     category: "food",
     delivery: true,
     plan: "commerce",
-    opensAt: "8:00",
+    opensAt: "8:00 AM",
     isOpen: true,
   },
   {
@@ -66,12 +66,12 @@ describe("AdsCarousel", () => {
 
   it("composes the mobile meta line (category · opensAt)", () => {
     renderWithProviders(<AdsCarousel items={ITEMS} />, { locale: "es" });
-    expect(screen.getByText("Comida · Abre 8:00")).toBeTruthy();
+    expect(screen.getByText("Comida · Abre 8:00 AM")).toBeTruthy();
   });
 
   it("localizes the category and opening time", () => {
     renderWithProviders(<AdsCarousel items={ITEMS} />, { locale: "en" });
-    expect(screen.getByText("Food · Opens 8:00")).toBeTruthy();
+    expect(screen.getByText("Food · Opens 8:00 AM")).toBeTruthy();
   });
 
   it("renders the delivery chip in the flyer only when the business delivers", () => {

@@ -1,3 +1,4 @@
+import { formatTime12h } from "@aqui-suena/api/domain/directory/contracts/listing";
 import type { Plan } from "@aqui-suena/api/domain/plans/plans";
 import type {
   SupportBusinessProfileEntry,
@@ -5,10 +6,7 @@ import type {
   SupportEvidencePack,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
-import {
-  formatSupportClock,
-  formatSupportMinute,
-} from "@aqui-suena/api/domain/support/answer/support-time-format";
+import { formatSupportClock } from "@aqui-suena/api/domain/support/answer/support-time-format";
 
 export type BuildSupportPromptInput = {
   readonly locale: SupportLocale;
@@ -82,7 +80,7 @@ function formatHours(
     .sort((left, right) => left.day - right.day)
     .map(
       (hour) =>
-        `${DAY_NAMES[locale][hour.day] ?? String(hour.day)} ${formatSupportMinute(hour.openMinute)}–${formatSupportMinute(hour.closeMinute)}`,
+        `${DAY_NAMES[locale][hour.day] ?? String(hour.day)} ${formatTime12h(hour.openMinute)}–${formatTime12h(hour.closeMinute)}`,
     )
     .join(" · ");
 }

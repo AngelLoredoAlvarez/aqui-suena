@@ -25,7 +25,7 @@ function entry(overrides: Partial<SupportDirectoryEntry> = {}): SupportDirectory
     businessAddress: "Calle Reforma 10",
     businessPhone: "+525512345678",
     hours: [hour(1, 540, 900)],
-    currentLocalTime: "2026-12-05 12:00",
+    currentLocalTime: "2026-12-05 12:00 PM",
     timezone: "America/Mexico_City",
     openNow: true,
     closesAt: "15:00",

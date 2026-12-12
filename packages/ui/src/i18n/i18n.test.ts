@@ -117,7 +117,7 @@ describe("i18n contract", () => {
     expect(en.searchResults(1)).toBe("1 business");
     expect(es.searchNoResultsFor("Dental")).toBe("Sin resultados para «Dental»");
     expect(es.productMatch("Licuado", "$45.00")).toBe("Producto: Licuado · $45.00");
-    expect(en.opensAt("8:00")).toBe("Opens 8:00");
-    expect(es.opensAt("8:00")).toBe("Abre 8:00");
+    expect(en.opensAt("8:00 AM")).toBe("Opens 8:00 AM");
+    expect(es.opensAt("8:00 AM")).toBe("Abre 8:00 AM");
   });
 });

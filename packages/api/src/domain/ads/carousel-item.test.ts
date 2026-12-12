@@ -43,7 +43,7 @@ describe("toCarouselItem", () => {
     const item = toCarouselItem(source, "https://r2/flyer.png", night);
 
     expect(item.isOpen).toBe(false);
-    expect(item.opensAt).toBe("8:00");
+    expect(item.opensAt).toBe("8:00 AM");
   });
 
   it("sets the next opening when closed before opening", () => {
@@ -51,7 +51,7 @@ describe("toCarouselItem", () => {
     const item = toCarouselItem(source, "https://r2/flyer.png", before);
 
     expect(item.isOpen).toBe(false);
-    expect(item.opensAt).toBe("8:00");
+    expect(item.opensAt).toBe("8:00 AM");
   });
 
   it("sets alt text referencing the business name", () => {

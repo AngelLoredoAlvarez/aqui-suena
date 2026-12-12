@@ -208,7 +208,7 @@ Every string below is quoted verbatim from the designs; do not reword UI copy.
 - Vertical card fills the space between header and player dock; image area is
   `flex:1` with badge + navigation arrows overlaid, then an info block (`padding:16`,
   `gap:6`): business **name** (`fs:22`, weight 700), **meta** line (`fs:14`,
-  muted — e.g. `"Comida · Abre 8:00"`; delivery is conveyed by the flyer chip,
+  muted — e.g. `"Comida · Abre 8:00 AM"`; delivery is conveyed by the flyer chip,
   not the meta line), and CTA
   **"Ver negocio"** (primary pill, `margin-top:8`); the label follows the business's primary public content, not only its account plan: use "Ver catálogo"/"View catalog" when the business has catalog products, "Ver servicios"/"View services" when it has offered services, and "Ver contacto"/"View contact" when it has neither. Comunidad businesses always use "Ver contacto".
 - Header row (48px): search field (`role=search`, placeholder `"Buscar"`) +
@@ -271,7 +271,7 @@ flyer chip via the i18n `deliveryBadge` label ("A domicilio" / "Delivery").
 `trades`, `commerce`); the wide "Ver negocio" CTA is rendered only for `trades`
 and `commerce`. `opensAt` is the next opening time in `H:MM`
 format for a closed business, rendered via the i18n `opensAt` formatter
-("Abre 8:00" / "Opens 8:00"). The mobile meta line composes category +
+("Abre 8:00 AM" / "Opens 8:00 AM"). The mobile meta line composes category +
 `opensAt`; the wide meta line composes category only, in one shared function
 (see below); `isOpen` drives the badge;
 `phone`, `address` and `hours` feed the wide landing contact panel (phone,
@@ -292,7 +292,7 @@ the empty state ("No sponsored businesses yet").
 "Delivery"), `category(value)` (Comida/Food,
 Salud/Health, Comercio/Retail, Servicios/Services, Cómputo/Computing,
 Otros/Other, unknown values fall back to the raw value), `opensAt(time)`
-("Abre 8:00"/"Opens 8:00"), `phone` ("Teléfono"/"Phone"), `whatsapp`
+("Abre 8:00 AM"/"Opens 8:00 AM"), `phone` ("Teléfono"/"Phone"), `whatsapp`
 ("WhatsApp"), `address` ("Dirección"/"Address"), `schedule`
 ("Horario"/"Hours"), `call` ("Llamar"/"Call"), `directions`
 ("Cómo llegar"/"Get directions"), `weekdays` (Dom–Sáb / Sun–Sat),
