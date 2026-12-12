@@ -26,6 +26,10 @@ export class InMemoryWorkEntryRepository implements WorkEntryRepository {
     return paginateOffsetRows(owned, input, toWorkEntryPoint);
   }
 
+  async listAllByBusiness(businessId: string): Promise<WorkEntry[]> {
+    return this.workEntries.filter((entry) => entry.businessId === businessId);
+  }
+
   async create(input: CreateWorkEntryInput): Promise<WorkEntry> {
     const entry: WorkEntry = {
       id: crypto.randomUUID(),

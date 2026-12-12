@@ -62,6 +62,19 @@ describe("D1PhotoRepository", () => {
     expect(page.items[0]?.businessId).toBe("biz-1");
   });
 
+  it("lists all photos for a business without paging", async () => {
+    const fake = new FakeD1Database(() => ({ all: [sampleRow] }));
+    const repository = new D1PhotoRepository(fake.db);
+
+    const photos = await repository.listAllByBusiness("biz-1");
+
+    expect(photos).toHaveLength(1);
+    expect(photos[0]?.id).toBe("ph-1");
+    expect(fake.statements[0]?.sql).toContain("WHERE business_id = ?");
+    expect(fake.statements[0]?.sql).not.toContain("LIMIT");
+    expect(fake.statements[0]?.params).toEqual(["biz-1"]);
+  });
+
   it("creates a photo and returns it with generated id and timestamp", async () => {
     const fake = new FakeD1Database(() => ({ run: { success: true } }));
     const repository = new D1PhotoRepository(fake.db);

@@ -1,12 +1,21 @@
 import {
   assertCanCreateBusiness,
+  assertCanCreatePhoto,
   assertCanCreateProduct,
+  assertCanCreateProductPhoto,
+  assertCanCreateService,
+  assertCanCreateWorkEntry,
+  assertCanCreateWorkPhoto,
   canCreateBusiness,
   canCreateProduct,
+  canCreateService,
+  canCreateWorkEntry,
   ENTITLEMENTS,
   getEntitlements,
   isWithinPhotoQuota,
+  isWithinProductPhotoQuota,
   isWithinProductQuota,
+  isWithinWorkPhotoQuota,
   parsePlanId,
 } from "@aqui-suena/api/domain/plans/entitlements";
 import { DataIntegrityError, UpgradeRequired } from "@aqui-suena/api/shared/domain-error";
@@ -245,5 +254,60 @@ describe("assertCanCreateBusiness", () => {
 
   it("does not throw below the cap", () => {
     expect(() => assertCanCreateBusiness("community", 0)).not.toThrow();
+  });
+});
+
+describe("service and work-entry quotas", () => {
+  it("denies services on Comunidad", () => {
+    expect(canCreateService("community", 0)).toEqual({
+      allowed: false,
+      code: "UPGRADE_REQUIRED",
+      hint: "billing.upgradeRequired.serviceCreate",
+    });
+    expect(() => assertCanCreateService("community", 0)).toThrow(UpgradeRequired);
+  });
+
+  it("allows 30 services on trades and blocks the 31st", () => {
+    expect(canCreateService("trades", 29)).toEqual({ allowed: true });
+    expect(() => assertCanCreateService("trades", 30)).toThrow(UpgradeRequired);
+  });
+
+  it("denies work entries on Comunidad", () => {
+    expect(canCreateWorkEntry("community", 0)).toEqual({
+      allowed: false,
+      code: "UPGRADE_REQUIRED",
+      hint: "billing.upgradeRequired.workEntryCreate",
+    });
+    expect(() => assertCanCreateWorkEntry("community", 0)).toThrow(UpgradeRequired);
+  });
+
+  it("allows 10 work entries on trades and blocks the 11th", () => {
+    expect(canCreateWorkEntry("trades", 9)).toEqual({ allowed: true });
+    expect(() => assertCanCreateWorkEntry("trades", 10)).toThrow(UpgradeRequired);
+  });
+});
+
+describe("photo quotas", () => {
+  it("allows one business photo on Comunidad", () => {
+    expect(isWithinPhotoQuota("community", 0)).toBe(true);
+    expect(() => assertCanCreatePhoto("community", 0)).not.toThrow();
+    expect(() => assertCanCreatePhoto("community", 1)).toThrow(UpgradeRequired);
+  });
+
+  it("allows 30 business photos on commerce", () => {
+    expect(isWithinPhotoQuota("commerce", 29)).toBe(true);
+    expect(() => assertCanCreatePhoto("commerce", 30)).toThrow(UpgradeRequired);
+  });
+
+  it("allows 3 photos per product on commerce", () => {
+    expect(isWithinProductPhotoQuota("commerce", 2)).toBe(true);
+    expect(() => assertCanCreateProductPhoto("commerce", 3)).toThrow(UpgradeRequired);
+    expect(() => assertCanCreateProductPhoto("trades", 0)).toThrow(UpgradeRequired);
+  });
+
+  it("allows 3 photos per work entry on trades", () => {
+    expect(isWithinWorkPhotoQuota("trades", 2)).toBe(true);
+    expect(() => assertCanCreateWorkPhoto("trades", 3)).toThrow(UpgradeRequired);
+    expect(() => assertCanCreateWorkPhoto("community", 0)).toThrow(UpgradeRequired);
   });
 });

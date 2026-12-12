@@ -74,6 +74,20 @@ export class D1PhotoRepository implements PhotoRepository {
     );
   }
 
+  async listAllByBusiness(businessId: string): Promise<Photo[]> {
+    const results = await this.db
+      .prepare(
+        `SELECT id, business_id, work_entry_id, product_id, kind, media_id, url, created_at
+        FROM photos
+        WHERE business_id = ?
+        ORDER BY created_at, id`,
+      )
+      .bind(businessId)
+      .all();
+
+    return results.results.map((row) => this.mapRow(row as PhotoRow));
+  }
+
   async create(input: CreatePhotoInput): Promise<Photo> {
     const id = crypto.randomUUID();
 

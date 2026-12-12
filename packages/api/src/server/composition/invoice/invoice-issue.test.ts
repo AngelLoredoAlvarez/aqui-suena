@@ -25,6 +25,7 @@ function setup(overrides: { facturama?: Partial<FacturamaEnv>; r2?: Partial<type
     db: new FakeD1Database().db,
     account: { getFiscalProfile: async () => null, getById: async () => null },
     plans: new InMemoryPlanRepository([...DEFAULT_PLAN_CATALOG]),
+    planResolver: { resolve: async () => "commerce" },
     facturama: { ...facturama, ...overrides.facturama },
     r2: { ...r2, ...overrides.r2 },
     fetch: async () => new Response(null, { status: 200 }),

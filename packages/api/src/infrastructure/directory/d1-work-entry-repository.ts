@@ -52,6 +52,20 @@ export class D1WorkEntryRepository implements WorkEntryRepository {
     );
   }
 
+  async listAllByBusiness(businessId: string): Promise<WorkEntry[]> {
+    const results = await this.db
+      .prepare(
+        `SELECT id, business_id, title, description, created_at, updated_at
+        FROM work_entries
+        WHERE business_id = ?
+        ORDER BY created_at, id`,
+      )
+      .bind(businessId)
+      .all();
+
+    return results.results.map((row) => this.mapRow(row as WorkEntryRow));
+  }
+
   async create(input: CreateWorkEntryInput): Promise<WorkEntry> {
     const id = crypto.randomUUID();
     const now = toEpoch(new Date());

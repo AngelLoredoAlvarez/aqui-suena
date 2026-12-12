@@ -1,14 +1,17 @@
+import type { Subscription } from "@aqui-suena/api/domain/billing/subscriptions/model/subscription";
 import type { Business } from "@aqui-suena/api/domain/directory/model/business";
 import type { Flyer } from "@aqui-suena/api/domain/directory/model/flyer";
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { Media } from "@aqui-suena/api/domain/media/media";
 import type { IngestMediaInsightResult } from "@aqui-suena/api/domain/support/media/use-cases/ingest-media-insight";
+import { InMemorySubscriptionRepository } from "@aqui-suena/api/infrastructure/memory/billing/in-memory-subscription-repository";
 import { InMemoryBusinessRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-repository";
 import { InMemoryFlyerRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-flyer-repository";
 import { InMemoryMediaRepository } from "@aqui-suena/api/infrastructure/memory/media/in-memory-media-repository";
 import { InMemoryObjectStorage } from "@aqui-suena/api/infrastructure/memory/media/in-memory-object-storage";
 import type { BackgroundTasks } from "@aqui-suena/api/server/background";
 import { createFlyersRouter } from "@aqui-suena/api/server/routers/directory/flyers";
+import { subscriptionFor } from "@aqui-suena/api/testing/plan-fixtures";
 import { describe, expect, it } from "vitest";
 
 const sample: Flyer = {
@@ -60,6 +63,7 @@ function setup(
     flags?: FeatureFlags;
     ingest?: { execute(input: { mediaId: string }): Promise<IngestMediaInsightResult> };
     background?: BackgroundTasks;
+    subscriptions?: Subscription[];
   } = {},
 ) {
   const repository = new InMemoryFlyerRepository(flyers);
@@ -69,9 +73,14 @@ function setup(
   const router = createFlyersRouter({
     flyer: repository,
     business: new InMemoryBusinessRepository(businesses),
+    subscription: new InMemorySubscriptionRepository(
+      options.subscriptions ?? [subscriptionFor("commerce")],
+    ),
     media,
     storage,
-    ...options,
+    ...(options.flags === undefined ? {} : { flags: options.flags }),
+    ...(options.ingest === undefined ? {} : { ingest: options.ingest }),
+    ...(options.background === undefined ? {} : { background: options.background }),
   });
 
   const caller = router.createCaller({ user: { id: "u1", accountId: "acc-1" } });
@@ -189,6 +198,29 @@ describe("flyers router", () => {
     expect(updated?.mediaId).toBe("med-2");
     expect(updated?.replacedAt.getTime()).toBeGreaterThan(sample.replacedAt.getTime());
     expect(await media.getById("med-1")).toBeNull();
+  });
+
+  it("enforces the Comunidad flyer cooldown", async () => {
+    const { caller } = setup([{ ...sample, replacedAt: new Date() }], [business], {
+      subscriptions: [subscriptionFor("community")],
+    });
+
+    await expect(caller.update({ id: "fly-1", mediaId: "med-2" })).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: expect.stringContaining("FLYER_REPLACEMENT_COOLDOWN"),
+    });
+  });
+
+  it("allows a Comunidad replacement after the cooldown", async () => {
+    const replacedAt = new Date(Date.now() - 16 * 24 * 60 * 60 * 1000);
+
+    const { caller } = setup([{ ...sample, replacedAt }], [business], {
+      subscriptions: [subscriptionFor("community")],
+    });
+
+    const updated = await caller.update({ id: "fly-1", mediaId: "med-2" });
+
+    expect(updated?.mediaId).toBe("med-2");
   });
 
   it("keeps the media when the update uses the same media id", async () => {

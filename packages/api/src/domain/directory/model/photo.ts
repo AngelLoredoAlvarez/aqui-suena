@@ -38,6 +38,7 @@ export interface PhotoRepository {
   getById(id: string): Promise<Photo | null>;
   findByMediaId(mediaId: string): Promise<Photo | null>;
   listByBusiness(input: ListPhotosByBusinessInput): Promise<OffsetPage<Photo>>;
+  listAllByBusiness(businessId: string): Promise<Photo[]>;
   create(input: CreatePhotoInput): Promise<Photo>;
   update(id: string, input: UpdatePhotoInput): Promise<Photo | null>;
   delete(id: string): Promise<boolean>;

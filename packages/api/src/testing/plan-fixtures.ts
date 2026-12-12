@@ -1,4 +1,5 @@
-import { ENTITLEMENTS } from "@aqui-suena/api/domain/plans/entitlements";
+import type { Subscription } from "@aqui-suena/api/domain/billing/subscriptions/model/subscription";
+import { ENTITLEMENTS, type PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import type { Plan } from "@aqui-suena/api/domain/plans/plans";
 
 const communityPlan: Plan = {
@@ -41,3 +42,18 @@ const commercePlan: Plan = {
 };
 
 export const plans = [communityPlan, tradesPlan, commercePlan];
+
+export function subscriptionFor(planId: PlanId): Subscription {
+  return {
+    id: `sub-${planId}`,
+    accountId: "acc-1",
+    planId,
+    billingInterval: "monthly",
+    status: "active",
+    startedAt: new Date("2024-01-01T00:00:00Z"),
+    endsAt: null,
+    graceEnd: null,
+    createdAt: new Date("2024-01-01T00:00:00Z"),
+    updatedAt: new Date("2024-01-01T00:00:00Z"),
+  };
+}

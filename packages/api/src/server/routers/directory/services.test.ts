@@ -1,8 +1,11 @@
+import type { Subscription } from "@aqui-suena/api/domain/billing/subscriptions/model/subscription";
 import type { Business } from "@aqui-suena/api/domain/directory/model/business";
 import type { Service } from "@aqui-suena/api/domain/directory/model/service";
+import { InMemorySubscriptionRepository } from "@aqui-suena/api/infrastructure/memory/billing/in-memory-subscription-repository";
 import { InMemoryBusinessRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-repository";
 import { InMemoryServiceRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-service-repository";
 import { createServicesRouter } from "@aqui-suena/api/server/routers/directory/services";
+import { subscriptionFor } from "@aqui-suena/api/testing/plan-fixtures";
 import { describe, expect, it } from "vitest";
 
 const sample = {
@@ -34,15 +37,27 @@ const business: Business = {
   updatedAt: new Date("2024-01-01T00:00:00Z"),
 };
 
-function setup(services: Service[] = [sample], businesses: Business[] = [business]) {
+function setup(
+  services: Service[] = [sample],
+  businesses: Business[] = [business],
+  subscriptions: Subscription[] = [subscriptionFor("trades")],
+) {
   const repository = new InMemoryServiceRepository(services);
   const router = createServicesRouter({
     service: repository,
     business: new InMemoryBusinessRepository(businesses),
+    subscription: new InMemorySubscriptionRepository(subscriptions),
   });
   const caller = router.createCaller({ user: { id: "u1", accountId: "acc-1" } });
 
   return { repository, caller };
+}
+
+function makeServices(count: number): Service[] {
+  return Array.from({ length: count }, (_, index) => ({
+    ...sample,
+    id: `svc-${index + 1}`,
+  }));
 }
 
 describe("services router", () => {
@@ -120,6 +135,41 @@ describe("services router", () => {
     expect(created.id).toBeTruthy();
     expect(created.name).toBe("Corte");
     expect(created.basePrice).toBeNull();
+  });
+
+  it("rejects creating a service on Comunidad", async () => {
+    const { caller } = setup([], [business], [subscriptionFor("community")]);
+
+    await expect(
+      caller.create({ businessId: "biz-1", name: "Corte", description: null, basePrice: null }),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: expect.stringContaining("UPGRADE_REQUIRED"),
+    });
+  });
+
+  it("enforces the trades service quota", async () => {
+    const { caller } = setup(makeServices(30));
+
+    await expect(
+      caller.create({ businessId: "biz-1", name: "Extra", description: null, basePrice: null }),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: expect.stringContaining("UPGRADE_REQUIRED"),
+    });
+  });
+
+  it("allows the last service within the trades quota", async () => {
+    const { caller } = setup(makeServices(29));
+
+    const created = await caller.create({
+      businessId: "biz-1",
+      name: "Last one",
+      description: null,
+      basePrice: null,
+    });
+
+    expect(created.name).toBe("Last one");
   });
 
   it("updates a service and preserves unprovided fields", async () => {

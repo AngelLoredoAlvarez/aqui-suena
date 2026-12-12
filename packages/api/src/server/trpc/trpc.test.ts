@@ -2,6 +2,7 @@ import { protectedProcedure, publicProcedure, router } from "@aqui-suena/api/ser
 import {
   ConflictError,
   DataIntegrityError,
+  FlyerCooldownError,
   NotFoundError,
   UpgradeRequired,
   ValidationError,
@@ -73,6 +74,25 @@ describe("UpgradeRequired mapping", () => {
     await expect(caller.gated()).rejects.toMatchObject({
       code: "FORBIDDEN",
       message: "UPGRADE_REQUIRED: billing.upgradeRequired.productCreate",
+    });
+  });
+});
+
+describe("FlyerCooldownError mapping", () => {
+  it("answers CONFLICT with the code and the next allowed date", async () => {
+    const nextAllowedAt = new Date("2026-01-16T00:00:00Z");
+
+    const r = router({
+      gated: publicProcedure.query(() => {
+        throw new FlyerCooldownError(nextAllowedAt);
+      }),
+    });
+
+    const caller = r.createCaller({ user: null });
+
+    await expect(caller.gated()).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: `FLYER_REPLACEMENT_COOLDOWN: ${nextAllowedAt.toISOString()}`,
     });
   });
 });

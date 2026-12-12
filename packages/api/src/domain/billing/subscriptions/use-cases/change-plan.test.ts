@@ -3,7 +3,7 @@ import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import { InMemorySubscriptionRepository } from "@aqui-suena/api/infrastructure/memory/billing/in-memory-subscription-repository";
 import { InMemoryBusinessRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-repository";
 import { InMemoryPlanRepository } from "@aqui-suena/api/infrastructure/memory/plans/in-memory-plan-repository";
-import { ConflictError } from "@aqui-suena/api/shared/domain-error";
+import { ConflictError, UpgradeRequired } from "@aqui-suena/api/shared/domain-error";
 import { FakeSubscriptionNotifier } from "@aqui-suena/api/testing/notifiers";
 import { plans } from "@aqui-suena/api/testing/plan-fixtures";
 import { describe, expect, it } from "vitest";
@@ -405,7 +405,7 @@ describe("ChangePlan", () => {
 
     await expect(
       service.execute(current.id, "community", { visibleBusinessIds: [b1.id, b2.id], now }),
-    ).rejects.toThrow(/UPGRADE_REQUIRED/);
+    ).rejects.toBeInstanceOf(UpgradeRequired);
 
     // Nothing should have been hidden because validation fails before mutation.
     expect((await businessRepo.getById(b1.id))?.hiddenAt).toBeNull();
