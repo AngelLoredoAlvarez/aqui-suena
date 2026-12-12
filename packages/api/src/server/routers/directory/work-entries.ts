@@ -1,5 +1,8 @@
+import { resolvePlan } from "@aqui-suena/api/domain/ads/ad-plan";
+import type { SubscriptionRepository } from "@aqui-suena/api/domain/billing/subscriptions/model/subscription";
 import type { BusinessRepository } from "@aqui-suena/api/domain/directory/model/business";
 import type { WorkEntryRepository } from "@aqui-suena/api/domain/directory/model/work-entry";
+import { assertCanCreateWorkEntry } from "@aqui-suena/api/domain/plans/entitlements";
 import {
   assertBusinessOwned,
   assertBusinessVisible,
@@ -26,10 +29,11 @@ const updateWorkEntryInput = v.object({
 export type WorkEntriesRouterDeps = {
   readonly workEntry: WorkEntryRepository;
   readonly business: BusinessRepository;
+  readonly subscription: SubscriptionRepository;
 };
 
 export function createWorkEntriesRouter(deps: WorkEntriesRouterDeps) {
-  const { workEntry: repository, business } = deps;
+  const { workEntry: repository, business, subscription } = deps;
 
   return router({
     listByBusiness: publicProcedure
@@ -57,6 +61,12 @@ export function createWorkEntriesRouter(deps: WorkEntriesRouterDeps) {
 
     create: protectedProcedure.input(createWorkEntryInput).mutation(async ({ input, ctx }) => {
       await assertBusinessOwned(business, ctx.user.accountId, input.businessId);
+
+      const plan = resolvePlan(await subscription.getActive(ctx.user.accountId));
+
+      const used = (await repository.listAllByBusiness(input.businessId)).length;
+
+      assertCanCreateWorkEntry(plan, used);
 
       return repository.create(input);
     }),

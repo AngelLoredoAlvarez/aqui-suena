@@ -30,6 +30,10 @@ export class InMemoryPhotoRepository implements PhotoRepository {
     return paginateOffsetRows(owned, input, toPhotoPoint);
   }
 
+  async listAllByBusiness(businessId: string): Promise<Photo[]> {
+    return this.photos.filter((photo) => photo.businessId === businessId);
+  }
+
   async create(input: CreatePhotoInput): Promise<Photo> {
     const photo: Photo = {
       id: crypto.randomUUID(),

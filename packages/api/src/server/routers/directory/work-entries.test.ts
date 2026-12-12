@@ -1,8 +1,11 @@
+import type { Subscription } from "@aqui-suena/api/domain/billing/subscriptions/model/subscription";
 import type { Business } from "@aqui-suena/api/domain/directory/model/business";
 import type { WorkEntry } from "@aqui-suena/api/domain/directory/model/work-entry";
+import { InMemorySubscriptionRepository } from "@aqui-suena/api/infrastructure/memory/billing/in-memory-subscription-repository";
 import { InMemoryBusinessRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-repository";
 import { InMemoryWorkEntryRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-work-entry-repository";
 import { createWorkEntriesRouter } from "@aqui-suena/api/server/routers/directory/work-entries";
+import { subscriptionFor } from "@aqui-suena/api/testing/plan-fixtures";
 import { describe, expect, it } from "vitest";
 
 const sample = {
@@ -33,15 +36,27 @@ const business: Business = {
   updatedAt: new Date("2024-01-01T00:00:00Z"),
 };
 
-function setup(workEntries: WorkEntry[] = [sample], businesses: Business[] = [business]) {
+function setup(
+  workEntries: WorkEntry[] = [sample],
+  businesses: Business[] = [business],
+  subscriptions: Subscription[] = [subscriptionFor("trades")],
+) {
   const repository = new InMemoryWorkEntryRepository(workEntries);
   const router = createWorkEntriesRouter({
     workEntry: repository,
     business: new InMemoryBusinessRepository(businesses),
+    subscription: new InMemorySubscriptionRepository(subscriptions),
   });
   const caller = router.createCaller({ user: { id: "u1", accountId: "acc-1" } });
 
   return { repository, caller };
+}
+
+function makeWorkEntries(count: number): WorkEntry[] {
+  return Array.from({ length: count }, (_, index) => ({
+    ...sample,
+    id: `we-${index + 1}`,
+  }));
 }
 
 describe("work entries router", () => {
@@ -117,6 +132,40 @@ describe("work entries router", () => {
 
     expect(created.id).toBeTruthy();
     expect(created.title).toBe("Reparacion");
+  });
+
+  it("rejects creating a work entry on Comunidad", async () => {
+    const { caller } = setup([], [business], [subscriptionFor("community")]);
+
+    await expect(
+      caller.create({ businessId: "biz-1", title: "Reparacion", description: null }),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: expect.stringContaining("UPGRADE_REQUIRED"),
+    });
+  });
+
+  it("enforces the trades work-entry quota", async () => {
+    const { caller } = setup(makeWorkEntries(10));
+
+    await expect(
+      caller.create({ businessId: "biz-1", title: "Extra", description: null }),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: expect.stringContaining("UPGRADE_REQUIRED"),
+    });
+  });
+
+  it("allows the last work entry within the trades quota", async () => {
+    const { caller } = setup(makeWorkEntries(9));
+
+    const created = await caller.create({
+      businessId: "biz-1",
+      title: "Last one",
+      description: null,
+    });
+
+    expect(created.title).toBe("Last one");
   });
 
   it("updates a work entry and preserves unprovided fields", async () => {

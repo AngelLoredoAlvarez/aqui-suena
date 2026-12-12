@@ -1,6 +1,7 @@
 import {
   ConflictError,
   DataIntegrityError,
+  FlyerCooldownError,
   NotFoundError,
   UpgradeRequired,
   ValidationError,
@@ -59,6 +60,14 @@ const mapDomainErrors = t.middleware(async ({ next }) => {
       throw new TRPCError({
         code: "FORBIDDEN",
         message: `${error.code}: ${error.hint}`,
+        cause: error,
+      });
+    }
+
+    if (error instanceof FlyerCooldownError) {
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: `${error.code}: ${error.nextAllowedAt.toISOString()}`,
         cause: error,
       });
     }

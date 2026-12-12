@@ -7,6 +7,9 @@ import { DataIntegrityError, UpgradeRequired } from "@aqui-suena/api/shared/doma
 export const UPGRADE_HINTS = {
   productCreate: "billing.upgradeRequired.productCreate",
   businessCreate: "billing.upgradeRequired.businessCreate",
+  serviceCreate: "billing.upgradeRequired.serviceCreate",
+  workEntryCreate: "billing.upgradeRequired.workEntryCreate",
+  photoUpload: "billing.upgradeRequired.photoUpload",
   visibleSelection: "billing.upgradeRequired.visibleSelection",
   invoiceIssue: "billing.upgradeRequired.invoiceIssue",
   mediaUpload: "billing.upgradeRequired.mediaUpload",
@@ -142,4 +145,84 @@ export function isWithinPhotoQuota(plan: PlanId, used: number): boolean {
 
 export function isWithinProductPhotoQuota(plan: PlanId, used: number): boolean {
   return used < ENTITLEMENTS[plan].photosPerProduct;
+}
+
+export type PlanLimitResult =
+  | { allowed: true }
+  | { allowed: false; code: "UPGRADE_REQUIRED"; hint: string };
+
+function limitResult(allowed: boolean, hint: string): PlanLimitResult {
+  return allowed ? { allowed: true } : { allowed: false, code: "UPGRADE_REQUIRED", hint };
+}
+
+export function isWithinServiceQuota(plan: PlanId, used: number): boolean {
+  return used < ENTITLEMENTS[plan].services;
+}
+
+export function canCreateService(plan: PlanId, currentCount: number): PlanLimitResult {
+  return limitResult(isWithinServiceQuota(plan, currentCount), UPGRADE_HINTS.serviceCreate);
+}
+
+export function assertCanCreateService(plan: PlanId, currentCount: number): void {
+  const result = canCreateService(plan, currentCount);
+
+  if (!result.allowed) {
+    throw new UpgradeRequired(result.hint);
+  }
+}
+
+export function isWithinWorkEntryQuota(plan: PlanId, used: number): boolean {
+  return used < ENTITLEMENTS[plan].workEntries;
+}
+
+export function canCreateWorkEntry(plan: PlanId, currentCount: number): PlanLimitResult {
+  return limitResult(isWithinWorkEntryQuota(plan, currentCount), UPGRADE_HINTS.workEntryCreate);
+}
+
+export function assertCanCreateWorkEntry(plan: PlanId, currentCount: number): void {
+  const result = canCreateWorkEntry(plan, currentCount);
+
+  if (!result.allowed) {
+    throw new UpgradeRequired(result.hint);
+  }
+}
+
+export function isWithinWorkPhotoQuota(plan: PlanId, used: number): boolean {
+  return used < ENTITLEMENTS[plan].workPhotosPerEntry;
+}
+
+export function canCreatePhoto(plan: PlanId, currentCount: number): PlanLimitResult {
+  return limitResult(isWithinPhotoQuota(plan, currentCount), UPGRADE_HINTS.photoUpload);
+}
+
+export function assertCanCreatePhoto(plan: PlanId, currentCount: number): void {
+  const result = canCreatePhoto(plan, currentCount);
+
+  if (!result.allowed) {
+    throw new UpgradeRequired(result.hint);
+  }
+}
+
+export function canCreateProductPhoto(plan: PlanId, currentCount: number): PlanLimitResult {
+  return limitResult(isWithinProductPhotoQuota(plan, currentCount), UPGRADE_HINTS.photoUpload);
+}
+
+export function assertCanCreateProductPhoto(plan: PlanId, currentCount: number): void {
+  const result = canCreateProductPhoto(plan, currentCount);
+
+  if (!result.allowed) {
+    throw new UpgradeRequired(result.hint);
+  }
+}
+
+export function canCreateWorkPhoto(plan: PlanId, currentCount: number): PlanLimitResult {
+  return limitResult(isWithinWorkPhotoQuota(plan, currentCount), UPGRADE_HINTS.photoUpload);
+}
+
+export function assertCanCreateWorkPhoto(plan: PlanId, currentCount: number): void {
+  const result = canCreateWorkPhoto(plan, currentCount);
+
+  if (!result.allowed) {
+    throw new UpgradeRequired(result.hint);
+  }
 }

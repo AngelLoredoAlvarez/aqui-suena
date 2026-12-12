@@ -16,6 +16,7 @@ import { createPhotosRouter } from "@aqui-suena/api/server/routers/directory/pho
 import { createProductsRouter } from "@aqui-suena/api/server/routers/directory/products";
 import { createServicesRouter } from "@aqui-suena/api/server/routers/directory/services";
 import { createWorkEntriesRouter } from "@aqui-suena/api/server/routers/directory/work-entries";
+import { subscriptionFor } from "@aqui-suena/api/testing/plan-fixtures";
 import { describe, expect, it } from "vitest";
 
 const now = new Date("2024-01-01T00:00:00Z");
@@ -106,6 +107,7 @@ function setup() {
   ]);
   const media = new InMemoryMediaRepository([]);
   const storage = new InMemoryObjectStorage();
+  const subscription = new InMemorySubscriptionRepository([subscriptionFor("commerce")]);
 
   const callerA = { user: { id: "user-a", accountId: "acc-a" } };
   const callerB = { user: { id: "user-b", accountId: "acc-b" } };
@@ -121,6 +123,7 @@ function setup() {
     hour,
     media,
     storage,
+    subscription,
     callerA,
     callerB,
     anonymous,
@@ -182,6 +185,7 @@ describe("directory mutation authorization", () => {
     const router = createPhotosRouter({
       photo: s.photo,
       business: s.businessRepository,
+      subscription: s.subscription,
       media: s.media,
       storage: s.storage,
     });
@@ -200,6 +204,7 @@ describe("directory mutation authorization", () => {
     const router = createPhotosRouter({
       photo: s.photo,
       business: s.businessRepository,
+      subscription: s.subscription,
       media: s.media,
       storage: s.storage,
     });
@@ -219,7 +224,13 @@ describe("directory mutation authorization", () => {
 
   it("rejects updating or deleting a service owned by another account", async () => {
     const s = setup();
-    const router = createServicesRouter({ service: s.service, business: s.businessRepository });
+
+    const router = createServicesRouter({
+      service: s.service,
+      business: s.businessRepository,
+      subscription: s.subscription,
+    });
+
     const caller = router.createCaller(s.callerA);
 
     await expect(caller.update({ id: "service-b", name: "Stolen" })).rejects.toMatchObject({
@@ -230,7 +241,13 @@ describe("directory mutation authorization", () => {
 
   it("rejects creating a service under a foreign business", async () => {
     const s = setup();
-    const router = createServicesRouter({ service: s.service, business: s.businessRepository });
+
+    const router = createServicesRouter({
+      service: s.service,
+      business: s.businessRepository,
+      subscription: s.subscription,
+    });
+
     const caller = router.createCaller(s.callerA);
 
     await expect(
@@ -248,6 +265,7 @@ describe("directory mutation authorization", () => {
     const router = createWorkEntriesRouter({
       workEntry: s.workEntry,
       business: s.businessRepository,
+      subscription: s.subscription,
     });
     const caller = router.createCaller(s.callerA);
 
@@ -262,6 +280,7 @@ describe("directory mutation authorization", () => {
     const router = createWorkEntriesRouter({
       workEntry: s.workEntry,
       business: s.businessRepository,
+      subscription: s.subscription,
     });
     const caller = router.createCaller(s.callerA);
 
@@ -276,6 +295,7 @@ describe("directory mutation authorization", () => {
     const router = createFlyersRouter({
       flyer: s.flyer,
       business: s.businessRepository,
+      subscription: s.subscription,
       media: s.media,
       storage: s.storage,
     });
@@ -294,6 +314,7 @@ describe("directory mutation authorization", () => {
     const router = createFlyersRouter({
       flyer: s.flyer,
       business: s.businessRepository,
+      subscription: s.subscription,
       media: s.media,
       storage: s.storage,
     });

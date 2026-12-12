@@ -450,6 +450,7 @@ export function createWorkerApp(
     db: env.aqui_suena_db,
     account: directoryRepositories.account,
     plans: planRepository,
+    planResolver: new SubscriptionAccountPlanResolver(directoryRepositories.subscription),
     notifier: cfdiNotifier,
     downloadUrl: emailBillingUrl(env.EMAIL_APP_URL),
     facturama: facturamaEnv(env),

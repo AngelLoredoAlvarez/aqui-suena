@@ -1,6 +1,7 @@
 import type { AccountRepository } from "@aqui-suena/api/domain/accounts/account-repository";
 import type { CfdiNotifier } from "@aqui-suena/api/domain/billing/invoices/ports/cfdi-notifier";
 import { IssueInvoice } from "@aqui-suena/api/domain/billing/invoices/use-cases/issue-invoice";
+import type { AccountPlanResolver } from "@aqui-suena/api/domain/plans/account-plan";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
 import { FacturamaInvoiceIssuer } from "@aqui-suena/api/infrastructure/billing/facturama/facturama-invoice-issuer";
 import { D1CfdiInvoiceRepository } from "@aqui-suena/api/infrastructure/billing/invoices/d1-cfdi-invoice-repository";
@@ -18,6 +19,7 @@ export type IssueInvoiceCompositionOptions = {
   readonly db: D1Database;
   readonly account: Pick<AccountRepository, "getFiscalProfile" | "getById">;
   readonly plans: Pick<PlanRepository, "getById">;
+  readonly planResolver: Pick<AccountPlanResolver, "resolve">;
   readonly facturama: FacturamaEnv;
   readonly r2: R2Env;
   /** Delivery is optional: without it the invoice is issued and archived only. */
@@ -55,6 +57,7 @@ export function createIssueInvoice(
     fiscalProfiles: options.account,
     payments: new D1PaymentRepository(options.db),
     plans: options.plans,
+    planResolver: options.planResolver,
     issuer,
     invoices: new D1CfdiInvoiceRepository(options.db),
     documents: new R2CfdiDocumentStore({ r2: r2Options, fetch: fetchFn }),

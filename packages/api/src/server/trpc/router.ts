@@ -101,6 +101,7 @@ export function createAppRouter(
     flyers: createFlyersRouter({
       flyer: directoryRepositories.flyer,
       business: directoryRepositories.business,
+      subscription: directoryRepositories.subscription,
       media: directoryRepositories.media,
       storage: mediaStorage,
       flags: featureFlags,
@@ -123,6 +124,7 @@ export function createAppRouter(
     photos: createPhotosRouter({
       photo: directoryRepositories.photo,
       business: directoryRepositories.business,
+      subscription: directoryRepositories.subscription,
       media: directoryRepositories.media,
       storage: mediaStorage,
       flags: featureFlags,
@@ -143,6 +145,7 @@ export function createAppRouter(
     services: createServicesRouter({
       service: directoryRepositories.service,
       business: directoryRepositories.business,
+      subscription: directoryRepositories.subscription,
     }),
     subscriptions: createSubscriptionsRouter({
       subscription: directoryRepositories.subscription,
@@ -153,6 +156,7 @@ export function createAppRouter(
     workEntries: createWorkEntriesRouter({
       workEntry: directoryRepositories.workEntry,
       business: directoryRepositories.business,
+      subscription: directoryRepositories.subscription,
     }),
     plans: createPlansRouter(planRepository),
     account: createAccountRouter({ account: directoryRepositories.account, deleteAccount }),

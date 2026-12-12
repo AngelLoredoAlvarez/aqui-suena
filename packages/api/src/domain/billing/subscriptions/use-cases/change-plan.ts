@@ -11,7 +11,7 @@ import { canChooseVisibleCount } from "@aqui-suena/api/domain/directory/rules/re
 import { DEFAULT_EMAIL_LOCALE } from "@aqui-suena/api/domain/email/email-template";
 import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
-import { ConflictError, NotFoundError } from "@aqui-suena/api/shared/domain-error";
+import { ConflictError, NotFoundError, UpgradeRequired } from "@aqui-suena/api/shared/domain-error";
 
 export type ChangePlanDependencies = {
   readonly subscriptions: SubscriptionRepository;
@@ -80,7 +80,7 @@ export class ChangePlan {
       );
 
       if (!selection.allowed) {
-        throw new ConflictError(`UPGRADE_REQUIRED: ${selection.hint}`);
+        throw new UpgradeRequired(selection.hint);
       }
     }
 

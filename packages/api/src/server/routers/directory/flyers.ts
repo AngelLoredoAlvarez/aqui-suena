@@ -1,3 +1,5 @@
+import { resolvePlan } from "@aqui-suena/api/domain/ads/ad-plan";
+import type { SubscriptionRepository } from "@aqui-suena/api/domain/billing/subscriptions/model/subscription";
 import type { BusinessRepository } from "@aqui-suena/api/domain/directory/model/business";
 import type { Flyer, FlyerRepository } from "@aqui-suena/api/domain/directory/model/flyer";
 import {
@@ -5,6 +7,7 @@ import {
   deleteMediaAttachment,
 } from "@aqui-suena/api/domain/directory/model/media-attachment";
 import { resolveMediaUrl } from "@aqui-suena/api/domain/directory/model/media-url";
+import { assertFlyerReplacementAllowed } from "@aqui-suena/api/domain/directory/rules/flyer-cooldown";
 import type { MediaRepository } from "@aqui-suena/api/domain/media/media";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
 import {
@@ -35,12 +38,13 @@ const updateFlyerInput = v.object({
 export type FlyersRouterDeps = MediaIngestTriggerDeps & {
   readonly flyer: FlyerRepository;
   readonly business: BusinessRepository;
+  readonly subscription: SubscriptionRepository;
   readonly media: MediaRepository;
   readonly storage: ObjectStorage | undefined;
 };
 
 export function createFlyersRouter(deps: FlyersRouterDeps) {
-  const { flyer: repository, business, media, storage } = deps;
+  const { flyer: repository, business, subscription, media, storage } = deps;
 
   async function toView(item: Flyer) {
     return { ...item, url: await resolveMediaUrl(media, storage, item) };
@@ -100,6 +104,12 @@ export function createFlyersRouter(deps: FlyersRouterDeps) {
       );
 
       const current = requireFound(await repository.getById(id), "Flyer not found");
+
+      if (rest.mediaId !== undefined && rest.mediaId !== current.mediaId) {
+        const plan = resolvePlan(await subscription.getActive(ctx.user.accountId));
+
+        assertFlyerReplacementAllowed(plan, current.replacedAt, new Date());
+      }
 
       if (rest.mediaId !== undefined) {
         await assertAttachableMedia({

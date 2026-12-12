@@ -14,17 +14,21 @@ import type {
   Payment,
   PaymentRepository,
 } from "@aqui-suena/api/domain/billing/payments/model/payment";
+import type { AccountPlanResolver } from "@aqui-suena/api/domain/plans/account-plan";
+import { UPGRADE_HINTS } from "@aqui-suena/api/domain/plans/entitlements";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
 import {
   DataIntegrityError,
   NotFoundError,
+  UpgradeRequired,
   ValidationError,
 } from "@aqui-suena/api/shared/domain-error";
 
 export type IssueInvoiceDependencies = {
   readonly fiscalProfiles: Pick<AccountRepository, "getFiscalProfile">;
-  readonly payments: Pick<PaymentRepository, "getById" | "getLatestCompletedByAccount">;
   readonly plans: Pick<PlanRepository, "getById">;
+  readonly planResolver: Pick<AccountPlanResolver, "resolve">;
+  readonly payments: Pick<PaymentRepository, "getById" | "getLatestCompletedByAccount">;
   readonly issuer: InvoiceIssuer;
   readonly invoices: CfdiInvoiceRepository;
   readonly documents: CfdiDocumentStore;
@@ -54,6 +58,11 @@ export class IssueInvoice {
 
   async execute(accountId: string, options: IssueInvoiceOptions = {}): Promise<CfdiInvoice> {
     const now = this.deps.now?.() ?? new Date();
+    const planId = await this.deps.planResolver.resolve(accountId);
+
+    if (planId === "community") {
+      throw new UpgradeRequired(UPGRADE_HINTS.invoiceIssue);
+    }
 
     const payment = await this.resolvePayment(accountId, options);
 

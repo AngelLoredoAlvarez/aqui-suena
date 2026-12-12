@@ -1,3 +1,5 @@
+import { resolvePlan } from "@aqui-suena/api/domain/ads/ad-plan";
+import type { SubscriptionRepository } from "@aqui-suena/api/domain/billing/subscriptions/model/subscription";
 import type { BusinessRepository } from "@aqui-suena/api/domain/directory/model/business";
 import {
   assertAttachableMedia,
@@ -7,6 +9,11 @@ import { resolveMediaUrl } from "@aqui-suena/api/domain/directory/model/media-ur
 import type { Photo, PhotoRepository } from "@aqui-suena/api/domain/directory/model/photo";
 import type { MediaRepository } from "@aqui-suena/api/domain/media/media";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
+import {
+  assertCanCreatePhoto,
+  assertCanCreateProductPhoto,
+  assertCanCreateWorkPhoto,
+} from "@aqui-suena/api/domain/plans/entitlements";
 import {
   assertBusinessOwned,
   assertBusinessVisible,
@@ -43,12 +50,13 @@ const updatePhotoInput = v.object({
 export type PhotosRouterDeps = MediaIngestTriggerDeps & {
   readonly photo: PhotoRepository;
   readonly business: BusinessRepository;
+  readonly subscription: SubscriptionRepository;
   readonly media: MediaRepository;
   readonly storage: ObjectStorage | undefined;
 };
 
 export function createPhotosRouter(deps: PhotosRouterDeps) {
-  const { photo: repository, business, media, storage } = deps;
+  const { photo: repository, business, subscription, media, storage } = deps;
 
   async function toView(item: Photo) {
     return { ...item, url: await resolveMediaUrl(media, storage, item) };
@@ -78,6 +86,23 @@ export function createPhotosRouter(deps: PhotosRouterDeps) {
 
     create: protectedProcedure.input(createPhotoInput).mutation(async ({ input, ctx }) => {
       await assertBusinessOwned(business, ctx.user.accountId, input.businessId);
+
+      const plan = resolvePlan(await subscription.getActive(ctx.user.accountId));
+      const photos = await repository.listAllByBusiness(input.businessId);
+
+      assertCanCreatePhoto(plan, photos.length);
+
+      if (input.kind === "product" && input.productId !== null) {
+        const used = photos.filter((photo) => photo.productId === input.productId).length;
+
+        assertCanCreateProductPhoto(plan, used);
+      }
+
+      if (input.kind === "work" && input.workEntryId !== null) {
+        const used = photos.filter((photo) => photo.workEntryId === input.workEntryId).length;
+
+        assertCanCreateWorkPhoto(plan, used);
+      }
 
       await assertAttachableMedia({
         media,
@@ -114,6 +139,38 @@ export function createPhotosRouter(deps: PhotosRouterDeps) {
       );
 
       const current = requireFound(await repository.getById(id), "Photo not found");
+
+      const nextKind = rest.kind ?? current.kind;
+
+      const nextProductId = rest.productId !== undefined ? rest.productId : current.productId;
+
+      const nextWorkEntryId =
+        rest.workEntryId !== undefined ? rest.workEntryId : current.workEntryId;
+
+      const targetChanged =
+        nextKind !== current.kind ||
+        nextProductId !== current.productId ||
+        nextWorkEntryId !== current.workEntryId;
+
+      if (targetChanged && (nextKind === "product" || nextKind === "work")) {
+        const plan = resolvePlan(await subscription.getActive(ctx.user.accountId));
+
+        const others = (await repository.listAllByBusiness(current.businessId)).filter(
+          (photo) => photo.id !== id,
+        );
+
+        if (nextKind === "product" && nextProductId !== null) {
+          const used = others.filter((photo) => photo.productId === nextProductId).length;
+
+          assertCanCreateProductPhoto(plan, used);
+        }
+
+        if (nextKind === "work" && nextWorkEntryId !== null) {
+          const used = others.filter((photo) => photo.workEntryId === nextWorkEntryId).length;
+
+          assertCanCreateWorkPhoto(plan, used);
+        }
+      }
 
       if (rest.mediaId !== undefined) {
         await assertAttachableMedia({

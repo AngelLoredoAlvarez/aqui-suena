@@ -14,9 +14,8 @@ import {
 import { findOwned } from "@aqui-suena/api/server/routers/directory/child-resource";
 import { idInput, requireFound } from "@aqui-suena/api/server/trpc/errors";
 import { protectedProcedure, publicProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
-import { NotFoundError } from "@aqui-suena/api/shared/domain-error";
+import { NotFoundError, UpgradeRequired } from "@aqui-suena/api/shared/domain-error";
 import { offsetPageEntries } from "@aqui-suena/api/shared/pagination/input";
-import { TRPCError } from "@trpc/server";
 import * as v from "valibot";
 
 const createProductInput = v.object({
@@ -76,10 +75,7 @@ export function createProductsRouter(deps: ProductsRouterDeps) {
       const used = (await repository.listAllByBusiness(input.businessId)).length;
 
       if (!isWithinProductQuota(plan, used)) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: `UPGRADE_REQUIRED: ${UPGRADE_HINTS.productCreate}`,
-        });
+        throw new UpgradeRequired(UPGRADE_HINTS.productCreate);
       }
 
       return repository.create(input);

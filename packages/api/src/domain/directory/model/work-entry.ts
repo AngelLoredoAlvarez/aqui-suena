@@ -29,6 +29,7 @@ export type ListWorkEntriesByBusinessInput = {
 export interface WorkEntryRepository {
   getById(id: string): Promise<WorkEntry | null>;
   listByBusiness(input: ListWorkEntriesByBusinessInput): Promise<OffsetPage<WorkEntry>>;
+  listAllByBusiness(businessId: string): Promise<WorkEntry[]>;
   create(input: CreateWorkEntryInput): Promise<WorkEntry>;
   update(id: string, input: UpdateWorkEntryInput): Promise<WorkEntry | null>;
   delete(id: string): Promise<boolean>;

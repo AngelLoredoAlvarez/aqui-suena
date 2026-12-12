@@ -43,6 +43,18 @@ describe("D1WorkEntryRepository", () => {
     expect(page.items[0]?.businessId).toBe("biz-1");
   });
 
+  it("lists all work entries for a business without paging", async () => {
+    const fake = new FakeD1Database(() => ({ all: [sampleRow] }));
+    const repository = new D1WorkEntryRepository(fake.db);
+
+    const entries = await repository.listAllByBusiness("biz-1");
+
+    expect(entries).toHaveLength(1);
+    expect(fake.statements[0]?.sql).toContain("WHERE business_id = ?");
+    expect(fake.statements[0]?.sql).not.toContain("LIMIT");
+    expect(fake.statements[0]?.params).toEqual(["biz-1"]);
+  });
+
   it("creates a work entry and returns it with generated id and timestamps", async () => {
     const fake = new FakeD1Database(() => ({ run: { success: true } }));
     const repository = new D1WorkEntryRepository(fake.db);

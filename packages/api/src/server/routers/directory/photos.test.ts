@@ -1,14 +1,17 @@
+import type { Subscription } from "@aqui-suena/api/domain/billing/subscriptions/model/subscription";
 import type { Business } from "@aqui-suena/api/domain/directory/model/business";
 import type { Photo } from "@aqui-suena/api/domain/directory/model/photo";
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { Media } from "@aqui-suena/api/domain/media/media";
 import type { IngestMediaInsightResult } from "@aqui-suena/api/domain/support/media/use-cases/ingest-media-insight";
+import { InMemorySubscriptionRepository } from "@aqui-suena/api/infrastructure/memory/billing/in-memory-subscription-repository";
 import { InMemoryBusinessRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-repository";
 import { InMemoryPhotoRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-photo-repository";
 import { InMemoryMediaRepository } from "@aqui-suena/api/infrastructure/memory/media/in-memory-media-repository";
 import { InMemoryObjectStorage } from "@aqui-suena/api/infrastructure/memory/media/in-memory-object-storage";
 import type { BackgroundTasks } from "@aqui-suena/api/server/background";
 import { createPhotosRouter } from "@aqui-suena/api/server/routers/directory/photos";
+import { subscriptionFor } from "@aqui-suena/api/testing/plan-fixtures";
 import { describe, expect, it } from "vitest";
 
 const sample: Photo = {
@@ -61,6 +64,7 @@ function setup(
     flags?: FeatureFlags;
     ingest?: { execute(input: { mediaId: string }): Promise<IngestMediaInsightResult> };
     background?: BackgroundTasks;
+    subscriptions?: Subscription[];
   } = {},
 ) {
   const repository = new InMemoryPhotoRepository(photos);
@@ -70,14 +74,27 @@ function setup(
   const router = createPhotosRouter({
     photo: repository,
     business: new InMemoryBusinessRepository(businesses),
+    subscription: new InMemorySubscriptionRepository(
+      options.subscriptions ?? [subscriptionFor("commerce")],
+    ),
     media,
     storage,
-    ...options,
+    ...(options.flags === undefined ? {} : { flags: options.flags }),
+    ...(options.ingest === undefined ? {} : { ingest: options.ingest }),
+    ...(options.background === undefined ? {} : { background: options.background }),
   });
 
   const caller = router.createCaller({ user: { id: "u1", accountId: "acc-1" } });
 
   return { repository, media, storage, caller };
+}
+
+function makePhotos(count: number, overrides: Partial<Photo> = {}): Photo[] {
+  return Array.from({ length: count }, (_, index) => ({
+    ...sample,
+    id: `ph-${index + 1}`,
+    ...overrides,
+  }));
 }
 
 class FakeFlags implements FeatureFlags {
@@ -196,6 +213,102 @@ describe("photos router", () => {
     expect(created.url).toContain("med-1.jpg");
     expect(await media.getById("med-1")).not.toBeNull();
     expect(storage.presigned).toHaveLength(0);
+  });
+
+  it("enforces the Comunidad one-photo limit", async () => {
+    const { caller } = setup([], [business], { subscriptions: [subscriptionFor("community")] });
+
+    const first = await caller.create({
+      businessId: "biz-1",
+      workEntryId: null,
+      productId: null,
+      kind: "logo",
+      mediaId: "med-1",
+    });
+
+    expect(first.id).toBeTruthy();
+
+    await expect(
+      caller.create({
+        businessId: "biz-1",
+        workEntryId: null,
+        productId: null,
+        kind: "logo",
+        mediaId: "med-2",
+      }),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: expect.stringContaining("UPGRADE_REQUIRED"),
+    });
+  });
+
+  it("enforces the commerce business photo quota", async () => {
+    const { caller } = setup(makePhotos(30));
+
+    await expect(
+      caller.create({
+        businessId: "biz-1",
+        workEntryId: null,
+        productId: null,
+        kind: "logo",
+        mediaId: "med-2",
+      }),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: expect.stringContaining("UPGRADE_REQUIRED"),
+    });
+  });
+
+  it("enforces the commerce photo quota per product", async () => {
+    const { caller } = setup(
+      makePhotos(3, { productId: "pdct-1", workEntryId: null, kind: "product" }),
+    );
+
+    await expect(
+      caller.create({
+        businessId: "biz-1",
+        workEntryId: null,
+        productId: "pdct-1",
+        kind: "product",
+        mediaId: "med-2",
+      }),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: expect.stringContaining("UPGRADE_REQUIRED"),
+    });
+  });
+
+  it("enforces the commerce photo quota per work entry", async () => {
+    const { caller } = setup(makePhotos(3, { workEntryId: "we-1", productId: null, kind: "work" }));
+
+    await expect(
+      caller.create({
+        businessId: "biz-1",
+        workEntryId: "we-1",
+        productId: null,
+        kind: "work",
+        mediaId: "med-2",
+      }),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: expect.stringContaining("UPGRADE_REQUIRED"),
+    });
+  });
+
+  it("allows the last product photo within the quota", async () => {
+    const { caller } = setup(
+      makePhotos(2, { productId: "pdct-1", workEntryId: null, kind: "product" }),
+    );
+
+    const created = await caller.create({
+      businessId: "biz-1",
+      workEntryId: null,
+      productId: "pdct-1",
+      kind: "product",
+      mediaId: "med-2",
+    });
+
+    expect(created.productId).toBe("pdct-1");
   });
 
   it("rejects attaching media from another business or kind", async () => {

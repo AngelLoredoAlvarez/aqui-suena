@@ -62,3 +62,14 @@ export class UpgradeRequired extends DomainError {
     this.hint = hint;
   }
 }
+
+export class FlyerCooldownError extends DomainError {
+  readonly code = "FLYER_REPLACEMENT_COOLDOWN" as const;
+  readonly nextAllowedAt: Date;
+
+  constructor(nextAllowedAt: Date) {
+    super(`Flyer can be replaced after ${nextAllowedAt.toISOString()}`);
+    this.name = "FlyerCooldownError";
+    this.nextAllowedAt = nextAllowedAt;
+  }
+}

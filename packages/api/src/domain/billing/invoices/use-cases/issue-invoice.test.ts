@@ -14,11 +14,16 @@ import {
 import { IssueInvoice } from "@aqui-suena/api/domain/billing/invoices/use-cases/issue-invoice";
 import type { Payment } from "@aqui-suena/api/domain/billing/payments/model/payment";
 import { DEFAULT_PLAN_CATALOG } from "@aqui-suena/api/domain/plans/catalog";
+import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import { InMemoryAccountRepository } from "@aqui-suena/api/infrastructure/memory/accounts/in-memory-account-repository";
 import { InMemoryCfdiInvoiceRepository } from "@aqui-suena/api/infrastructure/memory/billing/in-memory-cfdi-invoice-repository";
 import { InMemoryPaymentRepository } from "@aqui-suena/api/infrastructure/memory/billing/in-memory-payment-repository";
 import { InMemoryPlanRepository } from "@aqui-suena/api/infrastructure/memory/plans/in-memory-plan-repository";
-import { NotFoundError, ValidationError } from "@aqui-suena/api/shared/domain-error";
+import {
+  NotFoundError,
+  UpgradeRequired,
+  ValidationError,
+} from "@aqui-suena/api/shared/domain-error";
 import { describe, expect, it } from "vitest";
 
 const NOW = new Date("2026-11-16T18:00:00Z");
@@ -162,6 +167,7 @@ function setup(
     notificationFails?: boolean;
     withoutNotifier?: boolean;
     accountDeleted?: boolean;
+    planId?: PlanId;
     onArchiveError?: (error: unknown, accountId: string) => void;
   } = {},
 ) {
@@ -211,6 +217,7 @@ function setup(
     fiscalProfiles,
     payments,
     plans: new InMemoryPlanRepository([...DEFAULT_PLAN_CATALOG]),
+    planResolver: { resolve: async () => options.planId ?? "commerce" },
     issuer,
     invoices,
     documents,
@@ -250,6 +257,13 @@ describe("IssueInvoice", () => {
     });
     expect(invoice.xmlKey).toBe("cfdi/acc-1/1.xml");
     expect(documents.xmls).toEqual([{ accountId: "acc-1", xml: "<cfdi:Comprobante/>" }]);
+  });
+
+  it("rejects a community account before resolving a payment", async () => {
+    const { issueInvoice, issuer } = setup({ planId: "community" });
+
+    await expect(issueInvoice.execute("acc-1")).rejects.toBeInstanceOf(UpgradeRequired);
+    expect(issuer.requests).toHaveLength(0);
   });
 
   it("rejects the request without a completed payment", async () => {
