@@ -192,7 +192,7 @@ export class D1BusinessRepository implements BusinessRepository {
   }
 
   async update(id: string, input: UpdateBusinessInput): Promise<Business | null> {
-    const current = await this.getById(id);
+    const current = await this.getByIdForOwner(id);
 
     if (!current) return null;
 
@@ -211,8 +211,9 @@ export class D1BusinessRepository implements BusinessRepository {
       address: input.address !== undefined ? input.address : current.address,
       timezone: input.timezone ?? current.timezone,
       delivery: input.delivery ?? current.delivery,
-      hiddenAt: input.hiddenAt ?? current.hiddenAt,
-      retainedUntil: input.retainedUntil ?? current.retainedUntil,
+      hiddenAt: input.hiddenAt !== undefined ? input.hiddenAt : current.hiddenAt,
+      retainedUntil:
+        input.retainedUntil !== undefined ? input.retainedUntil : current.retainedUntil,
       updatedAt: now,
     };
 
@@ -220,7 +221,8 @@ export class D1BusinessRepository implements BusinessRepository {
       .prepare(
         `UPDATE businesses
         SET name = ?, category = ?, subcategory = ?, category_other = ?, subcategory_other = ?,
-        phone = ?, email = ?, address = ?, timezone = ?, delivery = ?, updated_at = ?
+        phone = ?, email = ?, address = ?, timezone = ?, delivery = ?, hidden_at = ?,
+        retained_until = ?, updated_at = ?
         WHERE id = ?`,
       )
       .bind(
@@ -234,6 +236,8 @@ export class D1BusinessRepository implements BusinessRepository {
         updated.address,
         updated.timezone,
         updated.delivery ? 1 : 0,
+        updated.hiddenAt === null ? null : toEpoch(updated.hiddenAt),
+        updated.retainedUntil === null ? null : toEpoch(updated.retainedUntil),
         toEpoch(now),
         id,
       )

@@ -1,6 +1,9 @@
 import type { BusinessRepository } from "@aqui-suena/api/domain/directory/model/business";
 import type { WorkEntryRepository } from "@aqui-suena/api/domain/directory/model/work-entry";
-import { assertBusinessOwned } from "@aqui-suena/api/server/routers/directory/access";
+import {
+  assertBusinessOwned,
+  assertBusinessVisible,
+} from "@aqui-suena/api/server/routers/directory/access";
 import { findOwned } from "@aqui-suena/api/server/routers/directory/child-resource";
 import { idInput, requireFound } from "@aqui-suena/api/server/trpc/errors";
 import { protectedProcedure, publicProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
@@ -37,16 +40,20 @@ export function createWorkEntriesRouter(deps: WorkEntriesRouterDeps) {
         }),
       )
       .query(async ({ input }) => {
-        requireFound(await business.getById(input.businessId), "Business not found");
+        await assertBusinessVisible(business, input.businessId);
 
         return repository.listByBusiness(input);
       }),
 
     getById: publicProcedure
       .input(idInput("Work entry id is required"))
-      .query(async ({ input }) =>
-        requireFound(await repository.getById(input.id), "Work entry not found"),
-      ),
+      .query(async ({ input }) => {
+        const item = requireFound(await repository.getById(input.id), "Work entry not found");
+
+        await assertBusinessVisible(business, item.businessId);
+
+        return item;
+      }),
 
     create: protectedProcedure.input(createWorkEntryInput).mutation(async ({ input, ctx }) => {
       await assertBusinessOwned(business, ctx.user.accountId, input.businessId);

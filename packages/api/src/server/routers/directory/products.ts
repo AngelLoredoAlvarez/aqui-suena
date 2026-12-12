@@ -7,7 +7,10 @@ import {
   isWithinProductQuota,
   UPGRADE_HINTS,
 } from "@aqui-suena/api/domain/plans/entitlements";
-import { assertBusinessOwned } from "@aqui-suena/api/server/routers/directory/access";
+import {
+  assertBusinessOwned,
+  assertBusinessVisible,
+} from "@aqui-suena/api/server/routers/directory/access";
 import { findOwned } from "@aqui-suena/api/server/routers/directory/child-resource";
 import { idInput, requireFound } from "@aqui-suena/api/server/trpc/errors";
 import { protectedProcedure, publicProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
@@ -48,16 +51,18 @@ export function createProductsRouter(deps: ProductsRouterDeps) {
         }),
       )
       .query(async ({ input }) => {
-        requireFound(await business.getById(input.businessId), "Business not found");
+        await assertBusinessVisible(business, input.businessId);
 
         return repository.listByBusiness(input);
       }),
 
-    getById: publicProcedure
-      .input(idInput("Product id is required"))
-      .query(async ({ input }) =>
-        requireFound(await repository.getById(input.id), "Product not found"),
-      ),
+    getById: publicProcedure.input(idInput("Product id is required")).query(async ({ input }) => {
+      const item = requireFound(await repository.getById(input.id), "Product not found");
+
+      await assertBusinessVisible(business, item.businessId);
+
+      return item;
+    }),
 
     create: protectedProcedure.input(createProductInput).mutation(async ({ input, ctx }) => {
       // Ownership first: a foreign or missing business must answer NOT_FOUND

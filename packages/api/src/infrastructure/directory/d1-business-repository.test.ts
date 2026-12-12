@@ -211,6 +211,52 @@ describe("D1BusinessRepository", () => {
     expect(updated?.updatedAt).toBeInstanceOf(Date);
   });
 
+  it("persists hidden_at and retained_until when hiding a business", async () => {
+    const fake = new FakeD1Database(({ sql }) => {
+      if (sql.includes("WHERE id = ?")) return { first: sampleRow };
+
+      return { run: { success: true } };
+    });
+    const repository = new D1BusinessRepository(fake.db);
+    const hiddenAt = new Date("2026-01-01T00:00:00Z");
+    const retainedUntil = new Date("2026-04-01T00:00:00Z");
+
+    const updated = await repository.update("biz-1", { hiddenAt, retainedUntil });
+    const select = fake.statements.find(({ sql }) => sql.startsWith("SELECT"));
+    const statement = fake.statements.find(({ sql }) => sql.includes("UPDATE businesses"));
+    const sql = normalizeSql(statement?.sql);
+
+    expect(normalizeSql(select?.sql)).not.toMatch(/hidden_at IS NULL/);
+    expect(updated?.hiddenAt).toEqual(hiddenAt);
+    expect(updated?.retainedUntil).toEqual(retainedUntil);
+    expect(sql).toMatch(/hidden_at = \?/);
+    expect(sql).toMatch(/retained_until = \?/);
+    expect(statement?.params[10]).toBe(Math.floor(hiddenAt.getTime() / 1000));
+    expect(statement?.params[11]).toBe(Math.floor(retainedUntil.getTime() / 1000));
+  });
+
+  it("clears hidden_at and retained_until when explicitly set to null", async () => {
+    const hiddenRow = {
+      ...sampleRow,
+      hidden_at: 1700000000,
+      retained_until: 1700000000,
+    };
+    const fake = new FakeD1Database(({ sql }) => {
+      if (sql.includes("WHERE id = ?")) return { first: hiddenRow };
+
+      return { run: { success: true } };
+    });
+    const repository = new D1BusinessRepository(fake.db);
+
+    const updated = await repository.update("biz-1", { hiddenAt: null, retainedUntil: null });
+    const statement = fake.statements.find(({ sql }) => sql.includes("UPDATE businesses"));
+
+    expect(updated?.hiddenAt).toBeNull();
+    expect(updated?.retainedUntil).toBeNull();
+    expect(statement?.params[10]).toBeNull();
+    expect(statement?.params[11]).toBeNull();
+  });
+
   it("returns null when updating a non-existent business", async () => {
     const fake = new FakeD1Database(() => ({ first: null }));
     const repository = new D1BusinessRepository(fake.db);

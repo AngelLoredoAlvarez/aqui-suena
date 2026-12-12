@@ -71,6 +71,15 @@ describe("hours router", () => {
     });
   });
 
+  it("rejects getById for an hour of a hidden business", async () => {
+    const { caller } = setup(
+      [sample],
+      [{ ...business, hiddenAt: new Date("2024-02-01T00:00:00Z") }],
+    );
+
+    await expect(caller.getById({ id: "hr-1" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
   it("rejects getById with NOT_FOUND when nothing matches", async () => {
     const { caller } = setup([]);
 
