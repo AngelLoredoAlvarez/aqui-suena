@@ -1,7 +1,9 @@
 # Deploying the web app to Cloudflare Pages
 
 The web app is a multi-route static export (`/`, `/search`, `/assistant`,
-`/business`, `/business/products`, `/product`, `/menu`, `/report`): it has no
+`/business`, `/business/products`, `/product`, `/menu`, `/report`, `/login`,
+`/register`, `/verify-email`, `/forgot-password`, `/recovery-sent`,
+`/reset-password`, `/password-updated`): it has no
 server routes and does its data work in the browser. It is built as a static
 export (`output: "export"`, enabled with `STATIC_EXPORT=1`) and served by
 Cloudflare Pages. The routes call the API Worker over tRPC (player, directory,

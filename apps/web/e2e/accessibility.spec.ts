@@ -1,3 +1,4 @@
+import { THEME_STORAGE_KEY } from "@aqui-suena/ui/state/theme";
 import { expect, test } from "@playwright/test";
 
 test.describe("app shell landmarks", () => {
@@ -116,9 +117,12 @@ test.describe("mobile landing theme toggle", () => {
       "background-color",
       "rgb(246, 243, 238)",
     );
-    expect(await page.evaluate(() => window.localStorage.getItem("aqui-suena.theme"))).toBe(
-      "brasa",
-    );
+    expect(
+      await page.evaluate(
+        (storageKey) => window.localStorage.getItem(storageKey),
+        THEME_STORAGE_KEY,
+      ),
+    ).toBe("brasa");
 
     await page.reload();
     await expect(page.getByTestId("landing-root")).toHaveCSS(

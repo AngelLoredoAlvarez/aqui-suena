@@ -4,7 +4,6 @@ export const BREAKPOINT_XL = 1280;
 export const BREAKPOINT_XXL = 1536;
 
 export const CANVAS_PHONE = 390;
-export const CANVAS_TABLET = 1024;
 export const CANVAS_WIDE = 1440;
 
 export type LayoutVariant = "mobile" | "tablet" | "web";

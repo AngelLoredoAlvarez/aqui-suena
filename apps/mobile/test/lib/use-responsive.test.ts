@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { BREAKPOINT_MD, BREAKPOINT_XL } from "@aqui-suena/config/breakpoints";
 import { useResponsive } from "@aqui-suena/mobile/lib/use-responsive";
 import { renderHook } from "@testing-library/react";
 import { useWindowDimensions } from "react-native";
@@ -19,7 +20,7 @@ describe("useResponsive", () => {
       variant: "mobile",
     });
 
-    viewport(1024);
+    viewport(BREAKPOINT_MD);
     expect(renderHook(() => useResponsive()).result.current).toEqual({
       isCompact: false,
       isTablet: true,
@@ -28,7 +29,7 @@ describe("useResponsive", () => {
       variant: "tablet",
     });
 
-    viewport(1280);
+    viewport(BREAKPOINT_XL);
     expect(renderHook(() => useResponsive()).result.current).toEqual({
       isCompact: false,
       isTablet: false,

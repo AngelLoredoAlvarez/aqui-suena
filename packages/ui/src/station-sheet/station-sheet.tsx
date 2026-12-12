@@ -1,19 +1,10 @@
 import { useLocale } from "@aqui-suena/ui/i18n";
-import { useEscapeToClose } from "@aqui-suena/ui/station-sheet/use-escape-to-close";
 import { Button, isWeb, Paragraph, ScrollView, useMedia, XStack, YStack } from "tamagui";
 
 export type SheetStation = {
   readonly id: string;
   readonly name: string;
   readonly live: boolean;
-};
-
-export type StationSheetProps = {
-  readonly open: boolean;
-  readonly stations: readonly SheetStation[];
-  readonly activeStationId?: string;
-  readonly onSelectStation: (stationId: string) => void;
-  readonly onClose: () => void;
 };
 
 // Bottom overlay (EstacionesSheet): floats above the player over a dimmed
@@ -146,31 +137,5 @@ export function StationSheetCard({
         </YStack>
       </ScrollView>
     </YStack>
-  );
-}
-
-export function StationSheet({
-  open,
-  stations,
-  activeStationId,
-  onSelectStation,
-  onClose,
-}: StationSheetProps) {
-  useEscapeToClose(open, onClose);
-
-  if (!open) {
-    return null;
-  }
-
-  return (
-    <>
-      <StationSheetBackdrop onClose={onClose} />
-      <StationSheetCard
-        stations={stations}
-        activeStationId={activeStationId}
-        onSelectStation={onSelectStation}
-        onClose={onClose}
-      />
-    </>
   );
 }

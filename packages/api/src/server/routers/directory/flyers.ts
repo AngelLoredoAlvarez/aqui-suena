@@ -23,6 +23,7 @@ import { idInput, requireFound } from "@aqui-suena/api/server/trpc/errors";
 import { protectedProcedure, publicProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
 import { ConflictError, NotFoundError } from "@aqui-suena/api/shared/domain-error";
 import { cursorInputSchema } from "@aqui-suena/api/shared/pagination/input";
+import { PAGE_LIMIT_DEFAULT } from "@aqui-suena/api/shared/pagination/page";
 import * as v from "valibot";
 
 const createFlyerInput = v.object({
@@ -52,7 +53,7 @@ export function createFlyersRouter(deps: FlyersRouterDeps) {
 
   return router({
     list: publicProcedure
-      .input(v.optional(cursorInputSchema, { limit: 20 }))
+      .input(v.optional(cursorInputSchema, { limit: PAGE_LIMIT_DEFAULT }))
       .query(async ({ input }) => {
         const page = await repository.list({ limit: input.limit, cursor: input.cursor ?? null });
 

@@ -1,12 +1,6 @@
+import { layoutVariantForWidth } from "@aqui-suena/config/breakpoints";
+import { authRoutes } from "@aqui-suena/ui/auth/routes";
 import { expect, type Page, test } from "@playwright/test";
-
-function variantFor(width: number): "mobile" | "tablet" | "web" {
-  if (width >= 1280) {
-    return "web";
-  }
-
-  return width >= 768 ? "tablet" : "mobile";
-}
 
 async function fulfillTrpc(page: Page): Promise<void> {
   await page.route(/\/trpc\//, async (route) => {
@@ -69,14 +63,14 @@ test("keeps the auth cards inside the viewport above the player dock", async ({ 
     await page.setViewportSize(viewport);
 
     for (const entry of [
-      { path: "/login", testID: "login-screen" },
-      { path: "/register", testID: "register-screen" },
+      { path: authRoutes.signIn, testID: "login-screen" },
+      { path: authRoutes.createAccount, testID: "register-screen" },
     ]) {
       await page.goto(entry.path);
       await expect(page.getByTestId(entry.testID)).toBeVisible();
       await expect(page.getByTestId(entry.testID)).toHaveAttribute(
         "data-variant",
-        viewport.width >= 1280 ? "web" : "tablet",
+        layoutVariantForWidth(viewport.width),
       );
       await expect(page.getByTestId("player-dock")).toBeVisible();
 
@@ -90,7 +84,7 @@ test("keeps the auth cards inside the viewport above the player dock", async ({ 
 
 test("shows the shared scrollbar while hovering and hides it when idle", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 500 });
-  await page.goto("/login");
+  await page.goto(authRoutes.signIn);
   await expect(page.getByTestId("login-screen")).toHaveAttribute("data-variant", "mobile");
   await expect(page.getByTestId("landing-header")).toBeVisible();
 
@@ -111,10 +105,10 @@ test("centers the social button content", async ({ page }) => {
     { width: 1024, height: 768 },
   ]) {
     await page.setViewportSize(viewport);
-    await page.goto("/login");
+    await page.goto(authRoutes.signIn);
     await expect(page.getByTestId("login-screen")).toHaveAttribute(
       "data-variant",
-      variantFor(viewport.width),
+      layoutVariantForWidth(viewport.width),
     );
 
     for (const provider of ["google", "facebook"]) {
@@ -163,7 +157,7 @@ test("centers the social button content", async ({ page }) => {
 
 test("keeps the legal notice on one line at phone width", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/login");
+  await page.goto(authRoutes.signIn);
   await expect(page.getByTestId("landing-header")).toBeVisible();
 
   const readMetrics = async () =>
@@ -212,14 +206,14 @@ test("balances the card space above and below", async ({ page }) => {
     await page.setViewportSize(viewport);
 
     for (const entry of [
-      { path: "/login", testID: "login-screen" },
-      { path: "/register", testID: "register-screen" },
+      { path: authRoutes.signIn, testID: "login-screen" },
+      { path: authRoutes.createAccount, testID: "register-screen" },
     ]) {
       await page.goto(entry.path);
       await expect(page.getByTestId(entry.testID)).toBeVisible();
       await expect(page.getByTestId(entry.testID)).toHaveAttribute(
         "data-variant",
-        variantFor(viewport.width),
+        layoutVariantForWidth(viewport.width),
       );
       await expect(page.getByTestId("landing-header")).toBeVisible();
       await expect(page.getByTestId("player-dock")).toBeVisible();
@@ -235,7 +229,7 @@ test("balances the card space above and below", async ({ page }) => {
 
 test("aligns the auth player with the header and keeps the bottom margin", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.goto("/login");
+  await page.goto(authRoutes.signIn);
   await expect(page.getByTestId("landing-header")).toBeVisible();
   await expect(page.getByTestId("player-dock")).toBeVisible();
 
@@ -256,7 +250,7 @@ test("aligns the auth player with the header and keeps the bottom margin", async
 
 test("pairs the register credentials only on tablet", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto("/register");
+  await page.goto(authRoutes.createAccount);
   await expect(page.getByTestId("register-credentials-row")).toBeVisible();
 
   await page.setViewportSize({ width: 1440, height: 900 });

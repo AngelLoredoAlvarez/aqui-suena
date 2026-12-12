@@ -1,3 +1,5 @@
+import { authRoutes } from "@aqui-suena/ui/auth/routes";
+
 export type MenuAuthActions = {
   readonly onCreateAccount: () => void;
   readonly onLogin: () => void;
@@ -16,7 +18,7 @@ export function createMenuAuthActions({
   };
 
   return {
-    onCreateAccount: () => navigate("/register"),
-    onLogin: () => navigate("/login"),
+    onCreateAccount: () => navigate(authRoutes.createAccount),
+    onLogin: () => navigate(authRoutes.signIn),
   };
 }

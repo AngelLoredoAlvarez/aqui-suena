@@ -79,7 +79,7 @@ Carousel behavior: 3 appearances per cycle, focused on visual impact and categor
 - UI: Tamagui (three plan cards, current-plan badge)
 - Data: tRPC + TanStack Query, Conekta for subscriptions (cards/cash/SPEI, MXN)
 - DB: Drizzle + D1/SQLite (`plans`, `subscriptions` with `grace_end`, `payments`, `businesses` with `hidden_at`/`retained_until`); entitlements are domain data, not a table. Public business and child lists filter `hidden_at IS NULL`; owner-scoped reads keep hidden businesses visible. Deleting a business cascades to its directory children.
-- Email: Resend (transactional email, free tier) for grace-period, renewal, downgrade, cancellation, verification, welcome and receipt emails; wired through an `EmailSender` port so the provider stays swappable. Templates (11, es-MX/en) are rendered by `packages/api/src/infrastructure/email/renderer.ts`; the design artifacts live in `packages/api/design/email-templates/`. The rendered templates and the domain notifiers exist, and `ResendEmailSender` plus the subscription notifier are instantiated in `packages/api/src/server/composition/email.ts` and wired through `createApp`/`createAppRouter`; `subscriptions.cancel`, `billing.requestInvoice`, payment pending/receipt, the renewal-reminder sweep and the subscription-lifecycle notices (renewal failed, grace expired, plan downgrade) are live. The account welcome and verification emails remain pending on signup (see `odd/tasks/backlog.md`, "Production wiring pending").
+- Email: Resend (transactional email, free tier) for grace-period, renewal, downgrade, cancellation, verification, welcome and receipt emails; wired through an `EmailSender` port so the provider stays swappable. Templates (12, es-MX/en) are rendered by `packages/api/src/infrastructure/email/renderer.ts`; the design artifacts live in `packages/api/design/email-templates/`. The rendered templates and the domain notifiers exist, and `ResendEmailSender` plus the subscription notifier are instantiated in `packages/api/src/server/composition/email.ts` and wired through `createApp`/`createAppRouter`; `subscriptions.cancel`, `billing.requestInvoice`, payment pending/receipt, the renewal-reminder sweep and the subscription-lifecycle notices (renewal failed, grace expired, plan downgrade) are live. The account welcome and verification emails remain pending on signup (see `odd/tasks/backlog.md`, "Production wiring pending").
 - Language: TypeScript strict
 - Lint/format: Biome (replaces ESLint + Prettier)
 
@@ -115,27 +115,47 @@ Entitlements as data, not conditionals scattered in UI:
 ```tsx
 // Rotation frequency: Comunidad 1, Oficios 2, Comercios 3 appearances per cycle.
 export const ENTITLEMENTS = {
-  comunidad: {
-    maxBusinesses: 1, // Comunidad only; Oficios = 3; Comercios = 10
-    flyerImages: 1,
-    catalog: false,
-    carouselPriority: 0,
+  community: {
+    maxBusinesses: 1,
+    products: 0,
+    photos: 1,
+    photosPerProduct: 0,
+    services: 0,
+    workEntries: 0,
+    workPhotosPerEntry: 0,
+    media: "flyer+logo",
+    productListingEnabled: false,
+    priority: 0,
+    carouselAppearances: 1,
+    flyerCooldownDays: 15,
   },
-  oficios: {
-    specialties: true,
-    coverageArea: true,
-    workGallery: true,
-    urgencyBadge: true,
-    diagnosticRates: true,
-    carouselPriority: 10,
+  trades: {
+    maxBusinesses: 3,
+    products: 0,
+    photos: 3,
+    photosPerProduct: 0,
+    services: 30,
+    workEntries: 10,
+    workPhotosPerEntry: 3,
+    media: "full",
+    productListingEnabled: false,
+    priority: 10,
+    carouselAppearances: 2,
+    flyerCooldownDays: 0,
   },
-  comercios: {
-    catalog: true,
-    catalogCategories: true,
-    featuredProduct: true,
-    socialLinks: true,
-    paymentMethods: true,
-    carouselPriority: 20,
+  commerce: {
+    maxBusinesses: 10,
+    products: 50,
+    photos: 30,
+    photosPerProduct: 3,
+    services: 30,
+    workEntries: 10,
+    workPhotosPerEntry: 3,
+    media: "full",
+    productListingEnabled: true,
+    priority: 20,
+    carouselAppearances: 3,
+    flyerCooldownDays: 0,
   },
 } as const;
 export type PlanId = keyof typeof ENTITLEMENTS;
@@ -175,7 +195,7 @@ Conventions: single `entitlements.get(accountId)` resolver per account consumed 
 - Each account has at most one active subscription at any time; upgrades and downgrades replace the previous active subscription rather than creating a second active one.
 - The previous Premium plan at $159 MXN/month is discontinued; its price is not grandfathered into the new three-plan model. No account migration is required because no accounts are registered yet.
 - Plan screens show all three cards with i18n copy. Onboarding asks for `businessProfile` and preselects the corresponding recommendation: local community business → Comunidad, home services/trades → Oficios & Servicios, catalog-based commerce → Comercios & Catálogo. The user can change plans before confirming; an unanswered profile defaults to Comunidad.
-- Plan metadata, pricing and entitlements are stored in D1 and exposed through `plans.list()` / `plans.getById()`; `ENTITLEMENTS` remains the technical source of plan limits.
+- Plan metadata and pricing are stored in D1 and exposed through `plans.list()` / `plans.getById()`; `ENTITLEMENTS` remains the source of plan limits and the repository attaches them to each row.
 - Audio spots and push notifications are exclusive to **Comercios & Catálogo**, the top, most expensive plan. Comunidad and Oficios & Servicios never enable them: audio spots stay behind `spotEligible` (off in every environment until the top tier launches), and push sends — manual campaigns and automated owner triggers — are refused with the upgrade prompt. Receiving notifications is universal for listeners; the entitlement gates who can send. Media uploads follow the same entitlement data: avatars are account-level for every plan, every tier includes flyers, product photos require the full media tier (paid plans), and audio spots require the Comercios spot entitlement. Keys, ownership checks and confirm rules live in `SPEC-media-storage.md`.
 - There is no 17Labs admin panel: operational changes run through the token-guarded `/admin/*` endpoints in `packages/api`.
 - Support is plan-tiered: Comunidad uses self-service help plus standard email support; Oficios & Servicios gets prioritized email support; Comercios & Catálogo gets a dedicated support channel for catalog, payment, and operational issues.

@@ -1,6 +1,8 @@
 import type { CursorPoint } from "@aqui-suena/api/shared/pagination/cursor";
 import { encodeCursor } from "@aqui-suena/api/shared/pagination/cursor";
 
+export const PAGE_LIMIT_DEFAULT = 20;
+
 export type OffsetPage<T> = {
   items: T[];
   limit: number;

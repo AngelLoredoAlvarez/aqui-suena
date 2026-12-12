@@ -10,6 +10,7 @@ import {
 import { SearchField } from "@aqui-suena/ui/player-landing/components/sidebar/search-field";
 import { usePlayerInsets } from "@aqui-suena/ui/player-landing/player-insets";
 import { RecentSearchList } from "@aqui-suena/ui/search/components/recent-search-list";
+import { SEARCH_DEBOUNCE_MS } from "@aqui-suena/ui/search/constants";
 import { useBusinessSearch } from "@aqui-suena/ui/search/hooks/use-business-search";
 import { useDebouncedValue } from "@aqui-suena/ui/search/hooks/use-debounced-value";
 import { useRecentSearches } from "@aqui-suena/ui/search/hooks/use-recent-searches";
@@ -116,7 +117,7 @@ export function MobileSearchScreen({
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
   const { recent, remember } = useRecentSearches(recentSearchStore);
   const trimmed = query.trim();
-  const debounced = useDebouncedValue(trimmed, 300);
+  const debounced = useDebouncedValue(trimmed, SEARCH_DEBOUNCE_MS);
   const resolved = resolveSearchQuery(debounced, filter, dictionary);
 
   const search = useBusinessSearch({
@@ -125,7 +126,6 @@ export function MobileSearchScreen({
     subcategory: resolved.subcategory,
     openNow: filter === "open" ? true : undefined,
     delivery: filter === "delivery" ? true : undefined,
-    limit: 20,
   });
   const resultsScrollRef = useRef<GetRef<typeof ScrollView>>(null);
   const resultsHoverRef = useRef<TamaguiElement>(null);

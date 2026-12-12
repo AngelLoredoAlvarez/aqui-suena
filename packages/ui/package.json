@@ -9,6 +9,7 @@
     "./package.json": "./package.json",
     "./ads-carousel": "./src/ads-carousel/index.ts",
     "./auth": "./src/auth/index.ts",
+    "./auth/routes": "./src/auth/routes.ts",
     "./drivers": "./src/drivers/index.ts",
     "./i18n": "./src/i18n/index.ts",
     "./player-card": "./src/player-card/index.ts",
@@ -28,6 +29,7 @@
       "default": "./src/menu/use-menu-scale.ts"
     },
     "./state": "./src/state/index.ts",
+    "./state/theme": "./src/state/theme.ts",
     "./shared": "./src/shared/index.ts",
     "./shared/labs-mark": {
       "react-native": "./src/shared/labs-mark.native.tsx",

@@ -12,6 +12,7 @@ import { idInput, requireFound } from "@aqui-suena/api/server/trpc/errors";
 import { protectedProcedure, publicProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
 import { NotFoundError, ValidationError } from "@aqui-suena/api/shared/domain-error";
 import { cursorInputSchema, offsetInputSchema } from "@aqui-suena/api/shared/pagination/input";
+import { PAGE_LIMIT_DEFAULT } from "@aqui-suena/api/shared/pagination/page";
 import * as v from "valibot";
 
 export type BusinessesRouterDeps = {
@@ -58,13 +59,13 @@ export function createBusinessesRouter(deps: BusinessesRouterDeps) {
 
   return router({
     list: publicProcedure
-      .input(v.optional(cursorInputSchema, { limit: 20 }))
+      .input(v.optional(cursorInputSchema, { limit: PAGE_LIMIT_DEFAULT }))
       .query(async ({ input }) => {
         return repository.list({ limit: input.limit, cursor: input.cursor ?? null });
       }),
 
     listMine: protectedProcedure
-      .input(v.optional(offsetInputSchema, { limit: 20, offset: 0 }))
+      .input(v.optional(offsetInputSchema, { limit: PAGE_LIMIT_DEFAULT, offset: 0 }))
       .query(async ({ input, ctx }) => {
         return repository.listByAccount({
           accountId: ctx.user.accountId,

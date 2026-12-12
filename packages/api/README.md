@@ -41,6 +41,9 @@ gate that proves the types, exactly like the other packages.
 | `/health`                            | `GET`                         | `{"status":"ok","media":"configured"\|"unconfigured"}`.                                                        |
 | `/trpc/*`                            | `GET,POST`                    | The shared `appRouter` from `./router`.                                                                        |
 | `/stream?url=`                       | `GET`                         | Proxies an allowlisted radio mirror, streamed.                                                                 |
+| `/health/deep`                       | `GET`                         | Deep health for the Worker dependencies.                                                                       |
+| `/images/*`                          | `GET`                         | Serves public flyer media with a one-day cache.                                                                |
+| `/webhooks/conekta`                  | `POST`                        | Receives Conekta payment events after signature verification.                                                  |
 | `/admin/seed-plans`                  | `POST` (Bearer `ADMIN_TOKEN`) | Idempotently upserts the plan catalog into D1.                                                                 |
 | `/admin/seed-stations`               | `POST` (Bearer `ADMIN_TOKEN`) | Idempotently upserts the owned harness stations into D1.                                                       |
 | `/admin/seed-vectors`                | any (Bearer `ADMIN_TOKEN`)    | Embeds active plans into the Vectorize index.                                                                  |
@@ -104,7 +107,7 @@ grace-expired), renewal reminders, payment receipt/pending and CFDI delivery
 
 ## Invoice cancellation
 
-`billing.invoices.cancel` takes `{ id, motive }` (motive `02` or `03`). The row is
+`billing.invoices.cancel` takes `{ id, motive }` (motives `01`–`04`; `01` stamps a substitute first). The row is
 moved to `cancellation_pending` with a compare-and-set **before** the PAC is
 called, so two concurrent requests cannot both reach the provider and a crash
 between the answer and the write cannot lose the fiscal act. The article 29-A
