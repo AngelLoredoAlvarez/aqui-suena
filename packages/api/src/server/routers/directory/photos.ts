@@ -7,7 +7,10 @@ import { resolveMediaUrl } from "@aqui-suena/api/domain/directory/model/media-ur
 import type { Photo, PhotoRepository } from "@aqui-suena/api/domain/directory/model/photo";
 import type { MediaRepository } from "@aqui-suena/api/domain/media/media";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
-import { assertBusinessOwned } from "@aqui-suena/api/server/routers/directory/access";
+import {
+  assertBusinessOwned,
+  assertBusinessVisible,
+} from "@aqui-suena/api/server/routers/directory/access";
 import { findOwned } from "@aqui-suena/api/server/routers/directory/child-resource";
 import {
   type MediaIngestTriggerDeps,
@@ -60,7 +63,7 @@ export function createPhotosRouter(deps: PhotosRouterDeps) {
         }),
       )
       .query(async ({ input }) => {
-        requireFound(await business.getById(input.businessId), "Business not found");
+        await assertBusinessVisible(business, input.businessId);
         const page = await repository.listByBusiness(input);
 
         return { ...page, items: await Promise.all(page.items.map(toView)) };
@@ -68,7 +71,7 @@ export function createPhotosRouter(deps: PhotosRouterDeps) {
 
     getById: publicProcedure.input(idInput("Photo id is required")).query(async ({ input }) => {
       const item = requireFound(await repository.getById(input.id), "Photo not found");
-      requireFound(await business.getById(item.businessId), "Business not found");
+      await assertBusinessVisible(business, item.businessId);
 
       return toView(item);
     }),

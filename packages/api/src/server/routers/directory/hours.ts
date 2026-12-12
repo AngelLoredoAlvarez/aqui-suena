@@ -1,6 +1,9 @@
 import type { BusinessRepository } from "@aqui-suena/api/domain/directory/model/business";
 import type { HourRepository } from "@aqui-suena/api/domain/directory/model/hour";
-import { assertBusinessOwned } from "@aqui-suena/api/server/routers/directory/access";
+import {
+  assertBusinessOwned,
+  assertBusinessVisible,
+} from "@aqui-suena/api/server/routers/directory/access";
 import { findOwned } from "@aqui-suena/api/server/routers/directory/child-resource";
 import { idInput, requireFound } from "@aqui-suena/api/server/trpc/errors";
 import { protectedProcedure, publicProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
@@ -33,16 +36,18 @@ export function createHoursRouter(deps: HoursRouterDeps) {
     listByBusiness: publicProcedure
       .input(v.object({ businessId: v.pipe(v.string(), v.minLength(1)) }))
       .query(async ({ input }) => {
-        requireFound(await business.getById(input.businessId), "Business not found");
+        await assertBusinessVisible(business, input.businessId);
 
         return repository.listByBusiness(input.businessId);
       }),
 
-    getById: publicProcedure
-      .input(idInput("Hour id is required"))
-      .query(async ({ input }) =>
-        requireFound(await repository.getById(input.id), "Hour not found"),
-      ),
+    getById: publicProcedure.input(idInput("Hour id is required")).query(async ({ input }) => {
+      const item = requireFound(await repository.getById(input.id), "Hour not found");
+
+      await assertBusinessVisible(business, item.businessId);
+
+      return item;
+    }),
 
     create: protectedProcedure.input(createHourInput).mutation(async ({ input, ctx }) => {
       await assertBusinessOwned(business, ctx.user.accountId, input.businessId);

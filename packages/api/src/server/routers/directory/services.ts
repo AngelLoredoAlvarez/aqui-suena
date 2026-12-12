@@ -1,6 +1,9 @@
 import type { BusinessRepository } from "@aqui-suena/api/domain/directory/model/business";
 import type { ServiceRepository } from "@aqui-suena/api/domain/directory/model/service";
-import { assertBusinessOwned } from "@aqui-suena/api/server/routers/directory/access";
+import {
+  assertBusinessOwned,
+  assertBusinessVisible,
+} from "@aqui-suena/api/server/routers/directory/access";
 import { findOwned } from "@aqui-suena/api/server/routers/directory/child-resource";
 import { idInput, requireFound } from "@aqui-suena/api/server/trpc/errors";
 import { protectedProcedure, publicProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
@@ -39,16 +42,18 @@ export function createServicesRouter(deps: ServicesRouterDeps) {
         }),
       )
       .query(async ({ input }) => {
-        requireFound(await business.getById(input.businessId), "Business not found");
+        await assertBusinessVisible(business, input.businessId);
 
         return repository.listByBusiness(input);
       }),
 
-    getById: publicProcedure
-      .input(idInput("Service id is required"))
-      .query(async ({ input }) =>
-        requireFound(await repository.getById(input.id), "Service not found"),
-      ),
+    getById: publicProcedure.input(idInput("Service id is required")).query(async ({ input }) => {
+      const item = requireFound(await repository.getById(input.id), "Service not found");
+
+      await assertBusinessVisible(business, item.businessId);
+
+      return item;
+    }),
 
     create: protectedProcedure.input(createServiceInput).mutation(async ({ input, ctx }) => {
       await assertBusinessOwned(business, ctx.user.accountId, input.businessId);

@@ -94,8 +94,9 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       address: input.address !== undefined ? input.address : current.address,
       timezone: input.timezone ?? current.timezone,
       delivery: input.delivery ?? current.delivery,
-      hiddenAt: input.hiddenAt ?? current.hiddenAt,
-      retainedUntil: input.retainedUntil ?? current.retainedUntil,
+      hiddenAt: input.hiddenAt !== undefined ? input.hiddenAt : current.hiddenAt,
+      retainedUntil:
+        input.retainedUntil !== undefined ? input.retainedUntil : current.retainedUntil,
       updatedAt: new Date(),
     };
 

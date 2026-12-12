@@ -3,6 +3,7 @@ import {
   assertOwnsBusiness,
   BusinessAccessDeniedError,
 } from "@aqui-suena/api/domain/directory/rules/authorization";
+import { NotFoundError } from "@aqui-suena/api/shared/domain-error";
 import { TRPCError } from "@trpc/server";
 
 /**
@@ -22,5 +23,14 @@ export async function assertBusinessOwned(
     }
 
     throw error;
+  }
+}
+
+export async function assertBusinessVisible(
+  repository: BusinessRepository,
+  businessId: string,
+): Promise<void> {
+  if ((await repository.getById(businessId)) === null) {
+    throw new NotFoundError("Business not found");
   }
 }

@@ -112,6 +112,16 @@ describe("products router", () => {
     });
   });
 
+  it("rejects getById for a product of a hidden business", async () => {
+    const { caller } = setup(
+      [sample],
+      [commerceSubscription],
+      [{ ...business, hiddenAt: new Date("2024-02-01T00:00:00Z") }],
+    );
+
+    await expect(caller.getById({ id: "pdct-1" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
   it("rejects getById with NOT_FOUND when nothing matches", async () => {
     const { caller } = setup([]);
 
