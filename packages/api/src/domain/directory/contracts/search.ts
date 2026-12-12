@@ -7,6 +7,7 @@ import {
   businessCategorySchema,
   businessSubcategorySchema,
 } from "@aqui-suena/api/domain/directory/contracts/listing";
+import { PAGE_LIMIT_DEFAULT } from "@aqui-suena/api/shared/pagination/page";
 import * as v from "valibot";
 
 export const BUSINESS_SEARCH_MATCHES = ["name", "category", "product"] as const;
@@ -21,7 +22,10 @@ export const businessSearchQuery = v.object({
   subcategory: v.optional(v.nullable(businessSubcategorySchema)),
   openNow: v.optional(v.boolean(), false),
   delivery: v.optional(v.boolean(), false),
-  limit: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(50)), 20),
+  limit: v.optional(
+    v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(50)),
+    PAGE_LIMIT_DEFAULT,
+  ),
 });
 
 export type BusinessSearchQuery = v.InferInput<typeof businessSearchQuery>;

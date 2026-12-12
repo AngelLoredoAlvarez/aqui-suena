@@ -1,6 +1,4 @@
-export function authEmailPath(route: string, email: string): string {
-  return `${route}?email=${encodeURIComponent(email)}`;
-}
+export { authEmailPath, authRoutes } from "@aqui-suena/ui/auth/routes";
 
 export function authEmailParam(value: string | string[] | undefined): string {
   if (Array.isArray(value)) {

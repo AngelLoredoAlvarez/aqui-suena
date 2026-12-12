@@ -12,6 +12,7 @@ import {
 } from "@aqui-suena/ui/player-landing/components/sidebar/filter-chip";
 import { SearchField } from "@aqui-suena/ui/player-landing/components/sidebar/search-field";
 import { RecentSearchList } from "@aqui-suena/ui/search/components/recent-search-list";
+import { SEARCH_DEBOUNCE_MS } from "@aqui-suena/ui/search/constants";
 import { useBusinessSearch } from "@aqui-suena/ui/search/hooks/use-business-search";
 import { useDebouncedValue } from "@aqui-suena/ui/search/hooks/use-debounced-value";
 import { useRecentSearches } from "@aqui-suena/ui/search/hooks/use-recent-searches";
@@ -58,7 +59,7 @@ export function LandingSidebar({
   const { recent, remember } = useRecentSearches(recentSearchStore);
   const trimmedQuery = query.trim();
   const searching = trimmedQuery.length > 0;
-  const debouncedQuery = useDebouncedValue(trimmedQuery, 300);
+  const debouncedQuery = useDebouncedValue(trimmedQuery, SEARCH_DEBOUNCE_MS);
   const waitingForDebounce = searching && debouncedQuery !== trimmedQuery;
 
   const categoryFilter: BusinessCategory | null = filter.startsWith("category:")
@@ -74,7 +75,6 @@ export function LandingSidebar({
       category: categoryFilter,
       openNow: filter === "open" ? true : undefined,
       delivery: filter === "delivery" ? true : undefined,
-      limit: 20,
     },
     { enabled: activeSearch },
   );

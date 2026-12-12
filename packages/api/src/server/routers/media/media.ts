@@ -20,6 +20,7 @@ import { idInput } from "@aqui-suena/api/server/trpc/errors";
 import { protectedProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
 import { NotFoundError } from "@aqui-suena/api/shared/domain-error";
 import { offsetInputSchema } from "@aqui-suena/api/shared/pagination/input";
+import { PAGE_LIMIT_DEFAULT } from "@aqui-suena/api/shared/pagination/page";
 import { TRPCError } from "@trpc/server";
 import * as v from "valibot";
 
@@ -233,7 +234,7 @@ export function createMediaRouter(deps: MediaRouterDeps) {
       }),
 
     list: protectedProcedure
-      .input(v.optional(offsetInputSchema, { limit: 20, offset: 0 }))
+      .input(v.optional(offsetInputSchema, { limit: PAGE_LIMIT_DEFAULT, offset: 0 }))
       .query(async ({ input, ctx }) => {
         return repository.listByOwner({
           ownerId: ctx.user.accountId,

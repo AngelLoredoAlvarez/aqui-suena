@@ -24,6 +24,7 @@ export { PasswordUpdatedScreen } from "@aqui-suena/ui/auth/password-updated-scre
 export { RecoverySentScreen } from "@aqui-suena/ui/auth/recovery-sent-screen";
 export { RegisterScreen } from "@aqui-suena/ui/auth/register-screen";
 export { ResetPasswordScreen } from "@aqui-suena/ui/auth/reset-password-screen";
+export { authEmailPath, authRoutes } from "@aqui-suena/ui/auth/routes";
 export {
   type AuthFieldError,
   type AuthFieldErrors,

@@ -16,6 +16,7 @@ import type {
 import type { CheckoutService } from "@aqui-suena/api/domain/billing/payments/use-cases/checkout-service";
 import { protectedProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
 import { offsetPageEntries } from "@aqui-suena/api/shared/pagination/input";
+import { PAGE_LIMIT_DEFAULT } from "@aqui-suena/api/shared/pagination/page";
 import { TRPCError } from "@trpc/server";
 import * as v from "valibot";
 
@@ -132,7 +133,7 @@ export function createBillingRouter(deps: BillingRouterDeps) {
 
     invoices: router({
       list: protectedProcedure
-        .input(v.optional(v.object(offsetPageEntries), { limit: 20, offset: 0 }))
+        .input(v.optional(v.object(offsetPageEntries), { limit: PAGE_LIMIT_DEFAULT, offset: 0 }))
         .query(async ({ input, ctx }) => {
           const invoices = deps.invoices;
 

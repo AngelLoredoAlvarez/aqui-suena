@@ -4,6 +4,7 @@ import { PlayerDockLayout } from "@aqui-suena/ui/player-landing/components/playe
 import { BusinessCard } from "@aqui-suena/ui/player-landing/components/sidebar/business-card";
 import { BusinessCardSkeleton } from "@aqui-suena/ui/player-landing/components/sidebar/business-card-skeleton";
 import { SearchField } from "@aqui-suena/ui/player-landing/components/sidebar/search-field";
+import { SEARCH_DEBOUNCE_MS } from "@aqui-suena/ui/search/constants";
 import { useBusinessSearch } from "@aqui-suena/ui/search/hooks/use-business-search";
 import { useDebouncedValue } from "@aqui-suena/ui/search/hooks/use-debounced-value";
 import { buildSearchStatus } from "@aqui-suena/ui/search/search-status";
@@ -40,10 +41,10 @@ export function SupportChatScreen({
   const [query, setQuery] = useState("");
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
   const trimmed = query.trim();
-  const debounced = useDebouncedValue(trimmed, 300);
+  const debounced = useDebouncedValue(trimmed, SEARCH_DEBOUNCE_MS);
   const searching = trimmed.length > 0;
   const waiting = searching && debounced !== trimmed;
-  const search = useBusinessSearch({ q: debounced, limit: 20 }, { enabled: searching });
+  const search = useBusinessSearch({ q: debounced }, { enabled: searching });
   const resultsScrollRef = useRef<GetRef<typeof ScrollView>>(null);
   const resultsHoverRef = useRef<TamaguiElement>(null);
   const resultsWebScrollbar = useHoverScrollbar({

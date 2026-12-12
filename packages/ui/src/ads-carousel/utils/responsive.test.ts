@@ -1,3 +1,4 @@
+import { CANVAS_PHONE, CANVAS_WIDE } from "@aqui-suena/config/breakpoints";
 import {
   getResponsiveCarouselMaxW,
   getResponsiveFlyerWidth,
@@ -8,13 +9,13 @@ import { describe, expect, it } from "vitest";
 
 describe("getResponsiveCarouselMaxW", () => {
   it("returns the phone canvas below the wide layout", () => {
-    expect(getResponsiveCarouselMaxW({ md: false, lg: false, xl: false })).toBe(390);
+    expect(getResponsiveCarouselMaxW({ md: false, lg: false, xl: false })).toBe(CANVAS_PHONE);
   });
 
   it("fills the wide column from md up", () => {
-    expect(getResponsiveCarouselMaxW({ md: true, lg: false, xl: false })).toBe(1440);
-    expect(getResponsiveCarouselMaxW({ md: true, lg: true, xl: false })).toBe(1440);
-    expect(getResponsiveCarouselMaxW({ md: true, lg: true, xl: true })).toBe(1440);
+    expect(getResponsiveCarouselMaxW({ md: true, lg: false, xl: false })).toBe(CANVAS_WIDE);
+    expect(getResponsiveCarouselMaxW({ md: true, lg: true, xl: false })).toBe(CANVAS_WIDE);
+    expect(getResponsiveCarouselMaxW({ md: true, lg: true, xl: true })).toBe(CANVAS_WIDE);
   });
 });
 
@@ -39,7 +40,7 @@ describe("getViewBusinessLabelWidth", () => {
   });
 
   it("reserves the compact button paddings, icon and gap", () => {
-    expect(getViewBusinessLabelWidth(390, false)).toBe(288);
+    expect(getViewBusinessLabelWidth(CANVAS_PHONE, false)).toBe(288);
   });
 
   it("returns undefined before the panel is measured", () => {

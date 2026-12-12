@@ -56,6 +56,7 @@ import {
   contentReportInput,
   contentReportOutput,
 } from "@aqui-suena/api/domain/support/reports/report-contract";
+import { PAGE_LIMIT_DEFAULT } from "@aqui-suena/api/shared/pagination/page";
 import * as v from "valibot";
 
 export { formatTime12h } from "@aqui-suena/api/domain/directory/contracts/listing";
@@ -201,7 +202,11 @@ export async function fetchBusinessDetail(
     trpcQuery("businesses.getById", { id }, base),
     trpcQuery("hours.listByBusiness", { businessId: id }, base),
     trpcQuery("products.listByBusiness", { businessId: id, limit: 50, offset: 0 }, base),
-    trpcQuery("photos.listByBusiness", { businessId: id, limit: 20, offset: 0 }, base),
+    trpcQuery(
+      "photos.listByBusiness",
+      { businessId: id, limit: PAGE_LIMIT_DEFAULT, offset: 0 },
+      base,
+    ),
   ]);
 
   return {
