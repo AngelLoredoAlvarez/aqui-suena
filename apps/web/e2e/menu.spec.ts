@@ -9,7 +9,7 @@ const ADS = [
     category: "food",
     delivery: true,
     plan: "commerce",
-    opensAt: "9:00",
+    opensAt: "9:00 AM",
     isOpen: true,
     phone: null,
     address: null,

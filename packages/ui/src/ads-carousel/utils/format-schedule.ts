@@ -1,12 +1,9 @@
-import type { AdsCarouselHour } from "@aqui-suena/api/client";
+import { type AdsCarouselHour, formatTime12h } from "@aqui-suena/api/client";
+import { groupWeeklyHours } from "@aqui-suena/ui/shared/utils/weekly-hours";
 
-export function formatMinute(minute: number): string {
-  const normalized = ((minute % 1440) + 1440) % 1440;
-  const hour = Math.floor(normalized / 60);
-  const mins = normalized % 60;
+export { formatTime12h };
 
-  return `${hour}:${String(mins).padStart(2, "0")}`;
-}
+const DISPLAY_DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 export function formatSchedule(
   hours: readonly AdsCarouselHour[],
@@ -14,45 +11,18 @@ export function formatSchedule(
 ): string {
   if (hours.length === 0) return "";
 
-  const byDay = new Map<number, { openMinute: number; closeMinute: number }>();
-
-  for (const hour of hours) {
-    byDay.set(hour.day, { openMinute: hour.openMinute, closeMinute: hour.closeMinute });
-  }
-
-  const groups: {
-    start: number;
-    end: number;
-    openMinute: number;
-    closeMinute: number;
-  }[] = [];
-
-  for (let day = 0; day < 7; day++) {
-    const range = byDay.get(day);
-    if (!range) continue;
-
-    const last = groups[groups.length - 1];
-
-    if (
-      last &&
-      last.end === day - 1 &&
-      last.openMinute === range.openMinute &&
-      last.closeMinute === range.closeMinute
-    ) {
-      last.end = day;
-    } else {
-      groups.push({ start: day, end: day, ...range });
-    }
-  }
-
-  return groups
+  return groupWeeklyHours(hours, DISPLAY_DAYS)
     .map((group) => {
       const days =
         group.start === group.end
           ? (weekdays[group.start] ?? "")
           : `${weekdays[group.start] ?? ""}–${weekdays[group.end] ?? ""}`;
 
-      return `${days} ${formatMinute(group.openMinute)} – ${formatMinute(group.closeMinute)}`;
+      const time = group.ranges
+        .map((range) => `${formatTime12h(range.openMinute)} – ${formatTime12h(range.closeMinute)}`)
+        .join(", ");
+
+      return `${days} ${time}`;
     })
     .join(" · ");
 }

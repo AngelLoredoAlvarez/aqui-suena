@@ -1,10 +1,8 @@
+import { formatTime12h } from "@aqui-suena/api/domain/directory/contracts/listing";
 import type { SupportDirectoryEntry } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
 import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
-import {
-  formatSupportClock,
-  formatSupportMinute,
-} from "@aqui-suena/api/domain/support/answer/support-time-format";
+import { formatSupportClock } from "@aqui-suena/api/domain/support/answer/support-time-format";
 
 const DAY_NAMES: Record<SupportLocale, readonly string[]> = {
   es: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
@@ -62,9 +60,7 @@ function rangesOf(hours: SupportDirectoryEntry["hours"], locale: SupportLocale):
   const ranges = hours
     .slice()
     .sort((left, right) => left.openMinute - right.openMinute)
-    .map(
-      (hour) => `${formatSupportMinute(hour.openMinute)}–${formatSupportMinute(hour.closeMinute)}`,
-    );
+    .map((hour) => `${formatTime12h(hour.openMinute)}–${formatTime12h(hour.closeMinute)}`);
 
   return joinRanges(ranges, locale);
 }

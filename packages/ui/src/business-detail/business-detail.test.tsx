@@ -74,7 +74,7 @@ describe("BusinessDetailView", () => {
     expect(screen.getByText("Desayunos Casa Rosa")).toBeTruthy();
     expect(screen.getAllByText("4871078749")).toHaveLength(2);
     expect(screen.getByText("Calle Hidalgo 214, Centro")).toBeTruthy();
-    expect(screen.getByText("Lun 8:00 – 14:00")).toBeTruthy();
+    expect(screen.getByText("Lun 8:00 AM – 2:00 PM")).toBeTruthy();
     expect(screen.getByText("Hot cakes (3 pz)")).toBeTruthy();
     expect(screen.getByText("$30.00")).toBeTruthy();
     expect(screen.getByText("1 producto")).toBeTruthy();

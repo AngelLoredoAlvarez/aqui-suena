@@ -105,15 +105,10 @@ const DAY_MAP: Readonly<Record<string, number>> = {
   Sat: 6,
 };
 
-function formatClock(hour: number, minute: number): string {
-  return `${hour}:${String(minute).padStart(2, "0")}`;
-}
-
 export type ZonedTime = {
   readonly day: number;
   readonly minute: number;
   readonly date: string;
-  readonly clock: string;
 };
 
 /** Resolves an instant in a business timezone, or null for an invalid or empty timezone. */
@@ -147,7 +142,6 @@ export function localTimeAt(timezone: string, now: Date): ZonedTime | null {
       day,
       minute: hour * 60 + minute,
       date: `${year}-${month}-${dayOfMonth}`,
-      clock: formatClock(hour, minute),
     };
   } catch {
     return null;
@@ -173,7 +167,7 @@ export function openingStateAt(
     return { status: "unknown", currentLocalTime: null, closesAt: null };
   }
 
-  const currentLocalTime = `${local.date} ${local.clock}`;
+  const currentLocalTime = `${local.date} ${formatTime12h(local.minute)}`;
 
   if (hours.length === 0) {
     return { status: "unknown", currentLocalTime, closesAt: null };
@@ -214,7 +208,7 @@ export function openingStateAt(
   return {
     status: "open",
     currentLocalTime,
-    closesAt: formatMinute(nearest.closeMinute),
+    closesAt: formatTime12h(nearest.closeMinute),
   };
 }
 
@@ -226,13 +220,24 @@ export function isOpenNow(
   return openingStateAt(hours, timezone, now).status === "open";
 }
 
-/** Formats a minute-of-day as the design shows it: 8:00, 9:30, 18:30. */
-export function formatMinute(minute: number): string {
+function clockParts(minute: number): { hour: number; minute: number } {
   const normalized = ((minute % 1440) + 1440) % 1440;
-  const hour = Math.floor(normalized / 60);
-  const mins = normalized % 60;
+
+  return { hour: Math.floor(normalized / 60), minute: normalized % 60 };
+}
+
+export function formatTime24h(minute: number): string {
+  const { hour, minute: mins } = clockParts(minute);
 
   return `${hour}:${String(mins).padStart(2, "0")}`;
+}
+
+export function formatTime12h(minute: number): string {
+  const { hour, minute: mins } = clockParts(minute);
+  const period = hour < 12 ? "AM" : "PM";
+  const hour12 = hour % 12 === 0 ? 12 : hour % 12;
+
+  return `${hour12}:${String(mins).padStart(2, "0")} ${period}`;
 }
 
 /**
@@ -264,7 +269,7 @@ export function nextOpeningTime(
     }
   }
 
-  return best === null ? null : formatMinute(best);
+  return best === null ? null : formatTime12h(best);
 }
 
 export function deriveListingOpen(listing: ListingInput, now: Date): boolean {

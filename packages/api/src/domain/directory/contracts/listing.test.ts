@@ -436,19 +436,19 @@ describe("nextOpeningTime", () => {
   it("returns today's opening time when it is still ahead", () => {
     expect(
       nextOpeningTime(hours, "America/Mexico_City", new Date("2026-10-26T07:00:00-06:00")),
-    ).toBe("8:00");
+    ).toBe("8:00 AM");
   });
 
   it("returns the next week's opening time after closing", () => {
     expect(
       nextOpeningTime(hours, "America/Mexico_City", new Date("2026-10-26T21:00:00-06:00")),
-    ).toBe("8:00");
+    ).toBe("8:00 AM");
   });
 
   it("returns the next opening across days", () => {
     expect(
       nextOpeningTime(hours, "America/Mexico_City", new Date("2026-10-30T23:00:00-06:00")),
-    ).toBe("8:00");
+    ).toBe("8:00 AM");
   });
 
   it("picks the next range on the same day", () => {
@@ -459,7 +459,7 @@ describe("nextOpeningTime", () => {
 
     expect(
       nextOpeningTime(split, "America/Mexico_City", new Date("2026-10-26T13:00:00-06:00")),
-    ).toBe("16:00");
+    ).toBe("4:00 PM");
   });
 
   it("returns null without weekly hours", () => {

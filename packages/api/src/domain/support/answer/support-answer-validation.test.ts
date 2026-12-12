@@ -60,7 +60,7 @@ function directoryEntry(overrides: Partial<SupportDirectoryEntry> = {}): Support
     businessAddress: "Calle Reforma 10",
     businessPhone: "+525512345678",
     hours: [{ id: "hour-open", businessId: "biz-open", day: 1, openMinute: 540, closeMinute: 900 }],
-    currentLocalTime: "2026-12-05 12:00",
+    currentLocalTime: "2026-12-05 12:00 PM",
     timezone: "America/Mexico_City",
     openNow: true,
     closesAt: "15:00",
@@ -84,7 +84,7 @@ function businessProfileEntry(
     hours: [
       { id: "hour-bakery", businessId: "biz-bakery", day: 6, openMinute: 540, closeMinute: 900 },
     ],
-    currentLocalTime: "2026-12-05 12:00",
+    currentLocalTime: "2026-12-05 12:00 PM",
     timezone: "America/Mexico_City",
     openNow: true,
     closesAt: "15:00",

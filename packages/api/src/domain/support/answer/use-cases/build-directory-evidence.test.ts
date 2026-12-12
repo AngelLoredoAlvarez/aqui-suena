@@ -116,10 +116,10 @@ describe("BuildDirectoryEvidence", () => {
       businessAddress: "Calle Reforma 10",
       businessPhone: "+525512345678",
       hours: [hour("h4", "biz-food-1", 6, 11 * 60, 23 * 60)],
-      currentLocalTime: "2026-12-05 12:00",
+      currentLocalTime: "2026-12-05 12:00 PM",
       timezone: "America/Mexico_City",
       openNow: true,
-      closesAt: "23:00",
+      closesAt: "11:00 PM",
     });
   });
 
