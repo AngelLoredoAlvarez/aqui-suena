@@ -4,6 +4,11 @@ import {
 } from "@aqui-suena/api/domain/support/answer/support-chat-text";
 import { SUPPORT_LANGUAGE_RESOURCES } from "@aqui-suena/api/domain/support/answer/support-language-resources";
 import {
+  DEFAULT_PRODUCT_CATEGORY_GROUPS,
+  productCategoryGroupKeywords,
+  type SupportProductCategoryGroup,
+} from "@aqui-suena/api/domain/support/answer/support-product-category-groups";
+import {
   correctTermWithVocabulary,
   fuzzyTokenMatch,
   isLeadingLetterVariant,
@@ -32,8 +37,9 @@ const PRODUCT_INTENT_PATTERNS: readonly RegExp[] = [
 ];
 
 export type ProductQueryCategory = {
-  readonly name: "dessert";
+  readonly name: string;
   readonly alternatives: readonly string[];
+  readonly labels?: { readonly es: string; readonly en: string };
 };
 
 export type ProductQuery = {
@@ -42,35 +48,15 @@ export type ProductQuery = {
   readonly displayTerms?: readonly string[];
 };
 
-const PRODUCT_CATEGORY_GROUPS: readonly {
-  readonly keywords: readonly string[];
-  readonly category: ProductQueryCategory;
-}[] = [
-  {
-    keywords: ["postre", "postres", "dessert", "desserts"],
-    category: {
-      name: "dessert",
-      alternatives: [
-        "postre",
-        "pastel",
-        "tarta",
-        "flan",
-        "chocoflan",
-        "carlota",
-        "pay",
-        "galleta",
-        "concha",
-        "helado",
-        "reposteria",
-        "dessert",
-      ],
-    },
-  },
-];
+export const PRODUCT_CATEGORY_KEYWORDS: readonly string[] = productCategoryGroupKeywords();
 
-export const PRODUCT_CATEGORY_KEYWORDS: readonly string[] = PRODUCT_CATEGORY_GROUPS.flatMap(
-  (group) => group.keywords,
-);
+function categoryFromGroup(group: SupportProductCategoryGroup): ProductQueryCategory {
+  return {
+    name: group.name,
+    alternatives: group.alternatives,
+    labels: { es: group.labelEs, en: group.labelEn },
+  };
+}
 
 function tokenize(text: string): string[] {
   return foldForMatch(text).match(/[a-z0-9]+/gu) ?? [];
@@ -96,23 +82,29 @@ function tokenMatches(term: string, tokens: ReadonlySet<string>): boolean {
   return false;
 }
 
-function categoryForToken(token: string): ProductQueryCategory | null {
+function categoryForToken(
+  token: string,
+  groups: readonly SupportProductCategoryGroup[],
+): ProductQueryCategory | null {
   const variants = termVariants(token);
 
-  for (const group of PRODUCT_CATEGORY_GROUPS) {
+  for (const group of groups) {
     if (
       group.keywords.some(
         (keyword) => variants.includes(keyword) || fuzzyTokenMatch(token, keyword),
       )
     ) {
-      return group.category;
+      return categoryFromGroup(group);
     }
   }
 
   return null;
 }
 
-export function productQuery(message: string): ProductQuery {
+export function productQuery(
+  message: string,
+  groups: readonly SupportProductCategoryGroup[] = DEFAULT_PRODUCT_CATEGORY_GROUPS,
+): ProductQuery {
   const terms: string[] = [];
   const categories: ProductQueryCategory[] = [];
   const displayTerms: string[] = [];
@@ -120,7 +112,7 @@ export function productQuery(message: string): ProductQuery {
   for (const token of tokenize(message)) {
     if (/^\d+$/u.test(token)) continue;
 
-    const category = categoryForToken(token);
+    const category = categoryForToken(token, groups);
 
     if (category !== null) {
       if (!categories.some((existing) => existing.name === category.name)) {
@@ -177,8 +169,11 @@ export function requestsCheapestProduct(message: string): boolean {
   return CHEAPEST_PATTERNS.some((pattern) => pattern.test(text));
 }
 
-export function isSpecificProductQuery(message: string): boolean {
-  const query = productQuery(message);
+export function isSpecificProductQuery(
+  message: string,
+  groups: readonly SupportProductCategoryGroup[] = DEFAULT_PRODUCT_CATEGORY_GROUPS,
+): boolean {
+  const query = productQuery(message, groups);
 
   if (query.terms.length === 0 && query.categories.length === 0) {
     return false;

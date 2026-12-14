@@ -21,4 +21,7 @@ export {
   contentReports,
   supportConversations,
   supportMessages,
+  supportProductGroups,
+  supportProductGroupTerms,
+  supportVocabularyTerms,
 } from "@aqui-suena/db/schema/support";
