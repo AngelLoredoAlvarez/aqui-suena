@@ -34,6 +34,55 @@ describe("D1SupportVocabularyIndex", () => {
     ]);
   });
 
+  it("batches term writes into multi-row statements under the bound-parameter limit", async () => {
+    const fake = new FakeD1Database(({ sql }) => {
+      if (sql.includes("FROM businesses")) {
+        return {
+          first: {
+            id: "biz-1",
+            name: "Cocina Grande",
+            category: "food",
+            subcategory: null,
+            category_other: null,
+            subcategory_other: null,
+            hidden_at: null,
+          },
+        };
+      }
+
+      if (sql.includes("FROM products")) {
+        return {
+          all: Array.from({ length: 6 }, (_, index) => ({
+            name: `Producto numero ${index} con ingredientes frescos`,
+            description: "Preparado al momento con salsa casera",
+          })),
+        };
+      }
+
+      if (sql.includes("FROM services")) {
+        return { all: [] };
+      }
+
+      return { run: { success: true } };
+    });
+
+    const index = new D1SupportVocabularyIndex(fake.db);
+
+    const inserted = await index.syncBusiness("biz-1");
+
+    const inserts = fake.statements.filter((entry) =>
+      entry.sql.includes("INSERT INTO support_vocabulary_terms"),
+    );
+
+    expect(inserted).toBeGreaterThan(16);
+    expect(inserts.length).toBeGreaterThan(1);
+    expect(inserts.length).toBeLessThan(10);
+    for (const statement of inserts) {
+      expect(statement.params.length).toBeLessThanOrEqual(100);
+      expect(statement.sql).toContain("(?, ?, ?, ?, ?), (?, ?, ?, ?, ?)");
+    }
+  });
+
   it("detects an empty index from unusable rows", async () => {
     const fake = new FakeD1Database(() => ({ all: [{ id: "not-a-term" }] }));
     const index = new D1SupportVocabularyIndex(fake.db);

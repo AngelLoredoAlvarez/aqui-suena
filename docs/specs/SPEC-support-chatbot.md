@@ -230,10 +230,15 @@ lookup (capped at 200) instead of scanning every vocabulary term, and falls back
 to live catalog derivation when the index is empty or unavailable. Index rows
 sync on product, service and business create/update/hide/delete writes through
 the composed D1 repositories, the demo seed, and the token-guarded
-`POST /admin/backfill-support-vocabulary` endpoint. Hidden and deleted
-businesses are excluded from both the index and the live fallback, and a newly
-registered visible business with a product such as "Sushi" becomes searchable
-and typo-correctable on the next query without dictionary edits.
+`POST /admin/backfill-support-vocabulary` endpoint. The backfill processes a
+bounded batch per invocation (default 25 businesses, max 50) and accepts `limit`
+and `cursor` query parameters, returning `nextCursor` until the catalog is done,
+so it stays below the Worker/D1 per-invocation request limit; each business sync
+writes its terms with multi-row inserts inside one D1 batch instead of one request
+per term. Hidden and deleted businesses are excluded from both the index and the
+live fallback, and a newly registered visible business with a product such as
+"Sushi" becomes searchable and typo-correctable on the next query without
+dictionary edits.
 
 Deterministic typo tolerance is implemented in
 `packages/api/src/domain/support/answer/support-typo-tolerance.ts`. A bounded

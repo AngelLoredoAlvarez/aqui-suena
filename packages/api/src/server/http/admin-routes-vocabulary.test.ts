@@ -15,9 +15,13 @@ function fixture() {
     INSERT INTO accounts (id, email, created_at, updated_at)
     VALUES ('acc-1', 'owner@example.com', 1700000000, 1700000000);
     INSERT INTO businesses (id, account_id, name, category, timezone, created_at, updated_at)
-    VALUES ('biz-sushi', 'acc-1', 'Sushi Go', 'food', 'America/Mexico_City', 1700000000, 1700000000);
+    VALUES
+      ('biz-sushi', 'acc-1', 'Sushi Go', 'food', 'America/Mexico_City', 1700000000, 1700000000),
+      ('biz-tacos', 'acc-1', 'Tacos Go', 'food', 'America/Mexico_City', 1700000000, 1700000000);
     INSERT INTO products (id, business_id, name, description, price, created_at)
-    VALUES ('prod-sushi', 'biz-sushi', 'Sushi de salmón', 'Fresco', 12000, 1700000000);
+    VALUES
+      ('prod-sushi', 'biz-sushi', 'Sushi de salmón', 'Fresco', 12000, 1700000000),
+      ('prod-tacos', 'biz-tacos', 'Tacos de bistec', 'Con salsa', 9000, 1700000000);
   `);
 
   const env = {
@@ -74,8 +78,9 @@ describe("handleAdminRequest support vocabulary backfill", () => {
 
     expect(response?.status).toBe(200);
     expect(await response?.json()).toEqual({
-      businesses: 1,
+      businesses: 2,
       terms: expect.any(Number),
+      nextCursor: null,
     });
 
     const terms = database
@@ -85,5 +90,52 @@ describe("handleAdminRequest support vocabulary backfill", () => {
 
     expect(terms).toContain("sushi");
     expect(terms).toContain("fresco");
+  });
+
+  it("pages with limit and cursor and rejects invalid limits", async () => {
+    const { env } = fixture();
+
+    const firstResponse = await handleAdminRequest(
+      request("/admin/backfill-support-vocabulary?limit=1", { method: "POST" }),
+      env,
+      {} as WorkerCore,
+    );
+
+    const first = (await firstResponse?.json()) as {
+      businesses: number;
+      terms: number;
+      nextCursor: string | null;
+    };
+
+    expect(firstResponse?.status).toBe(200);
+    expect(first.businesses).toBe(1);
+    expect(first.nextCursor).not.toBeNull();
+
+    const secondResponse = await handleAdminRequest(
+      request(`/admin/backfill-support-vocabulary?limit=1&cursor=${first.nextCursor}`, {
+        method: "POST",
+      }),
+      env,
+      {} as WorkerCore,
+    );
+
+    const second = (await secondResponse?.json()) as {
+      businesses: number;
+      nextCursor: string | null;
+    };
+
+    expect(secondResponse?.status).toBe(200);
+    expect(second.businesses).toBe(1);
+    expect(second.nextCursor).toBeNull();
+
+    for (const limit of ["0", "51", "abc"]) {
+      const invalid = await handleAdminRequest(
+        request(`/admin/backfill-support-vocabulary?limit=${limit}`, { method: "POST" }),
+        env,
+        {} as WorkerCore,
+      );
+
+      expect(invalid?.status).toBe(400);
+    }
   });
 });

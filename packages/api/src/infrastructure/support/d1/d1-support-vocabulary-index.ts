@@ -64,12 +64,65 @@ const LOAD_BUSINESS_NAMES_SQL = `SELECT name
   ORDER BY name
   LIMIT ?`;
 
+const INSERT_CHUNK_SIZE = 16;
+
+export const SUPPORT_VOCABULARY_BACKFILL_DEFAULT_LIMIT = 25;
+export const SUPPORT_VOCABULARY_BACKFILL_MAX_LIMIT = 50;
+
+type BackfillBatchResult = {
+  readonly businesses: number;
+  readonly terms: number;
+  readonly nextCursor: string | null;
+};
+
 function boundedCandidateLimit(limit: number | undefined): number {
   if (limit === undefined || !Number.isFinite(limit)) {
     return SUPPORT_VOCABULARY_CANDIDATE_LIMIT;
   }
 
   return Math.max(1, Math.min(Math.trunc(limit), SUPPORT_VOCABULARY_CANDIDATE_LIMIT));
+}
+
+function boundedBackfillLimit(limit: number | undefined): number {
+  if (limit === undefined || !Number.isFinite(limit)) {
+    return SUPPORT_VOCABULARY_BACKFILL_DEFAULT_LIMIT;
+  }
+
+  return Math.max(1, Math.min(Math.trunc(limit), SUPPORT_VOCABULARY_BACKFILL_MAX_LIMIT));
+}
+
+function insertStatements(
+  db: D1Database,
+  businessId: string,
+  entries: ReturnType<typeof buildSupportVocabularyEntries>,
+): D1PreparedStatement[] {
+  const statements: D1PreparedStatement[] = [];
+
+  for (let offset = 0; offset < entries.length; offset += INSERT_CHUNK_SIZE) {
+    const chunk = entries.slice(offset, offset + INSERT_CHUNK_SIZE);
+
+    const placeholders = chunk.map(() => "(?, ?, ?, ?, ?)").join(", ");
+
+    const params = chunk.flatMap((entry) => [
+      businessId,
+      entry.term,
+      entry.phonetic,
+      entry.phoneticPrefix,
+      entry.phoneticTail,
+    ]);
+
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO support_vocabulary_terms
+            (business_id, term, phonetic, phonetic_prefix, phonetic_tail)
+          VALUES ${placeholders}`,
+        )
+        .bind(...params),
+    );
+  }
+
+  return statements;
 }
 
 function textValues(values: readonly (string | null)[]): string[] {
@@ -207,19 +260,12 @@ export class D1SupportVocabularyIndex {
       businessNames: [row.name],
     });
 
-    await this.removeBusiness(businessId);
-
-    const insert = this.db.prepare(
-      `INSERT INTO support_vocabulary_terms
-        (business_id, term, phonetic, phonetic_prefix, phonetic_tail)
-      VALUES (?, ?, ?, ?, ?)`,
-    );
-
-    for (const entry of entries) {
-      await insert
-        .bind(businessId, entry.term, entry.phonetic, entry.phoneticPrefix, entry.phoneticTail)
-        .run();
-    }
+    await this.db.batch([
+      this.db
+        .prepare("DELETE FROM support_vocabulary_terms WHERE business_id = ?")
+        .bind(businessId),
+      ...insertStatements(this.db, businessId, entries),
+    ]);
 
     return entries.length;
   }
@@ -231,18 +277,36 @@ export class D1SupportVocabularyIndex {
       .run();
   }
 
-  async rebuildAll(): Promise<{ businesses: number; terms: number }> {
-    const result = await this.db.prepare("SELECT id FROM businesses ORDER BY id").all();
+  async rebuildBatch(
+    options: { readonly limit?: number; readonly cursor?: string } = {},
+  ): Promise<BackfillBatchResult> {
+    const limit = boundedBackfillLimit(options.limit);
+
+    const cursor = options.cursor;
+
+    const result =
+      cursor === undefined
+        ? await this.db
+            .prepare("SELECT id FROM businesses ORDER BY id LIMIT ?")
+            .bind(limit + 1)
+            .all()
+        : await this.db
+            .prepare("SELECT id FROM businesses WHERE id > ? ORDER BY id LIMIT ?")
+            .bind(cursor, limit + 1)
+            .all();
+
+    const ids = result.results
+      .map((raw) => (raw as BusinessIdRow).id)
+      .filter((id): id is string => typeof id === "string");
+
+    const hasMore = ids.length > limit;
+
+    const batchIds = ids.slice(0, limit);
+
     let businesses = 0;
     let terms = 0;
 
-    for (const raw of result.results) {
-      const id = (raw as BusinessIdRow).id;
-
-      if (typeof id !== "string") {
-        continue;
-      }
-
+    for (const id of batchIds) {
       const count = await this.syncBusiness(id);
 
       if (count > 0) {
@@ -251,6 +315,34 @@ export class D1SupportVocabularyIndex {
       }
     }
 
-    return { businesses, terms };
+    const lastId = batchIds.at(-1);
+
+    return {
+      businesses,
+      terms,
+      nextCursor: hasMore && lastId !== undefined ? lastId : null,
+    };
+  }
+
+  async rebuildAll(): Promise<{ businesses: number; terms: number }> {
+    let businesses = 0;
+    let terms = 0;
+    let cursor: string | undefined;
+
+    while (true) {
+      const batch = await this.rebuildBatch({
+        limit: SUPPORT_VOCABULARY_BACKFILL_MAX_LIMIT,
+        ...(cursor === undefined ? {} : { cursor }),
+      });
+
+      businesses += batch.businesses;
+      terms += batch.terms;
+
+      if (batch.nextCursor === null) {
+        return { businesses, terms };
+      }
+
+      cursor = batch.nextCursor;
+    }
   }
 }
