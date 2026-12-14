@@ -10,6 +10,52 @@ import { applyLocalMigrations } from "@aqui-suena/api/server/local/local-databas
 import { createNodeSqliteD1 } from "@aqui-suena/api/server/local/node-sqlite-d1";
 import { describe, expect, it } from "vitest";
 
+function countingD1(database: DatabaseSync): { db: D1Database; calls: () => number } {
+  const base = createNodeSqliteD1(database);
+  const inner = new WeakMap<object, D1PreparedStatement>();
+  let calls = 0;
+
+  const wrap = (statement: D1PreparedStatement): D1PreparedStatement => {
+    const wrapped = {
+      bind: (...params: unknown[]) => wrap(statement.bind(...(params as never[]))),
+      all: async () => {
+        calls += 1;
+
+        return statement.all();
+      },
+      first: async () => {
+        calls += 1;
+
+        return statement.first();
+      },
+      run: async () => {
+        calls += 1;
+
+        return statement.run();
+      },
+    };
+
+    inner.set(wrapped as unknown as object, statement);
+
+    return wrapped as unknown as D1PreparedStatement;
+  };
+
+  const db = {
+    prepare: (sql: string) => wrap(base.prepare(sql)),
+    batch: async (statements: readonly D1PreparedStatement[]) => {
+      calls += 1;
+
+      const raw = statements.map(
+        (statement) => inner.get(statement as unknown as object) as D1PreparedStatement,
+      );
+
+      return base.batch(raw);
+    },
+  } as unknown as D1Database;
+
+  return { db, calls: () => calls };
+}
+
 function fixture() {
   const database = new DatabaseSync(":memory:");
 
@@ -207,6 +253,63 @@ describe("support vocabulary index on local SQLite", () => {
       (await search.searchVisible(productQuery("susji"))).map((item) => item.productId),
     ).toEqual([product.id]);
     expect(isKnownVocabularyTerm("fresco", await search.load())).toBe(true);
+  });
+
+  it("syncs a large business with batched writes under a small D1 request budget", async () => {
+    const database = new DatabaseSync(":memory:");
+
+    database.exec("PRAGMA foreign_keys = ON");
+
+    applyLocalMigrations(database);
+
+    database.exec(`
+      INSERT INTO accounts (id, email, created_at, updated_at)
+      VALUES ('acc-1', 'owner@example.com', 1700000000, 1700000000);
+      INSERT INTO businesses (id, account_id, name, category, timezone, created_at, updated_at)
+      VALUES ('biz-big', 'acc-1', 'Cocina Grande', 'food', 'America/Mexico_City', 1700000000, 1700000000);
+    `);
+
+    const insertProduct = database.prepare(
+      "INSERT INTO products (id, business_id, name, description, price, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    );
+
+    for (let index = 0; index < 12; index += 1) {
+      insertProduct.run(
+        `prod-${index}`,
+        "biz-big",
+        `Especial numero ${index} con ingredientes frescos`,
+        "Preparado al momento con salsa casera",
+        10000,
+        1700000000,
+      );
+    }
+
+    const { db, calls } = countingD1(database);
+    const index = new D1SupportVocabularyIndex(db);
+    const inserted = await index.syncBusiness("biz-big");
+
+    expect(inserted).toBeGreaterThan(40);
+    expect(calls()).toBeLessThanOrEqual(6);
+  });
+
+  it("pages the backfill with a cursor", async () => {
+    const { repositories, index } = fixture();
+
+    await createSushiBusiness(repositories, "Sushi Uno");
+    await createSushiBusiness(repositories, "Sushi Dos");
+    await createSushiBusiness(repositories, "Sushi Tres");
+
+    const first = await index.rebuildBatch({ limit: 2 });
+
+    const second = await index.rebuildBatch({
+      limit: 2,
+      ...(first.nextCursor === null ? {} : { cursor: first.nextCursor }),
+    });
+
+    expect(first.businesses).toBe(2);
+    expect(first.nextCursor).not.toBeNull();
+    expect(second.businesses).toBe(1);
+    expect(second.nextCursor).toBeNull();
   });
 
   it("backfills existing rows and excludes hidden businesses", async () => {

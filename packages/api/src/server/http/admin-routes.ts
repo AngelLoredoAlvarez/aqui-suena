@@ -8,7 +8,10 @@ import { ListContentReports } from "@aqui-suena/api/domain/support/reports/use-c
 import { ResolveContentReport } from "@aqui-suena/api/domain/support/reports/use-cases/resolve-content-report";
 import { D1PlanCatalogWriter } from "@aqui-suena/api/infrastructure/plans/d1-plan-catalog-writer";
 import { D1StationCatalogWriter } from "@aqui-suena/api/infrastructure/radio/d1-station-catalog-writer";
-import { D1SupportVocabularyIndex } from "@aqui-suena/api/infrastructure/support/d1/d1-support-vocabulary-index";
+import {
+  D1SupportVocabularyIndex,
+  SUPPORT_VOCABULARY_BACKFILL_MAX_LIMIT,
+} from "@aqui-suena/api/infrastructure/support/d1/d1-support-vocabulary-index";
 import type { WorkerCore } from "@aqui-suena/api/server/composition/worker-app";
 import { isAdminAuthorized } from "@aqui-suena/api/server/http/middleware/admin-auth";
 import { isRateLimited } from "@aqui-suena/api/server/http/middleware/rate-limit";
@@ -118,7 +121,32 @@ export async function handleAdminRequest(
       return new Response("Method not allowed", { status: 405 });
     }
 
-    const result = await new D1SupportVocabularyIndex(env.aqui_suena_db).rebuildAll();
+    const url = new URL(request.url);
+
+    const rawLimit = url.searchParams.get("limit");
+
+    let limit: number | undefined;
+
+    if (rawLimit !== null) {
+      const parsed = Number(rawLimit);
+
+      if (
+        !Number.isInteger(parsed) ||
+        parsed < 1 ||
+        parsed > SUPPORT_VOCABULARY_BACKFILL_MAX_LIMIT
+      ) {
+        return new Response("invalid limit", { status: 400 });
+      }
+
+      limit = parsed;
+    }
+
+    const cursor = url.searchParams.get("cursor") ?? undefined;
+
+    const result = await new D1SupportVocabularyIndex(env.aqui_suena_db).rebuildBatch({
+      ...(limit === undefined ? {} : { limit }),
+      ...(cursor === undefined || cursor.length === 0 ? {} : { cursor }),
+    });
 
     return Response.json(result);
   }
