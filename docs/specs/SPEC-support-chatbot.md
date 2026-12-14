@@ -216,7 +216,24 @@ chocoflan, carlota, pay, galleta, concha, helado or repostería. A
 category requires at least one alternative; specific terms such as "tacos de
 bistek" keep requiring every term. The catalog search and the highlighted
 filter share this matcher, so a dessert question highlights a bakery and not a
-taco stand.
+taco stand. Category groups and their keywords, alternatives and es/en labels
+live in data (`support_product_groups` and `support_product_group_terms`, seeded
+by migration `0023_support_vocabulary_index.sql`), so adding a group is a data
+change rather than a code change.
+
+The support vocabulary is derived automatically from visible catalog data:
+product names and descriptions, service names and descriptions, business names
+and category/taxonomy fields. `support_vocabulary_terms` is a D1-backed
+normalized candidate index storing each business's folded terms with phonetic,
+prefix and tail keys; query-term correction uses a bounded per-token candidate
+lookup (capped at 200) instead of scanning every vocabulary term, and falls back
+to live catalog derivation when the index is empty or unavailable. Index rows
+sync on product, service and business create/update/hide/delete writes through
+the composed D1 repositories, the demo seed, and the token-guarded
+`POST /admin/backfill-support-vocabulary` endpoint. Hidden and deleted
+businesses are excluded from both the index and the live fallback, and a newly
+registered visible business with a product such as "Sushi" becomes searchable
+and typo-correctable on the next query without dictionary edits.
 
 Deterministic typo tolerance is implemented in
 `packages/api/src/domain/support/answer/support-typo-tolerance.ts`. A bounded
