@@ -1,5 +1,6 @@
 import type { Hour } from "@aqui-suena/api/domain/directory/model/hour";
 import type { SupportProductMatchEvidence } from "@aqui-suena/api/domain/support/answer/support-evidence";
+import { productQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
 import { renderProductReply } from "@aqui-suena/api/domain/support/answer/support-product-reply";
 import { describe, expect, it } from "vitest";
 
@@ -253,6 +254,16 @@ describe("renderProductReply", () => {
     });
 
     expect(reply).toContain("Horarios: no disponible");
+  });
+
+  it("keeps the original split product label instead of canonical stems", () => {
+    const reply = renderProductReply({
+      locale: "es",
+      evidence: { entries: [product()], totalBusinesses: 1 },
+      productQuery: productQuery("hoy quiero cenar hot cakes"),
+    });
+
+    expect(reply).toContain("Estos negocios venden hot cakes:");
   });
 
   it("renders a no-results sentence", () => {

@@ -73,6 +73,16 @@ describe("productQuery", () => {
     });
   });
 
+  it("keeps original surface words separate from canonical matching terms", () => {
+    const split = productQuery("hoy quiero cenar hot cakes");
+    const joined = productQuery("hotcakes");
+
+    expect(split.terms).toEqual(["hot", "cak"]);
+    expect(split.displayTerms).toEqual(["hot", "cakes"]);
+    expect(joined.terms).toEqual(["hotcak"]);
+    expect(joined.displayTerms).toEqual(["hotcakes"]);
+  });
+
   it("ignores generic category words", () => {
     expect(productQuery("¿Dónde hay comida?")).toMatchObject({ terms: [], categories: [] });
   });

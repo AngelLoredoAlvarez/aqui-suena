@@ -457,6 +457,7 @@ export type ProductQueryCategory = {
 export type ProductQuery = {
   readonly terms: readonly string[];
   readonly categories: readonly ProductQueryCategory[];
+  readonly displayTerms?: readonly string[];
 };
 
 const PRODUCT_CATEGORY_GROUPS: readonly {
@@ -532,6 +533,7 @@ function categoryForToken(token: string): ProductQueryCategory | null {
 export function productQuery(message: string): ProductQuery {
   const terms: string[] = [];
   const categories: ProductQueryCategory[] = [];
+  const displayTerms: string[] = [];
 
   for (const token of tokenize(message)) {
     if (/^\d+$/u.test(token)) continue;
@@ -567,17 +569,19 @@ export function productQuery(message: string): ProductQuery {
 
       if (existing !== undefined && term.length > existing.length) {
         terms[equivalentIndex] = term;
+        displayTerms[equivalentIndex] = token;
       }
 
       continue;
     }
 
     terms.push(term);
+    displayTerms.push(token);
 
     if (terms.length >= MAX_PRODUCT_QUERY_TERMS) break;
   }
 
-  return { terms, categories };
+  return { terms, categories, displayTerms };
 }
 
 const CHEAPEST_PATTERNS: readonly RegExp[] = [
@@ -657,5 +661,5 @@ export function correctProductQuery(
     }
   }
 
-  return { terms, categories: query.categories };
+  return { ...query, terms };
 }

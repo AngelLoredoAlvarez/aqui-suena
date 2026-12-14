@@ -1,5 +1,6 @@
 import { renderDirectoryReply } from "@aqui-suena/api/domain/support/answer/support-directory-reply";
 import type { SupportDirectoryEntry } from "@aqui-suena/api/domain/support/answer/support-evidence";
+import { productQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
 import { formatSupportReply } from "@aqui-suena/api/domain/support/answer/support-reply-format";
 import { describe, expect, it } from "vitest";
 
@@ -355,6 +356,32 @@ describe("renderDirectoryReply", () => {
     expect(reply).toContain(
       'No encontré negocios que vendan "tacos". Este es el directorio de negocios:',
     );
+  });
+
+  it("preserves complete split and joined product labels in both locales", () => {
+    const spanish = renderDirectoryReply({
+      locale: "es",
+      evidence: {
+        entries: [entry({ hours: [hour(1, 540, 900)] })],
+        totalOpen: 1,
+        requestedDay: 1,
+      },
+      productQuery: productQuery("hoy quiero cenar hot cakes"),
+    });
+
+    expect(spanish).toContain("Estos negocios venden hot cakes y tienen horario el lunes:");
+
+    const english = renderDirectoryReply({
+      locale: "en",
+      evidence: {
+        entries: [entry({ hours: [hour(2, 540, 900)] })],
+        totalOpen: 1,
+        requestedDay: 2,
+      },
+      productQuery: productQuery("mañana quiero desayunar hotcakes"),
+    });
+
+    expect(english).toContain("These businesses sell hotcakes and have hours on Tuesday:");
   });
 
   it("discloses businesses omitted by the evidence limit", () => {

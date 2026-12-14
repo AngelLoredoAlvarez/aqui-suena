@@ -191,6 +191,7 @@ function productQueryFromHint(
 ): ProductQuery | null {
   const terms: string[] = [];
   const categories: ProductQueryCategory[] = [];
+  const displayTerms: string[] = [];
 
   for (const rawTerm of hint.productTerms) {
     const folded = foldForMatch(rawTerm);
@@ -220,16 +221,26 @@ function productQueryFromHint(
         addCategory(categories, category);
       }
 
+      for (const word of folded.split(" ")) {
+        if (word.length > 0 && !displayTerms.includes(word)) {
+          displayTerms.push(word);
+        }
+      }
+
       continue;
     }
 
     if (!terms.includes(folded)) {
       terms.push(folded);
     }
+
+    if (!displayTerms.includes(folded)) {
+      displayTerms.push(folded);
+    }
   }
 
   if (terms.length > 0 || categories.length > 0) {
-    return { terms, categories };
+    return { terms, categories, displayTerms };
   }
 
   return hintedIntent.productSearchQuery;

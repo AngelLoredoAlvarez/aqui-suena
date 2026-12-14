@@ -378,4 +378,8 @@ export const supportTypoLabelChecks: readonly SupportTypoLabelCheck[] = [
   { message: "hoy quiero cenar amburguesas", locale: "es", expectedLabel: "amburguesas" },
   { message: "hamburger", locale: "en", expectedLabel: "hamburger" },
   { message: "mañana quiero desayunar hotcakes", locale: "es", expectedLabel: "hotcakes" },
+  { message: "mañana quiero desayunar hotcakes", locale: "en", expectedLabel: "hotcakes" },
+  { message: "hoy quiero cenar hot cakes", locale: "es", expectedLabel: "hot cakes" },
+  { message: "hoy quiero cenar hot cakes", locale: "en", expectedLabel: "hot cakes" },
+  { message: "hotcakes", locale: "es", expectedLabel: "hotcakes" },
 ];
