@@ -5,6 +5,10 @@ import {
 } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
 import { isPlanCatalogQuestion } from "@aqui-suena/api/domain/support/answer/support-plan-catalog-intent";
 import {
+  DEFAULT_PRODUCT_CATEGORY_GROUPS,
+  type SupportProductCategoryGroup,
+} from "@aqui-suena/api/domain/support/answer/support-product-category-groups";
+import {
   isSpecificProductQuery,
   type ProductQuery,
   productQuery,
@@ -29,14 +33,18 @@ export type SupportIntent = {
 export function resolveSupportIntent(
   text: string,
   capabilities: SupportIntentCapabilities,
+  groups: readonly SupportProductCategoryGroup[] = DEFAULT_PRODUCT_CATEGORY_GROUPS,
 ): SupportIntent {
   const profile = capabilities.profile && isProductOrServiceQuestion(text);
   const wantsDirectory = capabilities.directory && isDirectoryOrHoursQuestion(text);
   const directoryListing = capabilities.directory && isDirectoryListingQuestion(text);
-  const product = !wantsDirectory && !isPlanCatalogQuestion(text) && isSpecificProductQuery(text);
+
+  const product =
+    !wantsDirectory && !isPlanCatalogQuestion(text) && isSpecificProductQuery(text, groups);
+
   const cheapestProduct = requestsCheapestProduct(text);
 
-  const rawProductQuery = productQuery(text);
+  const rawProductQuery = productQuery(text, groups);
 
   const directoryProductQuery =
     wantsDirectory && (rawProductQuery.terms.length > 0 || rawProductQuery.categories.length > 0)

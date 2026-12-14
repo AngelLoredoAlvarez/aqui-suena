@@ -53,6 +53,7 @@ import { D1MediaInsightReingestSource } from "@aqui-suena/api/infrastructure/sup
 import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insights-repository";
 import { D1ModerationAbuseCounter } from "@aqui-suena/api/infrastructure/support/d1/d1-moderation-abuse-counter";
 import { D1ProductCatalogSearch } from "@aqui-suena/api/infrastructure/support/d1/d1-product-catalog-search";
+import { D1SupportCategoryGroupRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-support-category-groups";
 import { D1SupportConversations } from "@aqui-suena/api/infrastructure/support/d1/d1-support-conversations";
 import { D1SupportScopeMetrics } from "@aqui-suena/api/infrastructure/support/d1/d1-support-scope-metrics";
 import {
@@ -365,7 +366,9 @@ export function createWorkerApp(
 
   const businessDirectoryReader = new D1BusinessDirectoryReader(env.aqui_suena_db);
 
-  const productCatalogSearch = new D1ProductCatalogSearch(env.aqui_suena_db);
+  const supportCategoryGroups = new D1SupportCategoryGroupRepository(env.aqui_suena_db);
+
+  const productCatalogSearch = new D1ProductCatalogSearch(env.aqui_suena_db, supportCategoryGroups);
 
   const supportDirectory = new BuildDirectoryEvidence({
     directory: businessDirectoryReader,
@@ -397,6 +400,7 @@ export function createWorkerApp(
           directory: supportDirectory,
           profile: supportProfile,
           productCatalog: productCatalogSearch,
+          productGroups: supportCategoryGroups,
           answer: supportAnswerModel,
           describeHighlighted: supportAnswerModel,
           rewriteQuery: supportAnswerModel,

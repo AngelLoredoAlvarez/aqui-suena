@@ -65,6 +65,11 @@ import {
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
 import { isPlanCatalogQuestion } from "@aqui-suena/api/domain/support/answer/support-plan-catalog-intent";
 import {
+  DEFAULT_PRODUCT_CATEGORY_GROUPS,
+  type SupportProductCategoryGroup,
+  type SupportProductCategoryGroupSource,
+} from "@aqui-suena/api/domain/support/answer/support-product-category-groups";
+import {
   matchesProductQuery,
   type ProductQuery,
   type ProductQueryCategory,
@@ -151,6 +156,7 @@ export type AnswerSupportQuestionDeps = {
   readonly directory?: Pick<BuildDirectoryEvidence, "build">;
   readonly profile?: Pick<BuildBusinessProfileEvidence, "build">;
   readonly productCatalog?: Pick<ProductCatalogSearch, "searchVisible">;
+  readonly productGroups?: Pick<SupportProductCategoryGroupSource, "load">;
   readonly answer?: SupportAnswerModel;
   readonly describeHighlighted?: SupportAnswerModel;
   readonly rewriteQuery?: SupportAnswerModel;
@@ -188,6 +194,7 @@ function addCategory(categories: ProductQueryCategory[], category: ProductQueryC
 function productQueryFromHint(
   hint: SupportQueryRewrite,
   hintedIntent: SupportIntent,
+  groups: readonly SupportProductCategoryGroup[],
 ): ProductQuery | null {
   const terms: string[] = [];
   const categories: ProductQueryCategory[] = [];
@@ -200,7 +207,7 @@ function productQueryFromHint(
       continue;
     }
 
-    const parsed = productQuery(folded);
+    const parsed = productQuery(folded, groups);
 
     if (parsed.terms.length === 0 && parsed.categories.length > 0) {
       for (const category of parsed.categories) {
@@ -369,12 +376,14 @@ export class AnswerSupportQuestion {
 
     const mediaEnabled = await this.mediaEnabled();
 
+    const productGroups = await this.loadProductGroups();
+
     const capabilities: SupportIntentCapabilities = {
       profile: this.deps.profile !== undefined,
       directory: this.deps.directory !== undefined,
     };
 
-    const intent = resolveSupportIntent(retrievalText, capabilities);
+    const intent = resolveSupportIntent(retrievalText, capabilities, productGroups);
 
     const now = this.now();
 
@@ -397,6 +406,7 @@ export class AnswerSupportQuestion {
       normalizedText: retrievalText,
       locale: input.locale,
       capabilities,
+      productGroups,
       intent,
       profile,
       products: productResults,
@@ -720,7 +730,10 @@ export class AnswerSupportQuestion {
 
     const highlightedProductQuery =
       hasProfile && activeProfile !== null
-        ? productQuery(withoutBusinessName(pipelineText, activeProfile.entries[0]?.businessName))
+        ? productQuery(
+            withoutBusinessName(pipelineText, activeProfile.entries[0]?.businessName),
+            productGroups,
+          )
         : activeIntent.productSearchQuery;
 
     const productFilter =
@@ -821,6 +834,7 @@ export class AnswerSupportQuestion {
     readonly normalizedText: string;
     readonly locale: SupportLocale;
     readonly capabilities: SupportIntentCapabilities;
+    readonly productGroups: readonly SupportProductCategoryGroup[];
     readonly intent: SupportIntent;
     readonly profile: SupportBusinessProfileEvidence | null;
     readonly products: VisibleProduct[] | null;
@@ -842,7 +856,7 @@ export class AnswerSupportQuestion {
       return fallback;
     }
 
-    const rawQuery = productQuery(input.normalizedText);
+    const rawQuery = productQuery(input.normalizedText, input.productGroups);
 
     const hasProductTerms = rawQuery.terms.length > 0 || rawQuery.categories.length > 0;
 
@@ -893,8 +907,13 @@ export class AnswerSupportQuestion {
       return fallback;
     }
 
-    const hintedIntent = resolveSupportIntent(hint.correctedQuery, input.capabilities);
-    const hintedQuery = productQueryFromHint(hint, hintedIntent);
+    const hintedIntent = resolveSupportIntent(
+      hint.correctedQuery,
+      input.capabilities,
+      input.productGroups,
+    );
+
+    const hintedQuery = productQueryFromHint(hint, hintedIntent, input.productGroups);
 
     if (
       hintedQuery === null &&
@@ -954,6 +973,22 @@ export class AnswerSupportQuestion {
       products: nextProducts,
       text: hint.correctedQuery,
     };
+  }
+
+  private async loadProductGroups(): Promise<readonly SupportProductCategoryGroup[]> {
+    if (this.deps.productGroups === undefined) {
+      return DEFAULT_PRODUCT_CATEGORY_GROUPS;
+    }
+
+    try {
+      const groups = await this.deps.productGroups.load();
+
+      return groups.length > 0 ? groups : DEFAULT_PRODUCT_CATEGORY_GROUPS;
+    } catch (error) {
+      this.report("support-answer: product groups failed", error);
+
+      return DEFAULT_PRODUCT_CATEGORY_GROUPS;
+    }
   }
 
   private async loadProductVocabulary(): Promise<SupportVocabulary | null> {

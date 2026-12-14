@@ -28,6 +28,12 @@ import { InMemoryProductRepository } from "@aqui-suena/api/infrastructure/memory
 import { InMemoryServiceRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-service-repository";
 import { InMemoryWorkEntryRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-work-entry-repository";
 import { InMemoryMediaRepository } from "@aqui-suena/api/infrastructure/memory/media/in-memory-media-repository";
+import { D1SupportVocabularyIndex } from "@aqui-suena/api/infrastructure/support/d1/d1-support-vocabulary-index";
+import {
+  SyncedBusinessRepository,
+  SyncedProductRepository,
+  SyncedServiceRepository,
+} from "@aqui-suena/api/infrastructure/support/d1/synced-directory-repositories";
 
 export interface DirectoryRepositories {
   business: BusinessRepository;
@@ -68,10 +74,12 @@ export function createInMemoryRepositories(): DirectoryRepositories {
  * Adding a repository means editing this file only: every entry point shares it.
  */
 export function createD1Repositories(db: D1Database): DirectoryRepositories {
+  const vocabulary = new D1SupportVocabularyIndex(db);
+
   return {
-    business: new D1BusinessRepository(db),
-    service: new D1ServiceRepository(db),
-    product: new D1ProductRepository(db),
+    business: new SyncedBusinessRepository(new D1BusinessRepository(db), vocabulary),
+    service: new SyncedServiceRepository(new D1ServiceRepository(db), vocabulary),
+    product: new SyncedProductRepository(new D1ProductRepository(db), vocabulary),
     photo: new D1PhotoRepository(db),
     workEntry: new D1WorkEntryRepository(db),
     flyer: new D1FlyerRepository(db),

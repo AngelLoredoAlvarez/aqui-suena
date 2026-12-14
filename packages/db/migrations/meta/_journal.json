@@ -155,6 +155,13 @@
       "when": 1796571743177,
       "tag": "0022_yummy_wallop",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1797285759254,
+      "tag": "0023_support_vocabulary_index",
+      "breakpoints": true
     }
   ]
 }

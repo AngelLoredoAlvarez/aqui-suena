@@ -250,6 +250,15 @@ function schema(db) {
       url TEXT,
       created_at INTEGER NOT NULL
     );
+
+    CREATE TABLE support_vocabulary_terms (
+      business_id TEXT NOT NULL,
+      term TEXT NOT NULL,
+      phonetic TEXT NOT NULL,
+      phonetic_prefix TEXT NOT NULL,
+      phonetic_tail TEXT NOT NULL,
+      PRIMARY KEY (business_id, term)
+    );
   `);
 }
 
@@ -510,6 +519,18 @@ describe("buildSeedSql", () => {
     assert.match(sql, /'Servicio a cotizar'/);
     assert.match(sql, /Precio a cotizar según diagnóstico y material/);
     assert.match(sql, /NULL, 1796850000, 1796850000/);
+  });
+
+  it("syncs normalized vocabulary terms for seeded businesses", () => {
+    assert.match(sql, /INSERT INTO support_vocabulary_terms/);
+    assert.match(sql, /'taco'/);
+    assert.match(sql, /'queso'/);
+    assert.match(sql, /'keso'/);
+    assert.match(sql, /'servicio'/);
+    assert.match(sql, /'servikio'/);
+    assert.match(sql, /ON CONFLICT\(business_id, term\) DO UPDATE/);
+    assert.match(sql, /b\.name = 'Demo Food'/);
+    assert.match(sql, /b\.id = 'seed-biz-demo'/);
   });
 
   it("escapes single quotes in names and descriptions", () => {

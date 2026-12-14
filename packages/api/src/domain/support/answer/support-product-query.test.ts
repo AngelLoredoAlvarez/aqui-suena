@@ -1,3 +1,8 @@
+import { productQueryDisplayLabel } from "@aqui-suena/api/domain/support/answer/support-business-format";
+import {
+  DEFAULT_PRODUCT_CATEGORY_GROUPS,
+  type SupportProductCategoryGroup,
+} from "@aqui-suena/api/domain/support/answer/support-product-category-groups";
 import {
   correctProductQuery,
   isSpecificProductQuery,
@@ -54,6 +59,31 @@ describe("productQuery", () => {
   it("detects the dessert category with a spelling error", () => {
     expect(productQuery("postrez").categories).toHaveLength(1);
     expect(productQuery("postrez").terms).toEqual([]);
+  });
+
+  it("detects a category group supplied as data", () => {
+    const groups: readonly SupportProductCategoryGroup[] = [
+      ...DEFAULT_PRODUCT_CATEGORY_GROUPS,
+      {
+        name: "breakfast",
+        labelEs: "desayunos",
+        labelEn: "breakfast",
+        keywords: ["desayuno", "desayunos"],
+        alternatives: ["hotcakes", "huevos", "chilaquiles"],
+      },
+    ];
+
+    const query = productQuery("busco desayunos", groups);
+
+    expect(query.terms).toEqual([]);
+    expect(query.categories).toHaveLength(1);
+    expect(query.categories[0]).toMatchObject({
+      name: "breakfast",
+      alternatives: ["hotcakes", "huevos", "chilaquiles"],
+    });
+    expect(productQueryDisplayLabel(query, "es")).toBe("desayunos");
+    expect(productQueryDisplayLabel(query, "en")).toBe("breakfast");
+    expect(isSpecificProductQuery("busco desayunos", groups)).toBe(true);
   });
 
   it("filters price qualifiers and dedupes a missing leading letter", () => {

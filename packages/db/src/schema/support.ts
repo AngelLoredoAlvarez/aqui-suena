@@ -1,6 +1,6 @@
 import { accounts } from "@aqui-suena/db/schema/accounts";
 import { businesses } from "@aqui-suena/db/schema/directory";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const supportConversations = sqliteTable(
   "support_conversations",
@@ -71,5 +71,46 @@ export const contentReports = sqliteTable(
   (table) => [
     index("content_reports_status_created_idx").on(table.status, table.createdAt),
     index("content_reports_business_created_idx").on(table.businessId, table.createdAt),
+  ],
+);
+
+export const supportVocabularyTerms = sqliteTable(
+  "support_vocabulary_terms",
+  {
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    term: text("term").notNull(),
+    phonetic: text("phonetic").notNull(),
+    phoneticPrefix: text("phonetic_prefix").notNull(),
+    phoneticTail: text("phonetic_tail").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.businessId, table.term] }),
+    index("support_vocabulary_terms_term_idx").on(table.term),
+    index("support_vocabulary_terms_phonetic_idx").on(table.phonetic),
+    index("support_vocabulary_terms_phonetic_prefix_idx").on(table.phoneticPrefix),
+    index("support_vocabulary_terms_phonetic_tail_idx").on(table.phoneticTail),
+  ],
+);
+
+export const supportProductGroups = sqliteTable("support_product_groups", {
+  name: text("name").primaryKey(),
+  labelEs: text("label_es").notNull(),
+  labelEn: text("label_en").notNull(),
+});
+
+export const supportProductGroupTerms = sqliteTable(
+  "support_product_group_terms",
+  {
+    groupName: text("group_name")
+      .notNull()
+      .references(() => supportProductGroups.name, { onDelete: "cascade" }),
+    term: text("term").notNull(),
+    kind: text("kind", { enum: ["keyword", "alternative"] }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.groupName, table.kind, table.term] }),
+    index("support_product_group_terms_group_idx").on(table.groupName),
   ],
 );

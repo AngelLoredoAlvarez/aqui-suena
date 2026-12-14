@@ -18,6 +18,10 @@ const MAX_VOCABULARY_BUSINESS_NAMES = 200;
 const MAX_KNOWN_TERM_LENGTH = 80;
 const MAX_KNOWN_TERM_TOKENS = 6;
 
+export const SUPPORT_VOCABULARY_MAX_TERMS = MAX_VOCABULARY_TERMS;
+export const SUPPORT_VOCABULARY_MAX_BUSINESS_NAMES = MAX_VOCABULARY_BUSINESS_NAMES;
+export const SUPPORT_VOCABULARY_CANDIDATE_LIMIT = 200;
+
 export type SupportVocabulary = {
   readonly terms: ReadonlySet<string>;
   readonly businessNames: readonly string[];
@@ -174,11 +178,23 @@ function addVocabularyText(terms: Set<string>, value: string): void {
   }
 }
 
-export function buildSupportVocabulary(input: {
+export type SupportVocabularyInput = {
   readonly productNames: readonly string[];
+  readonly productDescriptions?: readonly string[];
   readonly categoryNames: readonly string[];
   readonly businessNames: readonly string[];
-}): SupportVocabulary {
+  readonly serviceNames?: readonly string[];
+  readonly serviceDescriptions?: readonly string[];
+};
+
+export type SupportVocabularyTermEntry = {
+  readonly term: string;
+  readonly phonetic: string;
+  readonly phoneticPrefix: string;
+  readonly phoneticTail: string;
+};
+
+function collectVocabularyTerms(input: SupportVocabularyInput): Set<string> {
   const terms = new Set<string>();
 
   for (const name of input.categoryNames) {
@@ -193,6 +209,38 @@ export function buildSupportVocabulary(input: {
     addVocabularyText(terms, name);
   }
 
+  for (const description of input.productDescriptions ?? []) {
+    addVocabularyText(terms, description);
+  }
+
+  for (const name of input.serviceNames ?? []) {
+    addVocabularyText(terms, name);
+  }
+
+  for (const description of input.serviceDescriptions ?? []) {
+    addVocabularyText(terms, description);
+  }
+
+  return terms;
+}
+
+export function buildSupportVocabularyEntries(
+  input: SupportVocabularyInput,
+): SupportVocabularyTermEntry[] {
+  return [...collectVocabularyTerms(input)].sort().map((term) => {
+    const phonetic = phoneticToken(term);
+
+    return {
+      term,
+      phonetic,
+      phoneticPrefix: phonetic.slice(0, 3),
+      phoneticTail: phonetic.slice(1),
+    };
+  });
+}
+
+export function buildSupportVocabulary(input: SupportVocabularyInput): SupportVocabulary {
+  const terms = collectVocabularyTerms(input);
   const businessNames: string[] = [];
   const seenBusinessNames = new Set<string>();
 

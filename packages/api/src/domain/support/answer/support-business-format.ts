@@ -158,7 +158,12 @@ export function productQueryLabel(
   }
 
   return query.categories
-    .map((category) => PRODUCT_CATEGORY_LABELS[locale][category.name] ?? category.name)
+    .map(
+      (category) =>
+        category.labels?.[locale] ??
+        PRODUCT_CATEGORY_LABELS[locale][category.name] ??
+        category.name,
+    )
     .join(", ");
 }
 

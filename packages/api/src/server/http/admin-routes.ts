@@ -8,6 +8,7 @@ import { ListContentReports } from "@aqui-suena/api/domain/support/reports/use-c
 import { ResolveContentReport } from "@aqui-suena/api/domain/support/reports/use-cases/resolve-content-report";
 import { D1PlanCatalogWriter } from "@aqui-suena/api/infrastructure/plans/d1-plan-catalog-writer";
 import { D1StationCatalogWriter } from "@aqui-suena/api/infrastructure/radio/d1-station-catalog-writer";
+import { D1SupportVocabularyIndex } from "@aqui-suena/api/infrastructure/support/d1/d1-support-vocabulary-index";
 import type { WorkerCore } from "@aqui-suena/api/server/composition/worker-app";
 import { isAdminAuthorized } from "@aqui-suena/api/server/http/middleware/admin-auth";
 import { isRateLimited } from "@aqui-suena/api/server/http/middleware/rate-limit";
@@ -106,6 +107,20 @@ export async function handleAdminRequest(
       DEFAULT_PLAN_CATALOG,
     );
     return Response.json({ seeded });
+  }
+
+  if (pathname === "/admin/backfill-support-vocabulary") {
+    if (!isAdminAuthorized(request, env.ADMIN_TOKEN)) {
+      return new Response("Not found", { status: 404 });
+    }
+
+    if (request.method !== "POST") {
+      return new Response("Method not allowed", { status: 405 });
+    }
+
+    const result = await new D1SupportVocabularyIndex(env.aqui_suena_db).rebuildAll();
+
+    return Response.json(result);
   }
 
   if (pathname === "/admin/content-reports") {

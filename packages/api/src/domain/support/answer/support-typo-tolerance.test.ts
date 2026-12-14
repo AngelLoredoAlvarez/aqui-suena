@@ -1,5 +1,6 @@
 import {
   buildSupportVocabulary,
+  buildSupportVocabularyEntries,
   correctTermWithVocabulary,
   fuzzyTokenMatch,
   isKnownVocabularyTerm,
@@ -77,5 +78,32 @@ describe("support vocabulary", () => {
     expect(correctTermWithVocabulary("sala", vocabulary)).toBeNull();
     expect(correctTermWithVocabulary("pizza", vocabulary)).toBeNull();
     expect(correctTermWithVocabulary("fideos", vocabulary)).toBeNull();
+  });
+
+  it("indexes product and service descriptions with phonetic metadata", () => {
+    const input = {
+      productNames: ["Especial de la casa"],
+      productDescriptions: ["Sushi fresco"],
+      serviceNames: ["Corte de cabello"],
+      serviceDescriptions: ["Incluye barba"],
+      categoryNames: ["food"],
+      businessNames: ["Sushi Go"],
+    };
+
+    const withDescriptions = buildSupportVocabulary(input);
+
+    expect(isKnownVocabularyTerm("sushi", withDescriptions)).toBe(true);
+    expect(isKnownVocabularyTerm("fresco", withDescriptions)).toBe(true);
+    expect(isKnownVocabularyTerm("cabello", withDescriptions)).toBe(true);
+    expect(isKnownVocabularyTerm("barba", withDescriptions)).toBe(true);
+
+    const entries = buildSupportVocabularyEntries(input);
+
+    expect(entries.find((entry) => entry.term === "sushi")).toMatchObject({
+      term: "sushi",
+      phonetic: "sushi",
+      phoneticPrefix: "sus",
+      phoneticTail: "ushi",
+    });
   });
 });

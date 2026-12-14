@@ -221,6 +221,91 @@ function quote(value) {
   return `'${String(value).replaceAll("'", "''")}'`;
 }
 
+function foldVocabulary(value) {
+  return String(value)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function phoneticVocabulary(term) {
+  return term
+    .replaceAll("ph", "f")
+    .replaceAll("ck", "k")
+    .replaceAll("qu", "k")
+    .replaceAll("c", "k")
+    .replaceAll("q", "k")
+    .replaceAll("z", "s")
+    .replaceAll("b", "v");
+}
+
+function vocabularyTermsFor(values) {
+  const terms = new Set();
+
+  const addTerm = (value) => {
+    if (value.length < 2 || value.length > 40) return;
+    if (terms.size >= 500 && !terms.has(value)) return;
+    terms.add(value);
+  };
+
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+
+    const words = foldVocabulary(value).match(/[a-z0-9]+/gu) ?? [];
+
+    for (const word of words) addTerm(word);
+
+    for (let size = 2; size <= 3; size += 1) {
+      for (let index = 0; index + size <= words.length; index += 1) {
+        addTerm(words.slice(index, index + size).join(""));
+      }
+    }
+  }
+
+  return [...terms].sort();
+}
+
+function vocabularyInsertSql(businessFilter, term) {
+  const phonetic = phoneticVocabulary(term);
+
+  return `INSERT INTO support_vocabulary_terms (business_id, term, phonetic, phonetic_prefix, phonetic_tail)
+SELECT b.id, ${quote(term)}, ${quote(phonetic)}, ${quote(phonetic.slice(0, 3))}, ${quote(phonetic.slice(1))}
+FROM businesses b
+WHERE ${businessFilter}
+ON CONFLICT(business_id, term) DO UPDATE SET
+  phonetic = excluded.phonetic,
+  phonetic_prefix = excluded.phonetic_prefix,
+  phonetic_tail = excluded.phonetic_tail
+WHERE support_vocabulary_terms.phonetic IS NOT excluded.phonetic
+  OR support_vocabulary_terms.phonetic_prefix IS NOT excluded.phonetic_prefix
+  OR support_vocabulary_terms.phonetic_tail IS NOT excluded.phonetic_tail;`;
+}
+
+function catalogVocabularySql(entry) {
+  const terms = vocabularyTermsFor([
+    entry.businessName,
+    entry.category,
+    ...entry.products.flatMap((product) => [product.name, product.description]),
+    ...entry.services.flatMap((service) => [service.name, service.description]),
+  ]);
+
+  return terms.map((term) => vocabularyInsertSql(`b.name = ${quote(entry.businessName)}`, term));
+}
+
+function tradeVocabularySql(entry) {
+  const terms = vocabularyTermsFor([
+    entry.name,
+    "trades",
+    entry.subcategory,
+    ...entry.services.flatMap((service) => [service.name, service.description]),
+  ]);
+
+  return terms.map((term) => vocabularyInsertSql(`b.id = ${quote(entry.businessId)}`, term));
+}
+
 function noChangeGuard(columns, table) {
   return columns.map((column) => `${table}.${column} IS NOT excluded.${column}`).join("\n   OR ");
 }
@@ -414,6 +499,14 @@ export function buildSeedSql(
   }
 
   statements.push(...laundryWorkEntrySql(laundryWorkEntries, lookup));
+
+  for (const entry of catalog) {
+    statements.push(...catalogVocabularySql(entry));
+  }
+
+  for (const entry of trades) {
+    statements.push(...tradeVocabularySql(entry));
+  }
 
   return statements.join("\n\n");
 }
