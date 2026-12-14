@@ -222,15 +222,25 @@ Deterministic typo tolerance is implemented in
 `packages/api/src/domain/support/answer/support-typo-tolerance.ts`. A bounded
 vocabulary is built from visible product names, product-category keywords and
 business names. The matcher combines bounded edit distance, Spanish s/z, b/v
-and c/k/qu phonetic folding, a shared-prefix guard, a trigram similarity floor
-and length-dependent limits; tokens shorter than five characters never
-fuzzy-match. The visible-product search and the shared `matchesProductQuery`
-matcher use it, so "hamburguezas" matches "Hamburguesa", "hotkeks" matches
-"Hot cakes"/"hotcakes", and "postrez" selects the dessert category. Exact,
-accent-folded, singular/plural and joined-name matching keep their previous
-behavior, and unrelated short or generic tokens such as "sala"/"salsa" do not
-match. Business-name matching also removes apostrophes inside a name, so
-"monchi's food" matches "Monchis Food".
+and c/k/qu plus English ph/f and ck/k phonetic folding, a shared-prefix guard,
+a trigram similarity floor and length-dependent limits. Tokens shorter than
+four characters never fuzzy-match, and four-character tokens match only
+equal-length four-character terms under a stricter phonetic/prefix/edit guard,
+so "tako" matches "taco", "kafe" matches "cafe", and short unrelated tokens
+such as "sala"/"salsa", "torta"/"tosta", "ola"/"hola" and "pizza"/"piza" stay
+unmatched. `termVariants` applies language-aware Spanish and English plural
+rules, so English forms such as "cakes" and "hotcakes" keep their stems
+("cake", "hotcake") instead of truncated `cak`/`hotcak` forms. The visible-product
+search and the shared `matchesProductQuery` matcher use it, so "hamburguezas"
+matches "Hamburguesa", "hotkeks" matches "Hot cakes"/"hotcakes", and "postrez"
+selects the dessert category. `matchesProductQuery` also compares the joined
+query form against catalog tokens and n-grams, so joined and split product names
+match in both directions ("hot cakes" matches "hotcakes" and vice versa). Exact,
+accent-folded, singular/plural and joined-name matching otherwise keep their
+previous behavior. Locale stopword, intent-pattern and chat-variant data lives
+in the versioned `support-language-resources.ts` module. Business-name matching
+also removes apostrophes inside a name, so "monchi's food" matches "Monchis
+Food".
 
 A conditional model rewrite covers the remaining deterministic misses. It runs
 at most once when the product search returns zero matches, or when a message

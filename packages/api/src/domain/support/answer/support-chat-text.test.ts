@@ -2,6 +2,8 @@ import {
   BUSINESS_NAME_MATCH_THRESHOLD,
   businessNameScore,
   normalizeSupportText,
+  phoneticToken,
+  termVariants,
 } from "@aqui-suena/api/domain/support/answer/support-chat-text";
 import { describe, expect, it } from "vitest";
 
@@ -15,6 +17,23 @@ describe("normalizeSupportText", () => {
 
   it("folds accents, case and punctuation", () => {
     expect(normalizeSupportText("¿QUÉ VENDE EL SAZÓN?")).toBe("que vende el sazon");
+  });
+});
+
+describe("language-aware term variants", () => {
+  it("keeps English plural stems whole", () => {
+    expect(termVariants("cakes")).toEqual(["cakes", "cake"]);
+    expect(termVariants("hotcakes")).toEqual(["hotcakes", "hotcake"]);
+  });
+
+  it("normalizes Spanish plural stems", () => {
+    expect(termVariants("pasteles")).toContain("pastel");
+    expect(termVariants("tacos")).toContain("taco");
+  });
+
+  it("folds English and Spanish phonetic equivalents", () => {
+    expect(phoneticToken("pharmacia")).toBe(phoneticToken("farmacia"));
+    expect(phoneticToken("tako")).toBe(phoneticToken("taco"));
   });
 });
 

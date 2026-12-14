@@ -1,10 +1,8 @@
+import { SUPPORT_LANGUAGE_RESOURCES } from "@aqui-suena/api/domain/support/answer/support-language-resources";
+
 const PLAN_CATALOG_PATTERNS: readonly RegExp[] = [
-  /\bplanes?\b/u,
-  /\bmembresias?\b/u,
-  /\bsuscripcion(?:es)?\b/u,
-  /\bplans?\b/u,
-  /\bmemberships?\b/u,
-  /\bsubscriptions?\b/u,
+  ...SUPPORT_LANGUAGE_RESOURCES.es.intent.planCatalog,
+  ...SUPPORT_LANGUAGE_RESOURCES.en.intent.planCatalog,
 ];
 
 function fold(message: string): string {

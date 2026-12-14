@@ -1,18 +1,13 @@
+import { SUPPORT_LANGUAGE_RESOURCES } from "@aqui-suena/api/domain/support/answer/support-language-resources";
+
 const DIRECTORY_OR_HOURS_PATTERNS: readonly RegExp[] = [
-  /\b(abiert[oa]s?|abren|abre)\b/u,
-  /\b(cerrad[oa]s?|cierran|cierra)\b/u,
-  /\bhorarios?\b/u,
-  /\ba que hora\b/u,
-  /\bopen now\b/u,
-  /\bopen on\b/u,
-  /\bopening hours?\b/u,
-  /\bwhat time\b/u,
-  /\bis it open\b/u,
-  /\bwho(?:'s| is) open\b/u,
+  ...SUPPORT_LANGUAGE_RESOURCES.es.intent.directoryOrHours,
+  ...SUPPORT_LANGUAGE_RESOURCES.en.intent.directoryOrHours,
 ];
 
 const DINING_PATTERNS: readonly RegExp[] = [
-  /\b(desayunar|desayuno|almorzar|almuerzo|comer|cenar|cena)\b/u,
+  ...SUPPORT_LANGUAGE_RESOURCES.es.intent.dining,
+  ...SUPPORT_LANGUAGE_RESOURCES.en.intent.dining,
 ];
 
 const APP_CONTEXT =
@@ -22,14 +17,8 @@ const BUSINESS_CONTEXT =
   /\b(negocio|negocios|comercio|comercios|tienda|local|restaurante|taqueria|pizzeria|ferreteria|dentista|medico|abogado|plomero|electricista|mecanico|veterinaria|panaderia|floreria|papeleria|lavanderia|taller|barberia|salon|business|businesses|restaurant|store|shop|dentist|doctor|lawyer|plumber|mechanic|bakery|laundry)\b/u;
 
 const LISTING_PATTERNS: readonly RegExp[] = [
-  /\b(hay|existen|estan)\b.{0,20}\b(negocios|comercios|tiendas|locales|lugares)\b/u,
-  /\b(negocios|comercios|tiendas|locales|lugares)\b.{0,20}\b(hay|existen)\b/u,
-  /\b(cuales|que|quienes)\b.{0,20}\b(son|estan)\b.{0,20}\b(negocios|comercios|tiendas|locales|lugares)\b/u,
-  /\b(lista|listado|directorio|catalogo)\b.{0,20}\b(negocios|comercios|tiendas|locales)\b/u,
-  /\b(negocios|comercios|tiendas|locales)\b.{0,20}\b(lista|listado|directorio)\b/u,
-  /\b(todos|todas)\b.{0,20}\b(negocios|comercios)\b/u,
-  /\b(what|which)\b.{0,20}\b(businesses|shops|stores|places)\b.{0,10}\b(are there|exist)\b/u,
-  /\b(list|directory)\b.{0,20}\b(businesses|shops|stores)\b/u,
+  ...SUPPORT_LANGUAGE_RESOURCES.es.intent.listing,
+  ...SUPPORT_LANGUAGE_RESOURCES.en.intent.listing,
 ];
 
 const DAY_PATTERNS: readonly { readonly day: number; readonly pattern: RegExp }[] = [
