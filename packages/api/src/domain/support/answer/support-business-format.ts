@@ -146,6 +146,10 @@ export function productQueryLabel(
   }
 
   if (query.terms.length > 0) {
+    if (query.displayTerms !== undefined && query.displayTerms.length > 0) {
+      return query.displayTerms.join(" ");
+    }
+
     return query.terms.join(" ");
   }
 
@@ -177,6 +181,10 @@ export function productQueryDisplayLabel(
   }
 
   if (query.terms.length > 0) {
+    if (query.displayTerms !== undefined && query.displayTerms.length > 0) {
+      return query.displayTerms.join(" ");
+    }
+
     const [first = "", ...rest] = query.terms;
     const label = locale === "es" ? pluralizeSpanish(first) : first;
 
