@@ -77,9 +77,9 @@ describe("productQuery", () => {
     const split = productQuery("hoy quiero cenar hot cakes");
     const joined = productQuery("hotcakes");
 
-    expect(split.terms).toEqual(["hot", "cak"]);
+    expect(split.terms).toEqual(["hot", "cake"]);
     expect(split.displayTerms).toEqual(["hot", "cakes"]);
-    expect(joined.terms).toEqual(["hotcak"]);
+    expect(joined.terms).toEqual(["hotcake"]);
     expect(joined.displayTerms).toEqual(["hotcakes"]);
   });
 
@@ -239,6 +239,16 @@ describe("matchesProductQuery", () => {
       true,
     );
     expect(matchesProductQuery("HOT-DOGS", productQuery("hot dogs"))).toBe(true);
+  });
+
+  it("matches joined and split product names in both directions", () => {
+    expect(matchesProductQuery("HOTCAKES", productQuery("hot cakes"))).toBe(true);
+    expect(matchesProductQuery("HOT CAKES", productQuery("hotcakes"))).toBe(true);
+  });
+
+  it("matches conservative four-character typos", () => {
+    expect(matchesProductQuery("Tacos de bistec", productQuery("tako"))).toBe(true);
+    expect(matchesProductQuery("Café americano", productQuery("kafe"))).toBe(true);
   });
 
   it("matches product spelling errors", () => {

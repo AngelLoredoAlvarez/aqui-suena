@@ -6,6 +6,8 @@ import {
 } from "@aqui-suena/api/domain/support/answer/support-chat-text";
 
 const FUZZY_MIN_LENGTH = 5;
+const FUZZY_FOUR_LENGTH = 4;
+const FUZZY_MIN_QUERY_LENGTH = 4;
 const FUZZY_PREFIX_LENGTH = 3;
 const FUZZY_TRIGRAM_THRESHOLD = 0.3;
 const FUZZY_EDIT_DISTANCE_LIMIT = 3;
@@ -88,17 +90,37 @@ export function isLeadingLetterVariant(left: string, right: string): boolean {
   );
 }
 
+function fuzzyFourTokenMatch(leftPhonetic: string, rightPhonetic: string): boolean {
+  if (leftPhonetic === rightPhonetic) {
+    return true;
+  }
+
+  if (commonPrefixLength(leftPhonetic, rightPhonetic) < FUZZY_PREFIX_LENGTH) {
+    return false;
+  }
+
+  if (editDistance(leftPhonetic, rightPhonetic, 1) > 1) {
+    return false;
+  }
+
+  return trigramSimilarity(leftPhonetic, rightPhonetic) >= FUZZY_TRIGRAM_THRESHOLD;
+}
+
 export function fuzzyTokenMatch(left: string, right: string): boolean {
   if (left === right) {
     return true;
   }
 
+  const leftPhonetic = phoneticToken(left);
+  const rightPhonetic = phoneticToken(right);
+
+  if (left.length === FUZZY_FOUR_LENGTH && right.length === FUZZY_FOUR_LENGTH) {
+    return fuzzyFourTokenMatch(leftPhonetic, rightPhonetic);
+  }
+
   if (left.length < FUZZY_MIN_LENGTH || right.length < FUZZY_MIN_LENGTH) {
     return false;
   }
-
-  const leftPhonetic = phoneticToken(left);
-  const rightPhonetic = phoneticToken(right);
 
   if (leftPhonetic === rightPhonetic) {
     return true;
@@ -234,7 +256,10 @@ export function correctTermWithVocabulary(
 ): string | null {
   const normalized = foldForMatch(term);
 
-  if (normalized.length < FUZZY_MIN_LENGTH || normalized.length > MAX_VOCABULARY_TOKEN_LENGTH) {
+  if (
+    normalized.length < FUZZY_MIN_QUERY_LENGTH ||
+    normalized.length > MAX_VOCABULARY_TOKEN_LENGTH
+  ) {
     return null;
   }
 

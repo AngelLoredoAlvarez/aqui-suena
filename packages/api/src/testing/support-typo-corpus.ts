@@ -140,6 +140,20 @@ export const supportTypoCases: readonly SupportTypoCorpusCase[] = [
     expectedProductId: "hot-cakes",
   },
   {
+    id: "es-substituted-cafe",
+    locale: "es",
+    category: "substituted-letter",
+    message: "kafe americano",
+    expectedProductId: "cafe-americano",
+  },
+  {
+    id: "es-substituted-taco",
+    locale: "es",
+    category: "substituted-letter",
+    message: "tako",
+    expectedProductId: "tacos-bistec",
+  },
+  {
     id: "es-accents-jamon",
     locale: "es",
     category: "accents",
@@ -354,6 +368,9 @@ export const supportTypoTokenChecks: readonly SupportTypoTokenCheck[] = [
   { left: "milaneza", right: "milanesa", expected: true },
   { left: "bistek", right: "bistec", expected: true },
   { left: "hotkek", right: "hotcakes", expected: true },
+  { left: "tako", right: "taco", expected: true },
+  { left: "kafe", right: "cafe", expected: true },
+  { left: "pisa", right: "piza", expected: true },
   { left: "sala", right: "salsa", expected: false },
   { left: "torta", right: "tosta", expected: false },
   { left: "ola", right: "hola", expected: false },
@@ -369,6 +386,7 @@ export const supportTypoCorrectionChecks: readonly SupportTypoCorrectionCheck[] 
   { input: "chocolatte", expected: "chocolate" },
   { input: "hamburger", expected: "hamburguesa" },
   { input: "hamburgerr", expected: "hamburguesa" },
+  { input: "kafe", expected: "cafe" },
   { input: "sushi", expected: null },
   { input: "fideos", expected: null },
 ];

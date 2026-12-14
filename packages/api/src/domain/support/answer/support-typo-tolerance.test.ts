@@ -25,6 +25,12 @@ describe("fuzzyTokenMatch", () => {
     expect(fuzzyTokenMatch("ola", "hola")).toBe(false);
   });
 
+  it("matches conservative four-character equivalents", () => {
+    expect(fuzzyTokenMatch("tako", "taco")).toBe(true);
+    expect(fuzzyTokenMatch("kafe", "cafe")).toBe(true);
+    expect(fuzzyTokenMatch("pisa", "piza")).toBe(true);
+  });
+
   it("never matches very short or unrelated tokens", () => {
     expect(fuzzyTokenMatch("sala", "salsa")).toBe(false);
     expect(fuzzyTokenMatch("torta", "tosta")).toBe(false);
@@ -36,7 +42,7 @@ describe("fuzzyTokenMatch", () => {
 
 describe("support vocabulary", () => {
   const vocabulary: SupportVocabulary = buildSupportVocabulary({
-    productNames: ["Hamburguesa clásica", "Hot cakes"],
+    productNames: ["Hamburguesa clásica", "Hot cakes", "Café americano"],
     categoryNames: ["postres"],
     businessNames: ["Monchis Food"],
   });
@@ -59,6 +65,7 @@ describe("support vocabulary", () => {
     expect(correctTermWithVocabulary("hamburgueza", vocabulary)).toBe("hamburguesa");
     expect(correctTermWithVocabulary("hotkek", vocabulary)).toBe("hotcakes");
     expect(correctTermWithVocabulary("monchys", vocabulary)).toBe("monchis");
+    expect(correctTermWithVocabulary("kafe", vocabulary)).toBe("cafe");
   });
 
   it("keeps terms that are already known", () => {
