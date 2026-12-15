@@ -2804,6 +2804,50 @@ describe("AnswerSupportQuestion conversation context", () => {
     expect(mediaQueries).toEqual(["que tacos abren los domingos"]);
   });
 
+  it("keeps a standalone dated question independent from the previous turn", async () => {
+    const scopeCalls: string[] = [];
+    const mediaQueries: string[] = [];
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: {
+        async retrieve({ text }) {
+          mediaQueries.push(text);
+
+          return [];
+        },
+      },
+      evidence: new FakeEvidence(new Map()),
+      answer: new FakeAnswer(),
+      flags: { isEnabled: async () => true },
+      scope: {
+        async classify() {
+          return "on_topic";
+        },
+        async classifyWithReason(message) {
+          scopeCalls.push(message);
+
+          return { scope: "on_topic", reason: "rules" };
+        },
+      },
+    });
+
+    await useCase.execute({
+      message: "el viernes quiero desayunar comida corrida con agua fresca",
+      locale: "es",
+      history: [
+        {
+          role: "user",
+          content: "el miércoles quiero desayunar comida corrida con agua fresca",
+        },
+        { role: "assistant", content: "No encontré negocios..." },
+      ],
+    });
+
+    expect(scopeCalls).toEqual(["el viernes quiero desayunar comida corrida con agua fresca"]);
+    expect(mediaQueries).toEqual(["el viernes quiero desayunar comida corrida con agua fresca"]);
+  });
+
   it("keeps moderation authoritative and never persists a blocked turn", async () => {
     const answer = new FakeAnswer();
 

@@ -14,6 +14,8 @@ describe("isFollowUpMessage", () => {
     "de esos, ¿cuál es más barato?",
     "también quiero tacos",
     "el primero",
+    "el de tacos",
+    "la que está a domicilio",
     "¿Y a qué hora cierran?",
     "muéstrame otro",
     "¿Alguno tiene envío?",
@@ -28,6 +30,8 @@ describe("isFollowUpMessage", () => {
     "hola",
     "¿Cuánto cuesta el plan de pago?",
     "¿Qué negocios abren ahora?",
+    "el viernes quiero desayunar comida corrida con agua fresca",
+    "los tacos abren los domingos",
   ])("does not treat the standalone question %s as a follow-up", (message) => {
     expect(isFollowUpMessage(message)).toBe(false);
   });
@@ -54,6 +58,14 @@ describe("contextualQuery", () => {
     expect(contextualQuery("¿Qué tacos abren los domingos?", "Busco tacos abiertos")).toBe(
       "¿Qué tacos abren los domingos?",
     );
+  });
+
+  it("does not carry the previous day into a standalone dated question", () => {
+    const current = "el viernes quiero desayunar comida corrida con agua fresca";
+
+    expect(
+      contextualQuery(current, "el miércoles quiero desayunar comida corrida con agua fresca"),
+    ).toBe(current);
   });
 
   it("bounds the combined query and keeps the current message visible", () => {

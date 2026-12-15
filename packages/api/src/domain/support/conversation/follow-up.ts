@@ -4,7 +4,8 @@ const MAX_FOLLOW_UP_CHARACTERS = 80;
 
 const FOLLOW_UP_PATTERNS: readonly RegExp[] = [
   /^(y|e|también|tambien|además|ademas|ahora)\b/u,
-  /^(los|las|el|la|esos|esas|estos|estas|aquellos|aquellas|ese|esa|eso)\b/u,
+  /^(esos|esas|estos|estas|aquellos|aquellas|ese|esa|eso)\b/u,
+  /^(el|la|los|las)\s+(que|de|del|mismo|misma|mismos|mismas)\b/u,
   /^(alguno|alguna|algunos|algunas|otro|otra|otros|otras)\b/u,
   /^de\s+(esos|esas|ellos|ellas|estos|estas|ahí|ahi|allí|alli|los|las)\b/u,
   /^(cu[aá]l|cu[aá]les)\s+de\b/u,
