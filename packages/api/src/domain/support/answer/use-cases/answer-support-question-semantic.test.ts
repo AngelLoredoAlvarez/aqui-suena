@@ -125,6 +125,7 @@ function fixture(
     productCatalog?: FakeProductCatalog;
     directory?: FakeDirectory;
     catalog?: FakeSemanticCatalog;
+    withMedia?: boolean;
   } = {},
 ) {
   const answer = new FakeAnswer();
@@ -132,6 +133,26 @@ function fixture(
 
   const useCase = new AnswerSupportQuestion({
     plans: { retrieve: async () => [] },
+    ...(options.withMedia
+      ? {
+          media: {
+            retrieve: async () => [
+              {
+                mediaId: "med-flyer",
+                businessId: "biz-other",
+                accountId: "acc-other",
+                kind: "flyer" as const,
+                category: "food" as const,
+                planId: "community" as const,
+                document: "business: Otro negocio\nproduct: Otra cosa",
+                ocrText: null,
+                caption: null,
+                score: 0.8,
+              },
+            ],
+          },
+        }
+      : {}),
     productCatalog: options.productCatalog,
     directory: options.directory,
     catalog: options.catalog,
@@ -178,6 +199,37 @@ describe("AnswerSupportQuestion semantic catalog", () => {
     expect(result.fallback).toBe(false);
     expect(result.reply).toContain("Lonchería Sofía");
     expect(result.reply).not.toContain("Torta de milanesa");
+  });
+
+  it("still runs semantic retrieval when media evidence matched a product miss", async () => {
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.lookupResults = [
+      visibleProduct({
+        businessId: "biz-loncheria",
+        businessName: "Lonchería Sofía",
+        accountId: "acc-loncheria",
+        productId: "prod-torta",
+        productName: "Torta de milanesa",
+        productDescription: null,
+        productPrice: 7500,
+      }),
+    ];
+    const catalog = new FakeSemanticCatalog();
+    catalog.matches = [
+      { kind: "product", targetId: "prod-torta", businessId: "biz-loncheria", score: 0.82 },
+    ];
+
+    const { useCase, answer } = fixture({ productCatalog, catalog, withMedia: true });
+
+    const result = await useCase.execute({
+      message: "quiero una torta de milanesa",
+      locale: "es",
+    });
+
+    expect(catalog.queries).toEqual([{ text: "quiero una torta de milanesa", kind: "product" }]);
+    expect(answer.calls).toHaveLength(0);
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Lonchería Sofía");
   });
 
   it("does not call semantic retrieval when the lexical search already matched", async () => {
