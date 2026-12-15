@@ -10,8 +10,10 @@
 > assistant UI are implemented (T5/T6). The bounded existing-media backfill
 > and reingest admin operations are implemented; staging holds 84 ready public
 > insights (19 flyers, 44 product photos, 21 work photos) with synchronized FTS
-> rows after the demo catalog expansion. The golden
-> evaluation set, feedback loop, services/intent evidence, stale-pending sweep,
+> rows after the demo catalog expansion. The optional learned-variant feedback
+> loop is implemented behind the default-off `supportLearnedVariants` flag (see
+> `SPEC-support-chatbot.md`). The golden
+> evaluation set, services/intent evidence, stale-pending sweep,
 > fact-edit re-ingestion, listener image-hash cache and outcome metrics, and
 > the owner-facing metrics report are not implemented yet.
 > This document supersedes the multimodal media-retrieval sections of
@@ -354,9 +356,13 @@ server derives scope, never the client.
    appear in the evidence. Free-text business names remain prompt-enforced (known
    limit). If validation fails, replace the answer with a safe fallback. Do not
    persist the model's unvalidated claims.
-9. **Feedback.** `support.feedback` records unresolved queries (no evidence,
-   validation failure, low confidence) without storing the full user message
-   beyond the agreed retention.
+9. **Feedback.** The optional learned-variant feedback loop records unresolved
+   low-confidence suggestion turns and accepted corrections as normalized,
+   bounded term pairs without storing the full user message, account id or IP
+   address. Events and pending suggestion offers expire after 24 hours, learned
+   variants expire after 30 days without refresh, and the worker maintenance job
+   purges expired rows. The feature is disabled by default behind
+   `supportLearnedVariants`; see `SPEC-support-chatbot.md` for the full policy.
 
 ### Implemented retrieval service (T6)
 

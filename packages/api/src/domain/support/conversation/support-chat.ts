@@ -49,11 +49,24 @@ export type SupportChatResult =
   | { readonly status: "not_found" }
   | { readonly status: "limit_reached" };
 
+export type SupportChatFeedback = {
+  recordLowConfidence(input: {
+    readonly message: string;
+    readonly suggestions: NonNullable<SupportAnswer["suggestions"]>;
+    readonly conversationId?: string;
+  }): Promise<void>;
+  recordAccepted(input: {
+    readonly conversationId: string;
+    readonly message: string;
+  }): Promise<void>;
+};
+
 export type SupportChatDeps = {
   readonly conversations: SupportConversationRepository;
   readonly answer: Pick<AnswerSupportQuestion, "execute">;
   readonly flags?: Pick<FeatureFlags, "isEnabled">;
   readonly access?: Pick<SupportConversationAccess, "load">;
+  readonly feedback?: SupportChatFeedback;
   readonly now?: () => Date;
   readonly generateId?: () => string;
   readonly createToken?: () => string;
@@ -83,15 +96,15 @@ export class SupportChat {
 
   async execute(input: SupportChatInput): Promise<SupportChatResult> {
     if (!(await this.enabled())) {
-      return {
-        status: "ok",
-        answer: await this.deps.answer.execute({
-          message: input.message,
-          locale: input.locale,
-          ...(input.actor === undefined ? {} : { actor: input.actor }),
-        }),
-        conversation: null,
-      };
+      const answer = await this.deps.answer.execute({
+        message: input.message,
+        locale: input.locale,
+        ...(input.actor === undefined ? {} : { actor: input.actor }),
+      });
+
+      await this.recordLowConfidence(input.message, answer.suggestions);
+
+      return { status: "ok", answer, conversation: null };
     }
 
     const now = this.now();
@@ -106,6 +119,10 @@ export class SupportChat {
       return { status: "limit_reached" };
     }
 
+    if (resolved.kind === "existing") {
+      await this.recordAccepted(resolved.conversation.id, input.message);
+    }
+
     const answer = await this.deps.answer.execute({
       message: input.message,
       locale: input.locale,
@@ -114,6 +131,12 @@ export class SupportChat {
     });
 
     if (answer.persist === false) {
+      await this.recordLowConfidence(
+        input.message,
+        answer.suggestions,
+        resolved.kind === "existing" ? resolved.conversation.id : undefined,
+      );
+
       return {
         status: "ok",
         answer,
@@ -150,8 +173,12 @@ export class SupportChat {
     const persisted = await this.persistTurn(conversation, input.message, answer, now, expiresAt);
 
     if (!persisted && resolved.kind === "new") {
+      await this.recordLowConfidence(input.message, answer.suggestions);
+
       return { status: "ok", answer, conversation: null };
     }
+
+    await this.recordLowConfidence(input.message, answer.suggestions, conversation.id);
 
     return {
       status: "ok",
@@ -244,6 +271,38 @@ export class SupportChat {
       this.report("support-chat: conversation turn persistence failed", error);
 
       return false;
+    }
+  }
+
+  private async recordLowConfidence(
+    message: string,
+    suggestions: SupportAnswer["suggestions"],
+    conversationId?: string,
+  ): Promise<void> {
+    if (this.deps.feedback === undefined || suggestions === undefined || suggestions.length === 0) {
+      return;
+    }
+
+    try {
+      await this.deps.feedback.recordLowConfidence({
+        message,
+        suggestions,
+        ...(conversationId === undefined ? {} : { conversationId }),
+      });
+    } catch (error) {
+      this.report("support-chat: feedback recording failed", error);
+    }
+  }
+
+  private async recordAccepted(conversationId: string, message: string): Promise<void> {
+    if (this.deps.feedback === undefined) {
+      return;
+    }
+
+    try {
+      await this.deps.feedback.recordAccepted({ conversationId, message });
+    } catch (error) {
+      this.report("support-chat: feedback acceptance failed", error);
     }
   }
 

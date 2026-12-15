@@ -25,6 +25,7 @@ export const SUPPORT_VOCABULARY_CANDIDATE_LIMIT = 200;
 export type SupportVocabulary = {
   readonly terms: ReadonlySet<string>;
   readonly businessNames: readonly string[];
+  readonly variants?: ReadonlyMap<string, string>;
 };
 
 export interface SupportVocabularySource {
@@ -313,6 +314,12 @@ export function correctTermWithVocabulary(
 
   if (isKnownVocabularyTerm(normalized, vocabulary)) {
     return null;
+  }
+
+  const learned = vocabulary.variants?.get(normalized);
+
+  if (learned !== undefined && learned !== normalized && vocabulary.terms.has(learned)) {
+    return learned;
   }
 
   const normalizedPhonetic = phoneticToken(normalized);

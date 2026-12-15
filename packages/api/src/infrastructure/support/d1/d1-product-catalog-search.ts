@@ -1,4 +1,5 @@
 import type { BusinessCategory } from "@aqui-suena/api/domain/directory/contracts/categories";
+import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type {
   ProductCatalogSearch,
   VisibleProduct,
@@ -9,6 +10,7 @@ import {
   PRODUCT_CATALOG_SCAN_LIMIT,
   PRODUCT_CATALOG_SEARCH_LIMIT,
 } from "@aqui-suena/api/domain/support/answer/product-catalog";
+import { foldForMatch } from "@aqui-suena/api/domain/support/answer/support-chat-text";
 import {
   DEFAULT_PRODUCT_CATEGORY_GROUPS,
   productCategoryGroupKeywords,
@@ -24,9 +26,12 @@ import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support
 import {
   buildSupportVocabulary,
   correctTermWithVocabulary,
+  isKnownVocabularyTerm,
   type SupportVocabulary,
   type SupportVocabularySource,
 } from "@aqui-suena/api/domain/support/answer/support-typo-tolerance";
+import type { SupportLearnedVariantSource } from "@aqui-suena/api/domain/support/lexicon/support-feedback";
+import { DEFAULT_SUPPORT_FEEDBACK_POLICY } from "@aqui-suena/api/domain/support/lexicon/support-feedback";
 import { D1SupportVocabularyIndex } from "@aqui-suena/api/infrastructure/support/d1/d1-support-vocabulary-index";
 
 const SEARCH_SQL = `SELECT p.id, p.business_id, b.account_id, p.name, p.description, p.price,
@@ -87,6 +92,13 @@ type BusinessVocabularyRow = {
 type VocabularyCorrectionState = {
   liveVocabulary: SupportVocabulary | null;
   indexHasEntries: boolean | null;
+  learnedVariants: ReadonlyMap<string, string> | null;
+};
+
+export type D1ProductCatalogSearchOptions = {
+  readonly learnedVariants?: SupportLearnedVariantSource;
+  readonly flags?: Pick<FeatureFlags, "isEnabled">;
+  readonly now?: () => Date;
 };
 
 const DEFAULT_GROUPS: SupportProductCategoryGroupSource = {
@@ -99,12 +111,15 @@ function strings(values: readonly unknown[]): string[] {
 
 export class D1ProductCatalogSearch implements ProductCatalogSearch, SupportVocabularySource {
   private readonly vocabularyIndex: D1SupportVocabularyIndex;
+  private readonly now: () => Date;
 
   constructor(
     private readonly db: D1Database,
     private readonly groups: Pick<SupportProductCategoryGroupSource, "load"> = DEFAULT_GROUPS,
+    private readonly options: D1ProductCatalogSearchOptions = {},
   ) {
     this.vocabularyIndex = new D1SupportVocabularyIndex(db);
+    this.now = options.now ?? (() => new Date());
   }
 
   async searchVisible(
@@ -151,6 +166,12 @@ export class D1ProductCatalogSearch implements ProductCatalogSearch, SupportVoca
   }
 
   async load(): Promise<SupportVocabulary> {
+    const vocabulary = await this.resolveVocabulary();
+
+    return this.withLearnedVariants(vocabulary);
+  }
+
+  private async resolveVocabulary(): Promise<SupportVocabulary> {
     try {
       const indexed = await this.vocabularyIndex.loadVocabulary();
 
@@ -178,6 +199,50 @@ export class D1ProductCatalogSearch implements ProductCatalogSearch, SupportVoca
     return this.liveVocabulary();
   }
 
+  private async learnedVariantsEnabled(): Promise<boolean> {
+    if (this.options.flags === undefined) {
+      return false;
+    }
+
+    try {
+      return await this.options.flags.isEnabled("supportLearnedVariants");
+    } catch {
+      return false;
+    }
+  }
+
+  private async withLearnedVariants(vocabulary: SupportVocabulary): Promise<SupportVocabulary> {
+    if (!(await this.learnedVariantsEnabled()) || this.options.learnedVariants === undefined) {
+      return vocabulary;
+    }
+
+    try {
+      const rows = await this.options.learnedVariants.loadLearnedVariants({
+        now: this.now(),
+        limit: DEFAULT_SUPPORT_FEEDBACK_POLICY.maxLearnedVariants,
+      });
+
+      const variants = new Map<string, string>();
+
+      for (const row of rows) {
+        if (
+          row.variant.length === 0 ||
+          row.variant === row.canonical ||
+          !vocabulary.terms.has(row.canonical) ||
+          isKnownVocabularyTerm(row.variant, vocabulary)
+        ) {
+          continue;
+        }
+
+        variants.set(row.variant, row.canonical);
+      }
+
+      return variants.size === 0 ? vocabulary : { ...vocabulary, variants };
+    } catch {
+      return vocabulary;
+    }
+  }
+
   private async correctQuery(
     query: ProductQuery,
     rows: readonly ProductRow[],
@@ -189,6 +254,7 @@ export class D1ProductCatalogSearch implements ProductCatalogSearch, SupportVoca
     const state: VocabularyCorrectionState = {
       liveVocabulary: null,
       indexHasEntries: null,
+      learnedVariants: null,
     };
 
     const corrections = new Map<string, string>();
@@ -205,6 +271,12 @@ export class D1ProductCatalogSearch implements ProductCatalogSearch, SupportVoca
     rows: readonly ProductRow[],
     state: VocabularyCorrectionState,
   ): Promise<string> {
+    const learned = await this.correctTermWithLearnedVariant(term, rows, state);
+
+    if (learned !== null) {
+      return learned;
+    }
+
     let corrected: string | null = null;
 
     try {
@@ -233,6 +305,68 @@ export class D1ProductCatalogSearch implements ProductCatalogSearch, SupportVoca
     }
 
     return corrected ?? term;
+  }
+
+  private async correctTermWithLearnedVariant(
+    term: string,
+    rows: readonly ProductRow[],
+    state: VocabularyCorrectionState,
+  ): Promise<string | null> {
+    if (this.options.learnedVariants === undefined || !(await this.learnedVariantsEnabled())) {
+      return null;
+    }
+
+    try {
+      if (state.learnedVariants === null) {
+        const entries = await this.options.learnedVariants.loadLearnedVariants({
+          now: this.now(),
+          limit: DEFAULT_SUPPORT_FEEDBACK_POLICY.maxLearnedVariants,
+        });
+
+        state.learnedVariants = new Map(
+          entries.map((entry) => [entry.variant, entry.canonical] as const),
+        );
+      }
+
+      const normalized = foldForMatch(term);
+
+      const canonical = state.learnedVariants.get(normalized);
+
+      if (canonical === undefined || canonical === normalized) {
+        return null;
+      }
+
+      state.indexHasEntries ??= await this.vocabularyIndex.hasEntries();
+
+      if (state.indexHasEntries) {
+        const canonicalCandidates = await this.vocabularyIndex.candidates(canonical);
+
+        if (!canonicalCandidates.includes(canonical)) {
+          return null;
+        }
+
+        const variantCandidates = await this.vocabularyIndex.candidates(normalized);
+
+        if (variantCandidates.includes(normalized)) {
+          return null;
+        }
+
+        return canonical;
+      }
+
+      state.liveVocabulary ??= await this.liveVocabulary(rows);
+
+      if (
+        !state.liveVocabulary.terms.has(canonical) ||
+        isKnownVocabularyTerm(normalized, state.liveVocabulary)
+      ) {
+        return null;
+      }
+
+      return canonical;
+    } catch {
+      return null;
+    }
   }
 
   private async loadGroups() {

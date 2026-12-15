@@ -11,6 +11,8 @@ export interface WorkerEnv {
   FLAGS?: Flagship;
   /** Fail-closed fallback when the Flagship binding is absent or fails. */
   MEDIA_CONTEXT_ENABLED?: string;
+  /** Optional learned-variant lexicon flag fallback; disabled unless explicitly enabled. */
+  SUPPORT_LEARNED_VARIANTS_ENABLED?: string;
   /**
    * AI budget switch. Missing or anything other than "true" disables every AI
    * call (fail-closed), independent of the product feature flags.

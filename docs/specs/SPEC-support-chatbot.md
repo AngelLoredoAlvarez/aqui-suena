@@ -52,8 +52,13 @@ business candidates and filters for product and dining questions while lexical
 retrieval remains the default and fallback. The low-confidence suggestion
 backend contract, deterministic builder and shared chat surface are implemented
 with Spanish and English strings; the UI renders suggestions below the latest
-assistant message on web and native. This document remains the source for
-the agreed scope and its architectural constraints.
+assistant message on web and native. The optional learned-variant lexicon is
+implemented in D1 behind the default-off `supportLearnedVariants` flag
+(migration `0025_support_learned_variants.sql`) to aggregate unresolved-query
+and accepted-correction feedback into bounded catalog-term variants; its
+provisional thresholds and privacy review remain pending approval before the
+flag is enabled. This document remains the source for the agreed scope and its
+architectural constraints.
 
 ## Goal
 
@@ -386,6 +391,47 @@ by `SupportChatConversation` on web, tablet and native; restored history does
 not show suggestions because they are not persisted. UI unit tests cover the
 hook mapping, rendered labels, selection, latest-message visibility and pending
 state, and web e2e coverage exercises the flow at mobile and desktop viewports.
+
+### Learned-variant lexicon (implemented, disabled by default)
+
+The optional feedback loop lives in
+`packages/api/src/domain/support/lexicon/` and uses D1 only with no AI calls or
+AI budget usage. `SupportChat` records low-confidence suggestion turns as
+`unresolved` feedback and detects an accepted correction when the next turn of
+the same conversation sends a previously offered suggestion `query`. The
+derivation compares normalized source and suggestion tokens and keeps bounded
+single-token pairs whose canonical term is currently in the visible catalog
+vocabulary; variants already known as catalog terms, stopwords/generic terms
+and pairs outside the visible vocabulary are ignored. Each observation stores
+only normalized, bounded term pairs (`support_feedback_events`), never the raw
+message, account id or IP address. Pending suggestion offers live in
+`support_suggestion_offers`, are scoped to a conversation row with cascade
+delete, and are cleared on the next user turn.
+
+The scheduled `support-feedback-maintenance` job (15-minute cron) aggregates
+unexpired events per `(variant, canonical)` pair and promotes a mapping only
+when it reaches the provisional policy thresholds: minimum frequency `3`,
+minimum acceptance confidence `0.6` (accepted corrections divided by unresolved
+observations), no ambiguous tie for the same variant, and a canonical term still
+present in the visible vocabulary. Qualified entries are stored in
+`support_learned_variants` with frequency, accepted count, confidence and
+timestamps; the lexicon is capped at `500` entries and trims the oldest rows.
+Feedback events and pending offers expire after `24` hours, matching the
+conversation retention window, and learned variants expire after `30` days
+without a refresh; every maintenance run purges expired rows. On read, learned
+variants are merged into the support vocabulary used by typo tolerance and
+`D1ProductCatalogSearch` only when the canonical term is still visible (indexed
+with `businesses.hidden_at IS NULL` or derived from the live visible catalog),
+so hidden or deleted businesses are excluded at both write and read time.
+
+The feature is controlled by the `supportLearnedVariants` Flagship flag with
+`SUPPORT_LEARNED_VARIANTS_ENABLED` as the fail-closed environment fallback; both
+default to `false` and staging/production keep it off until thresholds and the
+privacy notice review are approved. With the flag off, no feedback is recorded,
+no lexicon is loaded during query correction and no variants are learned, while
+expired-row cleanup still runs. Server-persisted conversations are required to
+correlate a suggestion offer with the next turn; stateless low-confidence turns
+still contribute unresolved events without an accepted-correction correlation.
 
 ### Semantic catalog retrieval (implemented)
 
@@ -773,8 +819,9 @@ accepts listener photos without it.
 - Whether image results render inline in chat or as links to the listing.
 - Provider abstraction for swapping Workers AI (Groq/OpenRouter) — keep the
   `AiBinding` port.
-- Whether to add `support.feedback` logging of unresolved queries to discover
-  intents.
+- Approval of the learned-variant lexicon thresholds, retention windows and
+  privacy notice before enabling `supportLearnedVariants` in staging or
+  production.
 - Whether public catalog and media reindexing should move from the admin
   backfill endpoints to automatic triggers.
 - Whether owner-private data should be summarized or returned verbatim in the
@@ -790,6 +837,9 @@ accepts listener photos without it.
 - `packages/api/src/domain/support/catalog/` — semantic catalog documents,
   embedding/hash helpers, `RetrieveSupportCatalog` hybrid ranking and
   `BackfillSupportCatalog`.
+- `packages/api/src/domain/support/lexicon/` — feedback derivation,
+  `SupportFeedback` use case, learned-variant thresholds and D1 repository
+  wiring (`packages/api/src/infrastructure/support/d1/d1-support-feedback.ts`).
 - `packages/api/src/server/routers/support/index.ts` — `support.chat` router,
   `buildCatalog`, system prompts.
 - `packages/api/src/server/http/admin-routes.ts` — seed, backfill and report
@@ -799,5 +849,5 @@ accepts listener photos without it.
 - `packages/db/src/schema/` — domain tables split by domain: `accounts.ts`,
   `plans.ts`, `billing.ts` (subscriptions, payments, invoices), `directory.ts`
   (businesses, services, products, hours), `media.ts` (photos, flyers),
-  `support.ts` (vocabulary, catalog embeddings, conversations, reports),
-  `radio.ts`.
+  `support.ts` (vocabulary, catalog embeddings, conversations, feedback and
+  learned variants, reports), `radio.ts`.

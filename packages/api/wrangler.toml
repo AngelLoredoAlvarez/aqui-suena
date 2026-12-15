@@ -41,6 +41,10 @@ SUPPORT_ASSISTANT_ENABLED = "true"
 # boolean flag "supportConversations" takes precedence; this is the fallback.
 # Off in production until staging validation and privacy-copy approval.
 SUPPORT_CONVERSATIONS_ENABLED = "false"
+# Learned-variant lexicon from aggregated assistant feedback. Flagship key
+# "supportLearnedVariants" takes precedence. Kept off until its thresholds and
+# privacy review are approved.
+SUPPORT_LEARNED_VARIANTS_ENABLED = "false"
 # AI budget (T8). Fail-closed: a missing switch or invalid limit blocks every AI
 # call instead of leaving it unlimited. Workers Free includes 10,000 neurons/day;
 # the monthly cap bounds the cumulative total across days. Paid overage stays
@@ -100,6 +104,8 @@ MEDIA_CONTEXT_ENABLED = "true"
 SUPPORT_ASSISTANT_ENABLED = "true"
 # Staging exercises the conversation context path; production stays off.
 SUPPORT_CONVERSATIONS_ENABLED = "true"
+# Learned variants stay off in staging until the thresholds are approved.
+SUPPORT_LEARNED_VARIANTS_ENABLED = "false"
 # Same AI budget as production: the Workers AI quota is per account, so both
 # environments consume one daily pool.
 AI_ENABLED = "true"
