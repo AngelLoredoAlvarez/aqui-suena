@@ -116,6 +116,45 @@ describe("parseSupportQueryRewrite", () => {
     ).toBeNull();
   });
 
+  it("rejects known product terms that are not grounded in the original message", () => {
+    const compoundVocabulary = buildSupportVocabulary({
+      productNames: ["Tacos al pastor", "Comida corrida", "Agua fresca del día"],
+      categoryNames: [],
+      businessNames: ["Comida Casera Riquísima"],
+    });
+
+    const originalMessage = "el viernes quiero desayunar comida corrida con agua fresca";
+
+    const parsed = parseSupportQueryRewrite(
+      JSON.stringify({
+        correctedQuery: originalMessage,
+        productTerms: ["tacos", "comida corrida", "agua fresca"],
+        day: 5,
+        businessName: null,
+        recommendation: false,
+      }),
+      {
+        vocabulary: compoundVocabulary,
+        originalMessage,
+        originalDay: 5,
+      },
+    );
+
+    expect(parsed).toBeNull();
+  });
+
+  it("accepts grounded joined and spelling-corrected product terms", () => {
+    const parsed = parse(
+      response({
+        correctedQuery: "hamburguesas con hot cakes",
+        productTerms: ["hamburguesas", "hotcakes"],
+      }),
+      "hamburguezas con hot cakes",
+    );
+
+    expect(parsed?.productTerms).toEqual(["hamburguesas", "hotcakes"]);
+  });
+
   it("rejects an invented business name", () => {
     expect(parse(response({ businessName: "Monchis Food" }), "hamburguezas")).toBeNull();
   });

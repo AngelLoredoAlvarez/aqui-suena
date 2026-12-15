@@ -72,7 +72,6 @@ import {
 import {
   matchesProductQuery,
   type ProductQuery,
-  type ProductQueryCategory,
   productQuery,
 } from "@aqui-suena/api/domain/support/answer/support-product-query";
 import { renderProductReply } from "@aqui-suena/api/domain/support/answer/support-product-reply";
@@ -185,69 +184,19 @@ type TypoRewriteOutcome = {
   readonly text: string;
 };
 
-function addCategory(categories: ProductQueryCategory[], category: ProductQueryCategory): void {
-  if (!categories.some((existing) => existing.name === category.name)) {
-    categories.push(category);
-  }
-}
-
 function productQueryFromHint(
   hint: SupportQueryRewrite,
   hintedIntent: SupportIntent,
   groups: readonly SupportProductCategoryGroup[],
 ): ProductQuery | null {
-  const terms: string[] = [];
-  const categories: ProductQueryCategory[] = [];
-  const displayTerms: string[] = [];
+  if (hint.productTerms.length > 0) {
+    const query = productQuery(hint.correctedQuery, groups, {
+      allowedTerms: hint.productTerms,
+    });
 
-  for (const rawTerm of hint.productTerms) {
-    const folded = foldForMatch(rawTerm);
-
-    if (folded.length === 0) {
-      continue;
+    if (query.terms.length > 0 || query.categories.length > 0) {
+      return query;
     }
-
-    const parsed = productQuery(folded, groups);
-
-    if (parsed.terms.length === 0 && parsed.categories.length > 0) {
-      for (const category of parsed.categories) {
-        addCategory(categories, category);
-      }
-
-      continue;
-    }
-
-    if (folded.includes(" ")) {
-      for (const term of parsed.terms) {
-        if (!terms.includes(term)) {
-          terms.push(term);
-        }
-      }
-
-      for (const category of parsed.categories) {
-        addCategory(categories, category);
-      }
-
-      for (const word of folded.split(" ")) {
-        if (word.length > 0 && !displayTerms.includes(word)) {
-          displayTerms.push(word);
-        }
-      }
-
-      continue;
-    }
-
-    if (!terms.includes(folded)) {
-      terms.push(folded);
-    }
-
-    if (!displayTerms.includes(folded)) {
-      displayTerms.push(folded);
-    }
-  }
-
-  if (terms.length > 0 || categories.length > 0) {
-    return { terms, categories, displayTerms };
   }
 
   return hintedIntent.productSearchQuery;

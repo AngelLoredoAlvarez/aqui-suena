@@ -117,6 +117,42 @@ describe("productQuery", () => {
     expect(productQuery("¿Dónde hay comida?")).toMatchObject({ terms: [], categories: [] });
   });
 
+  it("keeps a generic-looking word when it is part of a product phrase", () => {
+    const query = productQuery("el viernes quiero desayunar comida corrida con agua fresca");
+
+    expect(query.terms).toEqual(["comida", "corrida", "agua", "fresca"]);
+    expect(query.displayTerms).toEqual(["comida", "corrida", "agua", "fresca"]);
+    expect(query.segments).toHaveLength(2);
+    expect(query.segments?.[0]?.terms).toEqual(["comida", "corrida"]);
+    expect(query.segments?.[1]?.terms).toEqual(["agua", "fresca"]);
+    expect(productQueryDisplayLabel(query, "es")).toBe("comida corrida y agua fresca");
+    expect(productQueryDisplayLabel(query, "en")).toBe("comida corrida and agua fresca");
+  });
+
+  it("keeps only correctly normalized tokens covered by rewrite hint terms", () => {
+    const query = productQuery(
+      "el viernes quiero desayunar comida corrida con agua fresca",
+      DEFAULT_PRODUCT_CATEGORY_GROUPS,
+      {
+        allowedTerms: ["comida", "agua", "aguafresca", "corrida"],
+      },
+    );
+
+    expect(query.terms).toEqual(["comida", "corrida", "agua", "fresca"]);
+    expect(query.displayTerms).toEqual(["comida", "corrida", "agua", "fresca"]);
+    expect(query.segments).toHaveLength(2);
+
+    const single = productQuery(
+      "quiero algo rico de hamburguesas",
+      DEFAULT_PRODUCT_CATEGORY_GROUPS,
+      {
+        allowedTerms: ["hamburguesas"],
+      },
+    );
+
+    expect(single).toMatchObject({ terms: ["hamburguesa"], displayTerms: ["hamburguesas"] });
+  });
+
   it("ignores messages without product content", () => {
     expect(productQuery("hola")).toMatchObject({ terms: [], categories: [] });
     expect(productQuery("¿Dónde hay negocios abiertos?")).toMatchObject({
@@ -337,6 +373,19 @@ describe("matchesProductQuery", () => {
 
   it("returns false without a product query", () => {
     expect(matchesProductQuery("Tacos de bistek", productQuery("hola"))).toBe(false);
+  });
+
+  it("matches every segment of a compound product query", () => {
+    const query = productQuery("comida corrida con agua fresca");
+
+    expect(matchesProductQuery("Comida corrida · Agua fresca del día", query)).toBe(true);
+    expect(matchesProductQuery("Comida corrida", query)).toBe(false);
+    expect(matchesProductQuery("Agua fresca del día", query)).toBe(false);
+
+    const joined = productQuery("hot cakes con agua fresca");
+
+    expect(matchesProductQuery("Hotcakes · Agua fresca", joined)).toBe(true);
+    expect(matchesProductQuery("Hotcakes", joined)).toBe(false);
   });
 });
 

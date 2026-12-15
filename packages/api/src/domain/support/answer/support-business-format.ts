@@ -1,7 +1,12 @@
 import { formatTime12h } from "@aqui-suena/api/domain/directory/contracts/listing";
 import type { SupportDirectoryEntry } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
-import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import { productQuerySegments } from "@aqui-suena/api/domain/support/answer/support-product-query-matching";
+import type {
+  ProductQuery,
+  ProductQueryCategory,
+  ProductQuerySegment,
+} from "@aqui-suena/api/domain/support/answer/support-product-query-model";
 import { formatSupportClock } from "@aqui-suena/api/domain/support/answer/support-time-format";
 
 const DAY_NAMES: Record<SupportLocale, readonly string[]> = {
@@ -137,6 +142,24 @@ function dayRanges(
   return rangesOf(hours, locale);
 }
 
+function categoryLabel(
+  categories: readonly ProductQueryCategory[],
+  locale: SupportLocale,
+): string | null {
+  if (categories.length === 0) {
+    return null;
+  }
+
+  return categories
+    .map(
+      (category) =>
+        category.labels?.[locale] ??
+        PRODUCT_CATEGORY_LABELS[locale][category.name] ??
+        category.name,
+    )
+    .join(", ");
+}
+
 export function productQueryLabel(
   query: ProductQuery | null | undefined,
   locale: SupportLocale,
@@ -153,18 +176,7 @@ export function productQueryLabel(
     return query.terms.join(" ");
   }
 
-  if (query.categories.length === 0) {
-    return null;
-  }
-
-  return query.categories
-    .map(
-      (category) =>
-        category.labels?.[locale] ??
-        PRODUCT_CATEGORY_LABELS[locale][category.name] ??
-        category.name,
-    )
-    .join(", ");
+  return categoryLabel(query.categories, locale);
 }
 
 function pluralizeSpanish(term: string): string {
@@ -177,12 +189,54 @@ function pluralizeSpanish(term: string): string {
   return `${term}es`;
 }
 
+function segmentDisplayLabel(segment: ProductQuerySegment, locale: SupportLocale): string | null {
+  if (segment.terms.length > 0) {
+    if (segment.displayTerms !== undefined && segment.displayTerms.length > 0) {
+      return segment.displayTerms.join(" ");
+    }
+
+    const [first = "", ...rest] = segment.terms;
+
+    const label = locale === "es" ? pluralizeSpanish(first) : first;
+
+    return [label, ...rest].filter((term) => term.length > 0).join(" ");
+  }
+
+  return categoryLabel(segment.categories, locale);
+}
+
+function joinDisplayLabels(labels: readonly string[], locale: SupportLocale): string {
+  if (labels.length <= 1) {
+    return labels[0] ?? "";
+  }
+
+  const conjunction = locale === "es" ? "y" : "and";
+
+  if (labels.length === 2) {
+    return `${labels[0]} ${conjunction} ${labels[1]}`;
+  }
+
+  return `${labels.slice(0, -1).join(", ")} ${conjunction} ${labels[labels.length - 1]}`;
+}
+
 export function productQueryDisplayLabel(
   query: ProductQuery | null | undefined,
   locale: SupportLocale,
 ): string | null {
   if (query === null || query === undefined) {
     return null;
+  }
+
+  const segments = productQuerySegments(query);
+
+  if (segments.length > 1) {
+    const labels = segments
+      .map((segment) => segmentDisplayLabel(segment, locale))
+      .filter((label): label is string => label !== null && label.length > 0);
+
+    if (labels.length > 0) {
+      return joinDisplayLabels(labels, locale);
+    }
   }
 
   if (query.terms.length > 0) {
