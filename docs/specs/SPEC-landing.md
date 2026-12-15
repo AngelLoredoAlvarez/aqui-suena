@@ -16,9 +16,10 @@
 > the shared header keeps the same designed 8 px top margin at phone and tablet widths,
 > including `/report`; the web wide header uses 0 to match the landing. The compact
 > assistant header also omits the theme toggle, and the assistant conversation keeps its own
-> back + title row below it. Tablet and desktop keep the shared header, with the search icon
-> left
-> of the assistant on non-landing routes. The tablet/web
+> back + title row below it. On `/assistant` the search icon renders only in the mobile variant
+> (mobile web and native phones); tablet and desktop keep the shared header without the search
+> icon. On other non-landing routes tablet and desktop keep the search icon left of the
+> assistant. The tablet/web
 > sidebar search queries `search.businesses` with a 300 ms debounce and keeps the
 > last five searches locally; the mobile search pill opens the `/search` route
 > on native and web with categories, recent searches and results. Playback is

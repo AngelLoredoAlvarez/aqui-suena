@@ -71,6 +71,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
               onOpenMenu={menu.toggle}
               onBack={goBack}
               onOpenHome={() => router.push("/")}
+              showSearch={variant === "mobile" || pathname !== "/assistant"}
               showThemeToggle={!hideThemeToggle}
             />
           ) : (

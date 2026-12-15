@@ -84,6 +84,26 @@ describe("LandingHeader", () => {
     expect(screen.queryByTestId("landing-theme")).toBeNull();
   });
 
+  it("hides the compact mobile search icon when showSearch is false", () => {
+    renderWithProviders(<LandingHeader variant="mobile" showSearch={false} />, {
+      locale: "en",
+    });
+
+    expect(screen.queryByTestId("landing-search")).toBeNull();
+  });
+
+  it.each(["mobile", "tablet", "web"] as const)(
+    "hides the search icon on the %s variant with a back button when showSearch is false",
+    (variant) => {
+      renderWithProviders(
+        <LandingHeader variant={variant} onBack={() => {}} showSearch={false} />,
+        { locale: "en" },
+      );
+
+      expect(screen.queryByTestId("landing-search")).toBeNull();
+    },
+  );
+
   it("renders the web variant with the app title, theme toggle and menu button", () => {
     renderWithProviders(<LandingHeader variant="web" />, { locale: "en" });
 

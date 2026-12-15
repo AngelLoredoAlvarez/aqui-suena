@@ -16,6 +16,7 @@ export type LandingHeaderProps = {
   onOpenSearch?: () => void;
   onOpenHome?: () => void;
   onBack?: () => void;
+  showSearch?: boolean;
   showThemeToggle?: boolean;
 };
 
@@ -27,6 +28,7 @@ export function LandingHeader({
   onOpenSearch,
   onOpenHome,
   onBack,
+  showSearch = true,
   showThemeToggle = true,
 }: LandingHeaderProps) {
   const { dictionary } = useLocale();
@@ -42,12 +44,14 @@ export function LandingHeader({
               icon="chevron-left"
               onPress={onBack}
             />
-            <IconButton
-              testID="landing-search"
-              label={dictionary.searchBusinessesAria}
-              icon="search"
-              onPress={onOpenSearch}
-            />
+            {showSearch ? (
+              <IconButton
+                testID="landing-search"
+                label={dictionary.searchBusinessesAria}
+                icon="search"
+                onPress={onOpenSearch}
+              />
+            ) : null}
           </XStack>
           <XStack gap={6} items="center">
             {assistantEnabled ? <AssistantButton compact onPress={onOpenAssistant} /> : null}
@@ -74,12 +78,14 @@ export function LandingHeader({
         items="center"
         justify="space-between"
       >
-        <IconButton
-          testID="landing-search"
-          label={dictionary.searchBusinessesAria}
-          icon="search"
-          onPress={onOpenSearch}
-        />
+        {showSearch ? (
+          <IconButton
+            testID="landing-search"
+            label={dictionary.searchBusinessesAria}
+            icon="search"
+            onPress={onOpenSearch}
+          />
+        ) : null}
         <XStack gap={8} items="center">
           {assistantEnabled ? <AssistantButton compact onPress={onOpenAssistant} /> : null}
           <LanguageButton />
@@ -139,7 +145,7 @@ export function LandingHeader({
         </Button>
       )}
       <XStack gap={8} items="center">
-        {onBack !== undefined ? (
+        {onBack !== undefined && showSearch ? (
           <IconButton
             testID="landing-search"
             label={dictionary.searchBusinessesAria}

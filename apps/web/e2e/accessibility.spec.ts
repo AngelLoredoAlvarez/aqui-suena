@@ -64,6 +64,7 @@ test.describe("mobile assistant header", () => {
 
     await expect(page.getByTestId("support-chat")).toBeVisible();
     await expect(page.getByTestId("landing-header")).toHaveCount(1);
+    await expect(page.getByTestId("landing-search")).toHaveCount(1);
     await expect(page.getByTestId("landing-theme")).toHaveCount(0);
     const header = await page.getByTestId("landing-header").boundingBox();
 
@@ -80,6 +81,7 @@ test.describe("tablet assistant header", () => {
     await expect(page.getByTestId("support-chat")).toBeVisible();
     await expect(page.getByTestId("landing-theme")).toHaveCount(1);
     await expect(page.getByTestId("landing-header")).toHaveCount(1);
+    await expect(page.getByTestId("landing-search")).toHaveCount(0);
     const header = await page.getByTestId("landing-header").boundingBox();
 
     expect(header?.y).toBe(8);
@@ -95,6 +97,7 @@ test.describe("web assistant header", () => {
     await expect(page.getByTestId("support-chat")).toBeVisible();
     await expect(page.getByTestId("landing-theme")).toHaveCount(1);
     await expect(page.getByTestId("landing-header")).toHaveCount(1);
+    await expect(page.getByTestId("landing-search")).toHaveCount(0);
     const header = await page.getByTestId("landing-header").boundingBox();
 
     expect(header?.y).toBe(0);
