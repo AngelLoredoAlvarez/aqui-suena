@@ -64,6 +64,49 @@ describe("supportChatOutput", () => {
       },
     });
   });
+
+  it("accepts bounded low-confidence suggestions and rejects invalid ones", () => {
+    const suggestions = [
+      {
+        kind: "corrected_query",
+        label: 'Did you mean "hotcakes"?',
+        query: "hotcakes",
+      },
+      { kind: "category", label: "Search desserts", query: "desserts" },
+    ];
+
+    expect(
+      v.parse(supportChatOutput, { reply: "ok", fallback: false, links: [], suggestions }),
+    ).toEqual({ reply: "ok", fallback: false, links: [], suggestions });
+    expect(() =>
+      v.parse(supportChatOutput, {
+        reply: "ok",
+        fallback: false,
+        links: [],
+        suggestions: [{ kind: "business", label: "x", query: "x" }],
+      }),
+    ).toThrow();
+    expect(() =>
+      v.parse(supportChatOutput, {
+        reply: "ok",
+        fallback: false,
+        links: [],
+        suggestions: [{ kind: "product", label: "x".repeat(81), query: "x" }],
+      }),
+    ).toThrow();
+    expect(() =>
+      v.parse(supportChatOutput, {
+        reply: "ok",
+        fallback: false,
+        links: [],
+        suggestions: Array.from({ length: 5 }, (_, index) => ({
+          kind: "product",
+          label: `item ${index}`,
+          query: `item ${index}`,
+        })),
+      }),
+    ).toThrow();
+  });
 });
 
 describe("supportHistory contract", () => {

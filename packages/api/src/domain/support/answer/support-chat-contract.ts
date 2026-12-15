@@ -1,3 +1,9 @@
+import {
+  MAX_SUPPORT_SUGGESTION_LABEL_LENGTH,
+  MAX_SUPPORT_SUGGESTION_QUERY_LENGTH,
+  MAX_SUPPORT_SUGGESTIONS,
+  SUPPORT_SUGGESTION_KINDS,
+} from "@aqui-suena/api/domain/support/answer/support-suggestions";
 import * as v from "valibot";
 
 export const supportLinkSchema = v.object({
@@ -8,6 +14,12 @@ export const supportLinkSchema = v.object({
   mediaId: v.optional(v.string()),
   label: v.string(),
   channel: v.picklist(["organic", "highlighted"]),
+});
+
+export const supportSuggestionSchema = v.object({
+  kind: v.picklist(SUPPORT_SUGGESTION_KINDS),
+  label: v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_SUPPORT_SUGGESTION_LABEL_LENGTH)),
+  query: v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_SUPPORT_SUGGESTION_QUERY_LENGTH)),
 });
 
 export const supportChatInput = v.object({
@@ -33,6 +45,9 @@ export const supportChatOutput = v.object({
   reply: v.string(),
   fallback: v.boolean(),
   links: v.array(supportLinkSchema),
+  suggestions: v.optional(
+    v.pipe(v.array(supportSuggestionSchema), v.maxLength(MAX_SUPPORT_SUGGESTIONS)),
+  ),
   conversation: v.optional(v.nullable(supportChatConversationSchema)),
 });
 

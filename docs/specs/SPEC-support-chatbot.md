@@ -49,7 +49,10 @@ catalog retrieval is implemented: visible products and businesses are embedded
 in D1 (`support_catalog_embeddings`, migration
 `0024_support_catalog_embeddings.sql`) and can select structured product or
 business candidates and filters for product and dining questions while lexical
-retrieval remains the default and fallback. This document remains the source for
+retrieval remains the default and fallback. The low-confidence suggestion
+backend contract and deterministic builder ship with Spanish and English
+strings, while the chat UI that renders those suggestions remains pending
+explicit design approval. This document remains the source for
 the agreed scope and its architectural constraints.
 
 ## Goal
@@ -331,6 +334,44 @@ only; the UI renders the business-list items as cards with the business details.
 A product search failure or zero matches returns the deterministic no-results
 sentence. The same product query still limits the plan-priority highlighted
 block to paid businesses that sell the queried product or category.
+
+### Low-confidence suggestions (backend implemented; UI pending design approval)
+
+Low-confidence outcomes return an optional bounded `suggestions` list in the
+`support.chat` response (`SupportAnswer` and the shared Valibot contract). Each
+suggestion is `{ kind, label, query }`, where `kind` is `corrected_query`,
+`product` or `category`, `label` is the localized visible chip text and `query`
+is the user message submitted when selected. The builder caps the list at four
+deduplicated suggestions, labels at 80 characters and queries at 120
+characters.
+
+`buildSupportSuggestions` in
+`packages/api/src/domain/support/answer/support-suggestions.ts` is pure and
+deterministic, with no AI calls and no AI budget usage. It derives suggestions
+from the visible support vocabulary used by typo tolerance, the data-driven
+product category groups and optional matched candidates passed by the caller
+(for example products from a matched visible business profile). Spanish and
+English copy lives in `SUPPORT_SUGGESTION_STRINGS` (`¿Quisiste decir "…"?` /
+`Did you mean "…"?`, `Buscar …` / `Search …`), and category suggestions use the
+localized labels from the product group data. The builder reuses the existing
+product query parser, vocabulary correction, fuzzy matcher, term variants and
+locale resources instead of introducing a parallel matcher. Suggestions are
+corrections of existing query tokens, known query terms from a missed
+multi-word product query, nearest vocabulary terms under the existing
+conservative fuzzy rules, category labels, or visible matched candidates; it
+never generates businesses, products, prices or other facts.
+
+Suggestions attach to product-search and directory product-filter misses
+(including their deterministic no-results replies) and to AI answer validation
+fallbacks, including profile product candidates. Successful product, directory
+and model answers, blocked or off-topic turns, AI errors, exhausted budget and
+no-open/no-directory paths do not include suggestions. Hidden and deleted
+businesses stay excluded because suggestions consume the existing visible
+vocabulary and profile sources; they never issue a direct catalog query. A
+vocabulary load failure omits suggestions and preserves the low-confidence
+reply. Suggestions are additive and optional in the contract, are not stored as
+facts, and are not persisted in conversation history. The chat surface that
+renders them remains task T7 behind explicit UI design approval.
 
 ### Semantic catalog retrieval (implemented)
 

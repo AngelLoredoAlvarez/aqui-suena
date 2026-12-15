@@ -3342,6 +3342,13 @@ describe("AnswerSupportQuestion typo tolerance", () => {
     const result = await useCase.execute({ message: "hamburguezas", locale: "es" });
 
     expect(result.reply).toContain("No encontré negocios");
+    expect(result.suggestions).toEqual([
+      {
+        kind: "corrected_query",
+        label: '¿Quisiste decir "hamburguesa"?',
+        query: "hamburguesa",
+      },
+    ]);
     expect(rewrite.calls).toHaveLength(1);
     expect(productCatalog.calls).toHaveLength(1);
     expect(errors).toContain("support-answer: query rewrite failed");

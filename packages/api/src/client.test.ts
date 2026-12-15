@@ -458,6 +458,28 @@ describe("sendSupportChat", () => {
       sendSupportChat({ message: "hola", locale: "es" }, "https://api.example.com"),
     ).rejects.toThrow("HTTP 429: Conversation message limit reached");
   });
+
+  it("parses low-confidence suggestions", async () => {
+    const response = {
+      reply: "No encontré negocios.",
+      fallback: true,
+      links: [],
+      suggestions: [
+        { kind: "corrected_query", label: 'Did you mean "hotcakes"?', query: "hotcakes" },
+      ],
+    };
+
+    mockByPath({ "/trpc/support.chat": response });
+
+    const { sendSupportChat } = await import("@aqui-suena/api/client");
+
+    const result = await sendSupportChat(
+      { message: "hotkeks", locale: "en" },
+      "https://api.example.com",
+    );
+
+    expect(result).toEqual(response);
+  });
 });
 
 describe("fetchSupportHistory", () => {

@@ -368,6 +368,71 @@ describe("support.chat", () => {
     expect(answer.calls[0]?.locale).toBe("en");
   });
 
+  it("propagates low-confidence suggestions for stateless and conversation answers", async () => {
+    const suggestions = [
+      { kind: "corrected_query" as const, label: 'Did you mean "hotcakes"?', query: "hotcakes" },
+    ];
+
+    const statelessAnswer = {
+      async execute() {
+        return { reply: "No encontré negocios.", fallback: true, links: [], suggestions };
+      },
+    };
+
+    const statelessRouter = createSupportRouter(statelessAnswer);
+
+    const statelessResult = await statelessRouter
+      .createCaller({ user: null })
+      .chat({ message: "hotkeks", locale: "en" });
+
+    expect(statelessResult).toEqual({
+      reply: "No encontré negocios.",
+      fallback: true,
+      links: [],
+      suggestions,
+    });
+
+    const chat = conversationChat({
+      status: "ok",
+      answer: { reply: "No encontré negocios.", fallback: true, links: [], suggestions },
+      conversation: {
+        id: "conv-1",
+        token: "token-value",
+        expiresAt: new Date("2026-12-07T12:00:00Z"),
+      },
+    });
+
+    const conversationRouter = createSupportRouter(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      chat,
+    );
+
+    const conversationResult = await conversationRouter.createCaller({ user: null }).chat({
+      message: "hotkeks",
+      locale: "en",
+      conversationId: "conv-1",
+      conversationToken: "a".repeat(32),
+    });
+
+    expect(conversationResult).toEqual({
+      reply: "No encontré negocios.",
+      fallback: true,
+      links: [],
+      suggestions,
+      conversation: {
+        id: "conv-1",
+        token: "token-value",
+        expiresAt: "2026-12-07T12:00:00.000Z",
+      },
+    });
+  });
+
   it("passes the hashed IP and authenticated account to the answer use case", async () => {
     const answer = answerer("ok");
     const router = createSupportRouter(answer);
