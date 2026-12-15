@@ -353,16 +353,18 @@ variants into `SupportVocabulary.variants` only after checking the canonical
 term against the current visible vocabulary, so hidden or deleted businesses
 are excluded; `correctTermWithVocabulary` and `D1ProductCatalogSearch` apply
 them in deterministic product correction. Migration
-`0025_support_learned_variants.sql` adds the three tables.
+`0025_support_learned_variants.sql` adds the three tables; it is applied in
+staging.
 
 The feature is gated by the `supportLearnedVariants` Flagship flag with
-`SUPPORT_LEARNED_VARIANTS_ENABLED` as the fail-closed environment fallback. It
-defaults to `false` in code and is set to `false` in both `wrangler.toml`
-environments until the thresholds and privacy review are approved. With the
-flag off no feedback is recorded, no learned rows are read during correction
-and no variants are promoted, while expired-row cleanup still runs. Pending
-offer correlation requires persisted conversations; stateless low-confidence
-turns only contribute unresolved events.
+`SUPPORT_LEARNED_VARIANTS_ENABLED` as the fail-closed environment fallback. The
+code default and both `wrangler.toml` environment fallbacks are `false`; the
+staging Flagship app enables the flag (`on`, no targeting rules) for
+validation, while production remains off until the thresholds and privacy
+review are approved. With the flag off no feedback is recorded, no learned
+rows are read during correction and no variants are promoted, while
+expired-row cleanup still runs. Pending offer correlation requires persisted
+conversations; stateless low-confidence turns only contribute unresolved events.
 
 ## Support chatbot retrieval (Vectorize) and AI Gateway
 
