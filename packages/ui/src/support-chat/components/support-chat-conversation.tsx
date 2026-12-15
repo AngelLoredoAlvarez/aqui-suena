@@ -1,5 +1,5 @@
 import { fetchSupportHistory, sendSupportChat } from "@aqui-suena/api/client";
-import { type Dictionary, useLocale } from "@aqui-suena/ui/i18n";
+import { type Dictionary, type SupportedLocale, useLocale } from "@aqui-suena/ui/i18n";
 import { Icon, type IconName } from "@aqui-suena/ui/shared";
 import { BackButton } from "@aqui-suena/ui/shared/back-button";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
@@ -22,6 +22,7 @@ import type {
   SupportChatSend,
 } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
 import { useSupportChat } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
+import { formatSupportMessageTimestamp } from "@aqui-suena/ui/support-chat/message-timestamp";
 import { supportSuggestionChips } from "@aqui-suena/ui/support-chat/suggestions";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import {
@@ -129,15 +130,18 @@ function SupportLinkCard({
 function SupportMessageBubble({
   message,
   dictionary,
+  locale,
   kindLabels,
   onOpenLink,
 }: {
   message: ChatMessage;
   dictionary: Dictionary;
+  locale: SupportedLocale;
   kindLabels: Record<ChatLink["kind"], string>;
   onOpenLink: (link: ChatLink) => void;
 }) {
   const isUser = message.role === "user";
+  const timestamp = formatSupportMessageTimestamp(message.createdAt, locale);
 
   const hasLinks = message.links.length > 0;
 
@@ -189,48 +193,64 @@ function SupportMessageBubble({
 
   return (
     <YStack
-      testID={`support-chat-message-${message.id}`}
       self={isUser ? "flex-end" : "flex-start"}
       maxW={isWideAssistant ? "100%" : "88%"}
       width={isWideAssistant ? "100%" : undefined}
-      gap={8}
-      p={10}
-      bg={isUser ? "accent" : "surface2"}
-      rounded={16}
-      borderTopLeftRadius={isUser ? 16 : 0}
-      borderTopRightRadius={isUser ? 0 : 16}
+      gap={4}
+      items={isUser ? "flex-end" : "flex-start"}
     >
-      {message.hasImage ? (
-        <Text color={isUser ? "onAccent" : "muted"} fontSize={12}>
-          {dictionary.assistantImageAttached}
-        </Text>
-      ) : null}
-      {isUser ? (
-        <Text color="onAccent" fontSize={14} lineHeight={1.4} style={{ textAlign: "justify" }}>
-          {message.text}
-        </Text>
-      ) : (
-        <SupportMessageText text={message.text} links={message.links} onOpenLink={onOpenLink} />
-      )}
-      {visibleLinks.map((link) => (
-        <SupportLinkCard
-          key={`${message.id}-${link.kind}-${linkKey(link)}`}
-          link={link}
-          kindLabel={kindLabels[link.kind]}
-          onPress={() => onOpenLink(link)}
-        />
-      ))}
-      {hasOverflowLinks && !showAllLinks ? (
-        <SupportMoreCard
-          testID="support-chat-more-links"
-          label={moreLabel}
-          hiddenCount={remainingLinks.length - MAX_VISIBLE_LINK_CARDS}
-          onPress={() => setShowAllLinks(true)}
-        />
-      ) : null}
-      {!isUser && hasLinks ? (
-        <Text color="muted" fontSize={12} lineHeight={1.4}>
-          {dictionary.assistantDisclaimer}
+      <YStack
+        testID={`support-chat-message-${message.id}`}
+        width={isWideAssistant ? "100%" : undefined}
+        gap={8}
+        p={10}
+        bg={isUser ? "accent" : "surface2"}
+        rounded={16}
+        borderTopLeftRadius={isUser ? 16 : 0}
+        borderTopRightRadius={isUser ? 0 : 16}
+      >
+        {message.hasImage ? (
+          <Text color={isUser ? "onAccent" : "muted"} fontSize={12}>
+            {dictionary.assistantImageAttached}
+          </Text>
+        ) : null}
+        {isUser ? (
+          <Text color="onAccent" fontSize={14} lineHeight={1.4} style={{ textAlign: "justify" }}>
+            {message.text}
+          </Text>
+        ) : (
+          <SupportMessageText text={message.text} links={message.links} onOpenLink={onOpenLink} />
+        )}
+        {visibleLinks.map((link) => (
+          <SupportLinkCard
+            key={`${message.id}-${link.kind}-${linkKey(link)}`}
+            link={link}
+            kindLabel={kindLabels[link.kind]}
+            onPress={() => onOpenLink(link)}
+          />
+        ))}
+        {hasOverflowLinks && !showAllLinks ? (
+          <SupportMoreCard
+            testID="support-chat-more-links"
+            label={moreLabel}
+            hiddenCount={remainingLinks.length - MAX_VISIBLE_LINK_CARDS}
+            onPress={() => setShowAllLinks(true)}
+          />
+        ) : null}
+        {!isUser && hasLinks ? (
+          <Text color="muted" fontSize={12} lineHeight={1.4}>
+            {dictionary.assistantDisclaimer}
+          </Text>
+        ) : null}
+      </YStack>
+      {timestamp !== null ? (
+        <Text
+          testID={`support-chat-message-timestamp-${message.id}`}
+          color="muted"
+          fontSize={11}
+          lineHeight={1.2}
+        >
+          {timestamp}
         </Text>
       ) : null}
     </YStack>
@@ -547,6 +567,7 @@ export function SupportChatConversation({
                   <SupportMessageBubble
                     message={message}
                     dictionary={dictionary}
+                    locale={locale}
                     kindLabels={kindLabels}
                     onOpenLink={onOpenLink}
                   />

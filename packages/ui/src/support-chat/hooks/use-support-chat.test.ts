@@ -8,7 +8,7 @@ import {
   useSupportChat,
 } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const CREDENTIAL = { id: "conv-1", token: "a".repeat(32) };
 const NEXT_CREDENTIAL = { id: "conv-2", token: "b".repeat(32) };
@@ -62,13 +62,23 @@ function render(
   );
 }
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("useSupportChat conversation context", () => {
   it("restores the stored text history after the greeting", async () => {
     const credentials = store();
 
     const loadHistory = vi.fn(async () => ({
       messages: [
-        { id: "h1", role: "user" as const, content: "Busco tacos", links: [] },
+        {
+          id: "h1",
+          role: "user" as const,
+          content: "Busco tacos",
+          links: [],
+          createdAt: "2026-12-06T11:59:00.000Z",
+        },
         {
           id: "h2",
           role: "assistant" as const,
@@ -81,6 +91,7 @@ describe("useSupportChat conversation context", () => {
               channel: "organic" as const,
             },
           ],
+          createdAt: "2026-12-06T12:00:00.000Z",
         },
       ],
     }));
@@ -92,10 +103,15 @@ describe("useSupportChat conversation context", () => {
     });
 
     expect(result.current.restoring).toBe(false);
-    expect(result.current.messages[1]).toMatchObject({ role: "user", text: "Busco tacos" });
+    expect(result.current.messages[1]).toMatchObject({
+      role: "user",
+      text: "Busco tacos",
+      createdAt: "2026-12-06T11:59:00.000Z",
+    });
     expect(result.current.messages[2]).toMatchObject({
       role: "assistant",
       text: "Encontré Taquería Casa Rosa.",
+      createdAt: "2026-12-06T12:00:00.000Z",
     });
     expect(loadHistory).toHaveBeenCalledWith({
       conversationId: CREDENTIAL.id,
@@ -251,7 +267,13 @@ describe("useSupportChat conversation context", () => {
     const credentials = store();
 
     const history = deferred<{
-      messages: { id: string; role: "user"; content: string; links: [] }[];
+      messages: {
+        id: string;
+        role: "user";
+        content: string;
+        links: [];
+        createdAt: string;
+      }[];
     }>();
 
     const loadHistory = vi.fn(() => history.promise);
@@ -272,7 +294,15 @@ describe("useSupportChat conversation context", () => {
 
     await act(async () => {
       history.resolve({
-        messages: [{ id: "h1", role: "user", content: "mensaje viejo", links: [] }],
+        messages: [
+          {
+            id: "h1",
+            role: "user",
+            content: "mensaje viejo",
+            links: [],
+            createdAt: "2026-12-06T11:59:00.000Z",
+          },
+        ],
       });
       await sending;
     });
@@ -326,6 +356,44 @@ describe("useSupportChat conversation context", () => {
 
     expect(send).toHaveBeenCalledWith({ message: "hola", locale: "es" });
     expect(result.current.messages.at(-1)).toMatchObject({ role: "assistant", text: "respuesta" });
+  });
+
+  it("stamps messages when sent and when the assistant responds", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-15T17:45:00.000Z"));
+    const pending = deferred<SupportChatResult>();
+    const send = vi.fn(() => pending.promise);
+    const { result } = render({ send });
+
+    expect(result.current.messages[0]).toMatchObject({
+      id: "greeting",
+      createdAt: "2026-12-15T17:45:00.000Z",
+    });
+
+    let sending: Promise<void> = Promise.resolve();
+
+    act(() => {
+      sending = result.current.sendMessage("hola");
+    });
+
+    expect(result.current.messages.at(-1)).toMatchObject({
+      role: "user",
+      text: "hola",
+      createdAt: "2026-12-15T17:45:00.000Z",
+    });
+
+    vi.setSystemTime(new Date("2026-12-15T17:45:05.000Z"));
+
+    await act(async () => {
+      pending.resolve(reply());
+      await sending;
+    });
+
+    expect(result.current.messages.at(-1)).toMatchObject({
+      role: "assistant",
+      text: "respuesta",
+      createdAt: "2026-12-15T17:45:05.000Z",
+    });
   });
 
   it("keeps low-confidence suggestions on the assistant message", async () => {

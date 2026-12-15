@@ -112,7 +112,9 @@ conversation credential, so persistence is visible to the listener. The
 credential stores the server-provided `expiresAt`; when it has passed, the UI
 discards it locally without a request. Restored messages include role, text,
 timestamp and deterministic links; images are not restored. A `support.history`
-endpoint is scoped exactly like `support.chat`.
+endpoint is scoped exactly like `support.chat`. The shared chat surface renders
+the localized date and time of each restored message below its bubble from the
+returned `createdAt`.
 
 ## Data model
 

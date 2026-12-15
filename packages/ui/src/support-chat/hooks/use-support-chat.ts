@@ -21,6 +21,7 @@ export type ChatMessage = {
   readonly links: readonly ChatLink[];
   readonly suggestions?: readonly ChatSuggestion[];
   readonly hasImage: boolean;
+  readonly createdAt: string;
 };
 
 export type SupportChatHistoryInput = {
@@ -34,6 +35,7 @@ export type SupportChatHistoryMessage = {
   readonly role: "assistant" | "user";
   readonly content: string;
   readonly links: readonly ChatLink[];
+  readonly createdAt: string;
 };
 
 export type SupportChatHistory = {
@@ -75,6 +77,7 @@ function historyMessage(message: SupportChatHistoryMessage): ChatMessage {
     text: message.content,
     links: message.links,
     hasImage: false,
+    createdAt: message.createdAt,
   };
 }
 
@@ -93,7 +96,14 @@ export function useSupportChat({
 }) {
   const nextId = useRef(1);
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { id: "greeting", role: "assistant", text: greeting, links: [], hasImage: false },
+    {
+      id: "greeting",
+      role: "assistant",
+      text: greeting,
+      links: [],
+      hasImage: false,
+      createdAt: new Date().toISOString(),
+    },
   ]);
   const [pending, setPending] = useState(false);
   const [restoring, setRestoring] = useState(
@@ -210,10 +220,18 @@ export function useSupportChat({
 
     const userId = `user-${nextId.current}`;
     nextId.current += 1;
+    const sentAt = new Date().toISOString();
 
     setMessages((current) => [
       ...current,
-      { id: userId, role: "user", text: message, links: [], hasImage: image !== undefined },
+      {
+        id: userId,
+        role: "user",
+        text: message,
+        links: [],
+        hasImage: image !== undefined,
+        createdAt: sentAt,
+      },
     ]);
 
     const used = credentialRef.current;
@@ -247,6 +265,7 @@ export function useSupportChat({
 
       const assistantId = `assistant-${nextId.current}`;
       nextId.current += 1;
+      const respondedAt = new Date().toISOString();
 
       setMessages((current) => [
         ...current,
@@ -259,6 +278,7 @@ export function useSupportChat({
             ? {}
             : { suggestions: result.suggestions }),
           hasImage: false,
+          createdAt: respondedAt,
         },
       ]);
     } catch {

@@ -378,6 +378,12 @@ vocabulary load failure omits suggestions and preserves the low-confidence
 reply. Suggestions are additive and optional in the contract, are not stored as
 facts, and are not persisted in conversation history.
 
+Each message in the shared chat surface renders a small muted localized date and
+time label below its bubble on web, tablet and native (`es-MX`/`en-US`, medium
+date and short time). User turns are stamped when sent, assistant turns when
+the reply arrives, the initial greeting when the chat mounts, and restored
+history uses the server-provided `createdAt` timestamp.
+
 The shared chat surface renders up to four suggestions below the latest
 assistant message bubble, aligned to its left edge, as wrapping pill chips that
 reuse the existing composer chip language (rounded pill, `surface2` fill,
