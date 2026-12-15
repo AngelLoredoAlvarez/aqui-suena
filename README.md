@@ -381,7 +381,7 @@ Ordered by what unblocks what; the live list is `odd/tasks/backlog.md`.
 2. **Owner portal** (`/owner`, `/owner/listings`, `/owner/billing`): directory forms, plan selection and invoice history with downloads. The API it consumes already ships.
 3. **Push notifications**, **offline handling**, responsive image variants, ads countdown state, system-following themes, `ZStack` overlay cleanup.
 4. **Windows/macOS signing and publishing**; desktop stays dev-only until then.
-5. **Assistant follow-ups** from `odd/tasks/assistant-fuzzy-search.md`: T6 low-confidence suggestions backend (PR #271), T7 shared suggestion UI (PR #272) and T8 learned-variant lexicon (PR #273, migration `0025`, staging flag enabled) are merged; T9 documentation closure is complete and T10 final full-feature verification remains pending.
+5. **Assistant follow-ups** from `odd/tasks/assistant-fuzzy-search.md`: T6 low-confidence suggestions backend (PR #271), T7 shared suggestion UI (PR #272), T8 learned-variant lexicon (PR #273, migration `0025`, staging flag enabled), T9 documentation closure (PR #274) and T10 final full-feature verification are complete.
 
 ## 🤝 Conventions
 
