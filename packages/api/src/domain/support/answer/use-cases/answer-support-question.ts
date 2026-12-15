@@ -36,6 +36,7 @@ import {
 } from "@aqui-suena/api/domain/support/answer/support-chat-text";
 import {
   DEFAULT_SUPPORT_TIME_ZONE,
+  isDiningQuestion,
   requestedDirectoryDay,
 } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
 import {
@@ -99,6 +100,11 @@ import type { BuildDirectoryEvidence } from "@aqui-suena/api/domain/support/answ
 import { buildProductMatchEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-product-match-evidence";
 import type { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-support-evidence";
 import { AiBudgetExceededError } from "@aqui-suena/api/domain/support/budget/ai-budget";
+import type {
+  SupportCatalogEntryKind,
+  SupportCatalogRetrievalMatch,
+  SupportCatalogRetriever,
+} from "@aqui-suena/api/domain/support/catalog/support-catalog";
 import { contextualQuery } from "@aqui-suena/api/domain/support/conversation/follow-up";
 import type {
   MediaInsightRetrievalMatch,
@@ -154,8 +160,10 @@ export type AnswerSupportQuestionDeps = {
   readonly evidence?: Pick<BuildSupportEvidence, "build">;
   readonly directory?: Pick<BuildDirectoryEvidence, "build">;
   readonly profile?: Pick<BuildBusinessProfileEvidence, "build">;
-  readonly productCatalog?: Pick<ProductCatalogSearch, "searchVisible">;
+  readonly productCatalog?: Pick<ProductCatalogSearch, "searchVisible"> &
+    Partial<Pick<ProductCatalogSearch, "listVisibleByIds">>;
   readonly productGroups?: Pick<SupportProductCategoryGroupSource, "load">;
+  readonly catalog?: Pick<SupportCatalogRetriever, "retrieve">;
   readonly answer?: SupportAnswerModel;
   readonly describeHighlighted?: SupportAnswerModel;
   readonly rewriteQuery?: SupportAnswerModel;
@@ -365,12 +373,25 @@ export class AnswerSupportQuestion {
 
     const activeIntent = rewrite.intent;
     const activeProfile = rewrite.profile;
-    const activeProducts = rewrite.products;
+    let activeProducts = rewrite.products;
     const pipelineText = rewrite.text;
 
     const hasProfile = activeProfile !== null && activeProfile.entries.length > 0;
 
     const directoryIntent = activeIntent.wantsDirectory && !hasProfile;
+
+    const semantic = await this.resolveSemanticCatalog({
+      text: pipelineText,
+      intent: activeIntent,
+      directoryIntent,
+      products: activeProducts,
+      mediaMatches: matches,
+      hasProfile,
+    });
+
+    if ((activeProducts?.length ?? 0) === 0 && semantic.products.length > 0) {
+      activeProducts = [...semantic.products];
+    }
 
     const directoryProductQuery = activeIntent.directoryProductQuery;
 
@@ -436,13 +457,16 @@ export class AnswerSupportQuestion {
             )
             .map((entry) => entry.businessId);
 
-    const directoryBusinessIds =
-      directoryProductQuery === null
-        ? undefined
-        : new Set([
-            ...(activeProducts ?? []).map((product) => product.businessId),
-            ...mediaProductBusinessIds,
-          ]);
+    let directoryBusinessIds: Set<string> | undefined;
+
+    if (directoryProductQuery !== null) {
+      directoryBusinessIds = new Set([
+        ...(activeProducts ?? []).map((product) => product.businessId),
+        ...mediaProductBusinessIds,
+      ]);
+    } else if (semantic.directoryBusinessIds.length > 0) {
+      directoryBusinessIds = new Set(semantic.directoryBusinessIds);
+    }
 
     const productFilterMiss =
       directoryProductQuery !== null && (directoryBusinessIds?.size ?? 0) === 0;
@@ -922,6 +946,142 @@ export class AnswerSupportQuestion {
       products: nextProducts,
       text: hint.correctedQuery,
     };
+  }
+
+  private async resolveSemanticCatalog(input: {
+    readonly text: string;
+    readonly intent: SupportIntent;
+    readonly directoryIntent: boolean;
+    readonly products: readonly VisibleProduct[] | null;
+    readonly mediaMatches: readonly MediaInsightRetrievalMatch[];
+    readonly hasProfile: boolean;
+  }): Promise<{
+    readonly products: readonly VisibleProduct[];
+    readonly directoryBusinessIds: readonly string[];
+  }> {
+    const empty = { products: [], directoryBusinessIds: [] };
+
+    if (this.deps.catalog === undefined || this.deps.productCatalog === undefined) {
+      return empty;
+    }
+
+    if (input.hasProfile || isPlanCatalogQuestion(input.text)) {
+      return empty;
+    }
+
+    if ((input.products?.length ?? 0) > 0 || input.mediaMatches.length > 0) {
+      return empty;
+    }
+
+    const productMiss =
+      (input.intent.product ||
+        (input.intent.wantsDirectory && input.intent.directoryProductQuery !== null)) &&
+      (input.products?.length ?? 0) === 0;
+
+    const dining =
+      input.directoryIntent &&
+      input.intent.directoryProductQuery === null &&
+      isDiningQuestion(input.text);
+
+    if (!productMiss && !dining) {
+      return empty;
+    }
+
+    const matches = await this.semanticCatalogMatches(
+      input.text,
+      productMiss ? "product" : undefined,
+    );
+
+    if (matches.length === 0) {
+      return empty;
+    }
+
+    if (productMiss) {
+      return {
+        products: await this.semanticProducts(matches),
+        directoryBusinessIds: [],
+      };
+    }
+
+    const products = await this.semanticProducts(
+      matches.filter((match) => match.kind === "product"),
+    );
+
+    const byId = new Map(products.map((product) => [product.productId, product] as const));
+    const businessIds: string[] = [];
+    const seen = new Set<string>();
+
+    for (const match of matches) {
+      const businessId =
+        match.kind === "business" ? match.businessId : byId.get(match.targetId)?.businessId;
+
+      if (businessId !== undefined && businessId.length > 0 && !seen.has(businessId)) {
+        seen.add(businessId);
+        businessIds.push(businessId);
+      }
+    }
+
+    return { products: [], directoryBusinessIds: businessIds };
+  }
+
+  private async semanticCatalogMatches(
+    text: string,
+    kind: SupportCatalogEntryKind | undefined,
+  ): Promise<SupportCatalogRetrievalMatch[]> {
+    if (this.deps.catalog === undefined) {
+      return [];
+    }
+
+    try {
+      return await this.deps.catalog.retrieve({
+        text,
+        ...(kind === undefined ? {} : { kind }),
+      });
+    } catch (error) {
+      this.report("support-answer: semantic catalog retrieval failed", error);
+
+      return [];
+    }
+  }
+
+  private async semanticProducts(
+    matches: readonly SupportCatalogRetrievalMatch[],
+  ): Promise<VisibleProduct[]> {
+    const productCatalog = this.deps.productCatalog;
+    const listVisibleByIds = productCatalog?.listVisibleByIds;
+
+    if (productCatalog === undefined || listVisibleByIds === undefined || matches.length === 0) {
+      return [];
+    }
+
+    const ids = [...new Set(matches.map((match) => match.targetId))];
+
+    try {
+      const products = await listVisibleByIds.call(productCatalog, ids);
+      const byId = new Map(products.map((product) => [product.productId, product] as const));
+      const ordered: VisibleProduct[] = [];
+      const seen = new Set<string>();
+
+      for (const match of matches) {
+        if (seen.has(match.targetId)) {
+          continue;
+        }
+
+        seen.add(match.targetId);
+
+        const product = byId.get(match.targetId);
+
+        if (product !== undefined) {
+          ordered.push(product);
+        }
+      }
+
+      return ordered;
+    } catch (error) {
+      this.report("support-answer: semantic product lookup failed", error);
+
+      return [];
+    }
   }
 
   private async loadProductGroups(): Promise<readonly SupportProductCategoryGroup[]> {

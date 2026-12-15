@@ -5,6 +5,7 @@ import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support
 export const PRODUCT_CATALOG_SEARCH_LIMIT = 20;
 export const PRODUCT_CATALOG_PRICE_SEARCH_LIMIT = 100;
 export const PRODUCT_CATALOG_SCAN_LIMIT = 1000;
+export const PRODUCT_CATALOG_LOOKUP_LIMIT = 100;
 
 export type VisibleProduct = {
   readonly accountId: string;
@@ -22,4 +23,5 @@ export type VisibleProduct = {
 
 export interface ProductCatalogSearch {
   searchVisible(query: ProductQuery, limit?: number): Promise<VisibleProduct[]>;
+  listVisibleByIds?(ids: readonly string[]): Promise<VisibleProduct[]>;
 }

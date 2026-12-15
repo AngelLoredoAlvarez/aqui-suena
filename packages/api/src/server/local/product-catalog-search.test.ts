@@ -113,6 +113,39 @@ describe("D1ProductCatalogSearch local SQLite", () => {
     expect(results).toEqual([]);
   });
 
+  it("loads visible products by id and excludes hidden businesses", async () => {
+    const { database, search } = fixture();
+
+    database
+      .prepare(
+        "INSERT INTO products (id, business_id, name, description, price, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .run("prod-hidden-product", "biz-hidden", "Taco oculto", "No visible", 2000, 1700000000);
+
+    const visible = await search.listVisibleByIds?.([
+      "prod-taco",
+      "prod-hidden-product",
+      "missing",
+    ]);
+
+    expect(visible?.map((product) => product.productId)).toEqual(["prod-taco"]);
+    expect(visible?.[0]).toMatchObject({
+      businessId: "biz-tacos",
+      businessName: "Tacos El Profe",
+      productName: "Taco de pastor",
+      productPrice: 2500,
+    });
+  });
+
+  it("returns an empty list without ids or with too many ids", async () => {
+    const { search } = fixture();
+
+    expect(await search.listVisibleByIds?.([])).toEqual([]);
+    expect(
+      await search.listVisibleByIds?.(Array.from({ length: 101 }, (_, index) => `id-${index}`)),
+    ).toEqual([]);
+  });
+
   it("orders results by business and product name", async () => {
     const { database, search } = fixture();
 

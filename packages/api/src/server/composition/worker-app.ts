@@ -19,6 +19,9 @@ import {
   BudgetedSupportAnswerModel,
 } from "@aqui-suena/api/domain/support/budget/budgeted-ai-models";
 import { ListenerImageQuota } from "@aqui-suena/api/domain/support/budget/listener-image-quota";
+import type { SupportCatalogRetriever } from "@aqui-suena/api/domain/support/catalog/support-catalog";
+import { BackfillSupportCatalog } from "@aqui-suena/api/domain/support/catalog/use-cases/backfill-support-catalog";
+import { RetrieveSupportCatalog } from "@aqui-suena/api/domain/support/catalog/use-cases/retrieve-support-catalog";
 import { GetSupportHistory } from "@aqui-suena/api/domain/support/conversation/get-support-history";
 import { SupportChat } from "@aqui-suena/api/domain/support/conversation/support-chat";
 import type { SupportConversationRepository } from "@aqui-suena/api/domain/support/conversation/support-conversation";
@@ -53,6 +56,8 @@ import { D1MediaInsightReingestSource } from "@aqui-suena/api/infrastructure/sup
 import { D1MediaInsightsRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-media-insights-repository";
 import { D1ModerationAbuseCounter } from "@aqui-suena/api/infrastructure/support/d1/d1-moderation-abuse-counter";
 import { D1ProductCatalogSearch } from "@aqui-suena/api/infrastructure/support/d1/d1-product-catalog-search";
+import { D1SupportCatalogEmbeddings } from "@aqui-suena/api/infrastructure/support/d1/d1-support-catalog-embeddings";
+import { D1SupportCatalogSource } from "@aqui-suena/api/infrastructure/support/d1/d1-support-catalog-source";
 import { D1SupportCategoryGroupRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-support-category-groups";
 import { D1SupportConversations } from "@aqui-suena/api/infrastructure/support/d1/d1-support-conversations";
 import { D1SupportScopeMetrics } from "@aqui-suena/api/infrastructure/support/d1/d1-support-scope-metrics";
@@ -123,6 +128,8 @@ export interface WorkerCore {
   readonly mediaBackfill: Pick<BackfillMediaInsights, "execute"> | undefined;
   readonly mediaReingest: Pick<ReingestMediaInsights, "execute"> | undefined;
   readonly mediaInsightRetriever: MediaInsightRetriever | undefined;
+  readonly catalogRetriever: SupportCatalogRetriever | undefined;
+  readonly catalogBackfill: Pick<BackfillSupportCatalog, "execute"> | undefined;
   readonly describeMediaImage: DescribeMediaImage | undefined;
   readonly answerImage: AnswerImageQuery | undefined;
   readonly textModeration?: OpenAiTextModeration;
@@ -195,6 +202,27 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
           new WorkersAiMediaVisionModel(env.AI as never, MEDIA_VISION_MODEL, gatewayId),
           aiBudget,
         );
+
+  const catalogEmbeddings = new D1SupportCatalogEmbeddings(env.aqui_suena_db);
+
+  const catalogRetriever =
+    mediaEmbedding === undefined
+      ? undefined
+      : new RetrieveSupportCatalog({
+          candidates: catalogEmbeddings,
+          embedding: mediaEmbedding,
+          onError: (message, error) => console.error(message, error),
+        });
+
+  const catalogBackfill =
+    mediaEmbedding === undefined
+      ? undefined
+      : new BackfillSupportCatalog({
+          source: new D1SupportCatalogSource(env.aqui_suena_db),
+          index: catalogEmbeddings,
+          embedding: mediaEmbedding,
+          onError: (message, error) => console.error(message, error),
+        });
 
   const mediaIngest =
     mediaStorage !== undefined && mediaEmbedding !== undefined && mediaVision !== undefined
@@ -303,6 +331,8 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
     mediaBackfill,
     mediaReingest,
     mediaInsightRetriever,
+    catalogRetriever,
+    catalogBackfill,
     describeMediaImage,
     answerImage,
     textModeration,
@@ -401,6 +431,7 @@ export function createWorkerApp(
           profile: supportProfile,
           productCatalog: productCatalogSearch,
           productGroups: supportCategoryGroups,
+          catalog: core.catalogRetriever,
           answer: supportAnswerModel,
           describeHighlighted: supportAnswerModel,
           rewriteQuery: supportAnswerModel,

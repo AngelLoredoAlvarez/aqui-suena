@@ -19,6 +19,7 @@ export { plans } from "@aqui-suena/db/schema/plans";
 export { listenSessions, stations } from "@aqui-suena/db/schema/radio";
 export {
   contentReports,
+  supportCatalogEmbeddings,
   supportConversations,
   supportMessages,
   supportProductGroups,

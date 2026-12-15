@@ -2,6 +2,7 @@ import { PurgeExpiredBusinesses } from "@aqui-suena/api/domain/directory/use-cas
 import { DEFAULT_PLAN_CATALOG, seedPlans } from "@aqui-suena/api/domain/plans/catalog";
 import { harnessStations } from "@aqui-suena/api/domain/radio/harness";
 import { seedPlanVectors } from "@aqui-suena/api/domain/support/answer/plan-catalog";
+import { SUPPORT_CATALOG_BACKFILL_MAX_LIMIT } from "@aqui-suena/api/domain/support/catalog/use-cases/backfill-support-catalog";
 import { MEDIA_INSIGHT_BACKFILL_MAX_LIMIT } from "@aqui-suena/api/domain/support/media/use-cases/backfill-media-insights";
 import { MEDIA_INSIGHT_REINGEST_MAX_LIMIT } from "@aqui-suena/api/domain/support/media/use-cases/reingest-media-insights";
 import { ListContentReports } from "@aqui-suena/api/domain/support/reports/use-cases/list-content-reports";
@@ -144,6 +145,44 @@ export async function handleAdminRequest(
     const cursor = url.searchParams.get("cursor") ?? undefined;
 
     const result = await new D1SupportVocabularyIndex(env.aqui_suena_db).rebuildBatch({
+      ...(limit === undefined ? {} : { limit }),
+      ...(cursor === undefined || cursor.length === 0 ? {} : { cursor }),
+    });
+
+    return Response.json(result);
+  }
+
+  if (pathname === "/admin/backfill-support-catalog") {
+    if (!isAdminAuthorized(request, env.ADMIN_TOKEN)) {
+      return new Response("Not found", { status: 404 });
+    }
+
+    if (request.method !== "POST") {
+      return new Response("Method not allowed", { status: 405 });
+    }
+
+    if (core.catalogBackfill === undefined) {
+      return new Response("catalog backfill is not configured", { status: 503 });
+    }
+
+    const url = new URL(request.url);
+    const rawLimit = url.searchParams.get("limit");
+
+    let limit: number | undefined;
+
+    if (rawLimit !== null) {
+      const parsed = Number(rawLimit);
+
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > SUPPORT_CATALOG_BACKFILL_MAX_LIMIT) {
+        return new Response("invalid limit", { status: 400 });
+      }
+
+      limit = parsed;
+    }
+
+    const cursor = url.searchParams.get("cursor") ?? undefined;
+
+    const result = await core.catalogBackfill.execute({
       ...(limit === undefined ? {} : { limit }),
       ...(cursor === undefined || cursor.length === 0 ? {} : { cursor }),
     });
