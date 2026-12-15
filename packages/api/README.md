@@ -47,6 +47,7 @@ gate that proves the types, exactly like the other packages.
 | `/admin/seed-plans`                  | `POST` (Bearer `ADMIN_TOKEN`) | Idempotently upserts the plan catalog into D1.                                                                 |
 | `/admin/seed-stations`               | `POST` (Bearer `ADMIN_TOKEN`) | Idempotently upserts the owned harness stations into D1.                                                       |
 | `/admin/seed-vectors`                | any (Bearer `ADMIN_TOKEN`)    | Embeds active plans into the Vectorize index.                                                                  |
+| `/admin/backfill-support-vocabulary` | `POST` (Bearer `ADMIN_TOKEN`) | Rebuilds the D1 support vocabulary index in bounded cursor batches; accepts `limit` and `cursor`.              |
 | `/admin/backfill-support-catalog`    | `POST` (Bearer `ADMIN_TOKEN`) | Re-embeds visible catalog products and businesses in bounded cursor batches; accepts `limit` and `cursor`.     |
 | `/admin/backfill-media-insights`     | `POST` (Bearer `ADMIN_TOKEN`) | Ingests public media that has no insight row yet, in bounded batches.                                          |
 | `/admin/reingest-media-insights`     | `POST` (Bearer `ADMIN_TOKEN`) | Re-runs the ingest pipeline for existing public insights after catalog changes.                                |
@@ -175,6 +176,10 @@ anything other than the client-safe entries.
 
 ## Directory conventions
 
+- **Reuse before writing:** search the existing domain ports, use cases,
+  adapters, shared utilities, formatters and tests first. Extend or compose the
+  existing implementation instead of creating a parallel helper or duplicate
+  behavior; add new code only when the existing abstraction cannot fit cleanly.
 - `src/domain/<context>/` holds one bounded context. Use a singular or mass noun
   when the folder models one concept (`billing`, `directory`, `email`, `media`,
   `radio`, `support`), and the plural of the feature when it groups several
@@ -273,12 +278,36 @@ gate and retrieval.
 
 The `supportConversations` flag (Flagship, with
 `SUPPORT_CONVERSATIONS_ENABLED` as the fallback) gates persistence and is off by
-default in production. Retention is 24 hours; the scheduled worker cleanup
+default in code and production, and enabled in staging. Retention is 24 hours; the scheduled worker cleanup
 deletes expired rows and their messages, and account deletion removes the
 account's conversations. Blocked, off-topic and failed turns create no rows.
 Authentication binds a conversation to its account; anonymous conversations use
 a 32-byte token whose SHA-256 hash is the only stored form. Enabling the flag in
 production requires the privacy notice update to be approved.
+
+## Support vocabulary and semantic catalog
+
+The support assistant has two optional D1-backed retrieval indexes besides
+media:
+
+- **Vocabulary index:** `support_vocabulary_terms` stores folded terms with
+  phonetic, prefix and tail keys derived from visible products, services,
+  businesses and categories, with a live-catalog fallback. The composed D1
+  repositories sync it on catalog writes, and
+  `POST /admin/backfill-support-vocabulary?limit=&cursor=` rebuilds it in
+  bounded batches.
+- **Semantic catalog index:** `support_catalog_embeddings` stores one
+  768-dimension `embeddinggemma-2` vector per visible business and product with
+  its document, model and content hash (migration
+  `0024_support_catalog_embeddings.sql`). `RetrieveSupportCatalog` scores
+  candidates with `0.6 * max(0, cosine) + 0.4 * keyword coverage`, drops scores
+  below 0.3, returns at most 5 and breaks ties by kind and target id. The chat
+  uses matches only as structured product or directory filters; writes
+  invalidate a business's vectors, retrieval filters by the active model, and
+  `POST /admin/backfill-support-catalog?limit=&cursor=` re-embeds missing,
+  changed or old-model entries in bounded batches (default 10, max 25). Run the
+  backfill once after deploy and after catalog edits; without AI or embeddings
+  the lexical path keeps answering.
 
 ## Support chatbot retrieval (Vectorize) and AI Gateway
 
