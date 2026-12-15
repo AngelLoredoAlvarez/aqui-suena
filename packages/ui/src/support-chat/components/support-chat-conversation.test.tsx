@@ -43,7 +43,16 @@ vi.mock("tamagui", async (importOriginal) => {
 afterEach(cleanup);
 
 const chat: SupportChatController = {
-  messages: [{ id: "a1", role: "assistant", text: "Hola", links: [], hasImage: false }],
+  messages: [
+    {
+      id: "a1",
+      role: "assistant",
+      text: "Hola",
+      links: [],
+      hasImage: false,
+      createdAt: "2026-12-15T17:45:00.000Z",
+    },
+  ],
   pending: false,
   restoring: false,
   error: false,
@@ -66,6 +75,7 @@ function message(overrides: Partial<ChatMessage> = {}): ChatMessage {
     text: "Hola",
     links: [],
     hasImage: false,
+    createdAt: "2026-12-15T17:45:00.000Z",
     ...overrides,
   };
 }
@@ -97,6 +107,56 @@ describe("SupportChatConversation", () => {
     expect(screen.getByText("Asistente")).toBeTruthy();
     expect(screen.queryByTestId("landing-theme")).toBeNull();
   });
+
+  it.each(["es", "en"] as const)(
+    "renders a localized date and time label below each message in %s",
+    (locale) => {
+      const userDate = new Date(2026, 11, 15, 17, 45);
+
+      const assistantDate = new Date(2026, 11, 15, 17, 46);
+
+      const formatter = new Intl.DateTimeFormat(locale === "es" ? "es-MX" : "en-US", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
+
+      renderWithProviders(
+        <SupportChatConversation
+          variant="screen"
+          onOpenLink={vi.fn()}
+          chat={controller([
+            message({
+              id: "user-1",
+              role: "user",
+              text: "Hola",
+              createdAt: userDate.toISOString(),
+            }),
+            message({
+              id: "assistant-2",
+              text: "Respuesta",
+              createdAt: assistantDate.toISOString(),
+            }),
+          ])}
+        />,
+        { locale },
+      );
+
+      const userBubble = screen.getByTestId("support-chat-message-user-1");
+      const userTimestamp = screen.getByTestId("support-chat-message-timestamp-user-1");
+      const assistantBubble = screen.getByTestId("support-chat-message-assistant-2");
+      const assistantTimestamp = screen.getByTestId("support-chat-message-timestamp-assistant-2");
+
+      expect(userTimestamp.textContent).toBe(formatter.format(userDate));
+      expect(assistantTimestamp.textContent).toBe(formatter.format(assistantDate));
+      expect(
+        userBubble.compareDocumentPosition(userTimestamp) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        assistantBubble.compareDocumentPosition(assistantTimestamp) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    },
+  );
 
   it("renders suggestions under the latest assistant message and sends the selected query", () => {
     const sendMessage = vi.fn(async () => {});

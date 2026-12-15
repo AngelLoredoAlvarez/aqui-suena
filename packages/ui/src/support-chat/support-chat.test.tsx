@@ -95,6 +95,10 @@ describe("SupportChatScreen", () => {
     expect(await screen.findByText("Encontré una ferretería abierta ahora.")).toBeTruthy();
     expect(screen.getByText("Ferretería Casa Verde")).toBeTruthy();
     expect(screen.getByText(/Respuesta generada por IA/)).toBeTruthy();
+    expect(screen.getByTestId("support-chat-message-timestamp-user-1").textContent).not.toBe("");
+    expect(screen.getByTestId("support-chat-message-timestamp-assistant-2").textContent).not.toBe(
+      "",
+    );
 
     fireEvent.click(screen.getByTestId("support-chat-link-business-biz-1"));
 
@@ -117,6 +121,7 @@ describe("SupportChatScreen", () => {
           text: "Directorio:",
           links,
           hasImage: false,
+          createdAt: "2026-12-15T17:45:00.000Z",
         },
       ],
       pending: false,
@@ -204,6 +209,7 @@ describe("SupportChatScreen", () => {
           text: "Hola",
           links: [],
           hasImage: false,
+          createdAt: "2026-12-15T17:45:00.000Z",
         },
         {
           id: "user-1",
@@ -211,6 +217,7 @@ describe("SupportChatScreen", () => {
           text: "mensaje que sobrevive al resize",
           links: [],
           hasImage: false,
+          createdAt: "2026-12-15T17:45:00.000Z",
         },
       ],
       pending: false,
@@ -235,6 +242,7 @@ describe("SupportChatScreen", () => {
           text: "Opciones:\n\n• Uno\n• Dos\n\n1. Primero\n2. Segundo",
           links: [],
           hasImage: false,
+          createdAt: "2026-12-15T17:45:00.000Z",
         },
       ],
       pending: false,
@@ -324,6 +332,7 @@ describe("SupportChatScreen", () => {
             unoProductLink,
           ],
           hasImage: false,
+          createdAt: "2026-12-15T17:45:00.000Z",
         },
       ],
       pending: false,
@@ -387,6 +396,7 @@ describe("SupportChatScreen", () => {
           text: `Negocios:\n\n${items}`,
           links,
           hasImage: false,
+          createdAt: "2026-12-15T17:45:00.000Z",
         },
       ],
       pending: false,
@@ -431,6 +441,7 @@ describe("SupportChatScreen", () => {
             "★ Uno | Hamburguesas | Destacado",
           links: [unoLink],
           hasImage: false,
+          createdAt: "2026-12-15T17:45:00.000Z",
         },
       ],
       pending: false,
