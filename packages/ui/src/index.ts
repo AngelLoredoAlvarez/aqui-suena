@@ -108,6 +108,7 @@ export {
 } from "@aqui-suena/ui/shared";
 export {
   type ChatLink,
+  type ChatSuggestion,
   createAsyncSupportCredentialStore,
   createSyncSupportCredentialStore,
   type SupportChatController,

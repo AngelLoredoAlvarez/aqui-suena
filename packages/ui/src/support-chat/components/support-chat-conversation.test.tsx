@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 
 import { SupportChatConversation } from "@aqui-suena/ui/support-chat/components/support-chat-conversation";
-import type { SupportChatController } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
+import type {
+  ChatMessage,
+  ChatSuggestion,
+  SupportChatController,
+} from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("tamagui", async (importOriginal) => {
@@ -46,6 +50,40 @@ const chat: SupportChatController = {
   sendMessage: vi.fn(async () => {}),
 };
 
+const suggestions: readonly ChatSuggestion[] = [
+  {
+    kind: "corrected_query",
+    label: '¿Quisiste decir "chocolate"?',
+    query: "postres de chocolate",
+  },
+  { kind: "category", label: "Buscar postres", query: "postres" },
+];
+
+function message(overrides: Partial<ChatMessage> = {}): ChatMessage {
+  return {
+    id: "a1",
+    role: "assistant",
+    text: "Hola",
+    links: [],
+    hasImage: false,
+    ...overrides,
+  };
+}
+
+function controller(
+  messages: readonly ChatMessage[],
+  overrides: Partial<SupportChatController> = {},
+): SupportChatController {
+  return {
+    messages,
+    pending: false,
+    restoring: false,
+    error: false,
+    sendMessage: vi.fn(async () => {}),
+    ...overrides,
+  };
+}
+
 describe("SupportChatConversation", () => {
   it("keeps taps enabled on the chat scroll while the keyboard is open", () => {
     renderWithProviders(
@@ -58,5 +96,128 @@ describe("SupportChatConversation", () => {
     expect(scroll.getAttribute("data-keyboard-should-persist-taps")).toBe("handled");
     expect(screen.getByText("Asistente")).toBeTruthy();
     expect(screen.queryByTestId("landing-theme")).toBeNull();
+  });
+
+  it("renders suggestions under the latest assistant message and sends the selected query", () => {
+    const sendMessage = vi.fn(async () => {});
+    renderWithProviders(
+      <SupportChatConversation
+        variant="screen"
+        onOpenLink={vi.fn()}
+        chat={controller(
+          [
+            message({ id: "user-1", role: "user", text: "postres de chocolatte" }),
+            message({
+              id: "assistant-2",
+              text: "No encontré negocios que vendan postres de chocolatte.",
+              suggestions,
+            }),
+          ],
+          { sendMessage },
+        )}
+      />,
+      { locale: "es" },
+    );
+
+    const group = screen.getByTestId("support-chat-reply-suggestions");
+
+    expect(group.getAttribute("aria-label")).toBe("Sugerencias");
+    expect(screen.getByTestId("support-chat-reply-suggestion-0").textContent).toBe(
+      '¿Quisiste decir "chocolate"?',
+    );
+    expect(screen.getByTestId("support-chat-reply-suggestion-1").textContent).toBe(
+      "Buscar postres",
+    );
+
+    fireEvent.click(screen.getByTestId("support-chat-reply-suggestion-0"));
+    expect(sendMessage).toHaveBeenCalledWith("postres de chocolate");
+
+    fireEvent.click(screen.getByTestId("support-chat-reply-suggestion-1"));
+    expect(sendMessage).toHaveBeenCalledWith("postres");
+  });
+
+  it("uses the localized accessible group label", () => {
+    renderWithProviders(
+      <SupportChatConversation
+        variant="screen"
+        onOpenLink={vi.fn()}
+        chat={controller([message({ suggestions })])}
+      />,
+      { locale: "en" },
+    );
+
+    expect(screen.getByTestId("support-chat-reply-suggestions").getAttribute("aria-label")).toBe(
+      "Suggestions",
+    );
+  });
+
+  it("shows only the suggestions attached to the latest assistant message", () => {
+    renderWithProviders(
+      <SupportChatConversation
+        variant="screen"
+        onOpenLink={vi.fn()}
+        chat={controller([
+          message({
+            id: "assistant-1",
+            text: "Respuesta anterior",
+            suggestions: [
+              {
+                kind: "corrected_query",
+                label: "Sugerencia anterior",
+                query: "anterior",
+              },
+            ],
+          }),
+          message({ id: "user-2", role: "user", text: "Otra pregunta" }),
+          message({
+            id: "assistant-3",
+            text: "Respuesta nueva",
+            suggestions,
+          }),
+        ])}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.queryByText("Sugerencia anterior")).toBeNull();
+    expect(screen.getByText('¿Quisiste decir "chocolate"?')).toBeTruthy();
+  });
+
+  it("hides suggestions once the next user turn starts", () => {
+    renderWithProviders(
+      <SupportChatConversation
+        variant="screen"
+        onOpenLink={vi.fn()}
+        chat={controller(
+          [
+            message({ id: "assistant-1", suggestions }),
+            message({ id: "user-2", role: "user", text: "postres" }),
+          ],
+          { pending: true },
+        )}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.queryByTestId("support-chat-reply-suggestions")).toBeNull();
+  });
+
+  it("disables the suggestion chips while a response is pending", () => {
+    const sendMessage = vi.fn(async () => {});
+    renderWithProviders(
+      <SupportChatConversation
+        variant="screen"
+        onOpenLink={vi.fn()}
+        chat={controller([message({ suggestions })], { pending: true, sendMessage })}
+      />,
+      { locale: "es" },
+    );
+
+    const first = screen.getByTestId("support-chat-reply-suggestion-0");
+
+    expect(first.getAttribute("aria-disabled")).toBe("true");
+
+    fireEvent.click(first);
+    expect(sendMessage).not.toHaveBeenCalled();
   });
 });

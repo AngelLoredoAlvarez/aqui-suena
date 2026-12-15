@@ -323,8 +323,10 @@ AI calls or budget usage. Suggestions attach to product search misses,
 directory product-filter misses and AI validation fallbacks (with visible
 profile product candidates); successful, blocked, off-topic, error, budget and
 no-open paths omit the field. Vocabulary failures degrade to the existing
-low-confidence reply. The chat UI that displays suggestions remains pending
-explicit design approval.
+low-confidence reply. The shared chat UI in `packages/ui/src/support-chat/`
+renders the latest assistant message's suggestions as wrapping chips, sends the
+selected `query` through the normal chat flow and hides them on the next turn;
+restored history does not include suggestions.
 
 ## Support chatbot retrieval (Vectorize) and AI Gateway
 

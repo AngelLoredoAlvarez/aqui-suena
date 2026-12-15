@@ -128,6 +128,7 @@ export type Dictionary = {
   readonly assistantPromptCategory: (label: string) => string;
   readonly assistantPromptOpenNow: string;
   readonly assistantPromptDelivery: string;
+  readonly assistantSuggestionsLabel: string;
   readonly linkKindBusiness: string;
   readonly linkKindProduct: string;
   readonly linkKindFlyer: string;
@@ -409,6 +410,7 @@ export const es: Dictionary = {
   assistantPromptCategory: (label) => `Busca ${label.toLocaleLowerCase("es-MX")}`,
   assistantPromptOpenNow: "Busca negocios abiertos ahora",
   assistantPromptDelivery: "Busca negocios a domicilio",
+  assistantSuggestionsLabel: "Sugerencias",
   linkKindBusiness: "Negocio",
   linkKindProduct: "Producto",
   linkKindFlyer: "Flyer",
@@ -611,6 +613,7 @@ export const en: Dictionary = {
   assistantPromptCategory: (label) => `Find ${label.toLocaleLowerCase("en-US")}`,
   assistantPromptOpenNow: "Find businesses open now",
   assistantPromptDelivery: "Find delivery businesses",
+  assistantSuggestionsLabel: "Suggestions",
   linkKindBusiness: "Business",
   linkKindProduct: "Product",
   linkKindFlyer: "Flyer",
