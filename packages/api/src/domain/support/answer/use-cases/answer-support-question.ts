@@ -87,6 +87,11 @@ import {
   sanitizeSupportReply,
 } from "@aqui-suena/api/domain/support/answer/support-reply";
 import { formatSupportReply } from "@aqui-suena/api/domain/support/answer/support-reply-format";
+import {
+  buildSupportSuggestions,
+  type SupportSuggestion,
+  type SupportSuggestionCandidate,
+} from "@aqui-suena/api/domain/support/answer/support-suggestions";
 import type {
   SupportVocabulary,
   SupportVocabularySource,
@@ -150,6 +155,7 @@ export type SupportAnswer = {
   readonly reply: string;
   readonly fallback: boolean;
   readonly links: readonly SupportLink[];
+  readonly suggestions?: readonly SupportSuggestion[];
   /** False for blocked, off-topic and failed turns; conversation storage skips them. */
   readonly persist?: boolean;
 };
@@ -470,6 +476,8 @@ export class AnswerSupportQuestion {
     const productFilterMiss =
       directoryProductQuery !== null && (directoryBusinessIds?.size ?? 0) === 0;
 
+    let lowConfidence = directoryIntent && productFilterMiss;
+
     const priceOrderedBusinessIds =
       activeIntent.cheapestProduct &&
       directoryProductQuery !== null &&
@@ -518,10 +526,17 @@ export class AnswerSupportQuestion {
     if (directoryIntent && orderedDirectory !== null) {
       if (directoryDay !== null && orderedDirectory.totalOpen === 0) {
         if (directoryProductQuery !== null) {
+          const suggestionFields = await this.lowConfidenceSuggestionFields({
+            text: pipelineText,
+            locale: input.locale,
+            productGroups,
+          });
+
           return {
             reply: noProductReply(input.locale, directoryProductQuery, directoryDay),
             fallback: true,
             links: [],
+            ...suggestionFields,
           };
         }
 
@@ -534,10 +549,17 @@ export class AnswerSupportQuestion {
 
       if (directoryDay === null && orderedDirectory.totalOpen === 0) {
         if (directoryProductQuery !== null) {
+          const suggestionFields = await this.lowConfidenceSuggestionFields({
+            text: pipelineText,
+            locale: input.locale,
+            productGroups,
+          });
+
           return {
             reply: noProductReply(input.locale, directoryProductQuery, undefined),
             fallback: true,
             links: [],
+            ...suggestionFields,
           };
         }
 
@@ -553,6 +575,10 @@ export class AnswerSupportQuestion {
 
     const productMatches =
       activeIntent.product && !hasProfile ? buildProductMatchEvidence(priceOrderedProducts) : null;
+
+    if (productMatches !== null && productMatches.entries.length === 0) {
+      lowConfidence = true;
+    }
 
     const productHours =
       productMatches !== null && productMatches.entries.length > 0
@@ -635,12 +661,12 @@ export class AnswerSupportQuestion {
       reply = stripModelBusinessCards(reply);
 
       if (reply.trim().length === 0) {
-        return {
-          reply: SUPPORT_FALLBACKS.validation[input.locale],
-          fallback: true,
-          links: [],
-          persist: false,
-        };
+        return this.validationFallback({
+          locale: input.locale,
+          text: pipelineText,
+          productGroups,
+          profile: activeProfile,
+        });
       }
 
       let validation = validateSupportAnswer(reply, { evidence, plans });
@@ -663,12 +689,12 @@ export class AnswerSupportQuestion {
           new Error(validation.violations.join(", ")),
         );
 
-        return {
-          reply: SUPPORT_FALLBACKS.validation[input.locale],
-          fallback: true,
-          links: [],
-          persist: false,
-        };
+        return this.validationFallback({
+          locale: input.locale,
+          text: pipelineText,
+          productGroups,
+          profile: activeProfile,
+        });
       }
 
       reply = sanitizeSupportReply(reply, {
@@ -799,7 +825,70 @@ export class AnswerSupportQuestion {
           })
         : `${reply}${block}`;
 
-    return { reply: formatSupportReply(finalReply), fallback: false, links };
+    const suggestionFields = lowConfidence
+      ? await this.lowConfidenceSuggestionFields({
+          text: pipelineText,
+          locale: input.locale,
+          productGroups,
+        })
+      : {};
+
+    return { reply: formatSupportReply(finalReply), fallback: false, links, ...suggestionFields };
+  }
+
+  private async validationFallback(input: {
+    readonly locale: SupportLocale;
+    readonly text: string;
+    readonly productGroups: readonly SupportProductCategoryGroup[];
+    readonly profile: SupportBusinessProfileEvidence | null;
+  }): Promise<SupportAnswer> {
+    const candidates: SupportSuggestionCandidate[] = [];
+
+    for (const entry of input.profile?.entries ?? []) {
+      for (const product of entry.products) {
+        candidates.push({ kind: "product", label: product.name });
+      }
+    }
+
+    const suggestionFields = await this.lowConfidenceSuggestionFields({
+      text: input.text,
+      locale: input.locale,
+      productGroups: input.productGroups,
+      candidates,
+    });
+
+    return {
+      reply: SUPPORT_FALLBACKS.validation[input.locale],
+      fallback: true,
+      links: [],
+      persist: false,
+      ...suggestionFields,
+    };
+  }
+
+  private async lowConfidenceSuggestionFields(input: {
+    readonly text: string;
+    readonly locale: SupportLocale;
+    readonly productGroups: readonly SupportProductCategoryGroup[];
+    readonly candidates?: readonly SupportSuggestionCandidate[];
+  }): Promise<{ readonly suggestions?: readonly SupportSuggestion[] }> {
+    const vocabulary = await this.loadProductVocabulary();
+
+    if (vocabulary === null) {
+      return {};
+    }
+
+    const suggestions = buildSupportSuggestions({
+      message: input.text,
+      locale: input.locale,
+      vocabulary,
+      groups: input.productGroups,
+      ...(input.candidates === undefined || input.candidates.length === 0
+        ? {}
+        : { candidates: input.candidates }),
+    });
+
+    return suggestions.length === 0 ? {} : { suggestions };
   }
 
   private async applyTypoRewrite(input: {

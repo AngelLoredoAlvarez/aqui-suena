@@ -309,6 +309,23 @@ media:
   backfill once after deploy and after catalog edits; without AI or embeddings
   the lexical path keeps answering.
 
+## Low-confidence suggestions
+
+Low-confidence `support.chat` outcomes include an optional `suggestions` array
+in the Valibot contract (`supportSuggestionSchema`), bounded to four entries,
+80-character labels and 120-character queries. Each entry is
+`{ kind: "corrected_query" | "product" | "category", label, query }` with
+Spanish/English labels from `SUPPORT_SUGGESTION_STRINGS` and data-driven
+category group labels. `buildSupportSuggestions` in
+`src/domain/support/answer/support-suggestions.ts` is deterministic and consumes
+the existing visible vocabulary, product query parser and fuzzy matcher with no
+AI calls or budget usage. Suggestions attach to product search misses,
+directory product-filter misses and AI validation fallbacks (with visible
+profile product candidates); successful, blocked, off-topic, error, budget and
+no-open paths omit the field. Vocabulary failures degrade to the existing
+low-confidence reply. The chat UI that displays suggestions remains pending
+explicit design approval.
+
 ## Support chatbot retrieval (Vectorize) and AI Gateway
 
 The `support.chat` router builds its plan-catalog context through the

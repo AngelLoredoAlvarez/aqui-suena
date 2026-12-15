@@ -316,10 +316,13 @@ export function createSupportRouter(
           });
         }
 
+        const suggestions = result.answer.suggestions;
+
         return {
           reply: result.answer.reply,
           fallback: result.answer.fallback,
           links: result.answer.links,
+          ...(suggestions === undefined || suggestions.length === 0 ? {} : { suggestions }),
           conversation:
             result.conversation === null
               ? null

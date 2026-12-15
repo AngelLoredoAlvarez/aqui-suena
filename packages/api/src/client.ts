@@ -316,6 +316,7 @@ export type {
   SupportChatResult,
   SupportLinkClickInput,
 } from "@aqui-suena/api/domain/support/answer/support-chat-contract";
+export type { SupportSuggestion } from "@aqui-suena/api/domain/support/answer/support-suggestions";
 export type {
   SupportHistoryInput,
   SupportHistoryResult,

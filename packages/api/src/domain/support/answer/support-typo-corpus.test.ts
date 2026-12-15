@@ -4,10 +4,12 @@ import {
   matchesProductQuery,
   productQuery,
 } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import { buildSupportSuggestions } from "@aqui-suena/api/domain/support/answer/support-suggestions";
 import {
   buildSupportVocabulary,
   correctTermWithVocabulary,
   fuzzyTokenMatch,
+  isKnownVocabularyTerm,
   type SupportVocabulary,
 } from "@aqui-suena/api/domain/support/answer/support-typo-tolerance";
 import {
@@ -18,6 +20,7 @@ import {
   supportTypoCategoryNames,
   supportTypoCorrectionChecks,
   supportTypoLabelChecks,
+  supportTypoSuggestionChecks,
   supportTypoTokenChecks,
 } from "@aqui-suena/api/testing/support-typo-corpus";
 import { describe, expect, it } from "vitest";
@@ -138,4 +141,42 @@ describe("support typo display labels", () => {
       expect(productQueryDisplayLabel(query, check.locale)).toBe(check.expectedLabel);
     });
   }
+});
+
+describe("support typo suggestions", () => {
+  for (const check of supportTypoSuggestionChecks) {
+    it(`${check.locale}: ${check.id}`, () => {
+      expect(
+        buildSupportSuggestions({
+          message: check.message,
+          locale: check.locale,
+          vocabulary,
+        }),
+      ).toEqual(check.expected);
+    });
+  }
+
+  it("only suggests terms present in the visible vocabulary", () => {
+    const categories = new Set(supportTypoCategoryNames);
+
+    for (const check of supportTypoSuggestionChecks) {
+      const suggestions = buildSupportSuggestions({
+        message: check.message,
+        locale: check.locale,
+        vocabulary,
+      });
+
+      for (const suggestion of suggestions) {
+        const query = productQuery(suggestion.query);
+
+        for (const term of query.terms) {
+          expect(isKnownVocabularyTerm(term, vocabulary)).toBe(true);
+        }
+
+        for (const category of query.categories) {
+          expect(categories.has(category.labels?.[check.locale] ?? category.name)).toBe(true);
+        }
+      }
+    }
+  });
 });

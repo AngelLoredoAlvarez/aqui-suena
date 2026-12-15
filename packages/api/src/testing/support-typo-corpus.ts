@@ -43,6 +43,17 @@ export type SupportTypoLabelCheck = {
   readonly expectedLabel: string;
 };
 
+export type SupportTypoSuggestionCheck = {
+  readonly id: string;
+  readonly locale: SupportTypoLocale;
+  readonly message: string;
+  readonly expected: readonly {
+    readonly kind: "corrected_query" | "product" | "category";
+    readonly label: string;
+    readonly query: string;
+  }[];
+};
+
 export const supportTypoCatalog: readonly SupportTypoCatalogItem[] = [
   {
     id: "hamburguesa-clasica",
@@ -400,4 +411,55 @@ export const supportTypoLabelChecks: readonly SupportTypoLabelCheck[] = [
   { message: "hoy quiero cenar hot cakes", locale: "es", expectedLabel: "hot cakes" },
   { message: "hoy quiero cenar hot cakes", locale: "en", expectedLabel: "hot cakes" },
   { message: "hotcakes", locale: "es", expectedLabel: "hotcakes" },
+];
+
+export const supportTypoSuggestionChecks: readonly SupportTypoSuggestionCheck[] = [
+  {
+    id: "es-corrected-hotcakes",
+    locale: "es",
+    message: "hoy quiero cenar hotkeks",
+    expected: [
+      {
+        kind: "corrected_query",
+        label: '¿Quisiste decir "hotcakes"?',
+        query: "hoy quiero cenar hotcakes",
+      },
+    ],
+  },
+  {
+    id: "en-corrected-hotcakes",
+    locale: "en",
+    message: "which businesses sell hotkek",
+    expected: [
+      {
+        kind: "corrected_query",
+        label: 'Did you mean "hotcakes"?',
+        query: "which businesses sell hotcakes",
+      },
+    ],
+  },
+  {
+    id: "es-nearest-product-term",
+    locale: "es",
+    message: "quiero una torta de milanesa",
+    expected: [{ kind: "product", label: "Buscar milanesa", query: "milanesa" }],
+  },
+  {
+    id: "es-category-term",
+    locale: "es",
+    message: "postres de chocolate",
+    expected: [{ kind: "category", label: "Buscar postres", query: "postres" }],
+  },
+  {
+    id: "es-negative-no-suggestions",
+    locale: "es",
+    message: "quiero cenar sushi",
+    expected: [],
+  },
+  {
+    id: "en-negative-no-suggestions",
+    locale: "en",
+    message: "which businesses sell fideos",
+    expected: [],
+  },
 ];
