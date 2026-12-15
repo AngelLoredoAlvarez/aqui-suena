@@ -73,6 +73,8 @@ describe("i18n contract", () => {
     expect(en.liveBadge).toBe("Live");
     expect(es.closeSheet).toBe("Cerrar");
     expect(en.closeSheet).toBe("Close");
+    expect(es.assistantSuggestionsLabel).toBe("Sugerencias");
+    expect(en.assistantSuggestionsLabel).toBe("Suggestions");
   });
 
   it("ships the ads carousel translations", () => {

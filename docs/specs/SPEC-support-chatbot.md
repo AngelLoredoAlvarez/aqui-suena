@@ -50,9 +50,9 @@ in D1 (`support_catalog_embeddings`, migration
 `0024_support_catalog_embeddings.sql`) and can select structured product or
 business candidates and filters for product and dining questions while lexical
 retrieval remains the default and fallback. The low-confidence suggestion
-backend contract and deterministic builder ship with Spanish and English
-strings, while the chat UI that renders those suggestions remains pending
-explicit design approval. This document remains the source for
+backend contract, deterministic builder and shared chat surface are implemented
+with Spanish and English strings; the UI renders suggestions below the latest
+assistant message on web and native. This document remains the source for
 the agreed scope and its architectural constraints.
 
 ## Goal
@@ -335,7 +335,7 @@ A product search failure or zero matches returns the deterministic no-results
 sentence. The same product query still limits the plan-priority highlighted
 block to paid businesses that sell the queried product or category.
 
-### Low-confidence suggestions (backend implemented; UI pending design approval)
+### Low-confidence suggestions (implemented)
 
 Low-confidence outcomes return an optional bounded `suggestions` list in the
 `support.chat` response (`SupportAnswer` and the shared Valibot contract). Each
@@ -370,8 +370,22 @@ businesses stay excluded because suggestions consume the existing visible
 vocabulary and profile sources; they never issue a direct catalog query. A
 vocabulary load failure omits suggestions and preserves the low-confidence
 reply. Suggestions are additive and optional in the contract, are not stored as
-facts, and are not persisted in conversation history. The chat surface that
-renders them remains task T7 behind explicit UI design approval.
+facts, and are not persisted in conversation history.
+
+The shared chat surface renders up to four suggestions below the latest
+assistant message bubble, aligned to its left edge, as wrapping pill chips that
+reuse the existing composer chip language (rounded pill, `surface2` fill,
+border, 12 px semibold text, minimum 30 px height, 8 px gap). Suggestions are
+shown only for the latest assistant message and disappear once the next user
+turn starts; tapping a chip sends its `query` directly through the normal chat
+send flow, chips are disabled while a turn is pending, and long labels wrap
+within the chat width. The accessible group label is localized as
+`Sugerencias` / `Suggestions` in the shared i18n dictionary. The shared
+components live in `packages/ui/src/support-chat/components/` and are rendered
+by `SupportChatConversation` on web, tablet and native; restored history does
+not show suggestions because they are not persisted. UI unit tests cover the
+hook mapping, rendered labels, selection, latest-message visibility and pending
+state, and web e2e coverage exercises the flow at mobile and desktop viewports.
 
 ### Semantic catalog retrieval (implemented)
 

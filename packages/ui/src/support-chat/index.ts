@@ -16,6 +16,7 @@ export {
 export type {
   ChatLink,
   ChatMessage,
+  ChatSuggestion,
   SupportChatController,
   SupportChatHistory,
   SupportChatHistoryInput,

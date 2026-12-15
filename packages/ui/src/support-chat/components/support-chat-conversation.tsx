@@ -10,6 +10,8 @@ import { scrollChatToEnd } from "@aqui-suena/ui/support-chat/components/support-
 import { parseSupportMessageBlocks } from "@aqui-suena/ui/support-chat/components/support-message-blocks";
 import { SupportMessageText } from "@aqui-suena/ui/support-chat/components/support-message-text";
 import { SupportMoreCard } from "@aqui-suena/ui/support-chat/components/support-more-card";
+import { SupportReplySuggestions } from "@aqui-suena/ui/support-chat/components/support-reply-suggestions";
+import { SupportSuggestionButton } from "@aqui-suena/ui/support-chat/components/support-suggestion-button";
 import type { SupportCredentialStore } from "@aqui-suena/ui/support-chat/credential-store";
 import type {
   ChatLink,
@@ -21,7 +23,7 @@ import type {
 } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
 import { useSupportChat } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
 import { supportSuggestionChips } from "@aqui-suena/ui/support-chat/suggestions";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import {
   Button,
   type GetRef,
@@ -402,25 +404,12 @@ export function SupportChatConversation({
   }, [messages.length, pending, error]);
 
   const chips = supportSuggestionChips(dictionary).map((suggestion, index) => (
-    <Button
+    <SupportSuggestionButton
       key={`${suggestion.label}-${index}`}
       testID={`support-chat-suggestion-${index}`}
-      type="button"
-      height={30}
-      minH={30}
-      py={0}
-      px={10}
-      shrink={0}
-      bg="surface2"
-      borderWidth={1}
-      borderColor="borderColor"
-      rounded={999}
+      label={suggestion.label}
       onPress={() => sendSuggestion(suggestion.prompt)}
-    >
-      <Text color="text" fontSize={12} fontWeight="600">
-        {suggestion.label}
-      </Text>
-    </Button>
+    />
   ));
 
   const kindLabels: Record<ChatLink["kind"], string> = {
@@ -547,15 +536,31 @@ export function SupportChatConversation({
           {...(isWeb ? {} : nativeScrollbar.handlers)}
         >
           <YStack gap={10} pb={8}>
-            {messages.map((message) => (
-              <SupportMessageBubble
-                key={message.id}
-                message={message}
-                dictionary={dictionary}
-                kindLabels={kindLabels}
-                onOpenLink={onOpenLink}
-              />
-            ))}
+            {messages.map((message, index) => {
+              const suggestions =
+                index === messages.length - 1 && message.role === "assistant"
+                  ? (message.suggestions ?? [])
+                  : [];
+
+              return (
+                <Fragment key={message.id}>
+                  <SupportMessageBubble
+                    message={message}
+                    dictionary={dictionary}
+                    kindLabels={kindLabels}
+                    onOpenLink={onOpenLink}
+                  />
+                  {suggestions.length > 0 ? (
+                    <SupportReplySuggestions
+                      suggestions={suggestions}
+                      label={dictionary.assistantSuggestionsLabel}
+                      disabled={pending}
+                      onSelect={sendSuggestion}
+                    />
+                  ) : null}
+                </Fragment>
+              );
+            })}
             {pending ? (
               <XStack
                 testID="support-chat-pending"

@@ -7,6 +7,7 @@ import type {
 import { useEffect, useRef, useState } from "react";
 
 export type ChatLink = SupportChatResult["links"][number];
+export type ChatSuggestion = NonNullable<SupportChatResult["suggestions"]>[number];
 
 export type SupportChatImage = {
   readonly mime: "image/jpeg" | "image/png" | "image/webp";
@@ -18,6 +19,7 @@ export type ChatMessage = {
   readonly role: "assistant" | "user";
   readonly text: string;
   readonly links: readonly ChatLink[];
+  readonly suggestions?: readonly ChatSuggestion[];
   readonly hasImage: boolean;
 };
 
@@ -253,6 +255,9 @@ export function useSupportChat({
           role: "assistant",
           text: result.reply,
           links: result.links,
+          ...(result.suggestions === undefined || result.suggestions.length === 0
+            ? {}
+            : { suggestions: result.suggestions }),
           hasImage: false,
         },
       ]);

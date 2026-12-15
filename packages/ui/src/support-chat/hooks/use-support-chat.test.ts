@@ -327,4 +327,34 @@ describe("useSupportChat conversation context", () => {
     expect(send).toHaveBeenCalledWith({ message: "hola", locale: "es" });
     expect(result.current.messages.at(-1)).toMatchObject({ role: "assistant", text: "respuesta" });
   });
+
+  it("keeps low-confidence suggestions on the assistant message", async () => {
+    const suggestions = [
+      {
+        kind: "corrected_query" as const,
+        label: '¿Quisiste decir "chocolate"?',
+        query: "postres de chocolate",
+      },
+      { kind: "category" as const, label: "Buscar postres", query: "postres" },
+    ];
+
+    const send = vi.fn(async () =>
+      reply({
+        reply: "No encontré negocios que vendan postres de chocolatte.",
+        fallback: true,
+        suggestions,
+      }),
+    );
+
+    const { result } = render({ send });
+
+    await act(async () => {
+      await result.current.sendMessage("postres de chocolatte");
+    });
+
+    expect(result.current.messages.at(-1)).toMatchObject({
+      role: "assistant",
+      suggestions,
+    });
+  });
 });
