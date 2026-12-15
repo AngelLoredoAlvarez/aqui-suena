@@ -121,6 +121,27 @@ describe("createWorkerCore", () => {
     expect(core.aiBudget).toBeUndefined();
   });
 
+  it("wires semantic catalog retrieval and backfill when AI and budget are configured", () => {
+    const core = createWorkerCore(env({ AI: {} as never, ...AI_BUDGET_VARS }));
+
+    expect(core.catalogRetriever).toBeDefined();
+    expect(core.catalogBackfill).toBeDefined();
+  });
+
+  it("omits semantic catalog retrieval and backfill without AI", () => {
+    const withoutAi = createWorkerCore(env());
+
+    expect(withoutAi.catalogRetriever).toBeUndefined();
+    expect(withoutAi.catalogBackfill).toBeUndefined();
+
+    const disabled = createWorkerCore(
+      env({ AI: {} as never, ...AI_BUDGET_VARS, AI_ENABLED: "false" }),
+    );
+
+    expect(disabled.catalogRetriever).toBeUndefined();
+    expect(disabled.catalogBackfill).toBeUndefined();
+  });
+
   it("reads the media context flag from the environment fallback", async () => {
     const core = createWorkerCore(env({ MEDIA_CONTEXT_ENABLED: "true" }));
 

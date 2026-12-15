@@ -43,8 +43,13 @@ deferred). The session-aware conversation history is implemented behind the
 bounded role-message context, follow-up retrieval, history restore and
 retention. Reply formatting (paragraphs, bullets and
 Markdown removal) is specified in
-`docs/specs/SPEC-support-reply-formatting.md` (implemented). This document remains
-the source for the agreed scope and its architectural constraints.
+`docs/specs/SPEC-support-reply-formatting.md` (implemented). Optional semantic
+catalog retrieval is implemented: visible products and businesses are embedded
+in D1 (`support_catalog_embeddings`, migration
+`0024_support_catalog_embeddings.sql`) and can select structured product or
+business candidates and filters for product and dining questions while lexical
+retrieval remains the default and fallback. This document remains the source for
+the agreed scope and its architectural constraints.
 
 ## Goal
 
@@ -325,6 +330,42 @@ only; the UI renders the business-list items as cards with the business details.
 A product search failure or zero matches returns the deterministic no-results
 sentence. The same product query still limits the plan-priority highlighted
 block to paid businesses that sell the queried product or category.
+
+### Semantic catalog retrieval (implemented)
+
+`packages/api/src/domain/support/catalog/` defines the optional semantic catalog
+retrieval path. `SupportCatalogEntryDocuments` embeds visible businesses (name,
+category and classification alternatives, service names and descriptions) and
+each visible product (business name, category, product name and description)
+using the shared 768-dimension `embeddinggemma-2` embedding port and the existing
+budgeted embedding adapter. `support_catalog_embeddings` in D1 stores one
+768-value vector per `business` and `product` entry with its document,
+embedding model and content hash; hidden businesses cascade and deleted products
+are excluded by the candidate query join.
+
+`RetrieveSupportCatalog` uses a bounded candidate pool (default cap 200, ordered
+deterministically) filtered by the active embedding model and optional entry
+kind. It scores each candidate as `0.6 * max(0, cosine) + 0.4 * keyword
+coverage` where coverage is the fraction of capped query terms present in the
+stored document, drops scores below 0.3, caps results at 5 and breaks ties by
+kind and target id. `support.chat` only uses matches as candidate or business-id
+filters: product matches are resolved with `listVisibleByIds` from structured
+D1 product rows and directory matches are filtered by business id, so names,
+prices, hours and addresses still come from D1 and the deterministic renderers.
+The path only runs when the lexical product or directory search has no match
+(including dining questions without a product query); hidden businesses never
+appear in retrieval or structured reads.
+
+Semantic catalog retrieval is optional and degrades safely: it is composed only
+when the AI binding and budget are configured, query embedding failures degrade
+to keyword-only scoring, candidate read failures return no matches, product
+lookup failures are logged and the lexical path answers, and an exhausted AI
+budget never crashes the chat. Content or embedding-model changes invalidate
+stored vectors through the synced product, service and business repositories and
+the embedding-model filter in retrieval. `POST /admin/backfill-support-catalog`
+(token-guarded) re-embeds missing, changed or old-model entries in bounded
+cursor-paginated batches of visible businesses (default 10, max 25), saves
+partial progress on budget exhaustion and removes stale entries.
 
 ### Directory and open-now answers (implemented)
 

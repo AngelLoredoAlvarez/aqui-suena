@@ -272,6 +272,16 @@ export function isDirectoryListingQuestion(message: string): boolean {
   return LISTING_PATTERNS.some((pattern) => pattern.test(text));
 }
 
+export function isDiningQuestion(message: string): boolean {
+  const text = fold(message);
+
+  if (APP_CONTEXT.test(text) && !BUSINESS_CONTEXT.test(text)) {
+    return false;
+  }
+
+  return DINING_PATTERNS.some((pattern) => pattern.test(text));
+}
+
 export function isDirectoryOrHoursQuestion(message: string): boolean {
   const text = fold(message);
 

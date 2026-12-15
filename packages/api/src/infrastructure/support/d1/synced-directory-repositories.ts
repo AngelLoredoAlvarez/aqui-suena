@@ -24,10 +24,15 @@ import type { D1SupportVocabularyIndex } from "@aqui-suena/api/infrastructure/su
 
 type VocabularySync = Pick<D1SupportVocabularyIndex, "syncBusiness">;
 
+type CatalogInvalidation = {
+  removeBusiness(businessId: string): Promise<void>;
+};
+
 export class SyncedProductRepository implements ProductRepository {
   constructor(
     private readonly inner: ProductRepository,
     private readonly vocabulary: VocabularySync,
+    private readonly catalog?: CatalogInvalidation,
   ) {}
 
   getById(id: string): Promise<Product | null> {
@@ -46,6 +51,7 @@ export class SyncedProductRepository implements ProductRepository {
     const product = await this.inner.create(input);
 
     await this.vocabulary.syncBusiness(product.businessId);
+    await this.invalidateCatalog(product.businessId);
 
     return product;
   }
@@ -55,6 +61,7 @@ export class SyncedProductRepository implements ProductRepository {
 
     if (updated !== null) {
       await this.vocabulary.syncBusiness(updated.businessId);
+      await this.invalidateCatalog(updated.businessId);
     }
 
     return updated;
@@ -66,9 +73,16 @@ export class SyncedProductRepository implements ProductRepository {
 
     if (deleted && current !== null) {
       await this.vocabulary.syncBusiness(current.businessId);
+      await this.invalidateCatalog(current.businessId);
     }
 
     return deleted;
+  }
+
+  private async invalidateCatalog(businessId: string): Promise<void> {
+    if (this.catalog !== undefined) {
+      await this.catalog.removeBusiness(businessId);
+    }
   }
 }
 
@@ -76,6 +90,7 @@ class SyncedServiceRepositoryBase {
   constructor(
     private readonly inner: ServiceRepository,
     private readonly vocabulary: VocabularySync,
+    private readonly catalog?: CatalogInvalidation,
   ) {}
 
   getById(id: string): Promise<Service | null> {
@@ -94,6 +109,7 @@ class SyncedServiceRepositoryBase {
     const service = await this.inner.create(input);
 
     await this.vocabulary.syncBusiness(service.businessId);
+    await this.invalidateCatalog(service.businessId);
 
     return service;
   }
@@ -103,6 +119,7 @@ class SyncedServiceRepositoryBase {
 
     if (updated !== null) {
       await this.vocabulary.syncBusiness(updated.businessId);
+      await this.invalidateCatalog(updated.businessId);
     }
 
     return updated;
@@ -114,9 +131,16 @@ class SyncedServiceRepositoryBase {
 
     if (deleted && current !== null) {
       await this.vocabulary.syncBusiness(current.businessId);
+      await this.invalidateCatalog(current.businessId);
     }
 
     return deleted;
+  }
+
+  private async invalidateCatalog(businessId: string): Promise<void> {
+    if (this.catalog !== undefined) {
+      await this.catalog.removeBusiness(businessId);
+    }
   }
 }
 
@@ -128,6 +152,7 @@ export class SyncedBusinessRepository implements BusinessRepository {
   constructor(
     private readonly inner: BusinessRepository,
     private readonly vocabulary: VocabularySync,
+    private readonly catalog?: CatalogInvalidation,
   ) {}
 
   list(input: ListBusinessesInput) {
@@ -158,6 +183,7 @@ export class SyncedBusinessRepository implements BusinessRepository {
     const business = await this.inner.create(input);
 
     await this.vocabulary.syncBusiness(business.id);
+    await this.invalidateCatalog(business.id);
 
     return business;
   }
@@ -167,6 +193,7 @@ export class SyncedBusinessRepository implements BusinessRepository {
 
     if (updated !== null) {
       await this.vocabulary.syncBusiness(updated.id);
+      await this.invalidateCatalog(updated.id);
     }
 
     return updated;
@@ -177,6 +204,7 @@ export class SyncedBusinessRepository implements BusinessRepository {
 
     if (deleted) {
       await this.vocabulary.syncBusiness(id);
+      await this.invalidateCatalog(id);
     }
 
     return deleted;
@@ -188,6 +216,7 @@ export class SyncedBusinessRepository implements BusinessRepository {
 
     for (const business of businesses) {
       await this.vocabulary.syncBusiness(business.id);
+      await this.invalidateCatalog(business.id);
     }
 
     return deleted;
@@ -195,5 +224,11 @@ export class SyncedBusinessRepository implements BusinessRepository {
 
   listExpired(now: Date): Promise<Business[]> {
     return this.inner.listExpired(now);
+  }
+
+  private async invalidateCatalog(businessId: string): Promise<void> {
+    if (this.catalog !== undefined) {
+      await this.catalog.removeBusiness(businessId);
+    }
   }
 }

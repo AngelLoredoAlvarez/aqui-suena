@@ -1,6 +1,6 @@
 import { accounts } from "@aqui-suena/db/schema/accounts";
 import { businesses } from "@aqui-suena/db/schema/directory";
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { blob, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const supportConversations = sqliteTable(
   "support_conversations",
@@ -112,5 +112,28 @@ export const supportProductGroupTerms = sqliteTable(
   (table) => [
     primaryKey({ columns: [table.groupName, table.kind, table.term] }),
     index("support_product_group_terms_group_idx").on(table.groupName),
+  ],
+);
+
+export const supportCatalogEmbeddings = sqliteTable(
+  "support_catalog_embeddings",
+  {
+    kind: text("kind", { enum: ["product", "business"] }).notNull(),
+    targetId: text("target_id").notNull(),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    document: text("document").notNull(),
+    embedding: blob("embedding").notNull(),
+    embeddingModel: text("embedding_model").notNull(),
+    contentHash: text("content_hash").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [
+    primaryKey({ columns: [table.kind, table.targetId] }),
+    index("support_catalog_embeddings_business_idx").on(table.businessId),
+    index("support_catalog_embeddings_lookup_idx").on(table.embeddingModel, table.kind),
   ],
 );

@@ -162,6 +162,13 @@
       "when": 1797285759254,
       "tag": "0023_support_vocabulary_index",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1797354365855,
+      "tag": "0024_support_catalog_embeddings",
+      "breakpoints": true
     }
   ]
 }

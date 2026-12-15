@@ -36,6 +36,8 @@ function fakeCore(overrides: Partial<WorkerCore> = {}): WorkerCore {
     mediaBackfill: undefined,
     mediaReingest: undefined,
     mediaInsightRetriever: undefined,
+    catalogRetriever: undefined,
+    catalogBackfill: undefined,
     describeMediaImage: undefined,
     answerImage: undefined,
     contentReports: new InMemoryContentReports(),

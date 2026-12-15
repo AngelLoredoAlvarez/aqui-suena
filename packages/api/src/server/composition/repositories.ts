@@ -28,6 +28,7 @@ import { InMemoryProductRepository } from "@aqui-suena/api/infrastructure/memory
 import { InMemoryServiceRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-service-repository";
 import { InMemoryWorkEntryRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-work-entry-repository";
 import { InMemoryMediaRepository } from "@aqui-suena/api/infrastructure/memory/media/in-memory-media-repository";
+import { D1SupportCatalogEmbeddings } from "@aqui-suena/api/infrastructure/support/d1/d1-support-catalog-embeddings";
 import { D1SupportVocabularyIndex } from "@aqui-suena/api/infrastructure/support/d1/d1-support-vocabulary-index";
 import {
   SyncedBusinessRepository,
@@ -75,11 +76,12 @@ export function createInMemoryRepositories(): DirectoryRepositories {
  */
 export function createD1Repositories(db: D1Database): DirectoryRepositories {
   const vocabulary = new D1SupportVocabularyIndex(db);
+  const catalog = new D1SupportCatalogEmbeddings(db);
 
   return {
-    business: new SyncedBusinessRepository(new D1BusinessRepository(db), vocabulary),
-    service: new SyncedServiceRepository(new D1ServiceRepository(db), vocabulary),
-    product: new SyncedProductRepository(new D1ProductRepository(db), vocabulary),
+    business: new SyncedBusinessRepository(new D1BusinessRepository(db), vocabulary, catalog),
+    service: new SyncedServiceRepository(new D1ServiceRepository(db), vocabulary, catalog),
+    product: new SyncedProductRepository(new D1ProductRepository(db), vocabulary, catalog),
     photo: new D1PhotoRepository(db),
     workEntry: new D1WorkEntryRepository(db),
     flyer: new D1FlyerRepository(db),

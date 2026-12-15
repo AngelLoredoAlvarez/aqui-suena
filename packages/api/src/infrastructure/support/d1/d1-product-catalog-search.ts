@@ -4,6 +4,7 @@ import type {
   VisibleProduct,
 } from "@aqui-suena/api/domain/support/answer/product-catalog";
 import {
+  PRODUCT_CATALOG_LOOKUP_LIMIT,
   PRODUCT_CATALOG_PRICE_SEARCH_LIMIT,
   PRODUCT_CATALOG_SCAN_LIMIT,
   PRODUCT_CATALOG_SEARCH_LIMIT,
@@ -35,6 +36,13 @@ const SEARCH_SQL = `SELECT p.id, p.business_id, b.account_id, p.name, p.descript
   WHERE b.hidden_at IS NULL
   ORDER BY b.name COLLATE NOCASE, p.name COLLATE NOCASE, p.id
   LIMIT ?`;
+
+const LOOKUP_SQL = `SELECT p.id, p.business_id, b.account_id, p.name, p.description, p.price,
+  b.name AS business_name, b.category, b.address, b.phone
+  FROM products p
+  JOIN businesses b ON b.id = p.business_id
+  WHERE b.hidden_at IS NULL AND p.id IN (%s)
+  ORDER BY b.name COLLATE NOCASE, p.name COLLATE NOCASE, p.id`;
 
 const LIVE_SERVICES_SQL = `SELECT s.name AS service_name, s.description AS service_description
   FROM services s
@@ -123,6 +131,23 @@ export class D1ProductCatalogSearch implements ProductCatalogSearch, SupportVoca
     });
 
     return selectProductsByBusinessQuery(candidates, effectiveQuery, bounded);
+  }
+
+  async listVisibleByIds(ids: readonly string[]): Promise<VisibleProduct[]> {
+    if (ids.length === 0 || ids.length > PRODUCT_CATALOG_LOOKUP_LIMIT) {
+      return [];
+    }
+
+    const unique = [...new Set(ids)];
+
+    const placeholders = unique.map(() => "?").join(", ");
+
+    const result = await this.db
+      .prepare(LOOKUP_SQL.replace("%s", placeholders))
+      .bind(...unique)
+      .all();
+
+    return (result.results as ProductRow[]).map((row) => this.mapRow(row));
   }
 
   async load(): Promise<SupportVocabulary> {

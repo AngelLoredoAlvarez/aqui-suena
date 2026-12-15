@@ -20,6 +20,7 @@ import {
   stations,
   subscriptionReminders,
   subscriptions,
+  supportCatalogEmbeddings,
   supportConversations,
   supportMessages,
   workEntries,
@@ -95,6 +96,41 @@ describe("support conversations", () => {
       "conversation_id",
       "created_at",
     ]);
+  });
+});
+
+describe("support catalog embeddings", () => {
+  it("stores one embedding per catalog entry and cascades with the business", () => {
+    expect(columnNames(supportCatalogEmbeddings)).toEqual([
+      "kind",
+      "target_id",
+      "business_id",
+      "document",
+      "embedding",
+      "embedding_model",
+      "content_hash",
+      "updated_at",
+    ]);
+
+    const [primaryKey] = getTableConfig(supportCatalogEmbeddings).primaryKeys;
+
+    expect(primaryKey?.columns.map((column) => column.name)).toEqual(["kind", "target_id"]);
+
+    const businessReference = getTableConfig(supportCatalogEmbeddings).foreignKeys.find(
+      (foreignKey) => foreignKey.reference().foreignTable === businesses,
+    );
+
+    expect(businessReference?.onDelete).toBe("cascade");
+    expect(columnByName(supportCatalogEmbeddings, "embedding")?.notNull).toBe(true);
+  });
+
+  it("indexes lookup by business and by model plus kind", () => {
+    expect(
+      indexColumns(supportCatalogEmbeddings, "support_catalog_embeddings_business_idx"),
+    ).toEqual(["business_id"]);
+    expect(indexColumns(supportCatalogEmbeddings, "support_catalog_embeddings_lookup_idx")).toEqual(
+      ["embedding_model", "kind"],
+    );
   });
 });
 
