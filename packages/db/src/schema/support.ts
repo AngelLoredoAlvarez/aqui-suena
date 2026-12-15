@@ -1,6 +1,6 @@
 import { accounts } from "@aqui-suena/db/schema/accounts";
 import { businesses } from "@aqui-suena/db/schema/directory";
-import { blob, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { blob, index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const supportConversations = sqliteTable(
   "support_conversations",
@@ -112,6 +112,65 @@ export const supportProductGroupTerms = sqliteTable(
   (table) => [
     primaryKey({ columns: [table.groupName, table.kind, table.term] }),
     index("support_product_group_terms_group_idx").on(table.groupName),
+  ],
+);
+
+export const supportFeedbackEvents = sqliteTable(
+  "support_feedback_events",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind", { enum: ["unresolved", "accepted_correction"] }).notNull(),
+    variant: text("variant").notNull(),
+    canonical: text("canonical").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("support_feedback_events_pair_idx").on(table.variant, table.canonical, table.kind),
+    index("support_feedback_events_expires_idx").on(table.expiresAt),
+  ],
+);
+
+export const supportSuggestionOffers = sqliteTable(
+  "support_suggestion_offers",
+  {
+    id: text("id").primaryKey(),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => supportConversations.id, { onDelete: "cascade" }),
+    variant: text("variant").notNull(),
+    canonical: text("canonical").notNull(),
+    query: text("query").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("support_suggestion_offers_conversation_idx").on(table.conversationId),
+    index("support_suggestion_offers_expires_idx").on(table.expiresAt),
+  ],
+);
+
+export const supportLearnedVariants = sqliteTable(
+  "support_learned_variants",
+  {
+    variant: text("variant").primaryKey(),
+    canonical: text("canonical").notNull(),
+    frequency: integer("frequency").notNull(),
+    acceptedCount: integer("accepted_count").notNull(),
+    confidence: real("confidence").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("support_learned_variants_canonical_idx").on(table.canonical),
+    index("support_learned_variants_updated_idx").on(table.updatedAt),
+    index("support_learned_variants_expires_idx").on(table.expiresAt),
   ],
 );
 

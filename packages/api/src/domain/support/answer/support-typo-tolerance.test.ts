@@ -80,6 +80,26 @@ describe("support vocabulary", () => {
     expect(correctTermWithVocabulary("fideos", vocabulary)).toBeNull();
   });
 
+  it("applies learned variants only when the canonical term is still visible", () => {
+    const withChocolate = buildSupportVocabulary({
+      productNames: ["Chocolate", "Hamburguesa clásica"],
+      categoryNames: [],
+      businessNames: [],
+    });
+
+    const learned = {
+      ...withChocolate,
+      variants: new Map([
+        ["cocoa", "chocolate"],
+        ["tortilla", "focaccia"],
+      ]),
+    };
+
+    expect(correctTermWithVocabulary("cocoa", learned)).toBe("chocolate");
+    expect(correctTermWithVocabulary("tortilla", learned)).toBeNull();
+    expect(correctTermWithVocabulary("Cocoa", learned)).toBe("chocolate");
+  });
+
   it("indexes product and service descriptions with phonetic metadata", () => {
     const input = {
       productNames: ["Especial de la casa"],

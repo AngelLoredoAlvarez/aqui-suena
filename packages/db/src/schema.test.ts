@@ -22,7 +22,10 @@ import {
   subscriptions,
   supportCatalogEmbeddings,
   supportConversations,
+  supportFeedbackEvents,
+  supportLearnedVariants,
   supportMessages,
+  supportSuggestionOffers,
   workEntries,
 } from "@aqui-suena/db/schema";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
@@ -95,6 +98,77 @@ describe("support conversations", () => {
     expect(indexColumns(supportMessages, "support_messages_conversation_created_idx")).toEqual([
       "conversation_id",
       "created_at",
+    ]);
+  });
+});
+
+describe("support feedback and learned variants", () => {
+  it("stores bounded feedback events with pair and expiry indexes", () => {
+    expect(columnNames(supportFeedbackEvents)).toEqual([
+      "id",
+      "kind",
+      "variant",
+      "canonical",
+      "created_at",
+      "expires_at",
+    ]);
+    expect(indexColumns(supportFeedbackEvents, "support_feedback_events_pair_idx")).toEqual([
+      "variant",
+      "canonical",
+      "kind",
+    ]);
+    expect(indexColumns(supportFeedbackEvents, "support_feedback_events_expires_idx")).toEqual([
+      "expires_at",
+    ]);
+    expect(columnByName(supportFeedbackEvents, "expires_at")?.notNull).toBe(true);
+  });
+
+  it("scopes pending suggestion offers to conversations and expiry", () => {
+    expect(columnNames(supportSuggestionOffers)).toEqual([
+      "id",
+      "conversation_id",
+      "variant",
+      "canonical",
+      "query",
+      "created_at",
+      "expires_at",
+    ]);
+    expect(
+      indexColumns(supportSuggestionOffers, "support_suggestion_offers_conversation_idx"),
+    ).toEqual(["conversation_id"]);
+    expect(indexColumns(supportSuggestionOffers, "support_suggestion_offers_expires_idx")).toEqual([
+      "expires_at",
+    ]);
+
+    const conversationReference = getTableConfig(supportSuggestionOffers).foreignKeys.find(
+      (foreignKey) => foreignKey.reference().foreignTable === supportConversations,
+    );
+
+    expect(conversationReference?.onDelete).toBe("cascade");
+  });
+
+  it("keys learned variants by variant and keeps confidence and stale indexes", () => {
+    expect(columnNames(supportLearnedVariants)).toEqual([
+      "variant",
+      "canonical",
+      "frequency",
+      "accepted_count",
+      "confidence",
+      "updated_at",
+      "expires_at",
+    ]);
+
+    expect(columnByName(supportLearnedVariants, "variant")?.primary).toBe(true);
+    expect(columnByName(supportLearnedVariants, "confidence")?.notNull).toBe(true);
+    expect(columnByName(supportLearnedVariants, "expires_at")?.notNull).toBe(true);
+    expect(indexColumns(supportLearnedVariants, "support_learned_variants_canonical_idx")).toEqual([
+      "canonical",
+    ]);
+    expect(indexColumns(supportLearnedVariants, "support_learned_variants_updated_idx")).toEqual([
+      "updated_at",
+    ]);
+    expect(indexColumns(supportLearnedVariants, "support_learned_variants_expires_idx")).toEqual([
+      "expires_at",
     ]);
   });
 });

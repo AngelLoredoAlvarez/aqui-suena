@@ -35,4 +35,18 @@ describe("EnvFeatureFlags", () => {
 
     expect(await flags.isEnabled("supportAssistant")).toBe(false);
   });
+
+  it("keeps the learned-variant lexicon off by default", async () => {
+    for (const value of [undefined, "", "TRUE", "1", "yes", "false"]) {
+      const flags = new EnvFeatureFlags({ SUPPORT_LEARNED_VARIANTS_ENABLED: value });
+
+      expect(await flags.isEnabled("supportLearnedVariants")).toBe(false);
+    }
+
+    expect(
+      await new EnvFeatureFlags({ SUPPORT_LEARNED_VARIANTS_ENABLED: "true" }).isEnabled(
+        "supportLearnedVariants",
+      ),
+    ).toBe(true);
+  });
 });

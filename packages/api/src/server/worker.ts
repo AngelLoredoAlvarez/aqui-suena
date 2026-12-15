@@ -16,6 +16,7 @@ import { MEDIA_SWEEP_CRON, runMediaMaintenance } from "@aqui-suena/api/server/jo
 import { runPaymentSweeps } from "@aqui-suena/api/server/jobs/payment-sweeps";
 import { runRenewalReminders } from "@aqui-suena/api/server/jobs/renewal-reminders";
 import { runSupportConversationCleanup } from "@aqui-suena/api/server/jobs/support-conversation-cleanup";
+import { runSupportFeedbackMaintenance } from "@aqui-suena/api/server/jobs/support-feedback-maintenance";
 import type { WorkerEnv } from "@aqui-suena/api/server/worker-env";
 
 export type { WorkerEnv } from "@aqui-suena/api/server/worker-env";
@@ -73,6 +74,8 @@ async function handleScheduled(controller: ScheduledController, env: WorkerEnv):
   }
 
   await runSupportConversationCleanup(env);
+
+  await runSupportFeedbackMaintenance(env);
 }
 
 async function handleFetch(

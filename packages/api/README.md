@@ -328,6 +328,42 @@ renders the latest assistant message's suggestions as wrapping chips, sends the
 selected `query` through the normal chat flow and hides them on the next turn;
 restored history does not include suggestions.
 
+## Learned-variant lexicon
+
+`src/domain/support/lexicon/` implements the optional D1-only feedback loop
+that learns frequent accepted corrections without AI calls or AI budget usage.
+When a low-confidence reply carries suggestions, `SupportChat` records
+normalized bounded `(variant, canonical)` pairs in
+`support_feedback_events` and, for server-persisted conversations, stores the
+offered suggestion queries in `support_suggestion_offers`. When the next turn
+of the same conversation sends an offered query, an `accepted_correction` event
+is recorded and the pending offers are cleared; the raw message, account id and
+IP address are never stored in feedback rows. Blocked, off-topic and failed
+turns still produce no suggestions and therefore no feedback.
+
+The 15-minute worker cron calls `support-feedback-maintenance`, which groups
+unexpired events by pair and promotes a variant into `support_learned_variants`
+only when the provisional policy is met: minimum frequency `3`, acceptance
+confidence `0.6` (`accepted / unresolved`), a visible canonical term, no known
+catalog term as the variant and no ambiguous tie for the same variant. Learned
+variants are bounded to `500` rows (oldest trimmed first). Events and pending
+offers expire after `24` hours, learned variants after `30` days without a
+refresh, and the same job always deletes expired rows. Read paths merge learned
+variants into `SupportVocabulary.variants` only after checking the canonical
+term against the current visible vocabulary, so hidden or deleted businesses
+are excluded; `correctTermWithVocabulary` and `D1ProductCatalogSearch` apply
+them in deterministic product correction. Migration
+`0025_support_learned_variants.sql` adds the three tables.
+
+The feature is gated by the `supportLearnedVariants` Flagship flag with
+`SUPPORT_LEARNED_VARIANTS_ENABLED` as the fail-closed environment fallback. It
+defaults to `false` in code and is set to `false` in both `wrangler.toml`
+environments until the thresholds and privacy review are approved. With the
+flag off no feedback is recorded, no learned rows are read during correction
+and no variants are promoted, while expired-row cleanup still runs. Pending
+offer correlation requires persisted conversations; stateless low-confidence
+turns only contribute unresolved events.
+
 ## Support chatbot retrieval (Vectorize) and AI Gateway
 
 The `support.chat` router builds its plan-catalog context through the

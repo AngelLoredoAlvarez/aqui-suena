@@ -43,12 +43,33 @@ function ids() {
   };
 }
 
+type FeedbackCalls = {
+  lowConfidence: {
+    message: string;
+    suggestions: readonly unknown[];
+    conversationId?: string;
+  }[];
+  accepted: { conversationId: string; message: string }[];
+};
+
+function feedbackRecorder(calls: FeedbackCalls) {
+  return {
+    async recordLowConfidence(input: FeedbackCalls["lowConfidence"][number]) {
+      calls.lowConfidence.push(input);
+    },
+    async recordAccepted(input: FeedbackCalls["accepted"][number]) {
+      calls.accepted.push(input);
+    },
+  };
+}
+
 async function chat(
   repository: SupportConversationRepository,
   overrides: {
     enabled?: boolean;
     answer?: ReturnType<typeof answerer>;
     onError?: (m: string, e: unknown) => void;
+    feedback?: ReturnType<typeof feedbackRecorder>;
   } = {},
 ) {
   const answer = overrides.answer ?? answerer();
@@ -63,6 +84,7 @@ async function chat(
     createToken: () => "fixed-token-value",
     hashToken: (token) => hashConversationToken(token),
     retentionSeconds: TTL,
+    ...(overrides.feedback === undefined ? {} : { feedback: overrides.feedback }),
     onError: overrides.onError,
   });
 
@@ -319,6 +341,132 @@ describe("SupportChat", () => {
       conversation: { id: "conv-1", token },
     });
     await expect(repository.countMessages("conv-1")).resolves.toBe(2);
+  });
+
+  it("records accepted corrections and low-confidence offers with the conversation id", async () => {
+    const repository = new InMemorySupportConversations();
+    const calls: FeedbackCalls = { lowConfidence: [], accepted: [] };
+
+    const suggestions = [
+      {
+        kind: "corrected_query" as const,
+        label: '¿Quisiste decir "hamburguesa"?',
+        query: "hoy quiero cenar hamburguesa",
+      },
+    ];
+
+    await repository.create({
+      id: "conv-1",
+      accountId: null,
+      tokenHash: await hashConversationToken("client-token-value"),
+      locale: "es",
+      createdAt: NOW,
+      expiresAt: new Date(NOW.getTime() + 60_000),
+    });
+
+    const answer = answerer({
+      reply: "No encontré negocios.",
+      fallback: true,
+      links: [],
+      suggestions,
+    });
+
+    const { useCase } = await chat(repository, {
+      answer,
+      feedback: feedbackRecorder(calls),
+    });
+
+    await useCase.execute({
+      message: "hoy quiero cenar hamburguesas",
+      locale: "es",
+      actor: {},
+      conversation: { conversationId: "conv-1", conversationToken: "client-token-value" },
+    });
+
+    expect(calls.accepted).toEqual([
+      { conversationId: "conv-1", message: "hoy quiero cenar hamburguesas" },
+    ]);
+    expect(calls.lowConfidence).toEqual([
+      {
+        message: "hoy quiero cenar hamburguesas",
+        suggestions,
+        conversationId: "conv-1",
+      },
+    ]);
+  });
+
+  it("records low-confidence suggestions for a newly created conversation", async () => {
+    const repository = new InMemorySupportConversations();
+    const calls: FeedbackCalls = { lowConfidence: [], accepted: [] };
+
+    const suggestions = [
+      {
+        kind: "corrected_query" as const,
+        label: '¿Quisiste decir "hamburguesa"?',
+        query: "hoy quiero cenar hamburguesa",
+      },
+    ];
+
+    const answer = answerer({
+      reply: "No encontré negocios.",
+      fallback: true,
+      links: [],
+      suggestions,
+    });
+
+    const { useCase } = await chat(repository, {
+      answer,
+      feedback: feedbackRecorder(calls),
+    });
+
+    const result = await useCase.execute({
+      message: "hoy quiero cenar hamburguesas",
+      locale: "es",
+      actor: {},
+    });
+
+    expect(calls.accepted).toEqual([]);
+    expect(calls.lowConfidence).toEqual([
+      {
+        message: "hoy quiero cenar hamburguesas",
+        suggestions,
+        conversationId: "id-1",
+      },
+    ]);
+    expect(result).toMatchObject({ status: "ok", conversation: { id: "id-1" } });
+  });
+
+  it("records stateless low-confidence suggestions without a conversation", async () => {
+    const repository = new InMemorySupportConversations();
+    const calls: FeedbackCalls = { lowConfidence: [], accepted: [] };
+
+    const suggestions = [
+      {
+        kind: "corrected_query" as const,
+        label: '¿Quisiste decir "hamburguesa"?',
+        query: "hoy quiero cenar hamburguesa",
+      },
+    ];
+
+    const answer = answerer({
+      reply: "No encontré negocios.",
+      fallback: true,
+      links: [],
+      suggestions,
+    });
+
+    const { useCase } = await chat(repository, {
+      enabled: false,
+      answer,
+      feedback: feedbackRecorder(calls),
+    });
+
+    await useCase.execute({ message: "hoy quiero cenar hamburguesas", locale: "es", actor: {} });
+
+    expect(calls.accepted).toEqual([]);
+    expect(calls.lowConfidence).toEqual([
+      { message: "hoy quiero cenar hamburguesas", suggestions },
+    ]);
   });
 
   it("still returns the answer when persistence fails", async () => {

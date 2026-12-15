@@ -26,6 +26,7 @@ import { GetSupportHistory } from "@aqui-suena/api/domain/support/conversation/g
 import { SupportChat } from "@aqui-suena/api/domain/support/conversation/support-chat";
 import type { SupportConversationRepository } from "@aqui-suena/api/domain/support/conversation/support-conversation";
 import { SupportConversationAccess } from "@aqui-suena/api/domain/support/conversation/support-conversation-access";
+import { SupportFeedback } from "@aqui-suena/api/domain/support/lexicon/use-cases/support-feedback";
 import { IndexedMediaInsightsRepository } from "@aqui-suena/api/domain/support/media/indexed-media-insights-repository";
 import type { MediaInsightRetriever } from "@aqui-suena/api/domain/support/media/media-insight-retriever";
 import { AnswerImageQuery } from "@aqui-suena/api/domain/support/media/use-cases/answer-image-query";
@@ -60,6 +61,7 @@ import { D1SupportCatalogEmbeddings } from "@aqui-suena/api/infrastructure/suppo
 import { D1SupportCatalogSource } from "@aqui-suena/api/infrastructure/support/d1/d1-support-catalog-source";
 import { D1SupportCategoryGroupRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-support-category-groups";
 import { D1SupportConversations } from "@aqui-suena/api/infrastructure/support/d1/d1-support-conversations";
+import { D1SupportFeedbackRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-support-feedback";
 import { D1SupportScopeMetrics } from "@aqui-suena/api/infrastructure/support/d1/d1-support-scope-metrics";
 import {
   OpenAiImageModeration,
@@ -398,7 +400,20 @@ export function createWorkerApp(
 
   const supportCategoryGroups = new D1SupportCategoryGroupRepository(env.aqui_suena_db);
 
-  const productCatalogSearch = new D1ProductCatalogSearch(env.aqui_suena_db, supportCategoryGroups);
+  const supportFeedbackRepository = new D1SupportFeedbackRepository(env.aqui_suena_db);
+
+  const productCatalogSearch = new D1ProductCatalogSearch(
+    env.aqui_suena_db,
+    supportCategoryGroups,
+    { learnedVariants: supportFeedbackRepository, flags: featureFlags },
+  );
+
+  const supportFeedback = new SupportFeedback({
+    repository: supportFeedbackRepository,
+    vocabulary: productCatalogSearch,
+    flags: featureFlags,
+    onError: (message, error) => console.error(message, error),
+  });
 
   const supportDirectory = new BuildDirectoryEvidence({
     directory: businessDirectoryReader,
@@ -460,6 +475,7 @@ export function createWorkerApp(
           answer: supportAnswer,
           flags: featureFlags,
           access: supportConversationAccess,
+          feedback: supportFeedback,
           onError: (message, error) => console.error(message, error),
         });
 
