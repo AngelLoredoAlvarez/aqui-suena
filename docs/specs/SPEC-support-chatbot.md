@@ -200,15 +200,24 @@ businesses, requires every specific product term in the product name or
 description, and returns a bounded deterministic list. Product terms fold
 accents and case, remove stopwords, dining wording (`desayunar`, `desayuno`,
 `almorzar`, `almuerzo`, `comer`, `cenar`, `cena`, `vamos`) and generic category
-words, and normalize simple plurals.
+words, and normalize simple plurals. Compound product requests split on
+connectors (`con`, `y`, `e`, `and`, `with`) and punctuation into segments: a
+compound query requires each segment to match at least one product, and a
+single business must cover every segment, so "comida corrida con agua fresca"
+matches a business that sells both "Comida corrida" and "Agua fresca del día"
+while "torta de milanesa" still requires both terms in one product. A generic
+category word is dropped when it stands alone ("¿Dónde hay comida?") but kept
+as a term and label word when it is adjacent to a specific term inside a
+product phrase such as "comida corrida".
 
 Matching terms and visible labels are separate: `productQuery` keeps canonical
 stems in `terms` for matching and retains the folded surface words in
 `displayTerms`. Product and directory replies render the display label, so a
 query such as "hoy quiero cenar hot cakes" renders "Estos negocios venden hot
 cakes…" and an English reply to a `hotcakes` query renders the complete word
-instead of a truncated canonical stem; queries constructed without display
-terms keep the previous label fallback.
+instead of a truncated canonical stem; compound query labels join their
+display segments with the locale conjunction ("comida corrida y agua fresca");
+queries constructed without display terms keep the previous label fallback.
 
 Product categories are modeled separately from specific terms. "Postre" and
 "postres" map to a dessert category that matches any of pastel, tarta, flan,
@@ -274,9 +283,14 @@ spelling-normalized query in the configured locale, forbids invented
 businesses, products, prices, hours, promotions and plans, and requires strict
 JSON `{"correctedQuery","productTerms","day","businessName","recommendation"}`.
 A response is accepted only when it is bounded, every product term is a known
-vocabulary term, a business name is a known visible business already referenced
-by the message, the day matches the original day, and every added token is a
-spelling correction of an original token. Prices, times, links, profanity,
+vocabulary term grounded in the original message tokens (including plural or
+spelling variants and joined/split spans), a business name is a known visible
+business already referenced by the message, the day matches the original day,
+and every added token is a spelling correction of an original token. The
+corrected product query is derived from the validated corrected query through
+the normal product-query normalization, segmentation and label extraction,
+keeping only tokens covered by the grounded product terms; raw hint terms are
+never pushed into matching terms or labels. Prices, times, links, profanity,
 digits absent from the original message and new facts reject the response.
 Malformed, unsafe, ambiguous or invalid output falls back to the original
 query. Moderation and scope run on the original message only; the rewrite is
