@@ -74,6 +74,45 @@ describe("D1ProductCatalogSearch local SQLite", () => {
     expect(results.map((result) => result.productId)).toEqual(["prod-burger"]);
   });
 
+  it("requires one business to sell every product in a compound query", async () => {
+    const { database, search } = fixture();
+
+    database.exec(`
+      INSERT INTO businesses (id, account_id, name, category, timezone, created_at, updated_at)
+      VALUES
+        ('biz-casera', 'acc-1', 'Comida Casera Riquísima', 'food', 'America/Mexico_City', 1700000000, 1700000000),
+        ('biz-agua', 'acc-1', 'Solo Agua', 'food', 'America/Mexico_City', 1700000000, 1700000000);
+      INSERT INTO products (id, business_id, name, description, price, created_at)
+      VALUES
+        ('prod-corrida', 'biz-casera', 'Comida corrida', 'Sopa, guisado, arroz y tortillas', 8500, 1700000000),
+        ('prod-agua', 'biz-casera', 'Agua fresca del día', 'Vaso de 12 oz', 2500, 1700000000),
+        ('prod-solo-agua', 'biz-agua', 'Agua fresca', 'Vaso', 2500, 1700000000);
+    `);
+
+    const results = await search.searchVisible(
+      productQuery("el viernes quiero desayunar comida corrida con agua fresca"),
+    );
+
+    expect(results.map((result) => result.productId)).toEqual(["prod-agua", "prod-corrida"]);
+  });
+
+  it("does not satisfy one product phrase by combining different products", async () => {
+    const { database, search } = fixture();
+
+    database.exec(`
+      INSERT INTO businesses (id, account_id, name, category, timezone, created_at, updated_at)
+      VALUES ('biz-combinado', 'acc-1', 'Combinado', 'food', 'America/Mexico_City', 1700000000, 1700000000);
+      INSERT INTO products (id, business_id, name, description, price, created_at)
+      VALUES
+        ('prod-torta', 'biz-combinado', 'Torta de pollo', null, 6000, 1700000000),
+        ('prod-milanesa', 'biz-combinado', 'Milanesa napolitana', null, 9000, 1700000000);
+    `);
+
+    const results = await search.searchVisible(productQuery("torta de milanesa"));
+
+    expect(results).toEqual([]);
+  });
+
   it("orders results by business and product name", async () => {
     const { database, search } = fixture();
 

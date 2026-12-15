@@ -15,9 +15,11 @@ import {
   type SupportProductCategoryGroupSource,
 } from "@aqui-suena/api/domain/support/answer/support-product-category-groups";
 import {
-  matchesProductQuery,
-  type ProductQuery,
-} from "@aqui-suena/api/domain/support/answer/support-product-query";
+  mapProductQueryTerms,
+  productQueryTerms,
+} from "@aqui-suena/api/domain/support/answer/support-product-query-correction";
+import { selectProductsByBusinessQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-matching";
+import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-model";
 import {
   buildSupportVocabulary,
   correctTermWithVocabulary,
@@ -74,6 +76,11 @@ type BusinessVocabularyRow = {
   subcategory_other?: unknown;
 };
 
+type VocabularyCorrectionState = {
+  liveVocabulary: SupportVocabulary | null;
+  indexHasEntries: boolean | null;
+};
+
 const DEFAULT_GROUPS: SupportProductCategoryGroupSource = {
   load: async () => DEFAULT_PRODUCT_CATEGORY_GROUPS,
 };
@@ -105,26 +112,17 @@ export class D1ProductCatalogSearch implements ProductCatalogSearch, SupportVoca
     const result = await this.db.prepare(SEARCH_SQL).bind(PRODUCT_CATALOG_SCAN_LIMIT).all();
     const rows = result.results as ProductRow[];
     const effectiveQuery = await this.correctQuery(query, rows);
-    const products: VisibleProduct[] = [];
-
-    for (const raw of rows) {
+    const candidates = rows.map((raw) => {
       const product = this.mapRow(raw);
 
-      if (
-        !matchesProductQuery(
-          `${product.productName} ${product.productDescription ?? ""}`,
-          effectiveQuery,
-        )
-      ) {
-        continue;
-      }
+      return {
+        businessId: product.businessId,
+        text: `${product.productName} ${product.productDescription ?? ""}`,
+        value: product,
+      };
+    });
 
-      products.push(product);
-
-      if (products.length >= bounded) break;
-    }
-
-    return products;
+    return selectProductsByBusinessQuery(candidates, effectiveQuery, bounded);
   }
 
   async load(): Promise<SupportVocabulary> {
@@ -163,46 +161,53 @@ export class D1ProductCatalogSearch implements ProductCatalogSearch, SupportVoca
       return query;
     }
 
-    const terms: string[] = [];
-    let liveVocabulary: SupportVocabulary | null = null;
-    let indexHasEntries: boolean | null = null;
+    const state: VocabularyCorrectionState = {
+      liveVocabulary: null,
+      indexHasEntries: null,
+    };
 
-    for (const term of query.terms) {
-      let corrected: string | null = null;
+    const corrections = new Map<string, string>();
 
-      try {
-        indexHasEntries ??= await this.vocabularyIndex.hasEntries();
+    for (const term of productQueryTerms(query)) {
+      corrections.set(term, await this.correctTerm(term, rows, state));
+    }
 
-        if (indexHasEntries) {
-          const candidates = await this.vocabularyIndex.candidates(term);
+    return mapProductQueryTerms(query, (term) => corrections.get(term) ?? term);
+  }
 
-          if (candidates.length > 0) {
-            corrected = correctTermWithVocabulary(term, {
-              terms: new Set(candidates),
-              businessNames: [],
-            });
-          }
-        } else {
-          liveVocabulary ??= await this.liveVocabulary(rows);
-          corrected = correctTermWithVocabulary(term, liveVocabulary);
+  private async correctTerm(
+    term: string,
+    rows: readonly ProductRow[],
+    state: VocabularyCorrectionState,
+  ): Promise<string> {
+    let corrected: string | null = null;
+
+    try {
+      state.indexHasEntries ??= await this.vocabularyIndex.hasEntries();
+
+      if (state.indexHasEntries) {
+        const candidates = await this.vocabularyIndex.candidates(term);
+
+        if (candidates.length > 0) {
+          corrected = correctTermWithVocabulary(term, {
+            terms: new Set(candidates),
+            businessNames: [],
+          });
         }
-      } catch {
-        try {
-          liveVocabulary ??= await this.liveVocabulary(rows);
-          corrected = correctTermWithVocabulary(term, liveVocabulary);
-        } catch {
-          corrected = null;
-        }
+      } else {
+        state.liveVocabulary ??= await this.liveVocabulary(rows);
+        corrected = correctTermWithVocabulary(term, state.liveVocabulary);
       }
-
-      const effective = corrected ?? term;
-
-      if (!terms.includes(effective)) {
-        terms.push(effective);
+    } catch {
+      try {
+        state.liveVocabulary ??= await this.liveVocabulary(rows);
+        corrected = correctTermWithVocabulary(term, state.liveVocabulary);
+      } catch {
+        corrected = null;
       }
     }
 
-    return { ...query, terms };
+    return corrected ?? term;
   }
 
   private async loadGroups() {

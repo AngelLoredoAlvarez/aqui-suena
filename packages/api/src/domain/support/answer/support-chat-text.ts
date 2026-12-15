@@ -12,14 +12,22 @@ const NAME_IGNORED = new Set([
 
 export const BUSINESS_NAME_MATCH_THRESHOLD = 0.7;
 
-export function foldForMatch(value: string): string {
+export function foldForTokenization(value: string): string {
   return value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
+    .toLowerCase();
+}
+
+export function foldForMatch(value: string): string {
+  return foldForTokenization(value)
     .replace(/[^a-z0-9]+/g, " ")
     .trim()
     .replace(/\s+/g, " ");
+}
+
+export function tokenizeForMatch(value: string): string[] {
+  return foldForMatch(value).match(/[a-z0-9]+/gu) ?? [];
 }
 
 export function termVariants(term: string): string[] {

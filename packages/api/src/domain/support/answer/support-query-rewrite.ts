@@ -3,10 +3,14 @@ import {
   businessNameScore,
   foldForMatch,
   termVariants,
+  tokenizeForMatch,
 } from "@aqui-suena/api/domain/support/answer/support-chat-text";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
 import {
-  fuzzyTokenMatch,
+  isTermGroundedInMessage,
+  termMatchesToken,
+} from "@aqui-suena/api/domain/support/answer/support-term-grounding";
+import {
   isKnownVocabularyTerm,
   type SupportVocabulary,
 } from "@aqui-suena/api/domain/support/answer/support-typo-tolerance";
@@ -108,10 +112,6 @@ function parseJsonObject(text: string): Record<string, unknown> | null {
   }
 }
 
-function tokensOf(value: string): string[] {
-  return foldForMatch(value).match(/[a-z0-9]+/gu) ?? [];
-}
-
 function digitCounts(value: string): Map<string, number> {
   const counts = new Map<string, number>();
 
@@ -140,14 +140,8 @@ function addsUnknownDigits(corrected: string, original: string): boolean {
 }
 
 function isSpellingCorrection(token: string, originalTokens: ReadonlySet<string>): boolean {
-  const variants = new Set(termVariants(token));
-
   for (const original of originalTokens) {
-    if (termVariants(original).some((variant) => variants.has(variant))) {
-      return true;
-    }
-
-    if (fuzzyTokenMatch(token, original)) {
+    if (termMatchesToken(token, original)) {
       return true;
     }
   }
@@ -189,7 +183,11 @@ function dropsNegation(
   );
 }
 
-function parseProductTerms(value: unknown, vocabulary: SupportVocabulary): string[] | null {
+function parseProductTerms(
+  value: unknown,
+  vocabulary: SupportVocabulary,
+  originalMessage: string,
+): string[] | null {
   if (!Array.isArray(value) || value.length > MAX_PRODUCT_TERMS) {
     return null;
   }
@@ -206,7 +204,8 @@ function parseProductTerms(value: unknown, vocabulary: SupportVocabulary): strin
     if (
       normalized.length < 2 ||
       normalized.length > MAX_PRODUCT_TERM_LENGTH ||
-      !isKnownVocabularyTerm(normalized, vocabulary)
+      !isKnownVocabularyTerm(normalized, vocabulary) ||
+      !isTermGroundedInMessage(normalized, originalMessage)
     ) {
       return null;
     }
@@ -289,8 +288,8 @@ export function parseSupportQueryRewrite(
   }
 
   const correctedQuery = foldForMatch(rawQuery);
-  const correctedTokens = tokensOf(correctedQuery);
-  const originalTokens = new Set(tokensOf(input.originalMessage));
+  const correctedTokens = tokenizeForMatch(correctedQuery);
+  const originalTokens = new Set(tokenizeForMatch(input.originalMessage));
 
   if (
     correctedQuery.length === 0 ||
@@ -313,7 +312,11 @@ export function parseSupportQueryRewrite(
     return null;
   }
 
-  const productTerms = parseProductTerms(parsed.productTerms, input.vocabulary);
+  const productTerms = parseProductTerms(
+    parsed.productTerms,
+    input.vocabulary,
+    input.originalMessage,
+  );
 
   if (productTerms === null) {
     return null;

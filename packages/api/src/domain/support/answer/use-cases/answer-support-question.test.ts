@@ -3068,7 +3068,7 @@ describe("AnswerSupportQuestion typo tolerance", () => {
     expect(rewrite.calls).toHaveLength(1);
     expect(rewrite.calls[0]?.user).toContain("hamburguezas por favor");
     expect(answer.calls).toHaveLength(0);
-    expect(productCatalog.calls.map((call) => call.terms)).toEqual([["hamburguesas"]]);
+    expect(productCatalog.calls.map((call) => call.terms)).toEqual([["hamburguesa"]]);
   });
 
   it("does not rewrite when the first-layer search finds the product", async () => {
@@ -3193,6 +3193,103 @@ describe("AnswerSupportQuestion typo tolerance", () => {
     expect(productCatalog.calls).toHaveLength(1);
   });
 
+  it("rejects rewrite product terms that are not grounded in the message", async () => {
+    const vocabulary = buildSupportVocabulary({
+      productNames: ["Hamburguesa clásica", "Hot cakes", "Tacos al pastor"],
+      categoryNames: ["postres"],
+      businessNames: ["Monchis Food"],
+    });
+    const { useCase, rewrite, productCatalog } = typoFixture({ vocabulary });
+
+    rewrite.reply = rewriteReply({
+      correctedQuery: "hamburguesas",
+      productTerms: ["tacos", "hamburguesas"],
+    });
+
+    const result = await useCase.execute({ message: "hamburguezas", locale: "es" });
+
+    expect(result.reply).toContain("No encontré negocios");
+    expect(result.reply).not.toContain("tacos");
+    expect(rewrite.calls).toHaveLength(1);
+    expect(productCatalog.calls).toHaveLength(1);
+  });
+
+  it("normalizes multi-product rewrite hints without corrupting the directory label", async () => {
+    const directory = new FakeDirectory();
+    directory.evidence = {
+      entries: [
+        directoryEntry({
+          businessId: "biz-casera",
+          businessName: "Comida Casera Riquísima",
+          hours: [
+            {
+              id: "hour-casera",
+              businessId: "biz-casera",
+              day: 5,
+              openMinute: 540,
+              closeMinute: 900,
+            },
+          ],
+        }),
+      ],
+      totalOpen: 1,
+      requestedDay: 5,
+    };
+
+    const agua = visibleProduct({
+      accountId: "acc-casera",
+      businessId: "biz-casera",
+      businessName: "Comida Casera Riquísima",
+      productId: "prod-agua",
+      productName: "Agua fresca del día",
+      productDescription: "Vaso de 12 oz",
+      productPrice: 2500,
+    });
+
+    const corrida = visibleProduct({
+      accountId: "acc-casera",
+      businessId: "biz-casera",
+      businessName: "Comida Casera Riquísima",
+      productId: "prod-corrida",
+      productName: "Comida corrida",
+      productDescription: "Sopa, guisado, arroz y tortillas",
+      productPrice: 8500,
+    });
+
+    const productCatalog = new TypoProductCatalog();
+    productCatalog.respond = (query) => (query.terms.includes("corrida") ? [agua, corrida] : []);
+
+    const vocabulary = buildSupportVocabulary({
+      productNames: ["Comida corrida", "Agua fresca del día"],
+      categoryNames: [],
+      businessNames: ["Comida Casera Riquísima"],
+    });
+
+    const { useCase, rewrite } = typoFixture({ directory, productCatalog, vocabulary });
+
+    rewrite.reply = rewriteReply({
+      correctedQuery: "el viernes quiero desayunar comida corrida con agua fresca",
+      productTerms: ["comida", "agua", "aguafresca", "corrida"],
+      day: 5,
+    });
+
+    const result = await useCase.execute({
+      message: "el viernes quiero desayunar comida corida con agua fresca",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain(
+      "Estos negocios venden comida corrida y agua fresca y tienen horario el viernes:",
+    );
+    expect(result.reply).toContain("Comida Casera Riquísima");
+    expect(result.reply).not.toContain("aguafresca");
+    expect(result.reply).not.toContain("tacos");
+    expect(rewrite.calls).toHaveLength(1);
+    expect(productCatalog.calls[1]?.terms).toEqual(["comida", "corrida", "agua", "fresca"]);
+    expect(productCatalog.calls[1]?.segments).toHaveLength(2);
+  });
+
   it("falls back when the AI budget is exhausted", async () => {
     const { useCase, rewrite, productCatalog, errors } = typoFixture({
       rewriteError: new AiBudgetExceededError("chat"),
@@ -3230,7 +3327,7 @@ describe("AnswerSupportQuestion typo tolerance", () => {
     expect(rewrite.calls).toHaveLength(1);
     expect(productCatalog.calls.map((call) => call.terms)).toEqual([
       ["hamburgueza"],
-      ["hamburguesas"],
+      ["hamburguesa"],
     ]);
   });
 
