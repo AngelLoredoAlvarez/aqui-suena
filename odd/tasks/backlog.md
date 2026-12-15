@@ -3,10 +3,9 @@
 Cross-feature TODO list. Items land here when they are out of scope for the
 active feature but must not be lost. Checked items move to Engram, not deleted.
 
-Last full sync 2026-11-20 against `main` after the fiscal archive recovery
-(#81), cron indexes and reminder batching (#82), per-period renewal reminders
-(#83) and migration-test relocation (#84) merges. Later entries carry their own
-date.
+Last full sync 2026-12-15 against `main` after the December assistant,
+authentication, plan-enforcement and support catalog work. Earlier entries keep
+their original dates and closing notes.
 
 ## Production wiring (closed 2026-11-10)
 
@@ -52,10 +51,11 @@ Documented state, not fixed yet. Nothing below changes behavior today.
       `products`/`businesses`/`flyers`/`photos`/`hours`/`services`/`workEntries`
       routers, which already persist D1 data, enforce ownership and answer
       `NOT_FOUND`. Nothing consumed them; the `business` router and its tests were
-      deleted (public surface 51 → 46 procedures). What actually remains open is
-      narrower: `products.create` does not enforce the plan product quota, and the
-      plan is not yet read from `ctx.account` — see the pagination and context items
-      below.
+      deleted (public surface 51 → 46 procedures). The narrower quota gap was
+      later closed by the plan-enforcement work (PR #258): products, services,
+      work entries and photos enforce plan quotas, flyer replacement enforces
+      the Comunidad cooldown, and paywalled failures use `UPGRADE_REQUIRED`.
+      The owner portal remains unbuilt.
 - [x] Seed plans in staging — DONE 2026-11-10: `POST /admin/seed-plans`
       returned `{"seeded":3}` (idempotent), `plans.list` serves community, trades
       and commerce, and D1 holds 3 rows.
@@ -530,6 +530,13 @@ solve in this repository. Both leave the pending list.
 - [ ] Offline/no-connection handling (docs/specs/SPEC-offline.md) — player retry, TanStack Query offline persistence, service worker. Free tier. Depends on: none. NOT STARTED: no service worker in `apps/web` yet.
 - [x] Cloudflare media storage (docs/specs/SPEC-media-storage.md) — DONE: `ObjectStorage` port + `R2ObjectStorage` (SigV4 presigned URLs), D1 media repository, `media` tRPC router, Worker wiring and R2 secrets configured on the Worker.
 - [x] Chatbot with Cloudflare Workers AI — DONE: support domain (plan catalog), Vectorize index seeder, Workers AI embeddings and AI Gateway wiring behind optional env vars.
+- [x] Authentication forms UI (`docs/specs/SPEC-auth-forms.md`) — DONE: shared login, register, verification and recovery screens and web/mobile routes with a provider seam; network authentication and account emails remain provider work.
+- [x] Support chat guardrails and report content (`docs/specs/SPEC-support-chat-guardrails.md`) — DONE T1–T8 functional including staging validation; the Cloudflare CSAM Scanning Tool remains deferred without a custom domain.
+- [x] Support conversation context (`docs/specs/SPEC-support-conversation-context.md`) — DONE in PR #213 behind `supportConversations` (default off in code; enabled in staging); full staging checklist and production privacy-copy approval remain pending.
+- [x] Support reply formatting (`docs/specs/SPEC-support-reply-formatting.md`) — DONE: prompt rules, `formatSupportReply`, history normalization and shared `SupportMessageText` renderer.
+- [x] Assistant typo tolerance, vocabulary index and semantic catalog retrieval (`odd/tasks/assistant-fuzzy-search.md`) — T1–T5 DONE and merged; `support_catalog_embeddings` backfilled in staging with 63 embeddings. T6 suggestions backend, T7 suggestion UI (design approval required) and T8 learned-variant lexicon remain pending.
+- [x] Plan entitlement enforcement and visibility hardening — DONE (PRs #257/#258): hidden-parent public read guards, persisted hidden/retention fields, service/work-entry/photo quotas, Comunidad flyer cooldown and typed `UPGRADE_REQUIRED` failures.
+- [x] Support media staging backfill — DONE: staging `media_insights` holds 84 public `ready` rows (19 flyers, 44 product photos, 21 work photos) with synchronized FTS; `odd/tasks/demo-catalog-normalization.md` T8 is closed.
 - [x] Support directory and hours — DONE (branch `fix/support-directory-hours`, merged in #207): direct D1 directory port, server-side `openNow` with the business timezone, bounded open-business evidence, deterministic no-open fallback, directory validation and links; task plan in `odd/tasks/support-directory-hours.md`. The bounded media-insight backfill operation is implemented in `odd/tasks/staging-catalog-and-media-backfill.md` and ran in staging on 2026-12-06.
 - [x] Staging demo catalog seed — DONE on branch `feat/staging-catalog-and-media-backfill` (commit `1f61f4e`): `scripts/seed-staging-catalog.mjs` is staging-only, dry-run by default, and idempotently upserts demo products/services. Executed in staging on 2026-12-06: 36 products across 12 food businesses and 3 services in Lavandería León (78 rows written).
 - [x] Existing-media insight backfill operation — DONE on branch `feat/staging-catalog-and-media-backfill` (commit `ba79ea7`): `POST /admin/backfill-media-insights` processes eligible media without an insight row in bounded batches, respects `mediaContext` and stops on AI budget exhaustion. Executed in staging on 2026-12-06: 13 of 13 public flyers processed, all `ready`, 13 FTS rows.

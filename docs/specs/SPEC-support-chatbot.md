@@ -31,14 +31,15 @@ assistant header. The multimodal media-retrieval section
 below is a historical design note and its 512-dimension and AI Search
 assumptions are not current; the
 listener image-query section is implemented (T10) and keeps its original design
-intent. Still pending before it can cover the authenticated scope: Supabase
-Auth identities, per-account neuron caps, the sanitization rules for
-account, payment and invoice data, and the owner-facing assistant metrics
-report. Chat scope, language, input/image moderation, conversation links and
-the report-content queue are implemented per
-`docs/specs/SPEC-support-chat-guardrails.md` (T1–T8; T8 functional, CSAM
-deferred). The session-aware conversation history is implemented behind the
-`supportConversations` flag (default off) per
+intent. Authenticated requests already resolve the Supabase account identity for
+conversation ownership and moderation; still pending before full authenticated
+support: per-account neuron caps, the sanitization rules for account, payment
+and invoice data, and the owner-facing assistant metrics report. Chat scope,
+language, input/image moderation, conversation links and the report-content
+queue are implemented per `docs/specs/SPEC-support-chat-guardrails.md` (T1–T8;
+T8 functional, CSAM deferred). The session-aware conversation history is
+implemented behind the `supportConversations` flag (default off in code,
+enabled in staging) per
 `docs/specs/SPEC-support-conversation-context.md`: D1-persisted conversations,
 bounded role-message context, follow-up retrieval, history restore and
 retention. Reply formatting (paragraphs, bullets and
@@ -719,7 +720,8 @@ accepts listener photos without it.
   `AiBinding` port.
 - Whether to add `support.feedback` logging of unresolved queries to discover
   intents.
-- Re-indexing strategy for public data (manual seed endpoint vs. triggers).
+- Whether public catalog and media reindexing should move from the admin
+  backfill endpoints to automatic triggers.
 - Whether owner-private data should be summarized or returned verbatim in the
   prompt (privacy review).
 
@@ -730,10 +732,17 @@ accepts listener photos without it.
 - `packages/api/src/domain/support/answer/plan-catalog.ts` — `PlanCatalogRetriever`
   port, `FullCatalogRetriever`, `VectorPlanCatalogRetriever`, `planDocument`,
   `seedPlanVectors`.
+- `packages/api/src/domain/support/catalog/` — semantic catalog documents,
+  embedding/hash helpers, `RetrieveSupportCatalog` hybrid ranking and
+  `BackfillSupportCatalog`.
 - `packages/api/src/server/routers/support/index.ts` — `support.chat` router,
   `buildCatalog`, system prompts.
+- `packages/api/src/server/http/admin-routes.ts` — seed, backfill and report
+  maintenance endpoints.
 - `packages/api/src/server/worker.ts` — wiring, `PLAN_VECTORS`, `AI_GATEWAY_ID`.
-- `packages/api/README.md` — retrieval and Vectorize/AI Gateway setup.
+- `packages/api/README.md` — retrieval, D1 indexes, Vectorize/AI Gateway setup.
 - `packages/db/src/schema/` — domain tables split by domain: `accounts.ts`,
   `plans.ts`, `billing.ts` (subscriptions, payments, invoices), `directory.ts`
-  (businesses, services, products, hours), `media.ts` (photos, flyers), `radio.ts`.
+  (businesses, services, products, hours), `media.ts` (photos, flyers),
+  `support.ts` (vocabulary, catalog embeddings, conversations, reports),
+  `radio.ts`.

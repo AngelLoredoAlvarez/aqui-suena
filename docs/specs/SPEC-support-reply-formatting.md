@@ -46,14 +46,17 @@ amontonado line.
 
 ## Current state
 
-- `buildSupportPrompt` asks for a brief, clear answer but defines no formatting
-  contract (`packages/api/src/domain/support/answer/support-prompt.ts`).
-- `sanitizeSupportReply` strips URLs, rewrites voseo/Spain forms and handles the
-  app name, but leaves `**`, `-`, `#`, inline numbered items and multiple blank
-  lines untouched (`packages/api/src/domain/support/answer/support-reply.ts`).
-- The chat renders `message.text` inside one plain `<Text>`
-  (`packages/ui/src/support-chat/components/support-chat-conversation.tsx`).
-  Model Markdown is shown literally and inline lists stay in one block.
+- `buildSupportPrompt` includes the plain-text formatting contract in both
+  locales, and `support-prompt.test.ts` pins the rules
+  (`packages/api/src/domain/support/answer/support-prompt.ts`).
+- `formatSupportReply` normalizes bullets, ordered markers, inline lists,
+  blank lines and Markdown syntax after validation and sanitization, is
+  idempotent, and also normalizes stored assistant history on read
+  (`packages/api/src/domain/support/answer/support-reply-format.ts`).
+- The chat renders normalized replies through `SupportMessageText` and
+  `parseSupportMessageBlocks`, covering paragraphs, unordered and ordered
+  lists and business cards on web and native
+  (`packages/ui/src/support-chat/components/support-message-text.tsx`).
 
 ## Format contract
 
@@ -81,7 +84,7 @@ Prompt rules added in both locales:
 
 ## Server normalization
 
-Add a pure `formatSupportReply` step after validation and sanitization, before
+A pure `formatSupportReply` step runs after validation and sanitization, before
 the reply is returned or persisted:
 
 1. Normalize line endings to `\n`, trim trailing spaces and trim the whole
@@ -107,8 +110,7 @@ messages and the model conversation context stay untouched.
 
 ## UI rendering
 
-Add a shared `SupportMessageText` component that parses normalized text into
-blocks:
+The shared `SupportMessageText` component parses normalized text into blocks:
 
 - paragraph block: `<Text>` with the current typography and line height;
 - unordered list: one row per item with a fixed bullet column and a wrapping

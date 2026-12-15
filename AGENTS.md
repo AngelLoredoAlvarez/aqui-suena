@@ -10,6 +10,13 @@ This project uses the globally installed OpenCode skills. The local index is `.a
 - Never skip required steps such as spec, plan, or test when a skill demands them.
 - **Documentation maintenance is part of the work, not a follow-up:** whenever any update, improvement, fix, or feature is made, update the project's SPECs (`docs/specs/SPEC-*.md`) and `README.md` to reflect the change. Never leave specs or the README stale after a change.
 
+## Code Reuse (MANDATORY)
+
+- **Analyze before writing:** before adding code, search the current codebase for existing modules, helpers, ports, adapters, use cases, components, formatters, validators, constants, tests and configuration that already implement the behavior or part of it.
+- **Reuse first:** extend, parameterize or compose existing code instead of duplicating it. Keep one source of truth for shared behavior; do not create a parallel implementation when an existing abstraction can be reused cleanly.
+- **Justify new code:** write new code only when the existing implementation cannot satisfy the requirement without breaking boundaries or making the code worse. The change should make the reused pieces and any remaining gap obvious.
+- This rule applies to production code, tests, documentation examples and tooling.
+
 ## Workflow and Review Gates (MANDATORY)
 
 These rules override any workflow default, including ODD task tracking, automatic work-unit commits and per-task PR automation. Commit, push and pull-request authorization, plus main protection, live in Authorization (MANDATORY).

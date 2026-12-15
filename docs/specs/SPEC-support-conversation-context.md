@@ -2,11 +2,12 @@
 
 ## Status
 
-Implemented in the working tree on branch `feature/support-conversation-context`
-on 2026-12-06; flag off by default and staging validation pending. The current
-`support.chat` was stateless; this spec adds persistence, ownership, context
-assembly, retention and history restore without changing the read-only and
-moderation guarantees of the assistant.
+Implemented and merged in PR #213 on 2026-12-06. The `supportConversations`
+flag is off by default in code and enabled in staging; the full staging
+validation checklist and privacy-copy approval for production remain pending.
+This spec adds persistence, ownership, context assembly, retention and history
+restore without changing the read-only and moderation guarantees of the
+assistant.
 
 Related specs:
 
@@ -286,10 +287,12 @@ Resolved on 2026-12-06 for the first implementation:
   expired credentials are cleared and the turn is retried stateless once.
 - Scheduled cleanup deletes expired conversations; account deletion removes the
   account's conversations.
-- Focused and full local checks pass. Staging validation and legal approval for
-  the privacy copy remain pending before the flag can be enabled.
+- Focused and full local checks passed; staging has the flag enabled and the
+  conversation endpoints deployed. The complete staging validation checklist
+  and legal approval for the production privacy copy remain pending.
 - Independent verification on 2026-12-06 found no blockers across S1-S8 and
-  confirmed S9 local checks; staging remains pending. Advisories were corrected:
+  confirmed S9 local checks; staging remains the open validation item.
+  Advisories were corrected:
   `support.history` now honors the flag, history travels as a POST so the token
   never appears in a URL, the local Node D1 adapter supports `batch`, the UI
   waits for history before sending, a message-limit response starts a new

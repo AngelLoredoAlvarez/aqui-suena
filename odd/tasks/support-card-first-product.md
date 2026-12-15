@@ -2,7 +2,7 @@
 
 Objective: product search answers render deterministically, business cards carry the business details, directory intent stops paying for plan retrieval, and unused model-only product code is removed.
 
-Branch: working tree, no commits until explicitly authorized.
+Branch: `feature/support-card-first` (merged in PR #239).
 Test runners: `pnpm --filter @aqui-suena/api test`, `pnpm --filter @aqui-suena/ui test`.
 
 ## Specs

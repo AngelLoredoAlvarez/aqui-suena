@@ -25,8 +25,8 @@
 > provided above the router, so the stream keeps running across navigation. The
 > assistant, directory detail routes and contact actions open their app routes;
 > the guest header menu opens the dedicated `/menu` phone screen or a
-> content-sized tablet/desktop dialog with the 17Labs contact card, report action
-> and placeholder auth/legal destinations; its labels scale with the viewport and
+> content-sized tablet/desktop dialog with the 17Labs contact card, report action,
+> auth routes (`/register`, `/login`) and placeholder legal destinations; its labels scale with the viewport and
 > the phone header keeps 8 px above and 12 px below. On native tablets the
 > `/assistant` route uses the shared wide composition from
 > 768 px: sidebar search with the sponsored business list on the left and the
@@ -77,7 +77,8 @@ the directory/carousel is used, and no station screen is introduced.
   browse through `search.businesses` with an empty term; a free term runs the
   normal name/category/product search. The search state shows the filter chips,
   status line, result cards and the empty state with a clear action. The
-  assistant CTA remains pending with the assistant feature.
+  assistant CTA in the search results remains pending; the `/assistant` route
+  itself ships.
 - Assistant screen (`/assistant`): the shared header renders above the chat with
   back, search, assistant, language and menu controls, without the theme toggle,
   and keeps the designed 8 px top margin; the conversation keeps its own back +
@@ -255,12 +256,12 @@ screens ship.
   the same shell footprint (CSS-responsive 390/1440 width), a neutral header
   placeholder and a full-height landing skeleton, so refreshing never flashes
   the mobile header or leaves the dock skeleton under it.
-- Inert: my businesses, and the menu's "Tengo un negocio", "Iniciar sesión",
-  "Aviso de privacidad" and "Términos y condiciones" destinations, which render
-  in the menu but have no route yet. Report content navigates to `/report`. The
-  legal footer (privacy, terms and report) was removed from the landing; report
-  content stays reachable from the business detail, while privacy and terms
-  remain placeholders.
+- Inert: my businesses, and the menu's "Aviso de privacidad" and "Términos y
+  condiciones" destinations, which render in the menu but have no route yet.
+  "Tengo un negocio" and "Iniciar sesión" navigate to `/register` and `/login`,
+  and report content navigates to `/report`. The legal footer (privacy, terms
+  and report) was removed from the landing; report content stays reachable from
+  the business detail, while privacy and terms remain placeholders.
 
 ## Non-goals
 
