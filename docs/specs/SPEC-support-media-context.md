@@ -11,8 +11,8 @@
 > and reingest admin operations are implemented; staging holds 84 ready public
 > insights (19 flyers, 44 product photos, 21 work photos) with synchronized FTS
 > rows after the demo catalog expansion. The optional learned-variant feedback
-> loop is implemented behind the default-off `supportLearnedVariants` flag (see
-> `SPEC-support-chatbot.md`). The golden
+> loop is implemented behind the `supportLearnedVariants` flag (default off in
+> code, enabled in staging; see `SPEC-support-chatbot.md`). The golden
 > evaluation set, services/intent evidence, stale-pending sweep,
 > fact-edit re-ingestion, listener image-hash cache and outcome metrics, and
 > the owner-facing metrics report are not implemented yet.
@@ -361,8 +361,9 @@ server derives scope, never the client.
    bounded term pairs without storing the full user message, account id or IP
    address. Events and pending suggestion offers expire after 24 hours, learned
    variants expire after 30 days without refresh, and the worker maintenance job
-   purges expired rows. The feature is disabled by default behind
-   `supportLearnedVariants`; see `SPEC-support-chatbot.md` for the full policy.
+   purges expired rows. The feature is gated by `supportLearnedVariants`
+   (default off in code, enabled in staging); see `SPEC-support-chatbot.md` for
+   the full policy.
 
 ### Implemented retrieval service (T6)
 
@@ -490,7 +491,9 @@ images.
 - Retrieval threshold; low-confidence results do not reach the model.
 - Golden evaluation set per category and plan, including negative questions that
   must be refused.
-- Feedback logging and a review loop for unresolved or contradicted answers.
+- Feedback logging and a review loop for unresolved or contradicted media
+  answers beyond the optional learned-variant lexicon for low-confidence
+  suggestion turns (`SPEC-support-chatbot.md`).
 
 ## Privacy and security
 
@@ -567,9 +570,10 @@ images.
    on-demand caption/vision only for a specific image, with caps.
 5. **P4 — Listener image queries.** Multimodal query image, no persistence,
    dedicated cap. Implemented in T10.
-6. **P5 — Hardening.** Remaining: golden evaluation set, feedback, aggregate
-   outcome metrics, image-hash result cache, reconciliation of hidden/deleted
-   media and the owner-facing report.
+6. **P5 — Hardening.** Remaining: golden evaluation set, media-specific
+   feedback beyond the learned-variant lexicon, aggregate outcome metrics,
+   image-hash result cache, reconciliation of hidden/deleted media and the
+   owner-facing report.
 
 ## Open questions
 

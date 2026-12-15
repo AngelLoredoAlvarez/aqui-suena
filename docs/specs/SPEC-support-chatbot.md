@@ -53,12 +53,13 @@ retrieval remains the default and fallback. The low-confidence suggestion
 backend contract, deterministic builder and shared chat surface are implemented
 with Spanish and English strings; the UI renders suggestions below the latest
 assistant message on web and native. The optional learned-variant lexicon is
-implemented in D1 behind the default-off `supportLearnedVariants` flag
-(migration `0025_support_learned_variants.sql`) to aggregate unresolved-query
-and accepted-correction feedback into bounded catalog-term variants; its
-provisional thresholds and privacy review remain pending approval before the
-flag is enabled. This document remains the source for the agreed scope and its
-architectural constraints.
+implemented in D1 behind the `supportLearnedVariants` flag (migration
+`0025_support_learned_variants.sql`) to aggregate unresolved-query and
+accepted-correction feedback into bounded catalog-term variants; the code and
+environment fallbacks default off, and staging enables the flag for validation
+while production remains off pending threshold and privacy approval. This
+document remains the source for the agreed scope and its architectural
+constraints.
 
 ## Goal
 
@@ -392,7 +393,7 @@ not show suggestions because they are not persisted. UI unit tests cover the
 hook mapping, rendered labels, selection, latest-message visibility and pending
 state, and web e2e coverage exercises the flow at mobile and desktop viewports.
 
-### Learned-variant lexicon (implemented, disabled by default)
+### Learned-variant lexicon (implemented, flag-gated)
 
 The optional feedback loop lives in
 `packages/api/src/domain/support/lexicon/` and uses D1 only with no AI calls or
@@ -426,12 +427,14 @@ so hidden or deleted businesses are excluded at both write and read time.
 
 The feature is controlled by the `supportLearnedVariants` Flagship flag with
 `SUPPORT_LEARNED_VARIANTS_ENABLED` as the fail-closed environment fallback; both
-default to `false` and staging/production keep it off until thresholds and the
-privacy notice review are approved. With the flag off, no feedback is recorded,
-no lexicon is loaded during query correction and no variants are learned, while
-expired-row cleanup still runs. Server-persisted conversations are required to
-correlate a suggestion offer with the next turn; stateless low-confidence turns
-still contribute unresolved events without an accepted-correction correlation.
+default to `false`. The staging Flagship app enables the flag (`on`, no
+targeting rules) for validation, while production remains off until thresholds
+and the privacy notice review are approved. With the flag off, no feedback is
+recorded, no lexicon is loaded during query correction and no variants are
+learned, while expired-row cleanup still runs. Server-persisted conversations
+are required to correlate a suggestion offer with the next turn; stateless
+low-confidence turns still contribute unresolved events without an
+accepted-correction correlation.
 
 ### Semantic catalog retrieval (implemented)
 
@@ -820,8 +823,8 @@ accepts listener photos without it.
 - Provider abstraction for swapping Workers AI (Groq/OpenRouter) — keep the
   `AiBinding` port.
 - Approval of the learned-variant lexicon thresholds, retention windows and
-  privacy notice before enabling `supportLearnedVariants` in staging or
-  production.
+  privacy notice before production enablement of `supportLearnedVariants`;
+  staging currently enables it for validation.
 - Whether public catalog and media reindexing should move from the admin
   backfill endpoints to automatic triggers.
 - Whether owner-private data should be summarized or returned verbatim in the
