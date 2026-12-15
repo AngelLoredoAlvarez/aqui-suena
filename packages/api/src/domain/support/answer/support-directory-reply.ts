@@ -7,7 +7,7 @@ import {
 } from "@aqui-suena/api/domain/support/answer/support-business-format";
 import type { SupportDirectoryEvidence } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
-import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-model";
 
 const DAY_NAMES_FULL: Record<SupportLocale, readonly string[]> = {
   es: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],

@@ -1,6 +1,6 @@
 import type { BusinessCategory } from "@aqui-suena/api/domain/directory/contracts/categories";
 import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
-import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-model";
 
 export const PRODUCT_CATALOG_SEARCH_LIMIT = 20;
 export const PRODUCT_CATALOG_PRICE_SEARCH_LIMIT = 100;

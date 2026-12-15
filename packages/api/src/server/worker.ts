@@ -19,8 +19,6 @@ import { runSupportConversationCleanup } from "@aqui-suena/api/server/jobs/suppo
 import { runSupportFeedbackMaintenance } from "@aqui-suena/api/server/jobs/support-feedback-maintenance";
 import type { WorkerEnv } from "@aqui-suena/api/server/worker-env";
 
-export type { WorkerEnv } from "@aqui-suena/api/server/worker-env";
-
 export default {
   fetch: (request: Request, env: WorkerEnv, ctx?: ExecutionContext) =>
     withRequestLogging<WorkerEnv>((req, requestEnv) => handleFetch(req, requestEnv, ctx))(

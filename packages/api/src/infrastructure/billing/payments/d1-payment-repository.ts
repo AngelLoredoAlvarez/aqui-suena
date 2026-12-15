@@ -1,10 +1,10 @@
+import { parseBillingInterval } from "@aqui-suena/api/domain/billing/model/billing-interval";
 import {
   type NewPayment,
   type OpenPaymentIntentQuery,
   type Payment,
   type PaymentProviderDetails,
   type PaymentRepository,
-  parseBillingInterval,
   parsePaymentMethod,
   parsePaymentProvider,
   parsePaymentStatus,

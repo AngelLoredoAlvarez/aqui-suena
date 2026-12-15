@@ -1,4 +1,5 @@
 import { buildMediaKey } from "@aqui-suena/api/domain/media/key";
+import { validateMediaUpload } from "@aqui-suena/api/domain/media/media-kind";
 import type {
   ObjectMetadata,
   ObjectStorage,
@@ -7,7 +8,6 @@ import type {
   StoredObject,
   StoredObjectContent,
 } from "@aqui-suena/api/domain/media/storage";
-import { validateMediaUpload } from "@aqui-suena/api/domain/media/storage";
 import {
   presignR2ListUrl,
   presignR2ObjectUrl,

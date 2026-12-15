@@ -4,12 +4,12 @@ import {
   type SupportProductCategoryGroup,
 } from "@aqui-suena/api/domain/support/answer/support-product-category-groups";
 import {
-  correctProductQuery,
   isSpecificProductQuery,
-  matchesProductQuery,
   productQuery,
   requestsCheapestProduct,
 } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import { correctProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-correction";
+import { matchesProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-matching";
 import { buildSupportVocabulary } from "@aqui-suena/api/domain/support/answer/support-typo-tolerance";
 import { describe, expect, it } from "vitest";
 

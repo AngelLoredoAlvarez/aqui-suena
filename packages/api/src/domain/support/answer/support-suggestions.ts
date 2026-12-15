@@ -12,10 +12,8 @@ import {
   DEFAULT_PRODUCT_CATEGORY_GROUPS,
   type SupportProductCategoryGroup,
 } from "@aqui-suena/api/domain/support/answer/support-product-category-groups";
-import {
-  productQuery,
-  productQuerySegments,
-} from "@aqui-suena/api/domain/support/answer/support-product-query";
+import { productQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import { productQuerySegments } from "@aqui-suena/api/domain/support/answer/support-product-query-matching";
 import {
   correctTermWithVocabulary,
   fuzzyTokenMatch,

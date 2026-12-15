@@ -7,13 +7,13 @@ import {
   formatMoney,
   productPhoto,
   whatsappActionLabel,
-  whatsappUrl,
 } from "@aqui-suena/ui/business-detail/utils/format";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { OptimizedImage } from "@aqui-suena/ui/optimized-image";
 import { Icon } from "@aqui-suena/ui/shared";
 import { BackButton } from "@aqui-suena/ui/shared/back-button";
 import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
+import { whatsappUrl } from "@aqui-suena/ui/shared/utils/contact-links";
 import { openExternal } from "@aqui-suena/ui/shared/utils/open-external";
 import { Button, ScrollView, Text, useMedia, XStack, YStack } from "tamagui";
 

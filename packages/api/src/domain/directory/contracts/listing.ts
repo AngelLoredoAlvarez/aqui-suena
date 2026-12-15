@@ -10,8 +10,6 @@ import { getEntitlements } from "@aqui-suena/api/domain/plans/entitlements";
 import { DataIntegrityError } from "@aqui-suena/api/shared/domain-error";
 import * as v from "valibot";
 
-export { ALL_SUBCATEGORIES, BUSINESS_CATEGORIES, type BusinessCategory, type BusinessSubcategory };
-
 export const businessCategorySchema = v.picklist(BUSINESS_CATEGORIES);
 
 export const businessSubcategorySchema = v.picklist(ALL_SUBCATEGORIES);

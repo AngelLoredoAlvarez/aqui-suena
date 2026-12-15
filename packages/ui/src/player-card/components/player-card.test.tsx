@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
 import type { SupportedLocale } from "@aqui-suena/ui/i18n";
-import {
-  getPlaybackIcon,
-  PlayButton,
-  PlayerCard,
-  type PlayerCardStatus,
-} from "@aqui-suena/ui/player-card/components/player-card";
+import { PlayButton } from "@aqui-suena/ui/player-card/components/play-button";
+import { getPlaybackIcon } from "@aqui-suena/ui/player-card/components/playback-icon";
+import { PlayerCard } from "@aqui-suena/ui/player-card/components/player-card";
+import type { PlayerCardStatus } from "@aqui-suena/ui/player-card/player-card.types";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";

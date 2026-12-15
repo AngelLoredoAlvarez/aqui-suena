@@ -18,8 +18,6 @@ import {
   trimTrailingSlash,
 } from "@aqui-suena/api/infrastructure/billing/facturama/facturama-http";
 
-export type { FacturamaCredentials };
-
 export type FacturamaInvoiceIssuerDependencies = {
   readonly credentials: FacturamaCredentials;
   readonly fiscal: FacturamaFiscalSettings;

@@ -1,12 +1,9 @@
 import {
-  type BusinessSearchItem,
   type BusinessSearchQuery,
   fetchBusinessSearch,
   resolveApiBaseUrl,
 } from "@aqui-suena/api/client";
 import { useQuery } from "@tanstack/react-query";
-
-export type { BusinessSearchItem, BusinessSearchQuery };
 
 export function useBusinessSearch(query: BusinessSearchQuery, options: { enabled?: boolean } = {}) {
   const hasTerm = (query.q ?? "").trim().length > 0;

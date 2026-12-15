@@ -14,10 +14,8 @@ import type {
   SupportEvidenceEntry,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/answer/support-fallbacks";
-import {
-  type ProductQuery,
-  productQuery,
-} from "@aqui-suena/api/domain/support/answer/support-product-query";
+import { productQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-model";
 import {
   buildSupportVocabulary,
   type SupportVocabulary,

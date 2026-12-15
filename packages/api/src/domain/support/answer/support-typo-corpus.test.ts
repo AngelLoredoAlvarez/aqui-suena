@@ -1,9 +1,7 @@
 import { productQueryDisplayLabel } from "@aqui-suena/api/domain/support/answer/support-business-format";
 import { normalizeSupportText } from "@aqui-suena/api/domain/support/answer/support-chat-text";
-import {
-  matchesProductQuery,
-  productQuery,
-} from "@aqui-suena/api/domain/support/answer/support-product-query";
+import { productQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import { matchesProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-matching";
 import { buildSupportSuggestions } from "@aqui-suena/api/domain/support/answer/support-suggestions";
 import {
   buildSupportVocabulary,

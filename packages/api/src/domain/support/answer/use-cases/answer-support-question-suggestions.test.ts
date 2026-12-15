@@ -9,7 +9,7 @@ import type {
   SupportDirectoryEntry,
   SupportDirectoryEvidence,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
-import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-model";
 import {
   buildSupportVocabulary,
   type SupportVocabulary,

@@ -12,7 +12,7 @@ import type {
   SupportProductMatchEvidence,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
-import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-model";
 
 export type RenderProductReplyInput = {
   readonly locale: SupportLocale;

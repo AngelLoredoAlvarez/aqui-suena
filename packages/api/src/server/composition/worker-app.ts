@@ -88,11 +88,9 @@ import {
   r2Env,
 } from "@aqui-suena/api/server/composition/env-mappers";
 import { createFeatureFlags } from "@aqui-suena/api/server/composition/feature-flags";
-import {
-  createCancelInvoice,
-  createInvoiceHistory,
-  createIssueInvoice,
-} from "@aqui-suena/api/server/composition/invoice/invoices";
+import { createCancelInvoice } from "@aqui-suena/api/server/composition/invoice/invoice-cancel";
+import { createInvoiceHistory } from "@aqui-suena/api/server/composition/invoice/invoice-history";
+import { createIssueInvoice } from "@aqui-suena/api/server/composition/invoice/invoice-issue";
 import { createPaymentGraph } from "@aqui-suena/api/server/composition/payments";
 import {
   createD1Repositories,

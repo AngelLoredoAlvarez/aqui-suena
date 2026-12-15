@@ -1,6 +1,6 @@
 import { AuthRouteShell } from "@aqui-suena/mobile/components/auth-route-shell";
-import { authRoutes } from "@aqui-suena/mobile/components/auth-routes";
 import { PasswordUpdatedScreen } from "@aqui-suena/ui/auth";
+import { authRoutes } from "@aqui-suena/ui/auth/routes";
 import { useRouter } from "expo-router";
 
 export default function PasswordUpdatedRoute() {

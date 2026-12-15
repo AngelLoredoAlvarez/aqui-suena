@@ -1,8 +1,6 @@
 import { type AdsCarouselHour, formatTime12h } from "@aqui-suena/api/client";
 import { groupWeeklyHours } from "@aqui-suena/ui/shared/utils/weekly-hours";
 
-export { formatTime12h };
-
 const DISPLAY_DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 export function formatSchedule(

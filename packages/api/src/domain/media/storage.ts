@@ -1,13 +1,5 @@
 import type { MediaKind } from "@aqui-suena/api/domain/media/media-kind";
 
-export {
-  MEDIA_LIMITS,
-  type MediaKind,
-  type MediaLimits,
-  MediaValidationError,
-  validateMediaUpload,
-} from "@aqui-suena/api/domain/media/media-kind";
-
 export interface PresignUploadInput {
   kind: MediaKind;
   contentType: string;

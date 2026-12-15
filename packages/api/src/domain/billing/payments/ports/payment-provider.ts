@@ -1,5 +1,5 @@
+import type { BillingInterval } from "@aqui-suena/api/domain/billing/model/billing-interval";
 import type {
-  BillingInterval,
   PaymentMethod,
   PaymentProviderDetails,
 } from "@aqui-suena/api/domain/billing/payments/model/payment";

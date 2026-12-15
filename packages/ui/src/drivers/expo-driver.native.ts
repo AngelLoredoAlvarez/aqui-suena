@@ -9,9 +9,6 @@ import { toMediaFailure } from "@aqui-suena/ui/drivers/internal/media-failure";
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
-export type { NativePlayer } from "@aqui-suena/ui/drivers/internal/lock-screen";
-export { toMediaFailure } from "@aqui-suena/ui/drivers/internal/media-failure";
-
 type PendingPlay = {
   resolve: () => void;
   reject: (reason: unknown) => void;
