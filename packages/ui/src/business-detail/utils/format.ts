@@ -6,12 +6,6 @@ import {
 } from "@aqui-suena/api/client";
 import { groupWeeklyHours } from "@aqui-suena/ui/shared/utils/weekly-hours";
 
-export {
-  callUrl,
-  mapsUrl,
-  whatsappUrl,
-} from "@aqui-suena/ui/shared/utils/contact-links";
-
 export function formatMoney(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }

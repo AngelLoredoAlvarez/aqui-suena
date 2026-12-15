@@ -1,8 +1,9 @@
 "use client";
 
 import { RecoverySentScreen } from "@aqui-suena/ui/auth";
+import { authEmailPath, authRoutes } from "@aqui-suena/ui/auth/routes";
 import { AuthPageShell } from "@aqui-suena/web/app/auth-page-shell";
-import { authEmailFromParam, authEmailPath, authRoutes } from "@aqui-suena/web/app/auth-routes";
+import { authEmailFromParam } from "@aqui-suena/web/app/auth-routes";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 

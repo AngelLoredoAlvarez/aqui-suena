@@ -10,10 +10,10 @@ import {
 } from "@aqui-suena/api/domain/support/answer/support-product-category-groups";
 import {
   isSpecificProductQuery,
-  type ProductQuery,
   productQuery,
   requestsCheapestProduct,
 } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-model";
 
 export type SupportIntentCapabilities = {
   readonly profile: boolean;

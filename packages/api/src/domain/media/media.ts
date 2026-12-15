@@ -1,4 +1,4 @@
-import type { MediaKind } from "@aqui-suena/api/domain/media/storage";
+import type { MediaKind } from "@aqui-suena/api/domain/media/media-kind";
 import type { OffsetPage } from "@aqui-suena/api/shared/pagination/page";
 
 export type Media = {

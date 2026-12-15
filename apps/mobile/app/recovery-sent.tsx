@@ -1,10 +1,7 @@
 import { AuthRouteShell } from "@aqui-suena/mobile/components/auth-route-shell";
-import {
-  authEmailParam,
-  authEmailPath,
-  authRoutes,
-} from "@aqui-suena/mobile/components/auth-routes";
+import { authEmailParam } from "@aqui-suena/mobile/components/auth-routes";
 import { RecoverySentScreen } from "@aqui-suena/ui/auth";
+import { authEmailPath, authRoutes } from "@aqui-suena/ui/auth/routes";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 export default function RecoverySentRoute() {

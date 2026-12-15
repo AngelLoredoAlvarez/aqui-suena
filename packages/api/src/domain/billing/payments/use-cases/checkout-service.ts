@@ -1,6 +1,6 @@
 import type { AccountRepository } from "@aqui-suena/api/domain/accounts/account-repository";
+import type { BillingInterval } from "@aqui-suena/api/domain/billing/model/billing-interval";
 import type {
-  BillingInterval,
   Payment,
   PaymentMethod,
   PaymentRepository,

@@ -1,4 +1,4 @@
-import type { BillingInterval } from "@aqui-suena/api/domain/billing/payments/model/payment";
+import type { BillingInterval } from "@aqui-suena/api/domain/billing/model/billing-interval";
 import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 
 export type ActivateSubscriptionInput = {

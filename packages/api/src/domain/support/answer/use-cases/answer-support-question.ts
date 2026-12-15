@@ -70,11 +70,9 @@ import {
   type SupportProductCategoryGroup,
   type SupportProductCategoryGroupSource,
 } from "@aqui-suena/api/domain/support/answer/support-product-category-groups";
-import {
-  matchesProductQuery,
-  type ProductQuery,
-  productQuery,
-} from "@aqui-suena/api/domain/support/answer/support-product-query";
+import { productQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
+import { matchesProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-matching";
+import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-model";
 import { renderProductReply } from "@aqui-suena/api/domain/support/answer/support-product-reply";
 import { buildSupportPrompt } from "@aqui-suena/api/domain/support/answer/support-prompt";
 import {

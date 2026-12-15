@@ -15,25 +15,6 @@ import type {
 import { parseProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-segments";
 import { allowedTokenIndexes } from "@aqui-suena/api/domain/support/answer/support-term-grounding";
 
-export {
-  correctProductQuery,
-  mapProductQueryTerms,
-  productQueryTerms,
-} from "@aqui-suena/api/domain/support/answer/support-product-query-correction";
-export {
-  matchesProductQuery,
-  type ProductMatchCandidate,
-  productQuerySegments,
-  selectProductsByBusinessQuery,
-} from "@aqui-suena/api/domain/support/answer/support-product-query-matching";
-export {
-  MAX_PRODUCT_QUERY_TERMS,
-  type ProductQuery,
-  type ProductQueryCategory,
-  type ProductQueryOptions,
-  type ProductQuerySegment,
-} from "@aqui-suena/api/domain/support/answer/support-product-query-model";
-
 export const PRODUCT_CATEGORY_KEYWORDS: readonly string[] = productCategoryGroupKeywords();
 
 const LANGUAGE_RESOURCES = SUPPORT_LANGUAGE_RESOURCES;

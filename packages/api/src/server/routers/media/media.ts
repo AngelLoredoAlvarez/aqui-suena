@@ -9,8 +9,8 @@ import {
   resolveMediaScope,
 } from "@aqui-suena/api/domain/media/key";
 import type { MediaRepository } from "@aqui-suena/api/domain/media/media";
+import { MediaValidationError, validateMediaUpload } from "@aqui-suena/api/domain/media/media-kind";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
-import { MediaValidationError, validateMediaUpload } from "@aqui-suena/api/domain/media/storage";
 import type {
   ImageModeration,
   ModerationAbuseCounter,

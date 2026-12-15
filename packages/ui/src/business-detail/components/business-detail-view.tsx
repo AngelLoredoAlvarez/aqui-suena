@@ -7,12 +7,9 @@ import type {
 import { useViewportHeight } from "@aqui-suena/ui/business-detail/hooks/use-viewport-height";
 import {
   businessPhoto,
-  callUrl,
   formatMoney,
   hourLines,
-  mapsUrl,
   productPhoto,
-  whatsappUrl,
 } from "@aqui-suena/ui/business-detail/utils/format";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { OptimizedImage } from "@aqui-suena/ui/optimized-image";
@@ -22,6 +19,7 @@ import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
+import { callUrl, mapsUrl, whatsappUrl } from "@aqui-suena/ui/shared/utils/contact-links";
 import { openExternal } from "@aqui-suena/ui/shared/utils/open-external";
 import { useRef } from "react";
 import {

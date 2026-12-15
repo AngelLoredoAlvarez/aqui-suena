@@ -43,8 +43,6 @@ import {
   YStack,
 } from "tamagui";
 
-export type { AdsCarouselItem } from "@aqui-suena/api/client";
-
 export type AdsCarouselProps = {
   readonly items?: readonly AdsCarouselItem[];
   readonly autoAdvanceMs?: number;

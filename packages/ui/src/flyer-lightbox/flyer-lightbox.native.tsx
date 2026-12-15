@@ -14,11 +14,6 @@ import { Alert, Linking, Modal } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, YStack } from "tamagui";
 
-export type {
-  FlyerLightboxItem,
-  FlyerLightboxProps,
-} from "@aqui-suena/ui/flyer-lightbox/flyer-lightbox";
-
 export function FlyerLightbox({ item, onClose }: FlyerLightboxProps) {
   const { dictionary } = useLocale();
   const insets = useSafeAreaInsets();

@@ -1,4 +1,4 @@
-import { MediaValidationError } from "@aqui-suena/api/domain/media/storage";
+import { MediaValidationError } from "@aqui-suena/api/domain/media/media-kind";
 import { InMemoryObjectStorage } from "@aqui-suena/api/infrastructure/memory/media/in-memory-object-storage";
 import { describe, expect, it } from "vitest";
 

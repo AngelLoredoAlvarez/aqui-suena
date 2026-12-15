@@ -1,5 +1,6 @@
 import { DEFAULT_PLAN_CATALOG } from "@aqui-suena/api/domain/plans/catalog";
-import worker, { type WorkerEnv } from "@aqui-suena/api/server/worker";
+import worker from "@aqui-suena/api/server/worker";
+import type { WorkerEnv } from "@aqui-suena/api/server/worker-env";
 import { FakeD1Database } from "@aqui-suena/api/testing/d1";
 import { normalizeSql } from "@aqui-suena/api/testing/sql";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

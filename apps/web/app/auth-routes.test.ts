@@ -1,4 +1,5 @@
-import { authEmailFromParam, authEmailPath, authRoutes } from "@aqui-suena/web/app/auth-routes";
+import { authEmailPath, authRoutes } from "@aqui-suena/ui/auth/routes";
+import { authEmailFromParam } from "@aqui-suena/web/app/auth-routes";
 import { describe, expect, it } from "vitest";
 
 describe("auth routes", () => {

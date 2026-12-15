@@ -2,7 +2,6 @@ import {
   SupportChatConversation,
   type SupportChatConversationProps,
 } from "@aqui-suena/ui/support-chat/components/support-chat-conversation";
-import type { ChatLink } from "@aqui-suena/ui/support-chat/hooks/use-support-chat";
 
 export type SupportChatPanelProps = Pick<
   SupportChatConversationProps,
@@ -31,5 +30,3 @@ export function SupportChatPanel({
     />
   );
 }
-
-export type { ChatLink };

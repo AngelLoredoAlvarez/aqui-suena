@@ -1,4 +1,5 @@
-import { formatSchedule, formatTime12h } from "@aqui-suena/ui/ads-carousel/utils/format-schedule";
+import { formatTime12h } from "@aqui-suena/api/client";
+import { formatSchedule } from "@aqui-suena/ui/ads-carousel/utils/format-schedule";
 import { es } from "@aqui-suena/ui/i18n/locales";
 import { describe, expect, it } from "vitest";
 
