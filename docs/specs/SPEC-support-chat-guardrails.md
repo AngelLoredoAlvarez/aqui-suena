@@ -34,7 +34,7 @@ generic chatbot:
 - No storage of suspected CSAM; legal handling is separate.
 - No changes to radio playback or station selection.
 
-## Current state (2026-12-05)
+## Current state (2026-12-15)
 
 - `support.chat` returns `{ reply, fallback, links }`; text delegates to
   `AnswerSupportQuestion`, which applies moderation, scope, plan/media
@@ -49,7 +49,9 @@ generic chatbot:
 - The web and mobile chat, business/product detail and report-content screens
   are implemented and wired from the landing, the sidebar cards and the chat
   link cards. `support.recordLinkClick` records link clicks in
-  `assistant_stats`.
+  `assistant_stats`. Reply formatting, server-persisted conversation context
+  and semantic catalog retrieval ship alongside the guardrails and are
+  specified in their own documents.
 - T8 functional validation is complete, including listener and owner adult-image
   rejection. The Cloudflare CSAM Scanning Tool remains deferred because no
   custom domain/zone was acquired. The report reviewer and metadata retention

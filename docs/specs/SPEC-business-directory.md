@@ -1,6 +1,6 @@
 # Spec: business-directory — Aquí Suena (by 17Labs)
 
-> **Status: partial (2026-12-06).** Backend complete: directory routers, D1 repositories, ownership guards, visibility and pagination ship in `packages/api`. The landing shell renders a read-only sponsored business list and contact panel from `ads.carousel` (see `SPEC-landing.md`). The public detail route ships on web (`/business?id=<id>`, phone layout below 768 px and the wide two-column layout from 768 px) and mobile (`/business/[id]`), opened from the carousel CTA, the sidebar directory, search and the assistant. The owner UI remains unbuilt.
+> **Status: partial (2026-12-15).** Backend complete: directory routers, D1 repositories, ownership guards, visibility/hidden-parent filtering, plan entitlement quotas, pagination and `search.businesses` ship in `packages/api`. The landing shell renders a read-only sponsored business list and contact panel from `ads.carousel` (see `SPEC-landing.md`). The public detail route ships on web (`/business?id=<id>`, phone layout below 768 px and the wide two-column layout from 768 px) and mobile (`/business/[id]`), opened from the carousel CTA, the sidebar directory, search and the assistant; sidebar and mobile search include paid-first ranking, filters and recent searches. The owner UI remains unbuilt.
 
 ## Objective
 

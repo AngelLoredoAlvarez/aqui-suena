@@ -9,8 +9,9 @@ Design source: `docs/specs/SPEC-support-conversation-context.md`.
 Branch: `feature/support-conversation-context` (implementation in the working
 tree; no commits, pushes or PRs).
 
-Delivery: working tree only. Implementation commits, pushes, deploys and PRs
-require explicit authorization.
+Delivery: implementation merged in PR #213; the `supportConversations` flag is
+off by default in code and enabled in staging. Production rollout still waits
+for the full staging checklist and privacy-copy approval.
 
 Test runner: `pnpm --filter @aqui-suena/api test`,
 `pnpm --filter @aqui-suena/ui test`, `pnpm --filter mobile test`,
@@ -92,8 +93,10 @@ Test runner: `pnpm --filter @aqui-suena/api test`,
       production.
 - [ ] T9 — S9 — inline — full local checks and staging validation: two-turn
       context, history restore, wrong token, expiry, image turn with no stored
-      image, account deletion and flag-off fallback. Local checks pass; staging is
-      pending because it requires deploy authorization.
+      image, account deletion and flag-off fallback. Local checks pass;
+      implementation is merged and the staging flag is enabled with the
+      conversation endpoints deployed, but the complete staging checklist has
+      not been recorded in this task document.
 
 Route notes: keep the implementation inline unless a delegation trigger fires
 (parallel units with disjoint edit surfaces or the context backstop). The
@@ -152,3 +155,8 @@ allowed only with disjoint surfaces and the parent owning git.
 - L10 (2026-12-06): Delivered in commits `a186204` (DB), `624649b` (API),
   `9f9b37c` (UI) and `c58c61a` (docs); PR #213. Staging validation and privacy
   approval remain pending.
+- L11 (2026-12-15): Documentation sync — the implementation is merged on `main`
+  (PR #213) and staging has `SUPPORT_CONVERSATIONS_ENABLED = "true"`; the
+  conversation endpoints are live there. Updated the spec and README to remove
+  the stale working-tree/branch status; the remaining open item is the complete
+  staging validation checklist plus production privacy-copy approval.

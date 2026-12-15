@@ -8,8 +8,9 @@
 > neuron budget, `support.describeImage` owner endpoint and the transient
 > listener image query are in place. Click tracking and the web/mobile
 > assistant UI are implemented (T5/T6). The bounded existing-media backfill
-> admin operation is implemented and ran against staging on 2026-12-06: 13 of
-> 13 public flyers are `ready`, with 13 FTS rows. The golden
+> and reingest admin operations are implemented; staging holds 84 ready public
+> insights (19 flyers, 44 product photos, 21 work photos) with synchronized FTS
+> rows after the demo catalog expansion. The golden
 > evaluation set, feedback loop, services/intent evidence, stale-pending sweep,
 > fact-edit re-ingestion, listener image-hash cache and outcome metrics, and
 > the owner-facing metrics report are not implemented yet.

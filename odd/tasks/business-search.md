@@ -23,7 +23,7 @@ Objective: implement the directory search defined by `docs/designs/screens/*/s02
 - T7 — S5 — inline — add the client search hook — DONE
 - T8 — S5/S6 — inline — wire the sidebar input, results, status and empty state — DONE
 - T9 — S7 — inline — run the full verification suite — DONE
-- T10 — S5 — inline — recent searches and the assistant CTA — PARTIAL: recent searches DONE, assistant CTA pending (blocked on the assistant feature)
+- T10 — S5 — inline — recent searches and the assistant CTA — PARTIAL: recent searches DONE; assistant CTA in the search results remains pending (the `/assistant` route itself ships)
 
 ## Log
 

@@ -1,6 +1,6 @@
 # Spec: owner-portal — Aquí Suena for Business (by 17Labs)
 
-> **Status: partial (2026-12-10).** The directory and billing procedures the portal consumes are implemented in `packages/api` — including account deletion, CFDI issuing with email delivery, invoice history with signed downloads and cancellation with motives `01` (substitution), `02` and `03` — and lazy account provisioning means a first authenticated request already has its `accounts` row. No `/owner` route, form or billing view exists in `apps/web` yet; the current routes are the landing shell, search, assistant, business/product detail, report content and the guest menu.
+> **Status: partial (2026-12-15).** The directory and billing procedures the portal consumes are implemented in `packages/api` — including plan entitlement enforcement, account deletion, CFDI issuing with email delivery, invoice history with signed downloads and cancellation with motives `01` (substitution), `02` and `03` — and lazy account provisioning means a first authenticated request already has its `accounts` row. The shared authentication presentation routes ship on web and mobile with a provider seam. No `/owner` route, form or billing view exists in `apps/web` yet; the current routes are the landing shell, search, assistant, business/product detail, report content, guest menu and authentication forms.
 
 ## Objective
 

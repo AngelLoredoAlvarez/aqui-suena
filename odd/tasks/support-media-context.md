@@ -9,9 +9,9 @@ Implementation branch: `feat/media-insights-grounding`, based on `main` at
 058a9a6. Pull requests: #171 (T1), #172 (T2), #173 (T3), #174 (T4), #175 (T4b),
 #176 (BLOB fix), #177 (T5), #178 (T6), #179 (plan priority docs), #180 (T7) and
 #181 (global assistant switch), #182 (T8), #183 (T9), #184 (T10), #185 (T11)
-and #186 (T12) — all merged or open. T12 runs on
-`verify/support-media-context`, based on `main` at 2ef3d81; PR #186 (open). Test
-runner: `vitest run` per package plus `node --test "scripts/*.test.mjs"`.
+and #186 (T12) — all merged. T12 ran on `verify/support-media-context`, based on
+`main` at 2ef3d81; PR #186 merged. Test runner: `vitest run` per package plus
+`node --test "scripts/*.test.mjs"`.
 
 ## Specs
 
