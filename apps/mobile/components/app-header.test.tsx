@@ -31,6 +31,7 @@ vi.mock("@aqui-suena/ui", () => ({
     onOpenSearch,
     onOpenAssistant,
     onOpenMenu,
+    showSearch,
     showThemeToggle,
   }: {
     variant: string;
@@ -38,6 +39,7 @@ vi.mock("@aqui-suena/ui", () => ({
     onOpenSearch?: () => void;
     onOpenAssistant?: () => void;
     onOpenMenu?: () => void;
+    showSearch?: boolean;
     showThemeToggle?: boolean;
   }) =>
     React.createElement(
@@ -45,6 +47,7 @@ vi.mock("@aqui-suena/ui", () => ({
       {
         "data-testid": "landing-header",
         "data-variant": variant,
+        "data-show-search": String(showSearch ?? true),
         "data-show-theme-toggle": String(showThemeToggle ?? true),
       },
       React.createElement("button", { type: "button", onClick: onBack }, "back"),
@@ -245,7 +248,43 @@ describe("MobileAppHeader", () => {
     const header = screen.getByTestId("landing-header");
 
     expect(header.getAttribute("data-variant")).toBe("mobile");
+    expect(header.getAttribute("data-show-search")).toBe("true");
     expect(header.getAttribute("data-show-theme-toggle")).toBe("false");
+  });
+
+  it("hides the search icon from the tablet assistant header", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    navigation.pathname = "/assistant";
+
+    render(<MobileAppHeader />);
+
+    const header = screen.getByTestId("landing-header");
+
+    expect(header.getAttribute("data-variant")).toBe("tablet");
+    expect(header.getAttribute("data-show-search")).toBe("false");
+    expect(header.getAttribute("data-show-theme-toggle")).toBe("true");
+  });
+
+  it("keeps the search icon on the tablet product header", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    navigation.pathname = "/product/abc";
+
+    render(<MobileAppHeader />);
+
+    const header = screen.getByTestId("landing-header");
+
+    expect(header.getAttribute("data-variant")).toBe("tablet");
+    expect(header.getAttribute("data-show-search")).toBe("true");
   });
 
   it("keeps the phone header on the business products route", () => {
@@ -347,6 +386,7 @@ describe("MobileAppHeader", () => {
     render(<MobileAppHeader />);
 
     expect(screen.getByTestId("landing-header").getAttribute("data-variant")).toBe("tablet");
+    expect(screen.getByTestId("landing-header").getAttribute("data-show-search")).toBe("false");
     expect(screen.getByTestId("landing-header").getAttribute("data-show-theme-toggle")).toBe(
       "true",
     );
