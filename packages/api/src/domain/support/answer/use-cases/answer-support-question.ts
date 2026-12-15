@@ -385,7 +385,6 @@ export class AnswerSupportQuestion {
       intent: activeIntent,
       directoryIntent,
       products: activeProducts,
-      mediaMatches: matches,
       hasProfile,
     });
 
@@ -953,7 +952,6 @@ export class AnswerSupportQuestion {
     readonly intent: SupportIntent;
     readonly directoryIntent: boolean;
     readonly products: readonly VisibleProduct[] | null;
-    readonly mediaMatches: readonly MediaInsightRetrievalMatch[];
     readonly hasProfile: boolean;
   }): Promise<{
     readonly products: readonly VisibleProduct[];
@@ -969,7 +967,7 @@ export class AnswerSupportQuestion {
       return empty;
     }
 
-    if ((input.products?.length ?? 0) > 0 || input.mediaMatches.length > 0) {
+    if ((input.products?.length ?? 0) > 0) {
       return empty;
     }
 
