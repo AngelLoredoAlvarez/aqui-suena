@@ -90,6 +90,9 @@ text only. The current image-moderation and no-storage rules are unchanged.
 - A short follow-up may inherit the topic of the last on-topic turn for the
   scope gate; it cannot bypass moderation. A deterministic follow-up detector
   and a bounded combined query are used for retrieval, not a free-form rewrite.
+  Standalone questions that begin with a definite article (`el`, `la`, `los`,
+  `las`) are not follow-ups; only explicitly referential phrasing (`el primero`,
+  `el de …`, `la que …`, demonstratives) inherits the previous turn.
 - Prior links remain visible in the UI, but new links are generated only from
   the current evidence set.
 
