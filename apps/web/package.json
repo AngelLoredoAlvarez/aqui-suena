@@ -14,6 +14,7 @@
     "@aqui-suena/config": "workspace:*",
     "@aqui-suena/player": "workspace:*",
     "@aqui-suena/ui": "workspace:*",
+    "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "catalog:",
     "@tauri-apps/api": "2.13.0",
     "next": "16.5.1",

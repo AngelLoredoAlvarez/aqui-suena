@@ -1,4 +1,10 @@
-import { fetchAdsCarousel, fetchSupportStatus, resolveApiBaseUrl } from "@aqui-suena/api/client";
+import {
+  fetchAdsCarousel,
+  fetchSupportStatus,
+  recordSupportLinkClick,
+  resolveApiBaseUrl,
+  setApiAccessToken,
+} from "@aqui-suena/api/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The client entry must NEVER pull @trpc/server into its module graph:
@@ -60,6 +66,52 @@ describe("client entry (non-server safe)", () => {
 
     await expect(getListenerStatus("aqui-suena-pop", "https://api.example.com")).rejects.toThrow(
       /HTTP 404/,
+    );
+  });
+});
+
+describe("api auth token", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    setApiAccessToken(null);
+  });
+
+  it("attaches the bearer token to query requests", async () => {
+    setApiAccessToken("token-query");
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(makeTrpcResponse({ enabled: true })) as typeof fetch;
+
+    await fetchSupportStatus("https://api.example.com");
+
+    expect(globalThis.fetch).toHaveBeenCalledWith("https://api.example.com/trpc/support.status", {
+      headers: { authorization: "Bearer token-query" },
+    });
+  });
+
+  it("attaches the bearer token to mutation requests and keeps content-type", async () => {
+    setApiAccessToken("token-mutation");
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(makeTrpcResponse({ recorded: true })) as typeof fetch;
+
+    await recordSupportLinkClick(
+      { businessId: "biz-1", channel: "organic" },
+      "https://api.example.com",
+    );
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "https://api.example.com/trpc/support.recordLinkClick",
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: "Bearer token-mutation",
+        },
+        body: JSON.stringify({ businessId: "biz-1", channel: "organic" }),
+      },
     );
   });
 });
