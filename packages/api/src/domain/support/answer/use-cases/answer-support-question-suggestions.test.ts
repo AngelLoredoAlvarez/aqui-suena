@@ -256,7 +256,7 @@ describe("AnswerSupportQuestion low-confidence suggestions", () => {
     });
 
     expect(result.fallback).toBe(true);
-    expect(result.reply).toBe("No encontré negocios que vendan hamburguezas.");
+    expect(result.reply).toBe("No encontré negocios abiertos ahora que vendan hamburguezas.");
     expect(result.suggestions).toEqual([
       {
         kind: "corrected_query",

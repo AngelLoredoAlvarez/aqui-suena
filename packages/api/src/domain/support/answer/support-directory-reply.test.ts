@@ -1,4 +1,7 @@
-import { renderDirectoryReply } from "@aqui-suena/api/domain/support/answer/support-directory-reply";
+import {
+  noOpenProductReply,
+  renderDirectoryReply,
+} from "@aqui-suena/api/domain/support/answer/support-directory-reply";
 import type { SupportDirectoryEntry } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import { productQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
 import { formatSupportReply } from "@aqui-suena/api/domain/support/answer/support-reply-format";
@@ -71,7 +74,7 @@ describe("renderDirectoryReply", () => {
       productQuery: { terms: ["taco"], categories: [] },
     });
 
-    expect(spanish).toContain("Estos negocios venden tacos en Rioverde:");
+    expect(spanish).toContain("Estos negocios venden tacos, están abiertos ahora en Rioverde:");
 
     const combined = renderDirectoryReply({
       locale: "es",
@@ -100,7 +103,22 @@ describe("renderDirectoryReply", () => {
       productQuery: productQuery("tacos"),
     });
 
-    expect(english).toContain("These businesses sell tacos in Rioverde:");
+    expect(english).toContain("These businesses sell tacos, are open now in Rioverde:");
+  });
+
+  it("does not claim open now for product listings", () => {
+    const reply = renderDirectoryReply({
+      locale: "es",
+      evidence: {
+        entries: [entry({ openNow: false })],
+        totalOpen: 1,
+        listing: true,
+      },
+      productQuery: { terms: ["taco"], categories: [] },
+    });
+
+    expect(reply).toContain("Estos negocios venden tacos:");
+    expect(reply).not.toContain("abiertos ahora");
   });
 
   it("mentions open-now and delivery filters in the intro", () => {
@@ -383,6 +401,15 @@ describe("renderDirectoryReply", () => {
 
     expect(reply).toContain("Horarios: 9:00 AM–6:00 PM");
     expect(reply).not.toContain(" y 9:00 AM–6:00 PM y ");
+  });
+
+  it("renders no-open product replies in both locales", () => {
+    expect(noOpenProductReply("es", { terms: ["taco"], categories: [] })).toBe(
+      "No encontré negocios abiertos ahora que vendan tacos.",
+    );
+    expect(noOpenProductReply("en", productQuery("tacos"))).toBe(
+      "I couldn't find any businesses open right now selling tacos.",
+    );
   });
 
   it("renders a product filter miss with the requested day", () => {

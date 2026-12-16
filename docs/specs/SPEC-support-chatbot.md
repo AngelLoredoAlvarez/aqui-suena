@@ -502,7 +502,10 @@ delivery filter on the directory intent. `BuildDirectoryEvidence` keeps only
 businesses with `delivery = true` and echoes the filter in the evidence, and the
 filter combines with product, requested-day and open-now constraints. The
 deterministic directory intro names open-now and delivery when those filters are
-active. Mexican Spanish filter variants such as `ahorita`/`orita` and delivery
+active, including product-filtered open-now answers (`Estos negocios venden
+tacos, están abiertos ahora…` / `These businesses sell tacos, are open now…`),
+while full directory listings and day-specific answers do not claim current open
+state. Mexican Spanish filter variants such as `ahorita`/`orita` and delivery
 verbs (`mandan`, `envían`, `entrega`, `delivery`) are stopwords so a combined
 question like "que tacos estan abiertos ahorita y mandan a domicilio" keeps the
 `taco` product query while applying the open-now and delivery filters.
@@ -537,8 +540,9 @@ shows only that day's ranges per business (`Horarios: 9:00 AM–3:00 PM`); an
 open-now answer uses `closesAt` (`Horarios: Abre hasta las 3:00 PM`) instead of
 calculating time. A business with no hours at all in a full listing renders
 `Horarios: no disponible`. The open-now intro is "Estos negocios están abiertos
-ahora:", the day intro is "Horarios del martes:", and the listing intro is
-"Directorio de negocios:". Directory entries use the internal `‣ ` business
+ahora:" (and "Estos negocios venden …, están abiertos ahora …:" when a product
+filter is active), the day intro is "Horarios del martes:", and the listing
+intro is "Directorio de negocios:". Directory entries use the internal `‣ ` business
 marker; `formatSupportReply` preserves it and the chat parser renders a
 business-list block with the name and detail lines separated by 20px between
 businesses, while the visible bullet stays `•`.
@@ -571,6 +575,10 @@ ordered by the category taxonomy and then by name, plus the total open count and
 discloses omitted entries ("Hay 3 negocios abiertos más."). When no visible
 business is open, the deterministic fallback is "No encontré negocios abiertos
 ahora." (or the English equivalent) and it never redirects to human support.
+When an open-now directory question also names a product and no matching open
+business remains, the fallback states "No encontré negocios abiertos ahora que
+vendan …." (or `I couldn't find any businesses open right now selling ….`) so it
+does not claim the product is unavailable from every business.
 Because directory replies are generated from evidence, they need no
 post-generation validation; the model never supplies URLs or identifiers. Every
 rendered business produces a deterministic `business` link.
