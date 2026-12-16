@@ -43,7 +43,8 @@ The email address travels in the `email` query parameter between the register, v
 - The auth forms do not fake an authenticated session. Submit handlers and social buttons are optional callbacks. The current app wiring navigates only the local UI sequence (tabs, recovery steps, register to verification) and leaves credential submission for the provider integration.
 - Terms and privacy links are rendered by the shared legal notice. Their destinations remain placeholders until those screens ship.
 - Password visibility toggles between obscured and plain text on web and native, with localized accessible labels.
+- Form inputs declare explicit numeric corner radii on native; the password field pins `rounded={0}` inside its rounded container (the wrapper owns the border), so Tamagui's native `Input` default never sends a string corner radius to `AndroidTextInput` and login and registration render on Android.
 
 ## Verification
 
-Shared UI tests cover the primitives, validation rules, OTP behavior, countdown and every screen state. Web route helpers and mobile route adapters have unit tests; the mobile route tests assert that each route renders inside the player dock shell and navigates to the expected path.
+Shared UI tests cover the primitives, validation rules, OTP behavior, countdown and every screen state; a native-input guard test renders login and registration with a Tamagui input double that rejects non-numeric corner radii, covering the Android `AndroidTextInput` crash. Web route helpers and mobile route adapters have unit tests; the mobile route tests assert that each route renders inside the player dock shell and navigates to the expected path.
