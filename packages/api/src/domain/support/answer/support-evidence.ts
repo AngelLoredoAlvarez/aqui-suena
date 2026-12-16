@@ -45,6 +45,8 @@ export type SupportDirectoryEvidence = {
   readonly requestedDay?: number;
   readonly listing?: boolean;
   readonly delivery?: boolean;
+  readonly location?: string;
+  readonly locationLabel?: string;
   readonly productFilterMiss?: boolean;
 };
 

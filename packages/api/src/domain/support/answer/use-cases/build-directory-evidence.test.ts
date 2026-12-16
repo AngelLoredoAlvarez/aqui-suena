@@ -278,6 +278,39 @@ describe("BuildDirectoryEvidence", () => {
     expect(evidence.productFilterMiss).toBe(true);
   });
 
+  it("filters by city or municipality and echoes the matched location label", async () => {
+    const entries = [
+      entry(
+        {
+          ...business("biz-rio", "Tacos Rio", "food"),
+          address: "Calle Hidalgo #120, Zona Centro, Rioverde, San Luis Potosí",
+        },
+        [hour("h1", "biz-rio", 6, 9 * 60, 15 * 60)],
+      ),
+      entry(
+        {
+          ...business("biz-fernandez", "Tacos Fernandez", "food"),
+          address: "Calle Juárez #10, Centro, Ciudad Fernández, San Luis Potosí",
+        },
+        [hour("h2", "biz-fernandez", 6, 9 * 60, 15 * 60)],
+      ),
+    ];
+
+    const { builder } = fixture(entries);
+
+    const rioverde = await builder.build({ location: "rioverde" });
+
+    expect(rioverde.location).toBe("rioverde");
+    expect(rioverde.locationLabel).toBe("Rioverde");
+    expect(rioverde.entries.map((item) => item.businessName)).toEqual(["Tacos Rio"]);
+
+    const fernandez = await builder.build({ location: "cd fernandez" });
+
+    expect(fernandez.location).toBe("cd fernandez");
+    expect(fernandez.locationLabel).toBe("Ciudad Fernández");
+    expect(fernandez.entries.map((item) => item.businessName)).toEqual(["Tacos Fernandez"]);
+  });
+
   it("keeps only delivery businesses and echoes the delivery filter", async () => {
     const entries = [
       entry(business("biz-delivery", "Tacos El Profe", "food"), [

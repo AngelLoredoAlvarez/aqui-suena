@@ -64,6 +64,10 @@ import {
   citedEntries,
 } from "@aqui-suena/api/domain/support/answer/support-links";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
+import {
+  extractSupportLocation,
+  matchesSupportLocation,
+} from "@aqui-suena/api/domain/support/answer/support-location";
 import { isPlanCatalogQuestion } from "@aqui-suena/api/domain/support/answer/support-plan-catalog-intent";
 import {
   DEFAULT_PRODUCT_CATEGORY_GROUPS,
@@ -335,6 +339,8 @@ export class AnswerSupportQuestion {
       };
     }
 
+    const location = extractSupportLocation(retrievalText);
+    const intentText = location === null ? retrievalText : location.remainingText;
     const mediaEnabled = await this.mediaEnabled();
 
     const productGroups = await this.loadProductGroups();
@@ -344,19 +350,19 @@ export class AnswerSupportQuestion {
       directory: this.deps.directory !== undefined,
     };
 
-    const intent = resolveSupportIntent(retrievalText, capabilities, productGroups);
+    const intent = resolveSupportIntent(intentText, capabilities, productGroups);
 
     const now = this.now();
 
     const plansPromise =
       intent.wantsDirectory && !intent.profile
         ? Promise.resolve<Plan[]>([])
-        : this.plans(retrievalText);
+        : this.plans(intentText);
 
     const [plans, matches, profile, productResults] = await Promise.all([
       plansPromise,
-      this.matches(retrievalText, mediaEnabled),
-      this.profileEvidence(intent.profile, retrievalText),
+      this.matches(intentText, mediaEnabled),
+      this.profileEvidence(intent.profile, intentText),
       this.productSearch(
         intent.productSearchQuery,
         intent.cheapestProduct ? PRODUCT_CATALOG_PRICE_SEARCH_LIMIT : undefined,
@@ -364,7 +370,7 @@ export class AnswerSupportQuestion {
     ]);
 
     const rewrite = await this.applyTypoRewrite({
-      normalizedText: retrievalText,
+      normalizedText: intentText,
       locale: input.locale,
       capabilities,
       productGroups,
@@ -396,6 +402,12 @@ export class AnswerSupportQuestion {
       activeProducts = [...semantic.products];
     }
 
+    if (location !== null && activeProducts !== null) {
+      activeProducts = activeProducts.filter((product) =>
+        matchesSupportLocation(product.businessAddress, location.location),
+      );
+    }
+
     const directoryProductQuery = activeIntent.directoryProductQuery;
 
     const directoryDay = directoryIntent
@@ -404,6 +416,7 @@ export class AnswerSupportQuestion {
 
     const listing = directoryIntent && directoryDay === null && activeIntent.directoryListing;
     const directoryDelivery = directoryIntent && activeIntent.directoryDelivery;
+    const directoryLocation = directoryIntent && location !== null ? location.location : undefined;
 
     const plannedMatches = await this.withAccountPlans(matches);
 
@@ -441,7 +454,17 @@ export class AnswerSupportQuestion {
       );
     }
 
-    const mediaEvidence = await this.buildEvidence(plannedMatches, MAIN_EVIDENCE_LIMIT);
+    const builtMediaEvidence = await this.buildEvidence(plannedMatches, MAIN_EVIDENCE_LIMIT);
+
+    const mediaEvidence =
+      location === null
+        ? builtMediaEvidence
+        : {
+            ...builtMediaEvidence,
+            entries: builtMediaEvidence.entries.filter((entry) =>
+              matchesSupportLocation(entry.businessAddress, location.location),
+            ),
+          };
 
     const mediaProductBusinessIds =
       directoryProductQuery === null
@@ -509,6 +532,7 @@ export class AnswerSupportQuestion {
       listing,
       priceOrderedBusinessIds,
       directoryDelivery,
+      directoryLocation,
     );
 
     const orderedDirectory =
@@ -1506,6 +1530,7 @@ export class AnswerSupportQuestion {
     listing = false,
     businessOrder?: readonly string[],
     delivery = false,
+    location?: string,
   ): Promise<SupportDirectoryEvidence | null> {
     if (!enabled || this.deps.directory === undefined) {
       return null;
@@ -1518,6 +1543,7 @@ export class AnswerSupportQuestion {
         ...(productFilterMiss ? { productFilterMiss: true } : {}),
         ...(listing ? { listing: true } : {}),
         ...(delivery ? { delivery: true } : {}),
+        ...(location === undefined ? {} : { location }),
         ...(businessOrder === undefined ? {} : { businessOrder }),
       });
     } catch (error) {

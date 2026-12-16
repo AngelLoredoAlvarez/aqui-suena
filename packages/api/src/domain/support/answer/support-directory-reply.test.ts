@@ -59,6 +59,50 @@ describe("renderDirectoryReply", () => {
     );
   });
 
+  it("mentions the filtered city or municipality in the intro", () => {
+    const spanish = renderDirectoryReply({
+      locale: "es",
+      evidence: {
+        entries: [entry()],
+        totalOpen: 1,
+        location: "rioverde",
+        locationLabel: "Rioverde",
+      },
+      productQuery: { terms: ["taco"], categories: [] },
+    });
+
+    expect(spanish).toContain("Estos negocios venden tacos en Rioverde:");
+
+    const combined = renderDirectoryReply({
+      locale: "es",
+      evidence: {
+        entries: [entry()],
+        totalOpen: 1,
+        delivery: true,
+        location: "rioverde",
+        locationLabel: "Rioverde",
+      },
+      productQuery: { terms: ["taco"], categories: [] },
+    });
+
+    expect(combined).toContain(
+      "Estos negocios venden tacos, están abiertos ahora y tienen servicio a domicilio en Rioverde:",
+    );
+
+    const english = renderDirectoryReply({
+      locale: "en",
+      evidence: {
+        entries: [entry()],
+        totalOpen: 1,
+        location: "rioverde",
+        locationLabel: "Rioverde",
+      },
+      productQuery: productQuery("tacos"),
+    });
+
+    expect(english).toContain("These businesses sell tacos in Rioverde:");
+  });
+
   it("mentions open-now and delivery filters in the intro", () => {
     const spanish = renderDirectoryReply({
       locale: "es",
