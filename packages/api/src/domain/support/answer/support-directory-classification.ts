@@ -1,169 +1,244 @@
-import type {
-  BusinessCategory,
-  BusinessSubcategory,
-} from "@aqui-suena/api/domain/directory/contracts/categories";
-import { foldForMatch } from "@aqui-suena/api/domain/support/answer/support-chat-text";
+import {
+  damerauEditDistance,
+  foldForMatch,
+  phoneticToken,
+  termVariants,
+  tokenizeForMatch,
+} from "@aqui-suena/api/domain/support/answer/support-chat-text";
+import {
+  SUPPORT_DIRECTORY_CLASSIFICATION_DEFINITIONS,
+  type SupportDirectoryClassificationDefinition,
+} from "@aqui-suena/api/domain/support/answer/support-directory-classification-lexicon";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
+import { fuzzyTokenMatch } from "@aqui-suena/api/domain/support/answer/support-typo-tolerance";
 
 export type SupportDirectoryClassification = {
-  readonly category: BusinessCategory;
-  readonly subcategory: BusinessSubcategory | null;
+  readonly category: SupportDirectoryClassificationDefinition["category"];
+  readonly subcategory: SupportDirectoryClassificationDefinition["subcategory"];
   readonly labelEs: string;
   readonly labelEn: string;
 };
 
-const SUPPORT_DIRECTORY_CLASSIFICATIONS: readonly (SupportDirectoryClassification & {
-  readonly keywords: readonly string[];
-})[] = [
-  {
-    category: "trades",
-    subcategory: "electrician",
-    labelEs: "electricistas",
-    labelEn: "electricians",
-    keywords: ["electricista", "electricistas", "electrician", "electricians"],
-  },
-  {
-    category: "trades",
-    subcategory: "plumber",
-    labelEs: "plomeros",
-    labelEn: "plumbers",
-    keywords: ["plomero", "plomeros", "plomeria", "plomerias", "plumber", "plumbers", "plumbing"],
-  },
-  {
-    category: "trades",
-    subcategory: "mason",
-    labelEs: "albañiles",
-    labelEn: "masons",
-    keywords: ["albanil", "albaniles", "albanileria", "mason", "masons"],
-  },
-  {
-    category: "trades",
-    subcategory: "carpenter",
-    labelEs: "carpinteros",
-    labelEn: "carpenters",
-    keywords: ["carpintero", "carpinteros", "carpinteria", "carpenter", "carpenters"],
-  },
-  {
-    category: "trades",
-    subcategory: "painter",
-    labelEs: "pintores",
-    labelEn: "painters",
-    keywords: ["pintor", "pintores", "painter", "painters"],
-  },
-  {
-    category: "trades",
-    subcategory: "welder",
-    labelEs: "herreros",
-    labelEn: "welders",
-    keywords: ["herrero", "herreros", "herreria", "soldador", "soldadores", "welder", "welders"],
-  },
-  {
-    category: "trades",
-    subcategory: "locksmith",
-    labelEs: "cerrajeros",
-    labelEn: "locksmiths",
-    keywords: ["cerrajero", "cerrajeros", "cerrajeria", "locksmith", "locksmiths"],
-  },
-  {
-    category: "trades",
-    subcategory: "hvac",
-    labelEs: "clima y A/C",
-    labelEn: "HVAC",
-    keywords: ["hvac", "clima", "climas", "climatizacion", "aire acondicionado"],
-  },
-  {
-    category: "trades",
-    subcategory: "gardener",
-    labelEs: "jardineros",
-    labelEn: "gardeners",
-    keywords: ["jardinero", "jardineros", "jardineria", "gardener", "gardeners"],
-  },
-  {
-    category: "trades",
-    subcategory: "mechanic",
-    labelEs: "mecánicos",
-    labelEn: "mechanics",
-    keywords: ["mecanico", "mecanicos", "mechanic", "mechanics"],
-  },
-  {
-    category: "trades",
-    subcategory: "cleaning",
-    labelEs: "limpieza",
-    labelEn: "cleaning",
-    keywords: ["limpieza", "cleaning"],
-  },
-  {
-    category: "trades",
-    subcategory: "laundry",
-    labelEs: "lavanderías",
-    labelEn: "laundries",
-    keywords: ["lavanderia", "lavanderias", "laundry", "laundries"],
-  },
-  {
-    category: "trades",
-    subcategory: "pest-control",
-    labelEs: "fumigación",
-    labelEn: "pest control",
-    keywords: [
-      "fumigacion",
-      "fumigador",
-      "fumigadores",
-      "fumigadora",
-      "fumigadoras",
-      "pest control",
-    ],
-  },
-  {
-    category: "health",
-    subcategory: "dentist",
-    labelEs: "dentistas",
-    labelEn: "dentists",
-    keywords: ["dentista", "dentistas", "dentist", "dentists"],
-  },
-  {
-    category: "professional",
-    subcategory: "lawyer",
-    labelEs: "abogados",
-    labelEn: "lawyers",
-    keywords: ["abogado", "abogados", "lawyer", "lawyers"],
-  },
-  {
-    category: "professional",
-    subcategory: "accountant",
-    labelEs: "contadores",
-    labelEn: "accountants",
-    keywords: ["contador", "contadores", "accountant", "accountants"],
-  },
-  {
-    category: "professional",
-    subcategory: "notary",
-    labelEs: "notarios",
-    labelEn: "notaries",
-    keywords: ["notario", "notarios", "notaria", "notarias", "notary", "notaries"],
-  },
-];
+export type SupportDirectoryClassificationResolution = {
+  readonly classification: SupportDirectoryClassification | null;
+  readonly correctedText: string;
+  readonly unresolved: boolean;
+};
 
-export function findSupportDirectoryClassification(
-  message: string,
-): SupportDirectoryClassification | null {
-  const normalized = foldForMatch(message);
+const MINIMUM_TYPO_TOKEN_LENGTH = 5;
+const MAXIMUM_TYPO_EDIT_DISTANCE = 2;
 
+type LexiconToken = {
+  readonly term: string;
+  readonly definitionIndex: number;
+};
+
+const CLASSIFICATION_LEXICON_TOKENS: readonly LexiconToken[] = (() => {
+  const tokens: LexiconToken[] = [];
+  const seen = new Set<string>();
+
+  SUPPORT_DIRECTORY_CLASSIFICATION_DEFINITIONS.forEach((definition, definitionIndex) => {
+    for (const value of [...definition.keywords, definition.labelEs, definition.labelEn]) {
+      for (const term of tokenizeForMatch(value)) {
+        if (term.length < MINIMUM_TYPO_TOKEN_LENGTH) {
+          continue;
+        }
+
+        const key = `${definitionIndex}:${term}`;
+
+        if (seen.has(key)) {
+          continue;
+        }
+
+        seen.add(key);
+        tokens.push({ term, definitionIndex });
+      }
+    }
+  });
+
+  return tokens;
+})();
+
+function asClassification(
+  definition: SupportDirectoryClassificationDefinition,
+): SupportDirectoryClassification {
+  return {
+    category: definition.category,
+    subcategory: definition.subcategory,
+    labelEs: definition.labelEs,
+    labelEn: definition.labelEn,
+  };
+}
+
+function findExactClassification(normalized: string): SupportDirectoryClassification | null {
   if (normalized.length === 0) return null;
 
   const padded = ` ${normalized} `;
 
-  for (const entry of SUPPORT_DIRECTORY_CLASSIFICATIONS) {
-    if (entry.keywords.some((keyword) => padded.includes(` ${keyword} `))) {
-      return {
-        category: entry.category,
-        subcategory: entry.subcategory,
-        labelEs: entry.labelEs,
-        labelEn: entry.labelEn,
-      };
+  for (const definition of SUPPORT_DIRECTORY_CLASSIFICATION_DEFINITIONS) {
+    if (definition.keywords.some((keyword) => padded.includes(` ${keyword} `))) {
+      return asClassification(definition);
     }
   }
 
   return null;
+}
+
+function samePhoneticLetters(left: string, right: string): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+
+  return [...left].sort().join("") === [...right].sort().join("");
+}
+
+function classificationTokenMatches(token: string, term: string): boolean {
+  if (token === term) {
+    return false;
+  }
+
+  if (token.length < MINIMUM_TYPO_TOKEN_LENGTH || term.length < MINIMUM_TYPO_TOKEN_LENGTH) {
+    return false;
+  }
+
+  const tokenVariants = termVariants(token);
+  const termVariantsList = termVariants(term);
+
+  if (tokenVariants.some((variant) => termVariantsList.includes(variant))) {
+    return false;
+  }
+
+  const tokenPhonetic = phoneticToken(token);
+  const termPhonetic = phoneticToken(term);
+
+  if (tokenPhonetic === termPhonetic) {
+    return true;
+  }
+
+  const distance = damerauEditDistance(tokenPhonetic, termPhonetic, MAXIMUM_TYPO_EDIT_DISTANCE);
+
+  if (distance > MAXIMUM_TYPO_EDIT_DISTANCE) {
+    return false;
+  }
+
+  if (samePhoneticLetters(tokenPhonetic, termPhonetic)) {
+    return true;
+  }
+
+  if (!fuzzyTokenMatch(token, term)) {
+    return false;
+  }
+
+  return distance <= 1;
+}
+
+export function resolveSupportDirectoryClassification(
+  message: string,
+): SupportDirectoryClassificationResolution {
+  const normalized = foldForMatch(message);
+
+  if (normalized.length === 0) {
+    return { classification: null, correctedText: normalized, unresolved: false };
+  }
+
+  const exact = findExactClassification(normalized);
+
+  if (exact !== null) {
+    return { classification: exact, correctedText: normalized, unresolved: false };
+  }
+
+  const tokens = normalized.split(" ").filter((token) => token.length > 0);
+
+  const tokenMatches = tokens.map((token, index) => {
+    const matches = new Map<number, { readonly term: string; readonly distance: number }>();
+
+    for (const candidate of CLASSIFICATION_LEXICON_TOKENS) {
+      if (!classificationTokenMatches(token, candidate.term)) {
+        continue;
+      }
+
+      const distance = damerauEditDistance(
+        phoneticToken(token),
+        phoneticToken(candidate.term),
+        MAXIMUM_TYPO_EDIT_DISTANCE,
+      );
+      const current = matches.get(candidate.definitionIndex);
+
+      if (
+        current === undefined ||
+        distance < current.distance ||
+        (distance === current.distance && candidate.term.length > current.term.length)
+      ) {
+        matches.set(candidate.definitionIndex, { term: candidate.term, distance });
+      }
+    }
+
+    return { token, index, matches };
+  });
+
+  const matched = tokenMatches.filter((entry) => entry.matches.size > 0);
+
+  if (matched.length === 0) {
+    return { classification: null, correctedText: normalized, unresolved: false };
+  }
+
+  const definitionIndexes = new Set<number>();
+  let ambiguous = false;
+
+  for (const entry of matched) {
+    if (entry.matches.size > 1) {
+      ambiguous = true;
+    }
+
+    for (const definitionIndex of entry.matches.keys()) {
+      definitionIndexes.add(definitionIndex);
+    }
+  }
+
+  if (ambiguous || definitionIndexes.size !== 1) {
+    return { classification: null, correctedText: normalized, unresolved: true };
+  }
+
+  const definitionIndex = [...definitionIndexes][0];
+
+  if (definitionIndex === undefined) {
+    return { classification: null, correctedText: normalized, unresolved: false };
+  }
+
+  const corrections = new Map<number, string>();
+
+  for (const entry of matched) {
+    const match = entry.matches.get(definitionIndex);
+
+    if (match !== undefined) {
+      corrections.set(entry.index, match.term);
+    }
+  }
+
+  const correctedText = tokens.map((token, index) => corrections.get(index) ?? token).join(" ");
+  const correctedClassification = findExactClassification(correctedText);
+  const expectedDefinition = SUPPORT_DIRECTORY_CLASSIFICATION_DEFINITIONS[definitionIndex];
+
+  if (
+    correctedClassification === null ||
+    expectedDefinition === undefined ||
+    correctedClassification.category !== expectedDefinition.category ||
+    correctedClassification.subcategory !== expectedDefinition.subcategory
+  ) {
+    return { classification: null, correctedText: normalized, unresolved: true };
+  }
+
+  return {
+    classification: correctedClassification,
+    correctedText,
+    unresolved: false,
+  };
+}
+
+export function findSupportDirectoryClassification(
+  message: string,
+): SupportDirectoryClassification | null {
+  return resolveSupportDirectoryClassification(message).classification;
 }
 
 export function supportDirectoryClassificationLabel(

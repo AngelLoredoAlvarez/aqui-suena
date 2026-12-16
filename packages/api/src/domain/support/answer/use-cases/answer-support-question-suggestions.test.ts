@@ -266,6 +266,27 @@ describe("AnswerSupportQuestion low-confidence suggestions", () => {
     ]);
   });
 
+  it("suggests corrected classification terms when conflicting typos remain unresolved", async () => {
+    const directory = new FakeDirectory();
+    const { useCase, answer } = fixture({ directory });
+
+    const result = await useCase.execute({
+      message: "dame la lista de ploremos y electricidtas que esten abiertos en rioverde",
+      locale: "es",
+    });
+
+    expect(answer.calls).toHaveLength(0);
+    expect(result.fallback).toBe(true);
+    expect(result.reply).not.toContain("Tacos El Profe");
+    expect(result.suggestions).toHaveLength(1);
+    expect(result.suggestions?.[0]).toMatchObject({
+      kind: "corrected_query",
+      label: expect.stringContaining("plomeros"),
+      query: expect.stringContaining("electricistas"),
+    });
+    expect(result.suggestions?.[0]?.label).toContain("electricistas");
+  });
+
   it("attaches profile product candidates to the validation fallback", async () => {
     const answer = new FakeAnswer();
     answer.reply = "Cuesta $99.00 MXN.";

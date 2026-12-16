@@ -948,6 +948,58 @@ describe("AnswerSupportQuestion", () => {
     },
   );
 
+  it("resolves a directory classification typo to open-now plumbing businesses in the requested location", async () => {
+    const directory = new FakeDirectory();
+
+    const classification = {
+      category: "trades" as const,
+      subcategory: "plumber" as const,
+      labelEs: "plomeros",
+      labelEn: "plumbers",
+    };
+
+    directory.evidence = {
+      entries: [
+        directoryEntry({
+          businessId: "biz-plumber",
+          businessName: "Plomería El Buen Caño",
+          businessCategory: "trades",
+          businessAddress: "Calle Aldama #87, Zona Centro, Rioverde, San Luis Potosí",
+        }),
+      ],
+      totalOpen: 1,
+      location: "rioverde",
+      locationLabel: "Rioverde",
+      classification,
+    };
+
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [
+      visibleProduct({
+        businessId: "biz-other",
+        businessName: "Lonchería Sofía",
+      }),
+    ];
+
+    const { useCase, answer } = fixture({ directory, productCatalog });
+
+    const result = await useCase.execute({
+      message: "dame la lista de ploremos que esten abiertos en rioverde",
+      locale: "es",
+    });
+
+    expect(productCatalog.calls).toHaveLength(0);
+    expect(directory.calls[0]).toEqual({
+      classification,
+      location: "rioverde",
+    });
+    expect(answer.calls).toHaveLength(0);
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Estos plomeros están abiertos ahora en Rioverde:");
+    expect(result.reply).toContain("Plomería El Buen Caño");
+    expect(result.reply).not.toContain("Lonchería Sofía");
+  });
+
   it("links a registered contractor recommendation to the business directory", async () => {
     const directory = new FakeDirectory();
 

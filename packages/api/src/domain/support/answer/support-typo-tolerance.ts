@@ -1,9 +1,11 @@
 import {
+  damerauEditDistance,
   editDistance,
   foldForMatch,
   phoneticToken,
   termVariants,
 } from "@aqui-suena/api/domain/support/answer/support-chat-text";
+import { supportDirectoryClassificationVocabularyTexts } from "@aqui-suena/api/domain/support/answer/support-directory-classification-lexicon";
 
 const FUZZY_MIN_LENGTH = 5;
 const FUZZY_FOUR_LENGTH = 4;
@@ -146,8 +148,14 @@ export function fuzzyTokenMatch(left: string, right: string): boolean {
     return false;
   }
 
-  if (editDistance(leftPhonetic, rightPhonetic, limit) > limit) {
+  const distance = damerauEditDistance(leftPhonetic, rightPhonetic, limit);
+
+  if (distance > limit) {
     return false;
+  }
+
+  if (longest >= 7 && distance <= 2) {
+    return true;
   }
 
   return trigramSimilarity(leftPhonetic, rightPhonetic) >= FUZZY_TRIGRAM_THRESHOLD;
@@ -195,7 +203,7 @@ export type SupportVocabularyTermEntry = {
   readonly phoneticTail: string;
 };
 
-function collectVocabularyTerms(input: SupportVocabularyInput): Set<string> {
+function collectCatalogVocabularyTerms(input: SupportVocabularyInput): Set<string> {
   const terms = new Set<string>();
 
   for (const name of input.categoryNames) {
@@ -225,10 +233,24 @@ function collectVocabularyTerms(input: SupportVocabularyInput): Set<string> {
   return terms;
 }
 
+function collectVocabularyTerms(input: SupportVocabularyInput): Set<string> {
+  const terms = new Set<string>();
+
+  for (const text of supportDirectoryClassificationVocabularyTexts()) {
+    addVocabularyText(terms, text);
+  }
+
+  for (const term of collectCatalogVocabularyTerms(input)) {
+    addVocabularyTerm(terms, term);
+  }
+
+  return terms;
+}
+
 export function buildSupportVocabularyEntries(
   input: SupportVocabularyInput,
 ): SupportVocabularyTermEntry[] {
-  return [...collectVocabularyTerms(input)].sort().map((term) => {
+  return [...collectCatalogVocabularyTerms(input)].sort().map((term) => {
     const phonetic = phoneticToken(term);
 
     return {
@@ -332,7 +354,7 @@ export function correctTermWithVocabulary(
       continue;
     }
 
-    const distance = editDistance(
+    const distance = damerauEditDistance(
       normalizedPhonetic,
       phoneticToken(candidate),
       FUZZY_EDIT_DISTANCE_LIMIT,

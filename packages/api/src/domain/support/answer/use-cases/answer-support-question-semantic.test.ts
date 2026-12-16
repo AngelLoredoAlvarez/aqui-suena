@@ -317,6 +317,84 @@ describe("AnswerSupportQuestion semantic catalog", () => {
     expect(directory.calls[0]).toEqual({});
   });
 
+  it("does not run the semantic product fallback for a directory classification typo", async () => {
+    const directory = new FakeDirectory();
+    const productCatalog = new FakeProductCatalog();
+
+    const catalog = new FakeSemanticCatalog();
+    catalog.matches = [
+      { kind: "product", targetId: "prod-pastor", businessId: "biz-tacos", score: 0.8 },
+    ];
+
+    const { useCase, answer } = fixture({ directory, productCatalog, catalog });
+
+    const result = await useCase.execute({
+      message: "dame la lista de ploremos que esten abiertos en rioverde",
+      locale: "es",
+    });
+
+    expect(catalog.queries).toEqual([]);
+    expect(productCatalog.calls).toEqual([]);
+    expect(directory.calls[0]).toMatchObject({
+      classification: { category: "trades", subcategory: "plumber" },
+      location: "rioverde",
+    });
+    expect(answer.calls).toHaveLength(0);
+    expect(result.fallback).toBe(true);
+    expect(result.reply).not.toContain("Plomería");
+  });
+
+  it("keeps an unresolved directory product typo empty instead of using the semantic fallback", async () => {
+    const directory = new FakeDirectory();
+    const productCatalog = new FakeProductCatalog();
+
+    const catalog = new FakeSemanticCatalog();
+    catalog.matches = [
+      { kind: "product", targetId: "prod-pastor", businessId: "biz-tacos", score: 0.8 },
+    ];
+
+    const { useCase, answer } = fixture({ directory, productCatalog, catalog });
+
+    const result = await useCase.execute({
+      message: "dame la lista de zzzzz que esten abiertos en rioverde",
+      locale: "es",
+    });
+
+    expect(catalog.queries).toEqual([]);
+    expect(productCatalog.calls).toHaveLength(1);
+    expect(productCatalog.calls[0]?.terms).toEqual(["zzzzz"]);
+    expect(directory.calls[0]).toMatchObject({
+      businessIds: new Set(),
+      productFilterMiss: true,
+      location: "rioverde",
+    });
+    expect(answer.calls).toHaveLength(0);
+    expect(result.fallback).toBe(true);
+    expect(result.reply).not.toContain("Tacos El Profe");
+  });
+
+  it("does not run the semantic product fallback for conflicting classification typos", async () => {
+    const directory = new FakeDirectory();
+    const productCatalog = new FakeProductCatalog();
+
+    const catalog = new FakeSemanticCatalog();
+    catalog.matches = [
+      { kind: "product", targetId: "prod-pastor", businessId: "biz-tacos", score: 0.8 },
+    ];
+
+    const { useCase, answer } = fixture({ directory, productCatalog, catalog });
+
+    const result = await useCase.execute({
+      message: "dame la lista de ploremos y electricidtas que esten abiertos",
+      locale: "es",
+    });
+
+    expect(catalog.queries).toEqual([]);
+    expect(productCatalog.calls).toEqual([]);
+    expect(answer.calls).toHaveLength(0);
+    expect(result.reply).not.toContain("Tacos El Profe");
+  });
+
   it("falls back to the lexical product result when semantic retrieval fails", async () => {
     const productCatalog = new FakeProductCatalog();
 
