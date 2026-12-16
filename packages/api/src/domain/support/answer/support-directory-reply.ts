@@ -5,6 +5,7 @@ import {
   productQueryDisplayLabel,
   SUPPORT_PRODUCT_LABELS,
 } from "@aqui-suena/api/domain/support/answer/support-business-format";
+import { supportDirectoryClassificationLabel } from "@aqui-suena/api/domain/support/answer/support-directory-classification";
 import type { SupportDirectoryEvidence } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
 import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-model";
@@ -63,8 +64,15 @@ function intro(
   productQuery: ProductQuery | null | undefined,
 ): string {
   const day = evidence.requestedDay;
+
   const delivery = evidence.delivery === true;
+
   const location = locationSuffix(locale, evidence);
+
+  const classification =
+    evidence.classification === undefined
+      ? null
+      : supportDirectoryClassificationLabel(evidence.classification, locale);
 
   if (evidence.productFilterMiss === true) {
     const label = productQueryDisplayLabel(productQuery, locale);
@@ -169,6 +177,18 @@ function intro(
   }
 
   if (evidence.listing === true) {
+    if (classification !== null) {
+      if (locale === "es") {
+        return delivery
+          ? `Directorio de ${classification} con servicio a domicilio${location}:`
+          : `Directorio de ${classification}${location}:`;
+      }
+
+      return delivery
+        ? `Directory of ${classification} with delivery${location}:`
+        : `Directory of ${classification}${location}:`;
+    }
+
     if (locale === "es") {
       return delivery
         ? `Directorio de negocios con servicio a domicilio${location}:`
@@ -178,6 +198,18 @@ function intro(
     return delivery
       ? `Business directory with delivery${location}:`
       : `Business directory${location}:`;
+  }
+
+  if (classification !== null) {
+    if (locale === "es") {
+      return delivery
+        ? `Estos ${classification} están abiertos ahora y tienen servicio a domicilio${location}:`
+        : `Estos ${classification} están abiertos ahora${location}:`;
+    }
+
+    return delivery
+      ? `These ${classification} are open now and offer delivery${location}:`
+      : `These ${classification} are open now${location}:`;
   }
 
   if (locale === "es") {

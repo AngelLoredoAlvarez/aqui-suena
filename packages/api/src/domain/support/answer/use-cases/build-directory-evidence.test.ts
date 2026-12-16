@@ -311,6 +311,59 @@ describe("BuildDirectoryEvidence", () => {
     expect(fernandez.entries.map((item) => item.businessName)).toEqual(["Tacos Fernandez"]);
   });
 
+  it("filters a listing by directory classification and location", async () => {
+    const classification = {
+      category: "trades" as const,
+      subcategory: "plumber" as const,
+      labelEs: "plomeros",
+      labelEn: "plumbers",
+    };
+
+    const entries = [
+      entry(
+        {
+          ...business("biz-plumber", "Plomería El Buen Caño", "trades"),
+          subcategory: "plumber",
+          address: "Calle Aldama #87, Zona Centro, Rioverde, San Luis Potosí",
+        },
+        [hour("h1", "biz-plumber", 1, 9 * 60, 18 * 60)],
+      ),
+      entry(
+        {
+          ...business("biz-electrician", "Electricidad Rangel", "trades"),
+          subcategory: "electrician",
+          address: "Calle Galeana #132, Zona Centro, Rioverde, San Luis Potosí",
+        },
+        [hour("h2", "biz-electrician", 1, 9 * 60, 18 * 60)],
+      ),
+      entry(
+        {
+          ...business("biz-plumber-other", "Plomería Fernández", "trades"),
+          subcategory: "plumber",
+          address: "Calle Juárez #10, Centro, Ciudad Fernández, San Luis Potosí",
+        },
+        [hour("h3", "biz-plumber-other", 1, 9 * 60, 18 * 60)],
+      ),
+      entry(business("biz-food", "Tacos El Profe", "food"), [
+        hour("h4", "biz-food", 1, 9 * 60, 18 * 60),
+      ]),
+    ];
+
+    const { builder } = fixture(entries);
+
+    const evidence = await builder.build({
+      listing: true,
+      location: "rioverde",
+      classification,
+    });
+
+    expect(evidence.listing).toBe(true);
+    expect(evidence.classification).toEqual(classification);
+    expect(evidence.location).toBe("rioverde");
+    expect(evidence.locationLabel).toBe("Rioverde");
+    expect(evidence.entries.map((item) => item.businessName)).toEqual(["Plomería El Buen Caño"]);
+  });
+
   it("keeps only delivery businesses and echoes the delivery filter", async () => {
     const entries = [
       entry(business("biz-delivery", "Tacos El Profe", "food"), [

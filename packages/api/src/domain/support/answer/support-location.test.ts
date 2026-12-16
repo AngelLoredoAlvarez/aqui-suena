@@ -32,6 +32,8 @@ describe("extractSupportLocation", () => {
       "cd fernandez",
       "que tacos estan abiertos ahorita y mandan a domicilio",
     ],
+    ["dame la lista de plomeros de rioverde", "rioverde", "dame la lista de plomeros"],
+    ["dame la lista de plomeros de rio verde", "rioverde", "dame la lista de plomeros"],
   ])("extracts the city or municipality from %s", (message, location, remainingText) => {
     expect(extractSupportLocation(message)).toEqual({ location, remainingText });
   });
@@ -69,6 +71,7 @@ describe("matchesSupportLocation", () => {
 
   it("returns the original address segment as the display label", () => {
     expect(matchedSupportLocation(rioverde, "rioverde")).toBe("Rioverde");
+    expect(matchedSupportLocation(rioverde, "rio verde")).toBe("Rioverde");
     expect(matchedSupportLocation(ciudadFernandez, "cd fernandez")).toBe("Ciudad Fernández");
     expect(matchedSupportLocation(rioverde, "ciudad fernandez")).toBeNull();
   });

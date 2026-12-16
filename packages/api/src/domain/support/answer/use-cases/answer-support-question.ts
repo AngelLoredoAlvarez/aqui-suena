@@ -34,6 +34,7 @@ import {
   foldForMatch,
   normalizeSupportText,
 } from "@aqui-suena/api/domain/support/answer/support-chat-text";
+import type { SupportDirectoryClassification } from "@aqui-suena/api/domain/support/answer/support-directory-classification";
 import {
   DEFAULT_SUPPORT_TIME_ZONE,
   isDiningQuestion,
@@ -534,6 +535,7 @@ export class AnswerSupportQuestion {
       priceOrderedBusinessIds,
       directoryDelivery,
       directoryLocation,
+      activeIntent.directoryClassification,
     );
 
     const orderedDirectory =
@@ -1534,6 +1536,7 @@ export class AnswerSupportQuestion {
     businessOrder?: readonly string[],
     delivery = false,
     location?: string,
+    classification: SupportDirectoryClassification | null = null,
   ): Promise<SupportDirectoryEvidence | null> {
     if (!enabled || this.deps.directory === undefined) {
       return null;
@@ -1547,6 +1550,7 @@ export class AnswerSupportQuestion {
         ...(listing ? { listing: true } : {}),
         ...(delivery ? { delivery: true } : {}),
         ...(location === undefined ? {} : { location }),
+        ...(classification === null ? {} : { classification }),
         ...(businessOrder === undefined ? {} : { businessOrder }),
       });
     } catch (error) {
