@@ -6,6 +6,17 @@ export type AuthTab = "signIn" | "createAccount";
 
 export type AuthSignInError = "invalid-credentials" | "too-many-attempts";
 
+export type AuthSignUpError =
+  | "email-in-use"
+  | "invalid-email"
+  | "weak-password"
+  | "too-many-attempts"
+  | "unknown";
+
+export type AuthVerifyOtpError = "invalid-code" | "expired";
+
+export type AuthResendError = "too-many-attempts" | "unknown";
+
 export type AuthSessionStatus = "loading" | "authenticated" | "unauthenticated";
 
 export type AuthSessionUser = {
@@ -24,9 +35,40 @@ export type AuthPasswordCredentials = {
   readonly password: string;
 };
 
+export type AuthVerifyOtpCredentials = {
+  readonly email: string;
+  readonly token: string;
+};
+
+export type AuthSignUpResult =
+  | {
+      readonly status: "verification-required";
+    }
+  | {
+      readonly status: "authenticated";
+      readonly session: AuthSessionSnapshot;
+    }
+  | {
+      readonly status: "error";
+      readonly error: AuthSignUpError;
+    };
+
+export type AuthVerifyOtpResult =
+  | {
+      readonly status: "verified";
+      readonly session: AuthSessionSnapshot;
+    }
+  | {
+      readonly status: "error";
+      readonly error: AuthVerifyOtpError;
+    };
+
 export interface AuthSessionClient {
   getSession(): Promise<AuthSessionSnapshot>;
   onAuthStateChange(listener: (snapshot: AuthSessionSnapshot) => void): () => void;
   signInWithPassword(credentials: AuthPasswordCredentials): Promise<AuthSignInError | null>;
+  signUp(credentials: AuthPasswordCredentials): Promise<AuthSignUpResult>;
+  verifyOtp(credentials: AuthVerifyOtpCredentials): Promise<AuthVerifyOtpResult>;
+  resend(email: string): Promise<AuthResendError | null>;
   signOut(): Promise<void>;
 }

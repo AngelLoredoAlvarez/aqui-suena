@@ -12,12 +12,16 @@ function formatSeconds(total: number): string {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-export function useAuthCountdown(initialSeconds: number, active = true): AuthCountdown {
+export function useAuthCountdown(
+  initialSeconds: number,
+  active = true,
+  resetKey = 0,
+): AuthCountdown {
   const [remaining, setRemaining] = useState(initialSeconds);
 
   useEffect(() => {
     setRemaining(initialSeconds);
-  }, [initialSeconds]);
+  }, [initialSeconds, resetKey]);
 
   useEffect(() => {
     if (!active || remaining === 0) {

@@ -6,14 +6,14 @@ import { AuthSubmitButton } from "@aqui-suena/ui/auth/auth-submit-button";
 import { fieldErrorText } from "@aqui-suena/ui/auth/field-error-text";
 import { emptyOtpDigits, type OtpDigits, otpDigitsToString } from "@aqui-suena/ui/auth/otp-digits";
 import { type AuthFieldError, validateOtpCode } from "@aqui-suena/ui/auth/rules/auth-validation";
-import type { AuthVariant } from "@aqui-suena/ui/auth/types";
+import type { AuthVariant, AuthVerifyOtpError } from "@aqui-suena/ui/auth/types";
 import { useAuthCountdown } from "@aqui-suena/ui/auth/use-auth-countdown";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { FittedLabel } from "@aqui-suena/ui/shared/fitted-label";
 import { useState } from "react";
 import { Text, YStack } from "tamagui";
 
-export type VerifyEmailError = "invalid-code" | "expired";
+export type VerifyEmailError = AuthVerifyOtpError;
 
 function verifyEmailErrorText(
   error: VerifyEmailError | null,
@@ -43,6 +43,7 @@ export function VerifyEmailScreen({
   onVerify,
   onResend,
   loading = false,
+  resending = false,
   error = null,
   resendSeconds = 45,
 }: {
@@ -51,13 +52,16 @@ export function VerifyEmailScreen({
   onVerify?: (code: string) => void;
   onResend?: () => void;
   loading?: boolean;
+  resending?: boolean;
   error?: VerifyEmailError | null;
   resendSeconds?: number;
 }) {
   const { dictionary } = useLocale();
   const [digits, setDigits] = useState<OtpDigits>(emptyOtpDigits());
   const [codeError, setCodeError] = useState<AuthFieldError | null>(null);
-  const countdown = useAuthCountdown(resendSeconds, resendSeconds > 0);
+  const [resendCycle, setResendCycle] = useState(0);
+
+  const countdown = useAuthCountdown(resendSeconds, resendSeconds > 0, resendCycle);
   const serverError = verifyEmailErrorText(error, dictionary);
   const localError = otpErrorText(codeError, dictionary);
   const alertMessage = serverError ?? localError;
@@ -73,6 +77,16 @@ export function VerifyEmailScreen({
     if (nextError === null) {
       onVerify?.(otpDigitsToString(digits));
     }
+  };
+
+  const resend = (): void => {
+    if (resending) {
+      return;
+    }
+
+    setResendCycle((value) => value + 1);
+
+    onResend?.();
   };
 
   return (
@@ -110,7 +124,12 @@ export function VerifyEmailScreen({
             disabled
           />
         ) : (
-          <AuthLinkButton testID="auth-resend" label={dictionary.resendCode} onPress={onResend} />
+          <AuthLinkButton
+            testID="auth-resend"
+            label={dictionary.resendCode}
+            disabled={resending}
+            onPress={resend}
+          />
         )}
         <AuthSubmitButton
           testID="auth-verify-submit"

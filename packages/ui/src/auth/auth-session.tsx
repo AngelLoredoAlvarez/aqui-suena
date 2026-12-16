@@ -1,10 +1,16 @@
 import { setApiAccessToken } from "@aqui-suena/api/client";
 import type {
   AuthPasswordCredentials,
+  AuthResendError,
   AuthSessionClient,
   AuthSessionSnapshot,
   AuthSessionUser,
   AuthSignInError,
+  AuthSignUpError,
+  AuthSignUpResult,
+  AuthVerifyOtpCredentials,
+  AuthVerifyOtpError,
+  AuthVerifyOtpResult,
 } from "@aqui-suena/ui/auth/types";
 import {
   createContext,
@@ -37,6 +43,15 @@ export type AuthSessionContextValue = {
   readonly signInWithPassword: (
     credentials: AuthPasswordCredentials,
   ) => Promise<AuthSignInError | null>;
+  readonly signingUp: boolean;
+  readonly signUpError: AuthSignUpError | null;
+  readonly signUp: (credentials: AuthPasswordCredentials) => Promise<AuthSignUpResult>;
+  readonly verifyingOtp: boolean;
+  readonly verifyOtpError: AuthVerifyOtpError | null;
+  readonly verifyOtp: (credentials: AuthVerifyOtpCredentials) => Promise<AuthVerifyOtpResult>;
+  readonly resendingOtp: boolean;
+  readonly resendError: AuthResendError | null;
+  readonly resend: (email: string) => Promise<AuthResendError | null>;
   readonly signOut: () => Promise<void>;
   readonly clearError: () => void;
 };
@@ -57,6 +72,18 @@ export function AuthSessionProvider({
   const [signingIn, setSigningIn] = useState(false);
 
   const [error, setError] = useState<AuthSignInError | null>(null);
+
+  const [signingUp, setSigningUp] = useState(false);
+
+  const [signUpError, setSignUpError] = useState<AuthSignUpError | null>(null);
+
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+
+  const [verifyOtpError, setVerifyOtpError] = useState<AuthVerifyOtpError | null>(null);
+
+  const [resendingOtp, setResendingOtp] = useState(false);
+
+  const [resendError, setResendError] = useState<AuthResendError | null>(null);
 
   const applySnapshot = useCallback((next: AuthSessionSnapshot) => {
     setSnapshot(next);
@@ -131,6 +158,112 @@ export function AuthSessionProvider({
     [applySnapshot, client],
   );
 
+  const signUp = useCallback(
+    async (credentials: AuthPasswordCredentials): Promise<AuthSignUpResult> => {
+      if (client === null) {
+        setSignUpError("unknown");
+
+        return { status: "error", error: "unknown" };
+      }
+
+      setSignUpError(null);
+
+      setSigningUp(true);
+
+      try {
+        const result = await client.signUp(credentials);
+
+        if (result.status === "error") {
+          setSignUpError(result.error);
+
+          return result;
+        }
+
+        if (result.status === "authenticated") {
+          applySnapshot(result.session);
+        }
+
+        return result;
+      } catch {
+        setSignUpError("unknown");
+
+        return { status: "error", error: "unknown" };
+      } finally {
+        setSigningUp(false);
+      }
+    },
+    [applySnapshot, client],
+  );
+
+  const verifyOtp = useCallback(
+    async (credentials: AuthVerifyOtpCredentials): Promise<AuthVerifyOtpResult> => {
+      if (client === null) {
+        setVerifyOtpError("invalid-code");
+
+        return { status: "error", error: "invalid-code" };
+      }
+
+      setVerifyOtpError(null);
+
+      setVerifyingOtp(true);
+
+      try {
+        const result = await client.verifyOtp(credentials);
+
+        if (result.status === "error") {
+          setVerifyOtpError(result.error);
+
+          return result;
+        }
+
+        applySnapshot(result.session);
+
+        return result;
+      } catch {
+        setVerifyOtpError("invalid-code");
+
+        return { status: "error", error: "invalid-code" };
+      } finally {
+        setVerifyingOtp(false);
+      }
+    },
+    [applySnapshot, client],
+  );
+
+  const resend = useCallback(
+    async (email: string): Promise<AuthResendError | null> => {
+      if (client === null) {
+        setResendError("unknown");
+
+        return "unknown";
+      }
+
+      setResendError(null);
+
+      setResendingOtp(true);
+
+      try {
+        const failure = await client.resend(email);
+
+        if (failure !== null) {
+          setResendError(failure);
+
+          return failure;
+        }
+
+        setVerifyOtpError(null);
+        return null;
+      } catch {
+        setResendError("unknown");
+
+        return "unknown";
+      } finally {
+        setResendingOtp(false);
+      }
+    },
+    [client],
+  );
+
   const signOut = useCallback(async () => {
     if (client === null) {
       return;
@@ -157,10 +290,35 @@ export function AuthSessionProvider({
       signingIn,
       error,
       signInWithPassword,
+      signingUp,
+      signUpError,
+      signUp,
+      verifyingOtp,
+      verifyOtpError,
+      verifyOtp,
+      resendingOtp,
+      resendError,
+      resend,
       signOut,
       clearError,
     }),
-    [clearError, error, signInWithPassword, signOut, signingIn, snapshot],
+    [
+      clearError,
+      error,
+      resend,
+      resendError,
+      resendingOtp,
+      signInWithPassword,
+      signOut,
+      signUp,
+      signUpError,
+      signingIn,
+      signingUp,
+      snapshot,
+      verifyOtp,
+      verifyOtpError,
+      verifyingOtp,
+    ],
   );
 
   return <AuthSessionContext.Provider value={value}>{children}</AuthSessionContext.Provider>;

@@ -1,12 +1,24 @@
 "use client";
 
-import { RegisterScreen } from "@aqui-suena/ui/auth";
-import { authEmailPath, authRoutes } from "@aqui-suena/ui/auth/routes";
+import { RegisterScreen, useAuthSession } from "@aqui-suena/ui/auth";
+import { authRoutes } from "@aqui-suena/ui/auth/routes";
+import { authPostRegisterPath } from "@aqui-suena/web/app/auth-flow";
 import { AuthPageShell } from "@aqui-suena/web/app/auth-page-shell";
 import { useRouter } from "next/navigation";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { signUp, signingUp, signUpError } = useAuthSession();
+
+  const handleSubmit = (values: { email: string; password: string }): void => {
+    void signUp({ email: values.email, password: values.password }).then((result) => {
+      const destination = authPostRegisterPath(result, values.email);
+
+      if (destination !== null) {
+        router.push(destination);
+      }
+    });
+  };
 
   return (
     <AuthPageShell>
@@ -14,7 +26,9 @@ export default function RegisterPage() {
         <RegisterScreen
           variant={variant}
           onSignIn={() => router.push(authRoutes.signIn)}
-          onSubmit={(values) => router.push(authEmailPath(authRoutes.verifyEmail, values.email))}
+          onSubmit={handleSubmit}
+          loading={signingUp}
+          error={signUpError}
         />
       )}
     </AuthPageShell>
