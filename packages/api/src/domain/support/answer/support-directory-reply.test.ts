@@ -59,6 +59,35 @@ describe("renderDirectoryReply", () => {
     );
   });
 
+  it("mentions open-now and delivery filters in the intro", () => {
+    const spanish = renderDirectoryReply({
+      locale: "es",
+      evidence: { entries: [entry()], totalOpen: 1, delivery: true },
+      productQuery: { terms: ["taco"], categories: [] },
+    });
+
+    expect(spanish).toContain(
+      "Estos negocios venden tacos, están abiertos ahora y tienen servicio a domicilio:",
+    );
+
+    const englishProduct = renderDirectoryReply({
+      locale: "en",
+      evidence: { entries: [entry()], totalOpen: 1, delivery: true },
+      productQuery: productQuery("tacos"),
+    });
+
+    expect(englishProduct).toContain(
+      "These businesses sell tacos, are open now and offer delivery:",
+    );
+
+    const english = renderDirectoryReply({
+      locale: "en",
+      evidence: { entries: [entry()], totalOpen: 1, delivery: true },
+    });
+
+    expect(english).toContain("These businesses are open now and offer delivery:");
+  });
+
   it("orders by cheapest product and renders product and price when requested", () => {
     const reply = renderDirectoryReply({
       locale: "es",

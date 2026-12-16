@@ -21,6 +21,11 @@ const LISTING_PATTERNS: readonly RegExp[] = [
   ...SUPPORT_LANGUAGE_RESOURCES.en.intent.listing,
 ];
 
+const DELIVERY_PATTERNS: readonly RegExp[] = [
+  ...SUPPORT_LANGUAGE_RESOURCES.es.intent.delivery,
+  ...SUPPORT_LANGUAGE_RESOURCES.en.intent.delivery,
+];
+
 const DAY_PATTERNS: readonly { readonly day: number; readonly pattern: RegExp }[] = [
   { day: 0, pattern: /\bdomingos?\b/u },
   { day: 1, pattern: /\blunes\b/u },
@@ -282,6 +287,16 @@ export function isDiningQuestion(message: string): boolean {
   return DINING_PATTERNS.some((pattern) => pattern.test(text));
 }
 
+export function requestsDelivery(message: string): boolean {
+  const text = fold(message);
+
+  if (APP_CONTEXT.test(text) && !BUSINESS_CONTEXT.test(text)) {
+    return false;
+  }
+
+  return DELIVERY_PATTERNS.some((pattern) => pattern.test(text));
+}
+
 export function isDirectoryOrHoursQuestion(message: string): boolean {
   const text = fold(message);
 
@@ -292,6 +307,7 @@ export function isDirectoryOrHoursQuestion(message: string): boolean {
   return (
     LISTING_PATTERNS.some((pattern) => pattern.test(text)) ||
     DIRECTORY_OR_HOURS_PATTERNS.some((pattern) => pattern.test(text)) ||
-    DINING_PATTERNS.some((pattern) => pattern.test(text))
+    DINING_PATTERNS.some((pattern) => pattern.test(text)) ||
+    DELIVERY_PATTERNS.some((pattern) => pattern.test(text))
   );
 }

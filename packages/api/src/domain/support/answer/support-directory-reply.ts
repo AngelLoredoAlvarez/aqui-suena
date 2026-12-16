@@ -55,6 +55,7 @@ function intro(
   productQuery: ProductQuery | null | undefined,
 ): string {
   const day = evidence.requestedDay;
+  const delivery = evidence.delivery === true;
 
   if (evidence.productFilterMiss === true) {
     const label = productQueryDisplayLabel(productQuery, locale);
@@ -76,16 +77,33 @@ function intro(
     let alternatives: string;
 
     if (day !== undefined) {
-      alternatives =
-        locale === "es"
-          ? `Estos negocios tienen horario el ${DAY_NAMES_FULL[locale][day]}:`
+      if (locale === "es") {
+        alternatives = delivery
+          ? `Estos negocios tienen horario el ${DAY_NAMES_FULL[locale][day]} y servicio a domicilio:`
+          : `Estos negocios tienen horario el ${DAY_NAMES_FULL[locale][day]}:`;
+      } else {
+        alternatives = delivery
+          ? `These businesses have hours on ${DAY_NAMES_FULL[locale][day]} and offer delivery:`
           : `These businesses have hours on ${DAY_NAMES_FULL[locale][day]}:`;
+      }
     } else if (evidence.listing === true) {
-      alternatives =
-        locale === "es" ? "Este es el directorio de negocios:" : "This is the business directory:";
+      if (locale === "es") {
+        alternatives = delivery
+          ? "Este es el directorio de negocios con servicio a domicilio:"
+          : "Este es el directorio de negocios:";
+      } else {
+        alternatives = delivery
+          ? "This is the business directory with delivery:"
+          : "This is the business directory:";
+      }
+    } else if (locale === "es") {
+      alternatives = delivery
+        ? "Estos negocios están abiertos ahora y tienen servicio a domicilio:"
+        : "Estos negocios están abiertos ahora:";
     } else {
-      alternatives =
-        locale === "es" ? "Estos negocios están abiertos ahora:" : "These businesses are open now:";
+      alternatives = delivery
+        ? "These businesses are open now and offer delivery:"
+        : "These businesses are open now:";
     }
 
     return `${miss} ${alternatives}`;
@@ -95,28 +113,58 @@ function intro(
 
   if (productLabel !== null) {
     if (day !== undefined) {
-      return locale === "es"
-        ? `Estos negocios venden ${productLabel} y tienen horario el ${DAY_NAMES_FULL[locale][day]}:`
+      if (locale === "es") {
+        return delivery
+          ? `Estos negocios venden ${productLabel}, tienen horario el ${DAY_NAMES_FULL[locale][day]} y servicio a domicilio:`
+          : `Estos negocios venden ${productLabel} y tienen horario el ${DAY_NAMES_FULL[locale][day]}:`;
+      }
+
+      return delivery
+        ? `These businesses sell ${productLabel}, have hours on ${DAY_NAMES_FULL[locale][day]} and offer delivery:`
         : `These businesses sell ${productLabel} and have hours on ${DAY_NAMES_FULL[locale][day]}:`;
     }
 
-    return locale === "es"
-      ? `Estos negocios venden ${productLabel}:`
+    if (locale === "es") {
+      return delivery
+        ? `Estos negocios venden ${productLabel}, están abiertos ahora y tienen servicio a domicilio:`
+        : `Estos negocios venden ${productLabel}:`;
+    }
+
+    return delivery
+      ? `These businesses sell ${productLabel}, are open now and offer delivery:`
       : `These businesses sell ${productLabel}:`;
   }
 
   if (day !== undefined) {
-    return locale === "es"
-      ? `Horarios del ${DAY_NAMES_FULL[locale][day]}:`
+    if (locale === "es") {
+      return delivery
+        ? `Estos negocios tienen horario el ${DAY_NAMES_FULL[locale][day]} y servicio a domicilio:`
+        : `Horarios del ${DAY_NAMES_FULL[locale][day]}:`;
+    }
+
+    return delivery
+      ? `These businesses have hours on ${DAY_NAMES_FULL[locale][day]} and offer delivery:`
       : `Hours for ${DAY_NAMES_FULL[locale][day]}:`;
   }
 
   if (evidence.listing === true) {
-    return locale === "es" ? "Directorio de negocios:" : "Business directory:";
+    if (locale === "es") {
+      return delivery
+        ? "Directorio de negocios con servicio a domicilio:"
+        : "Directorio de negocios:";
+    }
+
+    return delivery ? "Business directory with delivery:" : "Business directory:";
   }
 
-  return locale === "es"
-    ? "Estos negocios están abiertos ahora:"
+  if (locale === "es") {
+    return delivery
+      ? "Estos negocios están abiertos ahora y tienen servicio a domicilio:"
+      : "Estos negocios están abiertos ahora:";
+  }
+
+  return delivery
+    ? "These businesses are open now and offer delivery:"
     : "These businesses are open now:";
 }
 

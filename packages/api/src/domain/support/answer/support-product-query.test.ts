@@ -184,6 +184,23 @@ describe("productQuery", () => {
     });
   });
 
+  it("treats Mexican open-now and delivery wording as filters", () => {
+    expect(productQuery("que tacos estan abiertos ahorita y mandan a domicilio")).toMatchObject({
+      terms: ["taco"],
+      categories: [],
+    });
+    expect(
+      productQuery("que negocios de tacos estan abiertos ahora y tienen servicio a domicilio"),
+    ).toMatchObject({
+      terms: ["taco"],
+      categories: [],
+    });
+    expect(productQuery("que tacos estan abiertos orita y envian a domicilio")).toMatchObject({
+      terms: ["taco"],
+      categories: [],
+    });
+  });
+
   it("removes dining wording", () => {
     expect(productQuery("quiero cenar tacos")).toMatchObject({
       terms: ["taco"],

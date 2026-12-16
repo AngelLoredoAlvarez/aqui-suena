@@ -10,6 +10,7 @@ export type SupportIntentPatterns = {
   readonly dining: readonly RegExp[];
   readonly listing: readonly RegExp[];
   readonly planCatalog: readonly RegExp[];
+  readonly delivery: readonly RegExp[];
 };
 
 export type SupportLanguageResources = {
@@ -31,6 +32,7 @@ const SPANISH_STOPWORDS: readonly string[] = [
   "abiertas",
   "aceptan",
   "ahora",
+  "ahorita",
   "al",
   "algo",
   "algun",
@@ -103,8 +105,13 @@ const SPANISH_STOPWORDS: readonly string[] = [
   "encuentro",
   "entrega",
   "entregas",
+  "envia",
+  "envian",
+  "enviar",
+  "envien",
   "envio",
   "envios",
+  "delivery",
   "es",
   "esa",
   "ese",
@@ -151,6 +158,13 @@ const SPANISH_STOPWORDS: readonly string[] = [
   "los",
   "lugar",
   "lugares",
+  "lleva",
+  "llevan",
+  "llevar",
+  "manda",
+  "mandan",
+  "mandar",
+  "manden",
   "manejan",
   "mas",
   "me",
@@ -166,6 +180,7 @@ const SPANISH_STOPWORDS: readonly string[] = [
   "o",
   "opcion",
   "opciones",
+  "orita",
   "otra",
   "otro",
   "otras",
@@ -197,6 +212,9 @@ const SPANISH_STOPWORDS: readonly string[] = [
   "recomienden",
   "reembolso",
   "reembolsos",
+  "reparte",
+  "reparten",
+  "repartir",
   "sabado",
   "sabados",
   "se",
@@ -250,6 +268,11 @@ const ENGLISH_STOPWORDS: readonly string[] = [
   "close",
   "closed",
   "closes",
+  "deliver",
+  "deliveries",
+  "delivering",
+  "delivers",
+  "delivery",
   "catalog",
   "cheap",
   "cheaper",
@@ -671,6 +694,10 @@ const ENGLISH_DIRECTORY_OR_HOURS_PATTERNS: readonly RegExp[] = [
   /\bwho(?:'s| is) open\b/u,
 ];
 
+const SPANISH_DELIVERY_PATTERNS: readonly RegExp[] = [/\ba\s+domicilio\b/u, /\bdelivery\b/u];
+
+const ENGLISH_DELIVERY_PATTERNS: readonly RegExp[] = [/\bdeliver(?:y|ies|s|ing)?\b/u];
+
 const DINING_PATTERNS: readonly RegExp[] = [
   /\b(desayunar|desayuno|almorzar|almuerzo|comer|cenar|cena)\b/u,
 ];
@@ -728,6 +755,7 @@ export const SUPPORT_LANGUAGE_RESOURCES: Readonly<Record<SupportLocale, SupportL
         dining: DINING_PATTERNS,
         listing: SPANISH_LISTING_PATTERNS,
         planCatalog: SPANISH_PLAN_CATALOG_PATTERNS,
+        delivery: SPANISH_DELIVERY_PATTERNS,
       },
     },
     en: {
@@ -744,6 +772,7 @@ export const SUPPORT_LANGUAGE_RESOURCES: Readonly<Record<SupportLocale, SupportL
         dining: [],
         listing: ENGLISH_LISTING_PATTERNS,
         planCatalog: ENGLISH_PLAN_CATALOG_PATTERNS,
+        delivery: ENGLISH_DELIVERY_PATTERNS,
       },
     },
   };

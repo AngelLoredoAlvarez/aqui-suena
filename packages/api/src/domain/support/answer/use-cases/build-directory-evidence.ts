@@ -18,6 +18,7 @@ export type BuildDirectoryEvidenceInput = {
   readonly day?: number;
   readonly businessIds?: ReadonlySet<string>;
   readonly listing?: boolean;
+  readonly delivery?: boolean;
   readonly productFilterMiss?: boolean;
   readonly businessOrder?: readonly string[];
 };
@@ -42,6 +43,10 @@ export class BuildDirectoryEvidence {
 
     for (const { business, hours } of listings) {
       if (input.businessIds !== undefined && !input.businessIds.has(business.id)) {
+        continue;
+      }
+
+      if (input.delivery === true && !business.delivery) {
         continue;
       }
 
@@ -108,6 +113,7 @@ export class BuildDirectoryEvidence {
       totalOpen: entries.length,
       ...(input.day === undefined ? {} : { requestedDay: input.day }),
       ...(input.listing === true ? { listing: true } : {}),
+      ...(input.delivery === true ? { delivery: true } : {}),
       ...(input.productFilterMiss === true ? { productFilterMiss: true } : {}),
     };
   }

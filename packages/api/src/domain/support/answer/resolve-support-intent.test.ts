@@ -100,4 +100,23 @@ describe("resolveSupportIntent", () => {
 
     expect(intent.cheapestProduct).toBe(false);
   });
+
+  it("marks delivery requests in the directory intent", () => {
+    const intent = resolveSupportIntent("que tacos estan abiertos ahorita y mandan a domicilio", {
+      profile: true,
+      directory: true,
+    });
+
+    expect(intent.wantsDirectory).toBe(true);
+    expect(intent.directoryDelivery).toBe(true);
+    expect(intent.directoryProductQuery?.terms).toEqual(["taco"]);
+    expect(intent.product).toBe(false);
+
+    const plain = resolveSupportIntent("quiero cenar tacos", {
+      profile: true,
+      directory: true,
+    });
+
+    expect(plain.directoryDelivery).toBe(false);
+  });
 });
