@@ -45,13 +45,19 @@ export {
 export { SocialAuthButtons } from "@aqui-suena/ui/auth/social-auth-buttons";
 export type {
   AuthPasswordCredentials,
+  AuthResendError,
   AuthSessionClient,
   AuthSessionSnapshot,
   AuthSessionStatus,
   AuthSessionUser,
   AuthSignInError,
+  AuthSignUpError,
+  AuthSignUpResult,
   AuthTab,
   AuthVariant,
+  AuthVerifyOtpCredentials,
+  AuthVerifyOtpError,
+  AuthVerifyOtpResult,
 } from "@aqui-suena/ui/auth/types";
 export { type AuthCountdown, useAuthCountdown } from "@aqui-suena/ui/auth/use-auth-countdown";
 export { type VerifyEmailError, VerifyEmailScreen } from "@aqui-suena/ui/auth/verify-email-screen";

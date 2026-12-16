@@ -171,6 +171,9 @@ export type Dictionary = {
   readonly savingPassword: string;
   readonly emailUsageHint: string;
   readonly invalidCredentials: string;
+  readonly emailAlreadyRegistered: string;
+  readonly weakPassword: string;
+  readonly authGenericError: string;
   readonly tooManyAttempts: string;
   readonly tryAgainIn: (time: string) => string;
   readonly verifyEmailTitle: string;
@@ -456,6 +459,10 @@ export const es: Dictionary = {
   savingPassword: "Guardando…",
   emailUsageHint: "Usaremos tu correo para iniciar sesión y recuperar tu cuenta.",
   invalidCredentials: "Correo o contraseña incorrectos. Revisa tus datos e intenta de nuevo.",
+  emailAlreadyRegistered:
+    "Ya existe una cuenta con este correo. Inicia sesión o recupera tu contraseña.",
+  weakPassword: "La contraseña no es segura. Usa al menos 8 caracteres y combina letras y números.",
+  authGenericError: "No pudimos completar la operación. Intenta de nuevo.",
   tooManyAttempts:
     "Demasiados intentos. Por seguridad, espera para volver a intentar. También puedes recuperar tu contraseña.",
   tryAgainIn: (time: string) => `Intentar de nuevo en ${time}`,
@@ -662,6 +669,11 @@ export const en: Dictionary = {
   savingPassword: "Saving…",
   emailUsageHint: "We'll use your email to sign in and recover your account.",
   invalidCredentials: "Incorrect email or password. Check your details and try again.",
+  emailAlreadyRegistered:
+    "An account already exists with this email. Sign in or recover your password.",
+  weakPassword:
+    "That password isn't strong enough. Use at least 8 characters with letters and numbers.",
+  authGenericError: "We couldn't complete that. Try again.",
   tooManyAttempts:
     "Too many attempts. For security, wait before trying again. You can also recover your password.",
   tryAgainIn: (time: string) => `Try again in ${time}`,

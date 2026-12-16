@@ -1,8 +1,14 @@
 import type {
   AuthPasswordCredentials,
+  AuthResendError,
   AuthSessionClient,
   AuthSessionSnapshot,
   AuthSignInError,
+  AuthSignUpError,
+  AuthSignUpResult,
+  AuthVerifyOtpCredentials,
+  AuthVerifyOtpError,
+  AuthVerifyOtpResult,
 } from "@aqui-suena/ui/auth";
 
 export type SupabaseAuthConfig = {
@@ -33,6 +39,22 @@ export type SupabaseAuthLike = {
     signInWithPassword(credentials: {
       readonly email: string;
       readonly password: string;
+    }): Promise<{ readonly error?: unknown }>;
+    signUp(credentials: { readonly email: string; readonly password: string }): Promise<{
+      readonly data: { readonly session: SupabaseSessionLike };
+      readonly error?: unknown;
+    }>;
+    verifyOtp(credentials: {
+      readonly email: string;
+      readonly token: string;
+      readonly type: "email";
+    }): Promise<{
+      readonly data: { readonly session: SupabaseSessionLike };
+      readonly error?: unknown;
+    }>;
+    resend(credentials: {
+      readonly email: string;
+      readonly type: "signup";
     }): Promise<{ readonly error?: unknown }>;
     signOut(): Promise<{ readonly error?: unknown }>;
   };
@@ -87,22 +109,73 @@ function lowerString(value: unknown): string {
   return typeof value === "string" ? value.toLowerCase() : "";
 }
 
-export function authSignInErrorFromSupabase(error: unknown): AuthSignInError {
+function isRateLimitError(error: unknown): boolean {
   const status = errorField(error, "status");
   const code = lowerString(errorField(error, "code"));
   const message = lowerString(errorField(error, "message"));
 
-  if (
+  return (
     status === 429 ||
     code.includes("rate_limit") ||
     code.includes("too_many") ||
     message.includes("rate limit") ||
     message.includes("too many")
-  ) {
+  );
+}
+
+export function authSignInErrorFromSupabase(error: unknown): AuthSignInError {
+  return isRateLimitError(error) ? "too-many-attempts" : "invalid-credentials";
+}
+
+export function authSignUpErrorFromSupabase(error: unknown): AuthSignUpError {
+  if (isRateLimitError(error)) {
     return "too-many-attempts";
   }
 
-  return "invalid-credentials";
+  const code = lowerString(errorField(error, "code"));
+  const message = lowerString(errorField(error, "message"));
+
+  if (
+    code.includes("already_exists") ||
+    code.includes("email_exists") ||
+    message.includes("already registered") ||
+    message.includes("already exists")
+  ) {
+    return "email-in-use";
+  }
+
+  if (
+    code.includes("weak_password") ||
+    message.includes("weak password") ||
+    message.includes("weak and easy") ||
+    message.includes("password should be")
+  ) {
+    return "weak-password";
+  }
+
+  if (
+    code.includes("email_address_invalid") ||
+    code.includes("validation_failed") ||
+    message.includes("invalid email") ||
+    message.includes("unable to validate email")
+  ) {
+    return "invalid-email";
+  }
+
+  return "unknown";
+}
+
+export function authVerifyOtpErrorFromSupabase(error: unknown): AuthVerifyOtpError {
+  const code = lowerString(errorField(error, "code"));
+  const message = lowerString(errorField(error, "message"));
+  const expired =
+    code.includes("expired") || (message.includes("expired") && !message.includes("invalid"));
+
+  return expired ? "expired" : "invalid-code";
+}
+
+export function authResendErrorFromSupabase(error: unknown): AuthResendError {
+  return isRateLimitError(error) ? "too-many-attempts" : "unknown";
 }
 
 export function createSupabaseAuthSessionClient(supabase: SupabaseAuthLike): AuthSessionClient {
@@ -138,6 +211,58 @@ export function createSupabaseAuthSessionClient(supabase: SupabaseAuthLike): Aut
       }
 
       return authSignInErrorFromSupabase(error);
+    },
+
+    async signUp(credentials: AuthPasswordCredentials): Promise<AuthSignUpResult> {
+      const { data, error } = await supabase.auth.signUp({
+        email: credentials.email,
+        password: credentials.password,
+      });
+
+      if (error !== null && error !== undefined) {
+        return { status: "error", error: authSignUpErrorFromSupabase(error) };
+      }
+
+      const session = authSessionSnapshotFromSupabase(data.session);
+
+      if (session.status === "authenticated") {
+        return { status: "authenticated", session };
+      }
+
+      return { status: "verification-required" };
+    },
+
+    async verifyOtp(credentials: AuthVerifyOtpCredentials): Promise<AuthVerifyOtpResult> {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: credentials.email,
+        token: credentials.token,
+        type: "email",
+      });
+
+      if (error !== null && error !== undefined) {
+        return { status: "error", error: authVerifyOtpErrorFromSupabase(error) };
+      }
+
+      const session = authSessionSnapshotFromSupabase(data.session);
+
+      if (session.status !== "authenticated") {
+        return { status: "error", error: "invalid-code" };
+      }
+
+      return { status: "verified", session };
+    },
+
+    async resend(email: string): Promise<AuthResendError | null> {
+      const { error } = await supabase.auth.resend({
+        email,
+        type: "signup",
+      });
+
+      if (error === null || error === undefined) {
+        return null;
+      }
+
+      return authResendErrorFromSupabase(error);
     },
 
     async signOut(): Promise<void> {

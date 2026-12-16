@@ -1,6 +1,9 @@
 import {
+  authResendErrorFromSupabase,
   authSessionSnapshotFromSupabase,
   authSignInErrorFromSupabase,
+  authSignUpErrorFromSupabase,
+  authVerifyOtpErrorFromSupabase,
   createSupabaseAuthSessionClient,
   resolveSupabaseAuthConfig,
   type SupabaseAuthLike,
@@ -23,6 +26,16 @@ function makeSupabase(
       email: string;
       password: string;
     }) => Promise<{ error?: unknown }>;
+    signUp?: (credentials: {
+      email: string;
+      password: string;
+    }) => Promise<{ data: { session: SupabaseSessionLike }; error?: unknown }>;
+    verifyOtp?: (credentials: {
+      email: string;
+      token: string;
+      type: string;
+    }) => Promise<{ data: { session: SupabaseSessionLike }; error?: unknown }>;
+    resend?: (credentials: { email: string; type: string }) => Promise<{ error?: unknown }>;
     signOut?: () => Promise<{ error?: unknown }>;
   } = {},
 ): SupabaseAuthLike & {
@@ -30,6 +43,9 @@ function makeSupabase(
     getSession: ReturnType<typeof vi.fn>;
     onAuthStateChange: ReturnType<typeof vi.fn>;
     signInWithPassword: ReturnType<typeof vi.fn>;
+    signUp: ReturnType<typeof vi.fn>;
+    verifyOtp: ReturnType<typeof vi.fn>;
+    resend: ReturnType<typeof vi.fn>;
     signOut: ReturnType<typeof vi.fn>;
   };
 } {
@@ -43,6 +59,11 @@ function makeSupabase(
           (() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
       ),
       signInWithPassword: vi.fn(overrides.signInWithPassword ?? (async () => ({ error: null }))),
+      signUp: vi.fn(overrides.signUp ?? (async () => ({ data: { session: null }, error: null }))),
+      verifyOtp: vi.fn(
+        overrides.verifyOtp ?? (async () => ({ data: { session: SESSION }, error: null })),
+      ),
+      resend: vi.fn(overrides.resend ?? (async () => ({ error: null }))),
       signOut: vi.fn(overrides.signOut ?? (async () => ({ error: null }))),
     },
   } as unknown as SupabaseAuthLike & {
@@ -50,6 +71,9 @@ function makeSupabase(
       getSession: ReturnType<typeof vi.fn>;
       onAuthStateChange: ReturnType<typeof vi.fn>;
       signInWithPassword: ReturnType<typeof vi.fn>;
+      signUp: ReturnType<typeof vi.fn>;
+      verifyOtp: ReturnType<typeof vi.fn>;
+      resend: ReturnType<typeof vi.fn>;
       signOut: ReturnType<typeof vi.fn>;
     };
   };
@@ -144,6 +168,82 @@ describe("authSignInErrorFromSupabase", () => {
   });
 });
 
+describe("authSignUpErrorFromSupabase", () => {
+  it.each([
+    { status: 429 },
+    { code: "over_email_send_rate_limit" },
+    { code: "over_request_rate_limit" },
+    { message: "Too many requests, please try again later" },
+  ])("maps %j to too-many-attempts", (error) => {
+    expect(authSignUpErrorFromSupabase(error)).toBe("too-many-attempts");
+  });
+
+  it.each([
+    { status: 422, code: "user_already_exists" },
+    { code: "email_exists" },
+    { message: "User already registered" },
+  ])("maps %j to email-in-use", (error) => {
+    expect(authSignUpErrorFromSupabase(error)).toBe("email-in-use");
+  });
+
+  it.each([
+    { status: 422, code: "weak_password" },
+    { message: "Password is known to be weak and easy to guess" },
+    { message: "Password should be at least 6 characters" },
+  ])("maps %j to weak-password", (error) => {
+    expect(authSignUpErrorFromSupabase(error)).toBe("weak-password");
+  });
+
+  it.each([
+    { status: 400, code: "email_address_invalid" },
+    { status: 400, message: "Unable to validate email address: invalid format" },
+  ])("maps %j to invalid-email", (error) => {
+    expect(authSignUpErrorFromSupabase(error)).toBe("invalid-email");
+  });
+
+  it.each([null, "unexpected", { status: 500, message: "Internal error" }])(
+    "maps %j to unknown",
+    (error) => {
+      expect(authSignUpErrorFromSupabase(error)).toBe("unknown");
+    },
+  );
+});
+
+describe("authVerifyOtpErrorFromSupabase", () => {
+  it.each([{ status: 403, code: "otp_expired" }, { message: "Token has expired" }])(
+    "maps %j to expired",
+    (error) => {
+      expect(authVerifyOtpErrorFromSupabase(error)).toBe("expired");
+    },
+  );
+
+  it.each([
+    null,
+    "unexpected",
+    { status: 403, code: "invalid_otp", message: "Invalid OTP" },
+    { status: 403, message: "Token has expired or is invalid" },
+  ])("maps %j to invalid-code", (error) => {
+    expect(authVerifyOtpErrorFromSupabase(error)).toBe("invalid-code");
+  });
+});
+
+describe("authResendErrorFromSupabase", () => {
+  it.each([
+    { status: 429 },
+    { code: "over_email_send_rate_limit" },
+    { message: "Too many requests" },
+  ])("maps %j to too-many-attempts", (error) => {
+    expect(authResendErrorFromSupabase(error)).toBe("too-many-attempts");
+  });
+
+  it.each([null, "unexpected", { status: 500, message: "Internal error" }])(
+    "maps %j to unknown",
+    (error) => {
+      expect(authResendErrorFromSupabase(error)).toBe("unknown");
+    },
+  );
+});
+
 describe("createSupabaseAuthSessionClient", () => {
   afterEach(() => {
     vi.clearAllMocks();
@@ -220,6 +320,112 @@ describe("createSupabaseAuthSessionClient", () => {
     await expect(
       failing.signInWithPassword({ email: "hola@example.com", password: "secret123" }),
     ).resolves.toBe("too-many-attempts");
+  });
+
+  it("signs up with email and password and reports whether verification is required", async () => {
+    const supabase = makeSupabase();
+    const client = createSupabaseAuthSessionClient(supabase);
+
+    await expect(
+      client.signUp({ email: "hola@example.com", password: "secret123" }),
+    ).resolves.toEqual({ status: "verification-required" });
+    expect(supabase.auth.signUp).toHaveBeenCalledWith({
+      email: "hola@example.com",
+      password: "secret123",
+    });
+
+    const withSession = createSupabaseAuthSessionClient(
+      makeSupabase({
+        signUp: async () => ({ data: { session: SESSION }, error: null }),
+      }),
+    );
+
+    await expect(
+      withSession.signUp({ email: "hola@example.com", password: "secret123" }),
+    ).resolves.toEqual({
+      status: "authenticated",
+      session: {
+        status: "authenticated",
+        accessToken: "access-token",
+        user: { id: "user-1", email: "hola@example.com" },
+      },
+    });
+
+    const failing = createSupabaseAuthSessionClient(
+      makeSupabase({
+        signUp: async () => ({
+          data: { session: null },
+          error: { code: "user_already_exists" },
+        }),
+      }),
+    );
+
+    await expect(
+      failing.signUp({ email: "hola@example.com", password: "secret123" }),
+    ).resolves.toEqual({ status: "error", error: "email-in-use" });
+  });
+
+  it("verifies an email OTP and returns the session", async () => {
+    const supabase = makeSupabase();
+    const client = createSupabaseAuthSessionClient(supabase);
+
+    await expect(client.verifyOtp({ email: "hola@example.com", token: "123456" })).resolves.toEqual(
+      {
+        status: "verified",
+        session: {
+          status: "authenticated",
+          accessToken: "access-token",
+          user: { id: "user-1", email: "hola@example.com" },
+        },
+      },
+    );
+    expect(supabase.auth.verifyOtp).toHaveBeenCalledWith({
+      email: "hola@example.com",
+      token: "123456",
+      type: "email",
+    });
+
+    const expired = createSupabaseAuthSessionClient(
+      makeSupabase({
+        verifyOtp: async () => ({
+          data: { session: null },
+          error: { code: "otp_expired" },
+        }),
+      }),
+    );
+
+    await expect(
+      expired.verifyOtp({ email: "hola@example.com", token: "123456" }),
+    ).resolves.toEqual({ status: "error", error: "expired" });
+
+    const missingSession = createSupabaseAuthSessionClient(
+      makeSupabase({
+        verifyOtp: async () => ({ data: { session: null }, error: null }),
+      }),
+    );
+
+    await expect(
+      missingSession.verifyOtp({ email: "hola@example.com", token: "123456" }),
+    ).resolves.toEqual({ status: "error", error: "invalid-code" });
+  });
+
+  it("resends the signup confirmation code and maps failures", async () => {
+    const supabase = makeSupabase();
+    const client = createSupabaseAuthSessionClient(supabase);
+
+    await expect(client.resend("hola@example.com")).resolves.toBeNull();
+    expect(supabase.auth.resend).toHaveBeenCalledWith({
+      type: "signup",
+      email: "hola@example.com",
+    });
+
+    const failing = createSupabaseAuthSessionClient(
+      makeSupabase({
+        resend: async () => ({ error: { status: 429 } }),
+      }),
+    );
+
+    await expect(failing.resend("hola@example.com")).resolves.toBe("too-many-attempts");
   });
 
   it("signs out", async () => {

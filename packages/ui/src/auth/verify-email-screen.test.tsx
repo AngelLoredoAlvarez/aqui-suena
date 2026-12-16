@@ -4,7 +4,7 @@ import { emptyOtpDigits } from "@aqui-suena/ui/auth/otp-digits";
 import { VerifyEmailScreen } from "@aqui-suena/ui/auth/verify-email-screen";
 import { en } from "@aqui-suena/ui/i18n/locales";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const email = "hola@example.com";
@@ -67,6 +67,49 @@ describe("VerifyEmailScreen", () => {
     fireEvent.click(screen.getByText(en.resendCode));
 
     expect(onResend).toHaveBeenCalledOnce();
+  });
+
+  it("restarts the countdown after resending and blocks resend while sending", () => {
+    vi.useFakeTimers();
+
+    try {
+      const onResend = vi.fn();
+
+      const { rerender } = renderWithProviders(
+        <VerifyEmailScreen variant="mobile" email={email} resendSeconds={1} onResend={onResend} />,
+      );
+
+      expect(screen.getByText(en.resendCodeIn("0:01"))).not.toBeNull();
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      fireEvent.click(screen.getByText(en.resendCode));
+
+      expect(onResend).toHaveBeenCalledOnce();
+      expect(screen.getByText(en.resendCodeIn("0:01"))).not.toBeNull();
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      rerender(
+        <VerifyEmailScreen
+          variant="mobile"
+          email={email}
+          resendSeconds={1}
+          onResend={onResend}
+          resending
+        />,
+      );
+
+      fireEvent.click(screen.getByText(en.resendCode));
+
+      expect(onResend).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("exposes the empty digits helper for parent state", () => {

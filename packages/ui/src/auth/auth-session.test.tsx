@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 
 import { AuthSessionProvider, useAuthSession } from "@aqui-suena/ui/auth/auth-session";
-import type { AuthSessionClient, AuthSessionSnapshot } from "@aqui-suena/ui/auth/types";
+import type {
+  AuthSessionClient,
+  AuthSessionSnapshot,
+  AuthSignUpResult,
+  AuthVerifyOtpResult,
+} from "@aqui-suena/ui/auth/types";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -35,18 +40,27 @@ function makeClient(overrides: Partial<AuthSessionClient> = {}): AuthSessionClie
   onAuthStateChange: ReturnType<typeof vi.fn>;
   signInWithPassword: ReturnType<typeof vi.fn>;
   signOut: ReturnType<typeof vi.fn>;
+  signUp: ReturnType<typeof vi.fn>;
+  verifyOtp: ReturnType<typeof vi.fn>;
+  resend: ReturnType<typeof vi.fn>;
 } {
   return {
     getSession: vi.fn().mockResolvedValue(UNAUTHENTICATED),
     onAuthStateChange: vi.fn(() => vi.fn()),
     signInWithPassword: vi.fn().mockResolvedValue(null),
     signOut: vi.fn().mockResolvedValue(undefined),
+    signUp: vi.fn().mockResolvedValue({ status: "verification-required" }),
+    verifyOtp: vi.fn().mockResolvedValue({ status: "error", error: "invalid-code" }),
+    resend: vi.fn().mockResolvedValue(null),
     ...overrides,
   } as AuthSessionClient & {
     getSession: ReturnType<typeof vi.fn>;
     onAuthStateChange: ReturnType<typeof vi.fn>;
     signInWithPassword: ReturnType<typeof vi.fn>;
     signOut: ReturnType<typeof vi.fn>;
+    signUp: ReturnType<typeof vi.fn>;
+    verifyOtp: ReturnType<typeof vi.fn>;
+    resend: ReturnType<typeof vi.fn>;
   };
 }
 
@@ -214,6 +228,240 @@ describe("AuthSessionProvider", () => {
     expect(result.current.signingIn).toBe(false);
   });
 
+  it("signs up and reports that email verification is required", async () => {
+    let resolveSignUp: ((result: AuthSignUpResult) => void) | null = null;
+
+    const client = makeClient({
+      signUp: vi.fn(
+        () =>
+          new Promise<AuthSignUpResult>((resolve) => {
+            resolveSignUp = resolve;
+          }),
+      ),
+    });
+
+    const { result } = renderHook(() => useAuthSession(), {
+      wrapper: wrapperFor(client),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("unauthenticated"));
+
+    let pending: Promise<AuthSignUpResult>;
+
+    act(() => {
+      pending = result.current.signUp({
+        email: "hola@example.com",
+        password: "secret123",
+      });
+    });
+
+    expect(result.current.signingUp).toBe(true);
+    expect(result.current.signUpError).toBeNull();
+    expect(result.current.signingIn).toBe(false);
+    expect(client.signUp).toHaveBeenCalledWith({
+      email: "hola@example.com",
+      password: "secret123",
+    });
+
+    let outcome: AuthSignUpResult | undefined;
+
+    await act(async () => {
+      resolveSignUp?.({ status: "verification-required" });
+      outcome = await pending;
+    });
+
+    expect(outcome?.status).toBe("verification-required");
+    expect(result.current.signingUp).toBe(false);
+    expect(result.current.status).toBe("unauthenticated");
+    expect(result.current.signUpError).toBeNull();
+  });
+
+  it("applies an authenticated session returned by sign-up", async () => {
+    const signedUp = authenticated("token-signup");
+
+    const client = makeClient({
+      signUp: vi.fn().mockResolvedValue({
+        status: "authenticated",
+        session: signedUp,
+      } satisfies AuthSignUpResult),
+    });
+
+    const { result } = renderHook(() => useAuthSession(), {
+      wrapper: wrapperFor(client),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("unauthenticated"));
+
+    let outcome: AuthSignUpResult | undefined;
+
+    await act(async () => {
+      outcome = await result.current.signUp({
+        email: "hola@example.com",
+        password: "secret123",
+      });
+    });
+
+    expect(outcome?.status).toBe("authenticated");
+    expect(result.current.status).toBe("authenticated");
+    expect(result.current.accessToken).toBe("token-signup");
+    expect(setApiAccessToken).toHaveBeenCalledWith("token-signup");
+  });
+
+  it("exposes sign-up errors and maps unexpected failures to unknown", async () => {
+    const client = makeClient({
+      signUp: vi
+        .fn()
+        .mockResolvedValueOnce({ status: "error", error: "email-in-use" })
+        .mockRejectedValueOnce(new Error("network down")),
+    });
+
+    const { result } = renderHook(() => useAuthSession(), {
+      wrapper: wrapperFor(client),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("unauthenticated"));
+
+    let outcome: AuthSignUpResult | undefined;
+
+    await act(async () => {
+      outcome = await result.current.signUp({
+        email: "hola@example.com",
+        password: "secret123",
+      });
+    });
+
+    expect(outcome).toEqual({ status: "error", error: "email-in-use" });
+    expect(result.current.signUpError).toBe("email-in-use");
+    expect(result.current.signingUp).toBe(false);
+
+    await act(async () => {
+      outcome = await result.current.signUp({
+        email: "hola@example.com",
+        password: "secret123",
+      });
+    });
+
+    expect(outcome).toEqual({ status: "error", error: "unknown" });
+    expect(result.current.signUpError).toBe("unknown");
+    expect(result.current.signingUp).toBe(false);
+  });
+
+  it("verifies an OTP code and applies the returned session", async () => {
+    let resolveVerify: ((result: AuthVerifyOtpResult) => void) | null = null;
+
+    const verified = authenticated("token-after-verify");
+
+    const client = makeClient({
+      verifyOtp: vi.fn(
+        () =>
+          new Promise<AuthVerifyOtpResult>((resolve) => {
+            resolveVerify = resolve;
+          }),
+      ),
+    });
+
+    const { result } = renderHook(() => useAuthSession(), {
+      wrapper: wrapperFor(client),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("unauthenticated"));
+
+    let pending: Promise<AuthVerifyOtpResult>;
+
+    act(() => {
+      pending = result.current.verifyOtp({
+        email: "hola@example.com",
+        token: "123456",
+      });
+    });
+
+    expect(result.current.verifyingOtp).toBe(true);
+    expect(result.current.verifyOtpError).toBeNull();
+    expect(client.verifyOtp).toHaveBeenCalledWith({
+      email: "hola@example.com",
+      token: "123456",
+    });
+
+    let outcome: AuthVerifyOtpResult | undefined;
+
+    await act(async () => {
+      resolveVerify?.({ status: "verified", session: verified });
+      outcome = await pending;
+    });
+
+    expect(outcome).toEqual({ status: "verified", session: verified });
+    expect(result.current.verifyingOtp).toBe(false);
+    expect(result.current.status).toBe("authenticated");
+    expect(result.current.accessToken).toBe("token-after-verify");
+    expect(setApiAccessToken).toHaveBeenCalledWith("token-after-verify");
+    expect(result.current.verifyOtpError).toBeNull();
+  });
+
+  it("exposes OTP verification errors", async () => {
+    const client = makeClient({
+      verifyOtp: vi.fn().mockResolvedValue({ status: "error", error: "expired" }),
+    });
+
+    const { result } = renderHook(() => useAuthSession(), {
+      wrapper: wrapperFor(client),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("unauthenticated"));
+
+    let outcome: AuthVerifyOtpResult | undefined;
+
+    await act(async () => {
+      outcome = await result.current.verifyOtp({
+        email: "hola@example.com",
+        token: "123456",
+      });
+    });
+
+    expect(outcome).toEqual({ status: "error", error: "expired" });
+    expect(result.current.verifyOtpError).toBe("expired");
+    expect(result.current.verifyingOtp).toBe(false);
+  });
+
+  it("resends the verification code and exposes resend failures", async () => {
+    let resolveResend: ((failure: "too-many-attempts" | "unknown" | null) => void) | null = null;
+
+    const client = makeClient({
+      resend: vi.fn(
+        () =>
+          new Promise<"too-many-attempts" | "unknown" | null>((resolve) => {
+            resolveResend = resolve;
+          }),
+      ),
+    });
+
+    const { result } = renderHook(() => useAuthSession(), {
+      wrapper: wrapperFor(client),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("unauthenticated"));
+
+    let pending: Promise<"too-many-attempts" | "unknown" | null>;
+
+    act(() => {
+      pending = result.current.resend("hola@example.com");
+    });
+
+    expect(result.current.resendingOtp).toBe(true);
+    expect(result.current.resendError).toBeNull();
+    expect(client.resend).toHaveBeenCalledWith("hola@example.com");
+
+    let failure: "too-many-attempts" | "unknown" | null | undefined;
+
+    await act(async () => {
+      resolveResend?.("too-many-attempts");
+      failure = await pending;
+    });
+
+    expect(failure).toBe("too-many-attempts");
+    expect(result.current.resendingOtp).toBe(false);
+    expect(result.current.resendError).toBe("too-many-attempts");
+  });
+
   it("handles a missing auth client without crashing", async () => {
     const { result } = renderHook(() => useAuthSession(), {
       wrapper: wrapperFor(null),
@@ -234,6 +482,29 @@ describe("AuthSessionProvider", () => {
 
     expect(failure).toBe("invalid-credentials");
     expect(result.current.error).toBe("invalid-credentials");
+
+    let signUpOutcome: AuthSignUpResult | undefined;
+    let verifyOutcome: AuthVerifyOtpResult | undefined;
+    let resendFailure: "too-many-attempts" | "unknown" | null | undefined;
+
+    await act(async () => {
+      signUpOutcome = await result.current.signUp({
+        email: "hola@example.com",
+        password: "secret123",
+      });
+      verifyOutcome = await result.current.verifyOtp({
+        email: "hola@example.com",
+        token: "123456",
+      });
+      resendFailure = await result.current.resend("hola@example.com");
+    });
+
+    expect(signUpOutcome).toEqual({ status: "error", error: "unknown" });
+    expect(verifyOutcome).toEqual({ status: "error", error: "invalid-code" });
+    expect(resendFailure).toBe("unknown");
+    expect(result.current.signUpError).toBe("unknown");
+    expect(result.current.verifyOtpError).toBe("invalid-code");
+    expect(result.current.resendError).toBe("unknown");
   });
 
   it("signs out and clears the api token", async () => {

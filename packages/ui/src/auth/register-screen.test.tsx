@@ -89,4 +89,13 @@ describe("RegisterScreen", () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByTestId("auth-register-submit").getAttribute("aria-disabled")).toBe("true");
   });
+
+  it("shows registration errors", () => {
+    const { rerender } = renderWithProviders(<RegisterScreen variant="web" error="email-in-use" />);
+
+    expect(screen.getByRole("alert").textContent).toContain(en.emailAlreadyRegistered);
+
+    rerender(<RegisterScreen variant="web" error="weak-password" />);
+    expect(screen.getByRole("alert").textContent).toContain(en.weakPassword);
+  });
 });
