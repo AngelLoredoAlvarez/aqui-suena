@@ -216,6 +216,154 @@ describe("buildSupportLinks", () => {
     expect(links).toHaveLength(1);
   });
 
+  it("resolves catalog businesses to the business directory even from flyer evidence", () => {
+    const links = buildSupportLinks({
+      cited: [
+        entry("biz-1", {
+          businessName: "Plomería El Buen Caño",
+          kind: "flyer",
+          flyerId: "flyer-1",
+        }),
+      ],
+      highlighted: [],
+      businessTargets: new Map([["biz-1", { hasCatalog: true, flyerId: "flyer-1" }]]),
+    });
+
+    expect(links).toEqual<SupportLink[]>([
+      {
+        kind: "business",
+        businessId: "biz-1",
+        mediaId: "med-biz-1",
+        label: "Plomería El Buen Caño",
+        channel: "organic",
+      },
+    ]);
+  });
+
+  it("resolves flyer-only businesses to their flyer", () => {
+    const links = buildSupportLinks({
+      cited: [
+        entry("biz-1", {
+          businessName: "Solo Flyer",
+          kind: "work",
+          flyerId: null,
+        }),
+      ],
+      highlighted: [],
+      businessTargets: new Map([["biz-1", { hasCatalog: false, flyerId: "flyer-1" }]]),
+    });
+
+    expect(links).toEqual<SupportLink[]>([
+      {
+        kind: "flyer",
+        businessId: "biz-1",
+        flyerId: "flyer-1",
+        mediaId: "med-biz-1",
+        label: "Solo Flyer",
+        channel: "organic",
+      },
+    ]);
+  });
+
+  it("prefers the cited flyer id for flyer-only businesses", () => {
+    const links = buildSupportLinks({
+      cited: [
+        entry("biz-1", {
+          businessName: "Solo Flyer",
+          kind: "flyer",
+          flyerId: "flyer-cited",
+        }),
+      ],
+      highlighted: [],
+      businessTargets: new Map([["biz-1", { hasCatalog: false, flyerId: "flyer-primary" }]]),
+    });
+
+    expect(links[0]).toMatchObject({ kind: "flyer", flyerId: "flyer-cited" });
+  });
+
+  it("falls back to the business link when a business has no catalog or flyer", () => {
+    const links = buildSupportLinks({
+      directory: [directoryEntry("biz-1", { businessName: "Sin Catálogo" })],
+      cited: [],
+      highlighted: [],
+      businessTargets: new Map([["biz-1", { hasCatalog: false, flyerId: null }]]),
+    });
+
+    expect(links).toEqual([
+      {
+        kind: "business",
+        businessId: "biz-1",
+        label: "Sin Catálogo",
+        channel: "organic",
+      },
+    ]);
+  });
+
+  it("deduplicates multiple evidence entries and link types per business", () => {
+    const links = buildSupportLinks({
+      cited: [
+        entry("biz-1", {
+          businessName: "Plomería El Buen Caño",
+          kind: "flyer",
+          flyerId: "flyer-1",
+        }),
+        entry("biz-1", { businessName: "Plomería El Buen Caño", kind: "work" }),
+      ],
+      profileLinks: [
+        {
+          kind: "business",
+          businessId: "biz-1",
+          label: "Plomería El Buen Caño",
+          channel: "organic",
+        },
+        {
+          kind: "product",
+          businessId: "biz-1",
+          productId: "prod-1",
+          label: "Fuga",
+          channel: "organic",
+        },
+      ],
+      highlighted: [],
+      businessTargets: new Map([["biz-1", { hasCatalog: true, flyerId: "flyer-1" }]]),
+    });
+
+    expect(links).toHaveLength(1);
+    expect(links[0]).toMatchObject({ kind: "business", businessId: "biz-1" });
+  });
+
+  it("resolves flyer-only directory entries and highlighted entries to flyers", () => {
+    const links = buildSupportLinks({
+      directory: [directoryEntry("biz-1", { businessName: "Solo Flyer" })],
+      cited: [],
+      highlighted: [
+        entry("biz-2", { businessName: "Destacado Flyer", kind: "work", flyerId: null }),
+      ],
+      businessTargets: new Map([
+        ["biz-1", { hasCatalog: false, flyerId: "flyer-1" }],
+        ["biz-2", { hasCatalog: false, flyerId: "flyer-2" }],
+      ]),
+    });
+
+    expect(links).toEqual([
+      {
+        kind: "flyer",
+        businessId: "biz-1",
+        flyerId: "flyer-1",
+        label: "Solo Flyer",
+        channel: "organic",
+      },
+      {
+        kind: "flyer",
+        businessId: "biz-2",
+        flyerId: "flyer-2",
+        mediaId: "med-biz-2",
+        label: "Destacado Flyer",
+        channel: "highlighted",
+      },
+    ]);
+  });
+
   it("links a cited business to the business detail", () => {
     const links = buildSupportLinks({
       cited: [entry("biz-1", { businessName: "Taqueria Casa Rosa" })],

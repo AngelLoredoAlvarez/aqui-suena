@@ -8,6 +8,8 @@ import type {
   PhotoView,
   ProductPageView,
   ProductView,
+  ServicePageView,
+  ServiceView,
 } from "@aqui-suena/api/domain/directory/contracts/detail";
 import {
   businessDetailViewSchema,
@@ -17,6 +19,7 @@ import {
   photoPageViewSchema,
   productPageViewSchema,
   productViewSchema,
+  servicePageViewSchema,
 } from "@aqui-suena/api/domain/directory/contracts/detail";
 import type {
   BusinessSearchItem,
@@ -188,6 +191,7 @@ export type BusinessDetailData = {
   readonly business: BusinessDetailView;
   readonly hours: readonly HourView[];
   readonly products: ProductPageView;
+  readonly services: ServicePageView;
   readonly photos: PhotoPageView;
 };
 
@@ -198,10 +202,11 @@ export async function fetchBusinessDetail(
   const base = baseUrl ?? resolveApiBaseUrl();
   const id = v.parse(idQueryInput, { id: businessId }).id;
 
-  const [business, hours, products, photos] = await Promise.all([
+  const [business, hours, products, services, photos] = await Promise.all([
     trpcQuery("businesses.getById", { id }, base),
     trpcQuery("hours.listByBusiness", { businessId: id }, base),
     trpcQuery("products.listByBusiness", { businessId: id, limit: 50, offset: 0 }, base),
+    trpcQuery("services.listByBusiness", { businessId: id, limit: 50, offset: 0 }, base),
     trpcQuery(
       "photos.listByBusiness",
       { businessId: id, limit: PAGE_LIMIT_DEFAULT, offset: 0 },
@@ -213,6 +218,7 @@ export async function fetchBusinessDetail(
     business: v.parse(businessDetailViewSchema, business),
     hours: v.parse(v.array(hourViewSchema), hours),
     products: v.parse(productPageViewSchema, products),
+    services: v.parse(servicePageViewSchema, services),
     photos: v.parse(photoPageViewSchema, photos),
   };
 }
@@ -222,6 +228,8 @@ export type ProductDetailData = {
   readonly business: BusinessDetailView;
   readonly photos: readonly PhotoView[];
 };
+
+export type { ServiceView };
 
 export async function fetchProductDetail(
   productId: string,

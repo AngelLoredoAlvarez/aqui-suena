@@ -12,10 +12,14 @@ describe("supportLinkPath", () => {
     );
   });
 
-  it("maps a flyer link to the business detail without opening the flyer", () => {
+  it("maps a flyer link to the business detail with the flyer query param", () => {
     expect(supportLinkPath({ kind: "flyer", businessId: "biz-1", flyerId: "flyer-1" })).toBe(
-      "/business?id=biz-1",
+      "/business?id=biz-1&flyer=flyer-1",
     );
+  });
+
+  it("falls back to the business route when the flyer id is missing", () => {
+    expect(supportLinkPath({ kind: "flyer", businessId: "biz-1" })).toBe("/business?id=biz-1");
   });
 
   it("encodes identifiers", () => {

@@ -62,6 +62,7 @@ import { D1SupportCatalogSource } from "@aqui-suena/api/infrastructure/support/d
 import { D1SupportCategoryGroupRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-support-category-groups";
 import { D1SupportConversations } from "@aqui-suena/api/infrastructure/support/d1/d1-support-conversations";
 import { D1SupportFeedbackRepository } from "@aqui-suena/api/infrastructure/support/d1/d1-support-feedback";
+import { D1SupportBusinessLinkTargets } from "@aqui-suena/api/infrastructure/support/d1/d1-support-link-targets";
 import { D1SupportScopeMetrics } from "@aqui-suena/api/infrastructure/support/d1/d1-support-scope-metrics";
 import {
   OpenAiImageModeration,
@@ -443,6 +444,7 @@ export function createWorkerApp(
           directory: supportDirectory,
           profile: supportProfile,
           productCatalog: productCatalogSearch,
+          linkTargets: new D1SupportBusinessLinkTargets(env.aqui_suena_db),
           productGroups: supportCategoryGroups,
           catalog: core.catalogRetriever,
           answer: supportAnswerModel,

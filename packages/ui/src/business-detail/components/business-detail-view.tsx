@@ -3,6 +3,7 @@ import type {
   HourView,
   PhotoView,
   ProductView,
+  ServiceView,
 } from "@aqui-suena/api/client";
 import { useViewportHeight } from "@aqui-suena/ui/business-detail/hooks/use-viewport-height";
 import {
@@ -40,6 +41,7 @@ export type BusinessDetailViewProps = {
   business: Business;
   hours: readonly HourView[];
   products: readonly ProductView[];
+  services?: readonly ServiceView[];
   photos: readonly PhotoView[];
   onBack?: () => void;
   onOpenProduct: (productId: string) => void;
@@ -201,6 +203,41 @@ export function ProductRow({
   );
 }
 
+function ServiceRow({ service }: { service: ServiceView }) {
+  const { dictionary } = useLocale();
+  const media = useMedia();
+
+  return (
+    <YStack
+      testID={`business-detail-service-${service.id}`}
+      p={8}
+      gap={4}
+      borderBottomWidth={1}
+      borderColor="borderColor"
+    >
+      <XStack width="100%" minW={0} gap={8} items="center">
+        <YStack flex={1} minW={0}>
+          <FittedText
+            text={service.name}
+            maxFontSize={media.xl ? 15 : 14}
+            minFontSize={10}
+            color="text"
+            fontWeight="700"
+          />
+        </YStack>
+        <Text color="text" fontWeight="700" fontSize={media.xl ? 15 : 14} shrink={0}>
+          {service.basePrice !== null ? formatMoney(service.basePrice) : dictionary.serviceQuote}
+        </Text>
+      </XStack>
+      {service.description !== null && service.description.length > 0 ? (
+        <Text color="muted" fontSize={13} lineHeight={1.35} style={{ textAlign: "left" }}>
+          {service.description}
+        </Text>
+      ) : null}
+    </YStack>
+  );
+}
+
 function useDetailScrollbar() {
   const scrollRef = useRef<GetRef<typeof ScrollView>>(null);
   const hoverRef = useRef<TamaguiElement>(null);
@@ -229,6 +266,7 @@ export function BusinessDetailView({
   business,
   hours,
   products,
+  services = [],
   photos,
   onBack,
   onOpenProduct,
@@ -243,6 +281,8 @@ export function BusinessDetailView({
   const isXl = media.xl;
   const compact = isWideVariant && isXl && height > 0 && height < 840;
   const hasProducts = products.length > 0;
+  const hasServices = services.length > 0;
+  const hasCatalog = hasProducts || hasServices;
   const call = callUrl(business.phone);
   const wa = whatsappUrl(business.phone);
   const maps = mapsUrl(business.address);
@@ -262,7 +302,7 @@ export function BusinessDetailView({
   let cardWidth: number | "100%" = "100%";
   let cardMaxW: number | undefined;
 
-  if (hasProducts) {
+  if (hasCatalog) {
     cardWidth = isXl ? 480 : 380;
   } else {
     cardMaxW = isXl ? 560 : 480;
@@ -535,6 +575,22 @@ export function BusinessDetailView({
               {...contactScroll.handlers}
             >
               {contact}
+              {hasServices ? (
+                <YStack testID="business-detail-services" gap={6} pt={10}>
+                  <XStack width="100%" minW={0} mb={2}>
+                    <FittedText
+                      text={dictionary.servicesCount(services.length)}
+                      maxFontSize={14}
+                      minFontSize={10}
+                      color="text"
+                      fontWeight="700"
+                    />
+                  </XStack>
+                  {services.map((service) => (
+                    <ServiceRow key={service.id} service={service} />
+                  ))}
+                </YStack>
+              ) : null}
             </ScrollView>
             <ScrollbarThumb
               testID="business-detail-contact-scroll-thumb"
@@ -628,7 +684,7 @@ export function BusinessDetailView({
       pt={layoutPaddingTop}
       pb={0}
     >
-      <XStack flex={1} minH={0} gap={layoutGap} justify={hasProducts ? "flex-start" : "center"}>
+      <XStack flex={1} minH={0} gap={layoutGap} justify={hasCatalog ? "flex-start" : "center"}>
         <YStack
           width={cardWidth}
           maxW={cardMaxW}
@@ -672,7 +728,7 @@ export function BusinessDetailView({
           </YStack>
           {contactActions}
         </YStack>
-        {hasProducts ? (
+        {hasCatalog ? (
           <YStack
             flex={1}
             minW={0}
@@ -683,15 +739,6 @@ export function BusinessDetailView({
             rounded={28}
             overflow="hidden"
           >
-            <XStack width="100%" minW={0} mb={4}>
-              <FittedText
-                text={dictionary.productsCount(products.length)}
-                maxFontSize={16}
-                minFontSize={10}
-                color="text"
-                fontWeight="700"
-              />
-            </XStack>
             <YStack
               ref={productsScroll.hoverRef}
               position="relative"
@@ -708,15 +755,44 @@ export function BusinessDetailView({
                 {...productsScroll.handlers}
               >
                 <YStack>
-                  {products.map((product) => (
-                    <ProductRow
-                      key={product.id}
-                      product={product}
-                      photo={productPhoto(photos, product.id)}
-                      showDescription={false}
-                      onPress={() => onOpenProduct(product.id)}
-                    />
-                  ))}
+                  {hasProducts ? (
+                    <>
+                      <XStack width="100%" minW={0} mb={4}>
+                        <FittedText
+                          text={dictionary.productsCount(products.length)}
+                          maxFontSize={16}
+                          minFontSize={10}
+                          color="text"
+                          fontWeight="700"
+                        />
+                      </XStack>
+                      {products.map((product) => (
+                        <ProductRow
+                          key={product.id}
+                          product={product}
+                          photo={productPhoto(photos, product.id)}
+                          showDescription={false}
+                          onPress={() => onOpenProduct(product.id)}
+                        />
+                      ))}
+                    </>
+                  ) : null}
+                  {hasServices ? (
+                    <YStack gap={4} pt={hasProducts ? 8 : 0}>
+                      <XStack width="100%" minW={0} mb={4}>
+                        <FittedText
+                          text={dictionary.servicesCount(services.length)}
+                          maxFontSize={16}
+                          minFontSize={10}
+                          color="text"
+                          fontWeight="700"
+                        />
+                      </XStack>
+                      {services.map((service) => (
+                        <ServiceRow key={service.id} service={service} />
+                      ))}
+                    </YStack>
+                  ) : null}
                 </YStack>
               </ScrollView>
               <ScrollbarThumb

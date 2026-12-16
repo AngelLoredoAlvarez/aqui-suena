@@ -149,6 +149,9 @@ export type Dictionary = {
   readonly bookWhatsApp: string;
   readonly retry: string;
   readonly productsTitle: string;
+  readonly servicesTitle: string;
+  readonly servicesCount: (count: number) => string;
+  readonly serviceQuote: string;
   readonly pricesInMxn: string;
   readonly assistantImageAttached: string;
   readonly assistantRemoveImage: string;
@@ -431,6 +434,9 @@ export const es: Dictionary = {
   bookWhatsApp: "Agendar por WhatsApp",
   retry: "Intentar de nuevo",
   productsTitle: "Productos",
+  servicesTitle: "Servicios",
+  servicesCount: (count) => `${count} ${count === 1 ? "servicio" : "servicios"}`,
+  serviceQuote: "Precio a cotizar",
   pricesInMxn: "Precios en MXN",
   assistantImageAttached: "Imagen adjunta",
   assistantRemoveImage: "Quitar imagen",
@@ -634,6 +640,9 @@ export const en: Dictionary = {
   bookWhatsApp: "Book on WhatsApp",
   retry: "Try again",
   productsTitle: "Products",
+  servicesTitle: "Services",
+  servicesCount: (count) => `${count} ${count === 1 ? "service" : "services"}`,
+  serviceQuote: "Quote required",
   pricesInMxn: "Prices in MXN",
   assistantImageAttached: "Image attached",
   assistantRemoveImage: "Remove image",

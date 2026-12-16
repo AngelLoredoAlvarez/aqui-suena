@@ -105,6 +105,58 @@ describe("SupportChatScreen", () => {
     expect(onOpenLink).toHaveBeenCalledWith(LINK);
   });
 
+  it("shows one link card per business and expands the rest", () => {
+    const duplicateBusinessLink: ChatLink = {
+      kind: "flyer",
+      businessId: "biz-1",
+      flyerId: "flyer-1",
+      label: "Negocio 1",
+      channel: "organic",
+    };
+
+    const links: ChatLink[] = [
+      {
+        kind: "business",
+        businessId: "biz-1",
+        label: "Negocio 1",
+        channel: "organic",
+      },
+      duplicateBusinessLink,
+      ...Array.from({ length: 4 }, (_, index) => ({
+        kind: "business" as const,
+        businessId: `biz-${index + 2}`,
+        label: `Negocio ${index + 2}`,
+        channel: "organic" as const,
+      })),
+    ];
+
+    const chat: SupportChatController = {
+      messages: [
+        {
+          id: "assistant-duplicate",
+          role: "assistant",
+          text: "Encontré estos negocios.",
+          links,
+          hasImage: false,
+          createdAt: "2026-12-15T17:45:00.000Z",
+        },
+      ],
+      pending: false,
+      restoring: false,
+      error: false,
+      sendMessage: vi.fn(async () => {}),
+    };
+
+    renderWithProviders(<SupportChatScreen onClose={vi.fn()} onOpenLink={vi.fn()} chat={chat} />, {
+      locale: "es",
+    });
+
+    expect(screen.getByTestId("support-chat-link-business-biz-1")).toBeTruthy();
+    expect(screen.queryByTestId("support-chat-link-flyer-flyer-1")).toBeNull();
+    expect(screen.getByText("Negocio 3")).toBeTruthy();
+    expect(screen.queryByText("Negocio 4")).toBeNull();
+  });
+
   it("shows three link cards and expands the rest", () => {
     const links: ChatLink[] = Array.from({ length: 5 }, (_, index) => ({
       kind: "business" as const,

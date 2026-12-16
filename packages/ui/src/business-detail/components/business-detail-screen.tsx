@@ -211,6 +211,7 @@ export function BusinessDetailScreen({
             business={query.data.business}
             hours={query.data.hours}
             products={query.data.products.items}
+            services={query.data.services.items}
             photos={query.data.photos.items}
             onBack={onBack}
             onOpenProduct={onOpenProduct}

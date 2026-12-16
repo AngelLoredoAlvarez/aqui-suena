@@ -14,6 +14,10 @@ import type {
   SupportEvidenceEntry,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
 import { SUPPORT_FALLBACKS } from "@aqui-suena/api/domain/support/answer/support-fallbacks";
+import type {
+  SupportBusinessLinkTarget,
+  SupportBusinessLinkTargetSource,
+} from "@aqui-suena/api/domain/support/answer/support-link-targets";
 import { productQuery } from "@aqui-suena/api/domain/support/answer/support-product-query";
 import type { ProductQuery } from "@aqui-suena/api/domain/support/answer/support-product-query-model";
 import {
@@ -302,6 +306,7 @@ function fixture(
     withMedia?: boolean;
     productCatalog?: FakeProductCatalog;
     directory?: FakeDirectory;
+    linkTargets?: SupportBusinessLinkTargetSource;
     plan?: Pick<AccountPlanResolver, "resolve">;
   } = {},
 ) {
@@ -379,6 +384,7 @@ function fixture(
     },
     productCatalog,
     directory: options.directory,
+    linkTargets: options.linkTargets,
     plan: options.plan,
     metrics,
     onError: (message) => {
@@ -941,6 +947,100 @@ describe("AnswerSupportQuestion", () => {
       expect(result.reply).not.toContain("Lonchería Sofía");
     },
   );
+
+  it("links a registered contractor recommendation to the business directory", async () => {
+    const directory = new FakeDirectory();
+
+    const classification = {
+      category: "trades" as const,
+      subcategory: "plumber" as const,
+      labelEs: "plomeros",
+      labelEn: "plumbers",
+    };
+
+    directory.evidence = {
+      entries: [
+        directoryEntry({
+          businessId: "biz-plumber",
+          businessName: "Plomería El Buen Caño",
+          businessCategory: "trades",
+        }),
+      ],
+      totalOpen: 1,
+      listing: true,
+      classification,
+    };
+
+    const calls: string[][] = [];
+
+    const linkTargets: SupportBusinessLinkTargetSource = {
+      async load(businessIds) {
+        calls.push([...businessIds]);
+
+        return new Map<string, SupportBusinessLinkTarget>([
+          ["biz-plumber", { hasCatalog: true, flyerId: "flyer-plumber" }],
+        ]);
+      },
+    };
+
+    const { useCase } = fixture({ directory, linkTargets, withMedia: false });
+
+    const result = await useCase.execute({ message: "dame la lista de plomeros", locale: "es" });
+
+    expect(calls).toEqual([["biz-plumber"]]);
+    expect(result.links).toEqual([
+      {
+        kind: "business",
+        businessId: "biz-plumber",
+        label: "Plomería El Buen Caño",
+        channel: "organic",
+      },
+    ]);
+  });
+
+  it("links a flyer-only recommendation to its flyer", async () => {
+    const directory = new FakeDirectory();
+    const classification = {
+      category: "trades" as const,
+      subcategory: "plumber" as const,
+      labelEs: "plomeros",
+      labelEn: "plumbers",
+    };
+
+    directory.evidence = {
+      entries: [
+        directoryEntry({
+          businessId: "biz-flyer",
+          businessName: "Plomería Solo Flyer",
+          businessCategory: "trades",
+        }),
+      ],
+      totalOpen: 1,
+      listing: true,
+      classification,
+    };
+
+    const linkTargets: SupportBusinessLinkTargetSource = {
+      async load(businessIds) {
+        return new Map<string, SupportBusinessLinkTarget>(
+          businessIds.map((id) => [id, { hasCatalog: false, flyerId: "flyer-plumber" }] as const),
+        );
+      },
+    };
+
+    const { useCase } = fixture({ directory, linkTargets, withMedia: false });
+    const result = await useCase.execute({ message: "dame la lista de plomeros", locale: "es" });
+
+    expect(result.links).toEqual([
+      {
+        kind: "flyer",
+        businessId: "biz-flyer",
+        flyerId: "flyer-plumber",
+        label: "Plomería Solo Flyer",
+        channel: "organic",
+      },
+    ]);
+  });
 
   it("answers a listing question with the full directory", async () => {
     const answer = new FakeAnswer();

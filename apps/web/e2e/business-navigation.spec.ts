@@ -79,6 +79,8 @@ async function fulfillTrpc(page: Page): Promise<void> {
       data = [{ id: "hour-1", businessId: "biz-casa", day: 1, openMinute: 480, closeMinute: 840 }];
     } else if (url.includes("products.listByBusiness")) {
       data = PAGE_OF_PRODUCTS;
+    } else if (url.includes("services.listByBusiness")) {
+      data = PAGE_OF_PHOTOS;
     } else if (url.includes("products.getById")) {
       data = PRODUCT;
     } else if (url.includes("photos.listByBusiness")) {
