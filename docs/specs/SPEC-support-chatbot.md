@@ -92,8 +92,9 @@ services, products, plans, or any other entity stays a manual action in the UI.
   through the D1 + FTS5/cosine media context path and temporary listener photo
   queries described below.
 
-**Location/distance (explicitly out of chat scope):** the chat returns the
-business's textual address only. No latitude/longitude storage, no geocoding,
+**City and municipality filters (implemented):** the chat can filter directory
+and product answers by a city or municipality named in the question, matching
+it against the textual address. No latitude/longitude storage, no geocoding,
 and no distance calculation are part of the chat. "Nearest business to me"
 is a separate UI/directory feature if pursued later.
 
@@ -117,7 +118,9 @@ is a separate UI/directory feature if pursued later.
 - Credentials, tokens, secrets, API keys.
 - Radio/stations playback troubleshooting and support (not covered by this
   chat; may be a separate spec later).
-- Location/distance and geocoding: chat returns textual address only.
+- Distance, nearest-business, geocoding and coordinates: city/municipality
+  text filtering is supported, but chat does not calculate distance or infer
+  location.
 - Generic technical support for the app (bugs, "how do I use feature X") unless
   explicitly added later.
 - Any topic unrelated to the platform: the chat declines politely and naturally.
@@ -504,6 +507,17 @@ verbs (`mandan`, `envían`, `entrega`, `delivery`) are stopwords so a combined
 question like "que tacos estan abiertos ahorita y mandan a domicilio" keeps the
 `taco` product query while applying the open-now and delivery filters.
 
+City and municipality filtering extracts a location phrase such as
+`en rioverde`, `en el municipio de rioverde`, `en la ciudad de rioverde`,
+`en ciudad fernandez` or the `cd` abbreviation, removes it from the product and
+date parsing text, and matches the normalized location against the
+comma-separated address segments (excluding the street). The same match filters
+directory entries, product-catalog results and media evidence; the evidence
+echoes `location` and the original matched address label, and the deterministic
+intro includes it (`en Rioverde` / `in Rioverde`). Address matching folds
+accents and case, treats `cd` as `ciudad` and compares the squashed form so
+`rio verde` matches `Rioverde`.
+
 Directory answers are rendered deterministically from the directory evidence.
 The model is not called for open-now, listing or day-specific directory intent,
 and the directory pack is not part of the model prompt. `renderDirectoryReply`
@@ -597,8 +611,9 @@ a minimum score and preferring the base name over a longer branch. This lets
 business.
 
 Directory answers do not require `media_insights`; an empty media index no
-longer turns an open-now question into a no-evidence apology. Location,
-distance, and geocoding remain out of scope. Business-name invention in
+longer turns an open-now question into a no-evidence apology. Distance,
+nearest-business and geocoding remain out of scope while city/municipality
+address filtering is supported. Business-name invention in
 free-form prose is still prompt-enforced rather than post-validated, the same
 known limit as the media path.
 

@@ -5,6 +5,7 @@ import type {
   SupportDirectoryEntry,
   SupportDirectoryEvidence,
 } from "@aqui-suena/api/domain/support/answer/support-evidence";
+import { matchedSupportLocation } from "@aqui-suena/api/domain/support/answer/support-location";
 
 export const DIRECTORY_EVIDENCE_LIMIT = 10;
 
@@ -19,6 +20,7 @@ export type BuildDirectoryEvidenceInput = {
   readonly businessIds?: ReadonlySet<string>;
   readonly listing?: boolean;
   readonly delivery?: boolean;
+  readonly location?: string;
   readonly productFilterMiss?: boolean;
   readonly businessOrder?: readonly string[];
 };
@@ -40,6 +42,7 @@ export class BuildDirectoryEvidence {
     const now = this.deps.now();
     const listings = await this.deps.directory.listVisible();
     const entries: SupportDirectoryEntry[] = [];
+    let locationLabel: string | undefined;
 
     for (const { business, hours } of listings) {
       if (input.businessIds !== undefined && !input.businessIds.has(business.id)) {
@@ -48,6 +51,14 @@ export class BuildDirectoryEvidence {
 
       if (input.delivery === true && !business.delivery) {
         continue;
+      }
+
+      if (input.location !== undefined) {
+        const matched = matchedSupportLocation(business.address, input.location);
+
+        if (matched === null) continue;
+
+        locationLabel ??= matched;
       }
 
       if (input.day !== undefined) {
@@ -114,6 +125,8 @@ export class BuildDirectoryEvidence {
       ...(input.day === undefined ? {} : { requestedDay: input.day }),
       ...(input.listing === true ? { listing: true } : {}),
       ...(input.delivery === true ? { delivery: true } : {}),
+      ...(input.location === undefined ? {} : { location: input.location }),
+      ...(locationLabel === undefined ? {} : { locationLabel }),
       ...(input.productFilterMiss === true ? { productFilterMiss: true } : {}),
     };
   }

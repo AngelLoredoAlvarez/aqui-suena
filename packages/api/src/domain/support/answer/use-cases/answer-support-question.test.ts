@@ -973,6 +973,107 @@ describe("AnswerSupportQuestion", () => {
     expect(result.reply).toContain("Tacos El Profe");
   });
 
+  it.each([
+    "que tacos estan abiertos ahorita en rioverde",
+    "que tacos estan abiertos ahorita en el municipio de rioverde",
+    "que tacos estan abiertos ahorita en la ciudad de rioverde",
+  ])("filters %s by city or municipality", async (message) => {
+    const directory = new FakeDirectory();
+    directory.evidence = {
+      entries: [directoryEntry()],
+      totalOpen: 1,
+      location: "rioverde",
+      locationLabel: "Rioverde",
+    };
+
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [
+      visibleProduct({
+        businessAddress: "Calle Hidalgo #120, Zona Centro, Rioverde, San Luis Potosí",
+      }),
+    ];
+
+    const { useCase, answer } = fixture({ directory, productCatalog });
+
+    const result = await useCase.execute({ message, locale: "es" });
+
+    expect(productCatalog.calls[0]?.terms).toEqual(["taco"]);
+    expect(directory.calls[0]).toEqual({
+      businessIds: new Set(["biz-tacos"]),
+      location: "rioverde",
+    });
+    expect(answer.calls).toHaveLength(0);
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Estos negocios venden tacos en Rioverde:");
+    expect(result.reply).toContain("Tacos El Profe");
+  });
+
+  it("combines the city filter with open-now and delivery filters", async () => {
+    const directory = new FakeDirectory();
+    directory.evidence = {
+      entries: [directoryEntry()],
+      totalOpen: 1,
+      delivery: true,
+      location: "rioverde",
+      locationLabel: "Rioverde",
+    };
+
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [
+      visibleProduct({
+        businessAddress: "Calle Hidalgo #120, Zona Centro, Rioverde, San Luis Potosí",
+      }),
+    ];
+
+    const { useCase, answer } = fixture({ directory, productCatalog });
+
+    const result = await useCase.execute({
+      message: "que tacos estan abiertos ahorita en rioverde y mandan a domicilio",
+      locale: "es",
+    });
+
+    expect(productCatalog.calls[0]?.terms).toEqual(["taco"]);
+    expect(directory.calls[0]).toEqual({
+      businessIds: new Set(["biz-tacos"]),
+      delivery: true,
+      location: "rioverde",
+    });
+    expect(answer.calls).toHaveLength(0);
+    expect(result.reply).toContain(
+      "Estos negocios venden tacos, están abiertos ahora y tienen servicio a domicilio en Rioverde:",
+    );
+  });
+
+  it("filters product results by the requested city", async () => {
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [
+      visibleProduct({
+        businessId: "biz-rio",
+        businessName: "Tacos Rio",
+        productId: "prod-rio",
+        businessAddress: "Calle Hidalgo #120, Zona Centro, Rioverde, San Luis Potosí",
+      }),
+      visibleProduct({
+        businessId: "biz-fernandez",
+        businessName: "Tacos Fernandez",
+        productId: "prod-fernandez",
+        businessAddress: "Calle Juárez #10, Centro, Ciudad Fernández, San Luis Potosí",
+      }),
+    ];
+
+    const { useCase, answer } = fixture({ productCatalog });
+
+    const result = await useCase.execute({
+      message: "donde hay tacos en la ciudad de rioverde",
+      locale: "es",
+    });
+
+    expect(productCatalog.calls[0]?.terms).toEqual(["taco"]);
+    expect(answer.calls).toHaveLength(0);
+    expect(result.reply).toContain("Tacos Rio");
+    expect(result.reply).not.toContain("Tacos Fernandez");
+  });
+
   it("returns the empty-directory fallback for a listing", async () => {
     const answer = new FakeAnswer();
     const directory = new FakeDirectory();
