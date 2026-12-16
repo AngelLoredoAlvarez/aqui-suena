@@ -255,9 +255,10 @@ Otras opciones destacadas
 The `★` marker separates this block from ordinary bullets and from the `‣`
 business cards. The UI renders each item as a featured card with the summary,
 address and hours, a `Destacado`/`Featured` pill and an accent left border; the
-highlighted links are not repeated below the message. The summary and details
-stay on one line because the formatter does not split inline markers inside a
-featured line.
+highlighted links are not repeated below the message, and clicking a featured
+card opens the business detail even when its highlighted entry is backed by a
+product photo. The summary and details stay on one line because the formatter
+does not split inline markers inside a featured line.
 
 - Pros: keeps the exact answer; gives paid businesses a guaranteed, prominent and
   measurable placement; plan order is visible but the plan itself is not

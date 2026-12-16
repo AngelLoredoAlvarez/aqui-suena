@@ -378,6 +378,132 @@ describe("SupportChatScreen", () => {
     expect(onOpenLink).toHaveBeenCalledWith(tresFlyerLink);
   });
 
+  it("redirects featured business cards to the business when highlighted links use product labels", () => {
+    const monchisLink: ChatLink = {
+      kind: "business",
+      businessId: "biz-monchis",
+      label: "Monchis Food",
+      channel: "organic",
+    };
+
+    const featuredBurgerLink: ChatLink = {
+      kind: "product",
+      businessId: "biz-destacado",
+      productId: "prod-burger",
+      mediaId: "med-burger",
+      label: "Hamburguesa clásica",
+      channel: "highlighted",
+    };
+
+    const featuredPizzaLink: ChatLink = {
+      kind: "product",
+      businessId: "biz-napoli",
+      productId: "prod-pizza",
+      mediaId: "med-pizza",
+      label: "Pizza napolitana",
+      channel: "highlighted",
+    };
+
+    const onOpenLink = vi.fn();
+
+    const chat: SupportChatController = {
+      messages: [
+        {
+          id: "assistant-featured-products",
+          role: "assistant",
+          text:
+            "Estos negocios venden hamburguesas:\n\n" +
+            "★ Destacado Food | Comida casera con promociones. | Dirección: Calle 1 | Destacado\n" +
+            "★ Pizzeria Napoli | Pizza artesanal. | Destacado\n" +
+            "‣ Monchis Food | Dirección: Calle 2",
+          links: [monchisLink, featuredBurgerLink, featuredPizzaLink],
+          hasImage: false,
+          createdAt: "2026-12-15T17:45:00.000Z",
+        },
+      ],
+      pending: false,
+      restoring: false,
+      error: false,
+      sendMessage: vi.fn(async () => {}),
+    };
+
+    renderWithProviders(
+      <SupportChatScreen onClose={vi.fn()} onOpenLink={onOpenLink} chat={chat} />,
+      { locale: "es" },
+    );
+
+    const burgerCard = screen.getByTestId("support-chat-business-card-biz-destacado");
+    const pizzaCard = screen.getByTestId("support-chat-business-card-biz-napoli");
+
+    expect(burgerCard.tagName).toBe("BUTTON");
+    expect(pizzaCard.tagName).toBe("BUTTON");
+
+    fireEvent.click(burgerCard);
+    expect(onOpenLink).toHaveBeenNthCalledWith(1, {
+      kind: "business",
+      businessId: "biz-destacado",
+      mediaId: "med-burger",
+      label: "Destacado Food",
+      channel: "highlighted",
+    });
+
+    fireEvent.click(pizzaCard);
+    expect(onOpenLink).toHaveBeenNthCalledWith(2, {
+      kind: "business",
+      businessId: "biz-napoli",
+      mediaId: "med-pizza",
+      label: "Pizzeria Napoli",
+      channel: "highlighted",
+    });
+  });
+
+  it("routes featured business cards matched by summary to the business", () => {
+    const featuredLink: ChatLink = {
+      kind: "product",
+      businessId: "biz-destacado",
+      productId: "prod-burger",
+      mediaId: "med-burger",
+      label: "Hamburguesa clásica",
+      channel: "highlighted",
+    };
+
+    const onOpenLink = vi.fn();
+
+    const chat: SupportChatController = {
+      messages: [
+        {
+          id: "assistant-featured-summary",
+          role: "assistant",
+          text:
+            "Estos negocios venden hamburguesas:\n\n" +
+            "★ Destacado Food | Hamburguesa clásica | Destacado",
+          links: [featuredLink],
+          hasImage: false,
+          createdAt: "2026-12-15T17:45:00.000Z",
+        },
+      ],
+      pending: false,
+      restoring: false,
+      error: false,
+      sendMessage: vi.fn(async () => {}),
+    };
+
+    renderWithProviders(
+      <SupportChatScreen onClose={vi.fn()} onOpenLink={onOpenLink} chat={chat} />,
+      { locale: "es" },
+    );
+
+    fireEvent.click(screen.getByTestId("support-chat-business-card-biz-destacado"));
+
+    expect(onOpenLink).toHaveBeenCalledWith({
+      kind: "business",
+      businessId: "biz-destacado",
+      mediaId: "med-burger",
+      label: "Destacado Food",
+      channel: "highlighted",
+    });
+  });
+
   it("caps business cards at three and expands the rest", () => {
     const items = Array.from({ length: 5 }, (_, index) => `‣ Negocio ${index + 1}`).join("\n");
 
