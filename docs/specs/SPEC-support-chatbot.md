@@ -199,9 +199,9 @@ presented in 12-hour format with AM/PM, and the prompt asks the model to write
 times that way. Post-generation validation extends its allowed prices, phones,
 business ids and times with the profile evidence. It normalizes 12-hour reply
 times (`3:00 PM`, `3:00 p. m.`) to 24-hour values before comparing them, so both
-12-hour and 24-hour model output remain accepted. Cited profile businesses
-produce deterministic `business` links and cited products produce deterministic
-`product` links; the model never supplies URLs. The public `support.chat`
+12-hour and 24-hour model output remain accepted. Cited profile businesses and
+their shared targets produce deterministic links through the business link
+target policy; the model never supplies URLs. The public `support.chat`
 contract and feature flags are unchanged.
 
 ### Product search answers (implemented)
@@ -597,7 +597,22 @@ vendan …." (or `I couldn't find any businesses open right now selling ….`) s
 does not claim the product is unavailable from every business.
 Because directory replies are generated from evidence, they need no
 post-generation validation; the model never supplies URLs or identifiers. Every
-rendered business produces a deterministic `business` link.
+rendered business produces one deterministic resolved link according to its
+catalog availability.
+
+Recommendation link targets are resolved per business from a bounded
+`SupportBusinessLinkTargetSource` lookup (`D1SupportBusinessLinkTargets`) that
+checks product and service existence and reads the business flyer id (flyers
+are unique per business). A business with at least one visible product or
+service receives a `business` link to its directory detail
+(`/business?id=…` / `/business/<id>`); a business with no catalog but a flyer
+receives a `flyer` link carrying `flyerId` (`/business?id=…&flyer=…` on web,
+`/business/<id>?flyer=…` on mobile) that opens the flyer lightbox; a business
+with neither falls back to `business`. Links deduplicate by business across
+cited media, directory, profile, product and highlighted candidates, so one
+business never renders both `Negocio` and `Flyer` cards and a catalog business
+cited through a flyer or product still opens its directory. A lookup failure
+keeps the previous per-entry link behavior without failing the answer.
 
 Day-specific questions are also supported. The intent layer extracts a weekday
 (Spanish or English, including plurals), a relative day (`hoy`, `mañana`,

@@ -57,6 +57,10 @@ import {
   buildHighlightedDescriptionPrompt,
   parseHighlightedDescriptions,
 } from "@aqui-suena/api/domain/support/answer/support-highlighted-description";
+import type {
+  SupportBusinessLinkTarget,
+  SupportBusinessLinkTargetSource,
+} from "@aqui-suena/api/domain/support/answer/support-link-targets";
 import type { SupportLink } from "@aqui-suena/api/domain/support/answer/support-links";
 import {
   buildBusinessProfileLinks,
@@ -172,6 +176,7 @@ export type AnswerSupportQuestionDeps = {
   readonly profile?: Pick<BuildBusinessProfileEvidence, "build">;
   readonly productCatalog?: Pick<ProductCatalogSearch, "searchVisible"> &
     Partial<Pick<ProductCatalogSearch, "listVisibleByIds">>;
+  readonly linkTargets?: Pick<SupportBusinessLinkTargetSource, "load">;
   readonly productGroups?: Pick<SupportProductCategoryGroupSource, "load">;
   readonly catalog?: Pick<SupportCatalogRetriever, "retrieve">;
   readonly answer?: SupportAnswerModel;
@@ -821,6 +826,16 @@ export class AnswerSupportQuestion {
         ? []
         : buildProductBusinessLinks(evidence.productMatches);
 
+    const linkBusinessIds = new Set<string>([
+      ...evidence.entries.map((entry) => entry.businessId),
+      ...(evidence.directory?.entries ?? []).map((entry) => entry.businessId),
+      ...(evidence.businessProfiles?.entries ?? []).map((entry) => entry.businessId),
+      ...(evidence.productMatches?.entries ?? []).map((entry) => entry.businessId),
+      ...highlighted.entries.map((entry) => entry.businessId),
+    ]);
+
+    const businessTargets = await this.businessLinkTargets([...linkBusinessIds]);
+
     const links = buildSupportLinks({
       cited: citedEntries(evidence, citationReply),
       directory:
@@ -830,6 +845,7 @@ export class AnswerSupportQuestion {
       profileLinks,
       productLinks,
       highlighted: highlighted.entries,
+      ...(businessTargets === undefined ? {} : { businessTargets }),
     });
 
     await this.recordMetrics(evidence, highlighted);
@@ -1442,6 +1458,22 @@ export class AnswerSupportQuestion {
     }
 
     return planned;
+  }
+
+  private async businessLinkTargets(
+    businessIds: readonly string[],
+  ): Promise<ReadonlyMap<string, SupportBusinessLinkTarget> | undefined> {
+    if (this.deps.linkTargets === undefined || businessIds.length === 0) {
+      return undefined;
+    }
+
+    try {
+      return await this.deps.linkTargets.load(businessIds);
+    } catch (error) {
+      this.report("support-answer: business link targets failed", error);
+
+      return undefined;
+    }
   }
 
   private async mediaEnabled(): Promise<boolean> {

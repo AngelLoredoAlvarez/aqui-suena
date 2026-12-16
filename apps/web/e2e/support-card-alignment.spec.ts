@@ -150,6 +150,47 @@ test("opens the business from a featured card with a product link", async ({ pag
   await expect(page).toHaveURL(/\/business\?id=biz-destacado/);
 });
 
+test("hugs the content width for non-featured recommendation cards and the more card", async ({
+  page,
+}) => {
+  const linkReply = {
+    reply:
+      "Estos negocios venden hamburguesas:\n\n• Burger House\n• La Parrilla\n• Lonchería Sofía",
+    fallback: false,
+    links: Array.from({ length: 5 }, (_, index) => ({
+      kind: "business",
+      businessId: `biz-link-${index + 1}`,
+      label: `Negocio ${index + 1}`,
+      channel: "organic",
+    })),
+    conversation: null,
+  };
+
+  await page.route("**/trpc/support.chat", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ result: { data: linkReply } }),
+    });
+  });
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/assistant");
+
+  await page.getByTestId("support-chat-input").fill("¿dónde hay hamburguesas?");
+  await page.getByTestId("support-chat-send").click();
+
+  const chatBox = await page.getByTestId("support-chat").boundingBox();
+  const firstLink = await page.getByTestId("support-chat-link-business-biz-link-1").boundingBox();
+  const moreCard = await page.getByTestId("support-chat-more-links").boundingBox();
+
+  expect(chatBox).not.toBeNull();
+  expect(firstLink).not.toBeNull();
+  expect(moreCard).not.toBeNull();
+  expect(firstLink?.width ?? 0).toBeLessThan((chatBox?.width ?? 0) - 20);
+  expect(moreCard?.width ?? 0).toBeLessThan((chatBox?.width ?? 0) - 20);
+});
+
 test("left-aligns business details and hugs the text width", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/assistant");

@@ -86,6 +86,8 @@ function SupportLinkCard({
     <Button
       testID={`support-chat-link-${link.kind}-${linkKey(link)}`}
       type="button"
+      self="flex-start"
+      maxW="100%"
       minH={64}
       p={10}
       gap={10}
@@ -114,11 +116,11 @@ function SupportLinkCard({
           <Icon name={linkIcon(link.kind)} size={20} tone="muted" />
         )}
       </YStack>
-      <YStack flex={1} minW={0} gap={2} items="flex-start">
-        <Text color="text" fontWeight="700" fontSize={14} numberOfLines={1}>
+      <YStack shrink={1} minW={0} gap={2} items="flex-start">
+        <Text color="text" fontWeight="700" fontSize={14} numberOfLines={1} shrink={1}>
           {link.label}
         </Text>
-        <Text color="muted" fontSize={12} numberOfLines={1}>
+        <Text color="muted" fontSize={12} numberOfLines={1} shrink={1}>
           {kindLabel}
         </Text>
       </YStack>
@@ -167,6 +169,8 @@ function SupportMessageBubble({
       .map((link) => link.businessId),
   );
 
+  const seenLinkBusinesses = new Set<string>();
+
   const remainingLinks = message.links.filter((link) => {
     if (hasFeaturedBusinesses && link.channel === "highlighted") {
       return false;
@@ -176,7 +180,17 @@ function SupportMessageBubble({
       return false;
     }
 
-    return !businessNames.has(link.label.toLocaleLowerCase());
+    if (businessNames.has(link.label.toLocaleLowerCase())) {
+      return false;
+    }
+
+    if (seenLinkBusinesses.has(link.businessId)) {
+      return false;
+    }
+
+    seenLinkBusinesses.add(link.businessId);
+
+    return true;
   });
 
   const [showAllLinks, setShowAllLinks] = useState(false);

@@ -249,7 +249,7 @@ describe("AssistantScreen", () => {
       channel: "chat",
       mediaId: "m1",
     });
-    expect(router.push).toHaveBeenCalledWith("/business/b1");
+    expect(router.push).toHaveBeenCalledWith("/business/b1?flyer=f1");
   });
 
   it("opens a business from the chat", () => {

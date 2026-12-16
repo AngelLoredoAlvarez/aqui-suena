@@ -323,6 +323,14 @@ const PHOTO = {
   url: "https://img.example.com/photo.png",
 };
 
+const SERVICE = {
+  id: "svc-1",
+  businessId: "biz-1",
+  name: "Reparación de fugas",
+  description: "Detección y reparación",
+  basePrice: 40000,
+};
+
 function page(items: unknown[]) {
   return { items, limit: 20, offset: 0, nextOffset: null };
 }
@@ -347,11 +355,12 @@ describe("fetchBusinessDetail", () => {
     globalThis.fetch = originalFetch;
   });
 
-  it("loads the business, hours, products and photos", async () => {
+  it("loads the business, hours, products, services and photos", async () => {
     mockByPath({
       "/trpc/businesses.getById": BUSINESS,
       "/trpc/hours.listByBusiness": HOURS,
       "/trpc/products.listByBusiness": page([PRODUCT]),
+      "/trpc/services.listByBusiness": page([SERVICE]),
       "/trpc/photos.listByBusiness": page([PHOTO]),
     });
 
@@ -361,6 +370,7 @@ describe("fetchBusinessDetail", () => {
     expect(result.business.name).toBe("Desayunos Casa Rosa");
     expect(result.hours).toEqual(HOURS);
     expect(result.products.items).toEqual([PRODUCT]);
+    expect(result.services.items).toEqual([SERVICE]);
     expect(result.photos.items[0]?.url).toBe("https://img.example.com/photo.png");
   });
 
@@ -369,6 +379,7 @@ describe("fetchBusinessDetail", () => {
       "/trpc/businesses.getById": { id: "biz-1" },
       "/trpc/hours.listByBusiness": [],
       "/trpc/products.listByBusiness": page([]),
+      "/trpc/services.listByBusiness": page([]),
       "/trpc/photos.listByBusiness": page([]),
     });
 

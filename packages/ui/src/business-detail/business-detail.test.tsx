@@ -35,6 +35,12 @@ const DATA: BusinessDetailData = {
     offset: 0,
     nextOffset: null,
   },
+  services: {
+    items: [],
+    limit: 20,
+    offset: 0,
+    nextOffset: null,
+  },
   photos: {
     items: [
       {
@@ -49,6 +55,22 @@ const DATA: BusinessDetailData = {
     offset: 0,
     nextOffset: null,
   },
+};
+
+const SERVICE = {
+  id: "svc-1",
+  businessId: "biz-1",
+  name: "Reparación de fugas",
+  description: "Detección y reparación en tubería",
+  basePrice: 40000,
+};
+
+const QUOTE_SERVICE = {
+  id: "svc-2",
+  businessId: "biz-1",
+  name: "Instalación de calentador",
+  description: null,
+  basePrice: null,
 };
 
 describe("BusinessDetailView", () => {
@@ -90,6 +112,48 @@ describe("BusinessDetailView", () => {
     expect(screen.getByTestId("business-detail-phone").tagName).not.toBe("BUTTON");
 
     open.mockRestore();
+  });
+
+  it("renders registered services in the wide catalog panel", () => {
+    renderWithProviders(
+      <BusinessDetailView
+        variant="web"
+        business={DATA.business}
+        hours={DATA.hours}
+        products={[]}
+        services={[SERVICE, QUOTE_SERVICE]}
+        photos={DATA.photos.items}
+        onOpenProduct={() => {}}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.getByText("2 servicios")).toBeTruthy();
+    expect(screen.getByText("Reparación de fugas")).toBeTruthy();
+    expect(screen.getByText("$400.00")).toBeTruthy();
+    expect(screen.getByText("Instalación de calentador")).toBeTruthy();
+    expect(screen.getByText("Precio a cotizar")).toBeTruthy();
+    expect(screen.getByTestId("business-detail-service-svc-1")).toBeTruthy();
+    expect(screen.getByTestId("business-detail-products-scroll-thumb")).toBeTruthy();
+  });
+
+  it("renders services inline on the mobile business detail", () => {
+    renderWithProviders(
+      <BusinessDetailView
+        variant="mobile"
+        business={DATA.business}
+        hours={DATA.hours}
+        products={[]}
+        services={[SERVICE]}
+        photos={DATA.photos.items}
+        onOpenProduct={() => {}}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.getByTestId("business-detail-services")).toBeTruthy();
+    expect(screen.getByText("1 servicio")).toBeTruthy();
+    expect(screen.getByText("Reparación de fugas")).toBeTruthy();
   });
 
   it("renders the mobile WhatsApp and directions actions without the call action on web", () => {

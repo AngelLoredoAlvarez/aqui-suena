@@ -84,7 +84,13 @@ for (const viewport of [
       expect(overflow).toBeLessThanOrEqual(1);
     }
 
-    await page.getByTestId("support-chat-more-businesses").click();
+    const moreCard = page.getByTestId("support-chat-more-businesses");
+    const moreBox = await moreCard.boundingBox();
+
+    expect(moreBox).not.toBeNull();
+    expect(moreBox?.width ?? 0).toBeLessThan((chatBox?.width ?? 0) - 20);
+
+    await moreCard.click();
     await expect(cards).toHaveCount(4);
     await expect(page.getByText("Taquería Ejemplo")).toBeVisible();
 

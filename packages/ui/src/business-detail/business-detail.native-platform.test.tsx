@@ -26,6 +26,7 @@ const DATA: BusinessDetailData = {
   },
   hours: [],
   products: { items: [], limit: 20, offset: 0, nextOffset: null },
+  services: { items: [], limit: 20, offset: 0, nextOffset: null },
   photos: { items: [], limit: 20, offset: 0, nextOffset: null },
 };
 

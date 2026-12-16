@@ -28,6 +28,14 @@ export const productViewSchema = v.object({
   price: v.number(),
 });
 
+export const serviceViewSchema = v.object({
+  id: v.string(),
+  businessId: v.string(),
+  name: v.string(),
+  description: v.nullable(v.string()),
+  basePrice: v.nullable(v.number()),
+});
+
 export const photoViewSchema = v.object({
   id: v.string(),
   businessId: v.string(),
@@ -56,12 +64,21 @@ export const photoPageViewSchema = v.object({
   nextOffset: v.nullable(v.number()),
 });
 
+export const servicePageViewSchema = v.object({
+  items: v.array(serviceViewSchema),
+  limit: v.number(),
+  offset: v.number(),
+  nextOffset: v.nullable(v.number()),
+});
+
 export type BusinessDetailView = v.InferOutput<typeof businessDetailViewSchema>;
 export type HourView = v.InferOutput<typeof hourViewSchema>;
 export type ProductView = v.InferOutput<typeof productViewSchema>;
+export type ServiceView = v.InferOutput<typeof serviceViewSchema>;
 export type PhotoView = v.InferOutput<typeof photoViewSchema>;
 export type FlyerView = v.InferOutput<typeof flyerViewSchema>;
 export type ProductPageView = v.InferOutput<typeof productPageViewSchema>;
+export type ServicePageView = v.InferOutput<typeof servicePageViewSchema>;
 export type PhotoPageView = v.InferOutput<typeof photoPageViewSchema>;
 
 export const idQueryInput = v.object({ id: v.pipe(v.string(), v.minLength(1)) });

@@ -137,11 +137,15 @@ primitives (`XStack`, `YStack`, `Text`) so web and native behave the same. It
 renders paragraphs and lists as text and business-list items as navigation
 cards: no HTML, Markdown parser, external links or nested interactive elements.
 Link cards below the message exclude businesses already represented by a
-business card; only unmatched business/product/flyer links render there. The
-renderer also renders one card per business name, even when the same business
-appears in both a regular and a featured block, preferring the featured card
-when there is a conflict, and the profile card is only appended when the model
-answer does not already contain a card for that business. Model replies are
+business card; only unmatched business/product/flyer links render there and
+links with the same `businessId` collapse to the first card. Non-featured link
+cards and the `Ver todos` / `Ver todos los negocios` expander size to their
+content up to the bubble width (`flex-start`, max width 100%) instead of
+stretching across the chat, matching featured cards. The renderer also renders
+one card per business name, even when the same business appears in both a
+regular and a featured block, preferring the featured card when there is a
+conflict, and the profile card is only appended when the model answer does not
+already contain a card for that business. Model replies are
 stripped of `‣`/`★` card lines before deterministic cards are added; a featured
 line's last segment is treated as its badge only when it is not a
 `Field: value` detail, so a missing badge cannot turn hours into the badge.

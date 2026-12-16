@@ -13,7 +13,8 @@ export function SupportMoreCard({ testID, label, hiddenCount, onPress }: Support
     <Button
       testID={testID}
       type="button"
-      width="100%"
+      self="flex-start"
+      maxW="100%"
       minH={64}
       p={10}
       gap={10}
@@ -38,7 +39,7 @@ export function SupportMoreCard({ testID, label, hiddenCount, onPress }: Support
           +{hiddenCount}
         </Text>
       </YStack>
-      <Text color="text" fontWeight="700" fontSize={14} flex={1} minW={0} numberOfLines={1}>
+      <Text color="text" fontWeight="700" fontSize={14} shrink={1} numberOfLines={1}>
         {label}
       </Text>
       <Icon name="chevron-down" size={18} tone="muted" />
