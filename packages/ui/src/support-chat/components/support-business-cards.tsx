@@ -45,6 +45,20 @@ function findBusinessLink(
   return undefined;
 }
 
+function businessNavigationLink(link: ChatLink, businessName: string): ChatLink {
+  if (link.kind !== "product") {
+    return link;
+  }
+
+  return {
+    kind: "business",
+    businessId: link.businessId,
+    ...(link.mediaId === undefined ? {} : { mediaId: link.mediaId }),
+    label: businessName,
+    channel: link.channel,
+  };
+}
+
 function BusinessCard({
   item,
   link,
@@ -182,11 +196,23 @@ export function BusinessCards({ items, links = [], onOpenLink }: BusinessCardsPr
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? items : items.slice(0, MAX_VISIBLE_BUSINESS_CARDS);
   const hidden = items.length - MAX_VISIBLE_BUSINESS_CARDS;
+  const highlightedLinks = links.filter((link) => link.channel === "highlighted");
+  let featuredIndex = 0;
 
   return (
     <YStack width="100%" items="flex-start" gap={20}>
       {visible.map((item, index) => {
-        const link = findBusinessLink(links, item);
+        const currentFeaturedIndex = item.featured === true ? featuredIndex : -1;
+
+        if (item.featured === true) {
+          featuredIndex += 1;
+        }
+
+        const matched =
+          findBusinessLink(links, item) ??
+          (currentFeaturedIndex >= 0 ? highlightedLinks[currentFeaturedIndex] : undefined);
+
+        const link = matched === undefined ? undefined : businessNavigationLink(matched, item.name);
 
         return (
           <BusinessCard

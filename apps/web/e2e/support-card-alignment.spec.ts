@@ -109,6 +109,47 @@ test("renders highlighted businesses as left-aligned featured cards", async ({ p
   await expect(page).toHaveURL(/\/business\?id=biz-sazon/);
 });
 
+test("opens the business from a featured card with a product link", async ({ page }) => {
+  const productFeaturedReply = {
+    reply:
+      "Estos negocios venden hamburguesas:\n\n" +
+      "★ Destacado Food | Comida casera con promociones. | Destacado",
+    fallback: false,
+    links: [
+      {
+        kind: "product",
+        businessId: "biz-destacado",
+        productId: "prod-burger",
+        mediaId: "med-burger",
+        label: "Hamburguesa clásica",
+        channel: "highlighted",
+      },
+    ],
+    conversation: null,
+  };
+
+  await page.route("**/trpc/support.chat", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ result: { data: productFeaturedReply } }),
+    });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/assistant");
+
+  await page.getByTestId("support-chat-input").fill("¿dónde hay hamburguesas?");
+  await page.getByTestId("support-chat-send").click();
+
+  const card = page.getByTestId("support-chat-business-card-biz-destacado");
+
+  await expect(card).toBeVisible();
+  await expect(card).toHaveRole("button");
+  await card.click();
+  await expect(page).toHaveURL(/\/business\?id=biz-destacado/);
+});
+
 test("left-aligns business details and hugs the text width", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/assistant");
