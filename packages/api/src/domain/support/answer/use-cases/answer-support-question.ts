@@ -34,7 +34,10 @@ import {
   foldForMatch,
   normalizeSupportText,
 } from "@aqui-suena/api/domain/support/answer/support-chat-text";
-import type { SupportDirectoryClassification } from "@aqui-suena/api/domain/support/answer/support-directory-classification";
+import {
+  resolveSupportDirectoryClassification,
+  type SupportDirectoryClassification,
+} from "@aqui-suena/api/domain/support/answer/support-directory-classification";
 import {
   DEFAULT_SUPPORT_TIME_ZONE,
   isDiningQuestion,
@@ -347,15 +350,25 @@ export class AnswerSupportQuestion {
     }
 
     const location = extractSupportLocation(retrievalText);
-    const intentText = location === null ? retrievalText : location.remainingText;
-    const mediaEnabled = await this.mediaEnabled();
-
-    const productGroups = await this.loadProductGroups();
+    const baseIntentText = location === null ? retrievalText : location.remainingText;
 
     const capabilities: SupportIntentCapabilities = {
       profile: this.deps.profile !== undefined,
       directory: this.deps.directory !== undefined,
     };
+
+    const classificationResolution = capabilities.directory
+      ? resolveSupportDirectoryClassification(baseIntentText)
+      : null;
+
+    const intentText =
+      classificationResolution?.classification !== null && classificationResolution !== null
+        ? classificationResolution.correctedText
+        : baseIntentText;
+
+    const mediaEnabled = await this.mediaEnabled();
+
+    const productGroups = await this.loadProductGroups();
 
     const intent = resolveSupportIntent(intentText, capabilities, productGroups);
 
@@ -371,7 +384,7 @@ export class AnswerSupportQuestion {
       this.matches(intentText, mediaEnabled),
       this.profileEvidence(intent.profile, intentText),
       this.productSearch(
-        intent.productSearchQuery,
+        intent.directoryClassificationUnresolved ? null : intent.productSearchQuery,
         intent.cheapestProduct ? PRODUCT_CATALOG_PRICE_SEARCH_LIMIT : undefined,
       ),
     ]);
@@ -491,6 +504,9 @@ export class AnswerSupportQuestion {
             )
             .map((entry) => entry.businessId);
 
+    const unresolvedClassification =
+      directoryIntent && activeIntent.directoryClassificationUnresolved;
+
     let directoryBusinessIds: Set<string> | undefined;
 
     if (directoryProductQuery !== null) {
@@ -502,8 +518,13 @@ export class AnswerSupportQuestion {
       directoryBusinessIds = new Set(semantic.directoryBusinessIds);
     }
 
+    if (unresolvedClassification) {
+      directoryBusinessIds = new Set();
+    }
+
     const productFilterMiss =
-      directoryProductQuery !== null && (directoryBusinessIds?.size ?? 0) === 0;
+      (directoryProductQuery !== null && (directoryBusinessIds?.size ?? 0) === 0) ||
+      unresolvedClassification;
 
     let lowConfidence = directoryIntent && productFilterMiss;
 
@@ -572,6 +593,21 @@ export class AnswerSupportQuestion {
           };
         }
 
+        if (activeIntent.directoryClassificationUnresolved) {
+          const suggestionFields = await this.lowConfidenceSuggestionFields({
+            text: pipelineText,
+            locale: input.locale,
+            productGroups,
+          });
+
+          return {
+            reply: SUPPORT_FALLBACKS.noBusinessesOnDay[input.locale],
+            fallback: true,
+            links: [],
+            ...suggestionFields,
+          };
+        }
+
         return {
           reply: SUPPORT_FALLBACKS.noBusinessesOnDay[input.locale],
           fallback: true,
@@ -591,6 +627,23 @@ export class AnswerSupportQuestion {
             reply: listing
               ? noProductReply(input.locale, directoryProductQuery, undefined)
               : noOpenProductReply(input.locale, directoryProductQuery),
+            fallback: true,
+            links: [],
+            ...suggestionFields,
+          };
+        }
+
+        if (activeIntent.directoryClassificationUnresolved) {
+          const suggestionFields = await this.lowConfidenceSuggestionFields({
+            text: pipelineText,
+            locale: input.locale,
+            productGroups,
+          });
+
+          return {
+            reply: listing
+              ? SUPPORT_FALLBACKS.noBusinesses[input.locale]
+              : SUPPORT_FALLBACKS.noOpenBusinesses[input.locale],
             fallback: true,
             links: [],
             ...suggestionFields,
@@ -958,6 +1011,10 @@ export class AnswerSupportQuestion {
       return fallback;
     }
 
+    if (input.intent.directoryClassificationUnresolved) {
+      return fallback;
+    }
+
     if ((input.profile?.entries.length ?? 0) > 0) {
       return fallback;
     }
@@ -1120,6 +1177,15 @@ export class AnswerSupportQuestion {
       return empty;
     }
 
+    if (
+      productMiss &&
+      input.intent.wantsDirectory &&
+      (input.intent.directoryClassificationUnresolved ||
+        !(await this.directoryProductQueryAllowed(input.intent.directoryProductQuery, input.text)))
+    ) {
+      return empty;
+    }
+
     const matches = await this.semanticCatalogMatches(
       input.text,
       productMiss ? "product" : undefined,
@@ -1155,6 +1221,35 @@ export class AnswerSupportQuestion {
     }
 
     return { products: [], directoryBusinessIds: businessIds };
+  }
+
+  private async directoryProductQueryAllowed(
+    query: ProductQuery | null,
+    text: string,
+  ): Promise<boolean> {
+    if (query === null) {
+      return false;
+    }
+
+    if (query.categories.length > 0) {
+      return true;
+    }
+
+    if (query.terms.length === 0) {
+      return false;
+    }
+
+    const vocabulary = await this.loadProductVocabulary();
+
+    if (vocabulary === null) {
+      return isDiningQuestion(text);
+    }
+
+    return query.terms.every(
+      (term) =>
+        isKnownVocabularyTerm(term, vocabulary) ||
+        correctTermWithVocabulary(term, vocabulary) !== null,
+    );
   }
 
   private async semanticCatalogMatches(

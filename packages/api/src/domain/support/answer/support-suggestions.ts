@@ -6,6 +6,11 @@ import {
   phoneticToken,
   termVariants,
 } from "@aqui-suena/api/domain/support/answer/support-chat-text";
+import {
+  findSupportDirectoryClassification,
+  resolveSupportDirectoryClassification,
+  supportDirectoryClassificationLabel,
+} from "@aqui-suena/api/domain/support/answer/support-directory-classification";
 import { SUPPORT_LANGUAGE_RESOURCES } from "@aqui-suena/api/domain/support/answer/support-language-resources";
 import type { SupportLocale } from "@aqui-suena/api/domain/support/answer/support-locale";
 import {
@@ -222,8 +227,29 @@ export function buildSupportSuggestions(input: SupportSuggestionInput): SupportS
 
   if (changed) {
     const correctedMessage = correctedTokens.join(" ");
+
     const correctedQuery = productQuery(correctedMessage, groups);
-    const correctedDisplay = productQueryDisplayLabel(correctedQuery, locale) ?? correctedMessage;
+
+    const normalizedMessageKey = foldForMatch(normalizedMessage);
+
+    const originalResolution = resolveSupportDirectoryClassification(normalizedMessage);
+
+    const originalHadExactClassification =
+      originalResolution.classification !== null &&
+      originalResolution.correctedText === normalizedMessageKey;
+
+    const classification =
+      !originalHadExactClassification && correctedSourceTokens.size === 1
+        ? findSupportDirectoryClassification(correctedMessage)
+        : null;
+
+    const correctedDisplay =
+      productQueryDisplayLabel(correctedQuery, locale) ??
+      (classification === null
+        ? null
+        : supportDirectoryClassificationLabel(classification, locale)) ??
+      correctedMessage;
+
     const boundedDisplay = boundText(correctedDisplay, MAX_SUPPORT_SUGGESTION_QUERY_LENGTH);
 
     const correctedQueryText =

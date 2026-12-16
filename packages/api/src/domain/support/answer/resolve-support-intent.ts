@@ -1,6 +1,6 @@
 import { isProductOrServiceQuestion } from "@aqui-suena/api/domain/support/answer/support-business-profile-intent";
 import {
-  findSupportDirectoryClassification,
+  resolveSupportDirectoryClassification,
   type SupportDirectoryClassification,
 } from "@aqui-suena/api/domain/support/answer/support-directory-classification";
 import {
@@ -31,6 +31,7 @@ export type SupportIntent = {
   readonly directoryListing: boolean;
   readonly directoryDelivery: boolean;
   readonly directoryClassification: SupportDirectoryClassification | null;
+  readonly directoryClassificationUnresolved: boolean;
   readonly product: boolean;
   readonly cheapestProduct: boolean;
   readonly directoryProductQuery: ProductQuery | null;
@@ -42,28 +43,47 @@ export function resolveSupportIntent(
   capabilities: SupportIntentCapabilities,
   groups: readonly SupportProductCategoryGroup[] = DEFAULT_PRODUCT_CATEGORY_GROUPS,
 ): SupportIntent {
-  const profile = capabilities.profile && isProductOrServiceQuestion(text);
-
-  const directoryOrHours = capabilities.directory && isDirectoryOrHoursQuestion(text);
-
-  const directoryClassification = capabilities.directory
-    ? findSupportDirectoryClassification(text)
+  const classificationResolution = capabilities.directory
+    ? resolveSupportDirectoryClassification(text)
     : null;
 
-  const wantsDirectory = directoryOrHours || directoryClassification !== null;
+  const directoryClassification =
+    capabilities.directory && classificationResolution !== null
+      ? classificationResolution.classification
+      : null;
+
+  const directoryClassificationUnresolved =
+    capabilities.directory &&
+    directoryClassification === null &&
+    classificationResolution?.unresolved === true;
+
+  const effectiveText =
+    directoryClassification !== null && classificationResolution !== null
+      ? classificationResolution.correctedText
+      : text;
+
+  const profile = capabilities.profile && isProductOrServiceQuestion(effectiveText);
+
+  const directoryOrHours = capabilities.directory && isDirectoryOrHoursQuestion(effectiveText);
+
+  const wantsDirectory =
+    directoryOrHours || directoryClassification !== null || directoryClassificationUnresolved;
 
   const directoryListing =
     capabilities.directory &&
-    (isDirectoryListingQuestion(text) || (directoryClassification !== null && !directoryOrHours));
+    (isDirectoryListingQuestion(effectiveText) ||
+      (directoryClassification !== null && !directoryOrHours));
 
-  const directoryDelivery = wantsDirectory && requestsDelivery(text);
+  const directoryDelivery = wantsDirectory && requestsDelivery(effectiveText);
 
   const product =
-    !wantsDirectory && !isPlanCatalogQuestion(text) && isSpecificProductQuery(text, groups);
+    !wantsDirectory &&
+    !isPlanCatalogQuestion(effectiveText) &&
+    isSpecificProductQuery(effectiveText, groups);
 
-  const cheapestProduct = requestsCheapestProduct(text);
+  const cheapestProduct = requestsCheapestProduct(effectiveText);
 
-  const rawProductQuery = productQuery(text, groups);
+  const rawProductQuery = productQuery(effectiveText, groups);
 
   const directoryProductQuery =
     wantsDirectory && (rawProductQuery.terms.length > 0 || rawProductQuery.categories.length > 0)
@@ -78,6 +98,7 @@ export function resolveSupportIntent(
     directoryListing,
     directoryDelivery,
     directoryClassification,
+    directoryClassificationUnresolved,
     product,
     cheapestProduct,
     directoryProductQuery,

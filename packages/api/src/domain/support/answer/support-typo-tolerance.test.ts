@@ -32,6 +32,14 @@ describe("fuzzyTokenMatch", () => {
     expect(fuzzyTokenMatch("pisa", "piza")).toBe(true);
   });
 
+  it("matches conservative letter transpositions and reorderings", () => {
+    expect(fuzzyTokenMatch("ploremos", "plomeros")).toBe(true);
+    expect(fuzzyTokenMatch("plormeos", "plomeros")).toBe(true);
+    expect(fuzzyTokenMatch("plomerps", "plomeros")).toBe(true);
+    expect(fuzzyTokenMatch("plomros", "plomeros")).toBe(true);
+    expect(fuzzyTokenMatch("carpentres", "carpenters")).toBe(true);
+  });
+
   it("never matches very short or unrelated tokens", () => {
     expect(fuzzyTokenMatch("sala", "salsa")).toBe(false);
     expect(fuzzyTokenMatch("torta", "tosta")).toBe(false);
@@ -98,6 +106,20 @@ describe("support vocabulary", () => {
     expect(correctTermWithVocabulary("cocoa", learned)).toBe("chocolate");
     expect(correctTermWithVocabulary("tortilla", learned)).toBeNull();
     expect(correctTermWithVocabulary("Cocoa", learned)).toBe("chocolate");
+  });
+
+  it("shares the directory classification lexicon with typo correction", () => {
+    const shared = buildSupportVocabulary({
+      productNames: ["Hamburguesa clásica"],
+      categoryNames: [],
+      businessNames: [],
+    });
+
+    expect(isKnownVocabularyTerm("plomeros", shared)).toBe(true);
+    expect(isKnownVocabularyTerm("electricistas", shared)).toBe(true);
+    expect(correctTermWithVocabulary("ploremos", shared)).toBe("plomeros");
+    expect(correctTermWithVocabulary("electricidtas", shared)).toBe("electricistas");
+    expect(correctTermWithVocabulary("carpineteros", shared)).toBe("carpinteros");
   });
 
   it("indexes product and service descriptions with phonetic metadata", () => {

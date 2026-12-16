@@ -269,27 +269,29 @@ dictionary edits.
 
 Deterministic typo tolerance is implemented in
 `packages/api/src/domain/support/answer/support-typo-tolerance.ts`. A bounded
-vocabulary is built from visible product names, product-category keywords and
-business names. The matcher combines bounded edit distance, Spanish s/z, b/v
-and c/k/qu plus English ph/f and ck/k phonetic folding, a shared-prefix guard,
-a trigram similarity floor and length-dependent limits. Tokens shorter than
-four characters never fuzzy-match, and four-character tokens match only
-equal-length four-character terms under a stricter phonetic/prefix/edit guard,
-so "tako" matches "taco", "kafe" matches "cafe", and short unrelated tokens
-such as "sala"/"salsa", "torta"/"tosta", "ola"/"hola" and "pizza"/"piza" stay
-unmatched. `termVariants` applies language-aware Spanish and English plural
-rules, so English forms such as "cakes" and "hotcakes" keep their stems
-("cake", "hotcake") instead of truncated `cak`/`hotcak` forms. The visible-product
-search and the shared `matchesProductQuery` matcher use it, so "hamburguezas"
-matches "Hamburguesa", "hotkeks" matches "Hot cakes"/"hotcakes", and "postrez"
-selects the dessert category. `matchesProductQuery` also compares the joined
-query form against catalog tokens and n-grams, so joined and split product names
-match in both directions ("hot cakes" matches "hotcakes" and vice versa). Exact,
-accent-folded, singular/plural and joined-name matching otherwise keep their
-previous behavior. Locale stopword, intent-pattern and chat-variant data lives
-in the versioned `support-language-resources.ts` module. Business-name matching
-also removes apostrophes inside a name, so "monchi's food" matches "Monchis
-Food".
+vocabulary is built from visible product names, product-category keywords,
+business names and the shared directory-classification lexicon (keywords and
+es/en labels). The matcher combines bounded Damerau-Levenshtein edit distance
+(including adjacent transpositions and conservative two-edit reorderings for
+longer tokens), Spanish s/z, b/v and c/k/qu plus English ph/f and ck/k phonetic
+folding, a shared-prefix guard, a trigram similarity floor and
+length-dependent limits. Tokens shorter than four characters never fuzzy-match,
+and four-character tokens match only equal-length four-character terms under a
+stricter phonetic/prefix/edit guard, so "tako" matches "taco", "kafe" matches
+"cafe", and short unrelated tokens such as "sala"/"salsa", "torta"/"tosta",
+"ola"/"hola" and "pizza"/"piza" stay unmatched. `termVariants` applies
+language-aware Spanish and English plural rules, so English forms such as
+"cakes" and "hotcakes" keep their stems ("cake", "hotcake") instead of truncated
+`cak`/`hotcak` forms. The visible-product search and the shared
+`matchesProductQuery` matcher use it, so "hamburguezas" matches "Hamburguesa",
+"hotkeks" matches "Hot cakes"/"hotcakes", and "postrez" selects the dessert
+category. `matchesProductQuery` also compares the joined query form against
+catalog tokens and n-grams, so joined and split product names match in both
+directions ("hot cakes" matches "hotcakes" and vice versa). Exact, accent-folded,
+singular/plural and joined-name matching otherwise keep their previous
+behavior. Locale stopword, intent-pattern and chat-variant data lives in the
+versioned `support-language-resources.ts` module. Business-name matching also
+removes apostrophes inside a name, so "monchi's food" matches "Monchis Food".
 
 A conditional model rewrite covers the remaining deterministic misses. It runs
 at most once when the product search returns zero matches, or when a message
@@ -365,10 +367,11 @@ English copy lives in `SUPPORT_SUGGESTION_STRINGS` (`¿Quisiste decir "…"?` /
 localized labels from the product group data. The builder reuses the existing
 product query parser, vocabulary correction, fuzzy matcher, term variants and
 locale resources instead of introducing a parallel matcher. Suggestions are
-corrections of existing query tokens, known query terms from a missed
-multi-word product query, nearest vocabulary terms under the existing
-conservative fuzzy rules, category labels, or visible matched candidates; it
-never generates businesses, products, prices or other facts.
+corrections of existing query tokens (including directory-classification
+terms from the shared lexicon), known query terms from a missed multi-word
+product query, nearest vocabulary terms under the existing conservative fuzzy
+rules, category labels, or visible matched candidates; it never generates
+businesses, products, prices or other facts.
 
 Suggestions attach to product-search and directory product-filter misses
 (including their deterministic no-results replies) and to AI answer validation
@@ -468,7 +471,13 @@ D1 product rows and directory matches are filtered by business id, so names,
 prices, hours and addresses still come from D1 and the deterministic renderers.
 The path only runs when the lexical product or directory search has no match
 (including dining questions without a product query); hidden businesses never
-appear in retrieval or structured reads.
+appear in retrieval or structured reads. Directory product misses require a
+resolved classification or a real known product query: unresolved or unknown
+directory product tokens (including conflicting classification typos) skip the
+semantic product fallback and stay low-confidence/empty instead of surfacing
+unrelated products, and the guard fails closed when catalog vocabulary is
+unavailable except for existing dining phrasing. Product-intent retrieval keeps
+its existing behavior.
 
 Semantic catalog retrieval is optional and degrades safely: it is composed only
 when the AI binding and budget are configured, query embedding failures degrade
@@ -536,6 +545,25 @@ filters: listing mode includes closed businesses, while open-now wording keeps
 the current-open filter. The deterministic intro names the classification with
 locale labels (`Directorio de plomeros en Rioverde:` / `Directory of plumbers:`;
 open-now uses `Estos plomeros están abiertos ahora:`).
+
+Directory-classification resolution tolerates conservative typos in Spanish and
+English (`ploremos`, `plomerps`, `plomros`, `electricidtas`, `carpineteros`,
+`plumberz`, `carpentres`, and similar forms) using the same phonetic folding,
+bounded Damerau-Levenshtein edit distance and shared lexicon as the support
+vocabulary. A correction is accepted only when the token matches a unique
+classification definition under the prefix/length guard, a single-edit or
+same-letter reordering rule, and the replacement resolves to an exact keyword
+(no category is inferred for unrelated product words such as `pintura` or
+`pinturas`). Conflicting or unresolved classification typos are never guessed:
+they leave the classification null, skip product-intent routing and semantic
+product retrieval, and stay low-confidence/empty while surfacing deterministic
+corrected-query suggestions when the visible vocabulary is available. Before
+`resolveSupportIntent`, the corrected classification text replaces the typo so
+the resolved category becomes `directoryClassification` rather than a product
+query, preserving open-now, delivery and location filtering. For example
+"dame la lista de ploremos que esten abiertos en rioverde" resolves to
+trades/plumber, keeps the open-now filter and Rioverde location, and lists only
+matching plumbing businesses.
 
 Directory answers are rendered deterministically from the directory evidence.
 The model is not called for open-now, listing or day-specific directory intent,

@@ -98,6 +98,54 @@ export function editDistance(left: string, right: string, limit: number): number
   return distance > limit ? limit + 1 : distance;
 }
 
+export function damerauEditDistance(left: string, right: string, limit: number): number {
+  if (Math.abs(left.length - right.length) > limit) {
+    return limit + 1;
+  }
+
+  let beforePrevious: number[] | null = null;
+  let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+
+  for (let row = 1; row <= left.length; row += 1) {
+    const current = [row];
+    let rowMinimum = row;
+
+    for (let column = 1; column <= right.length; column += 1) {
+      const cost = left[row - 1] === right[column - 1] ? 0 : 1;
+      const up = (previous[column] ?? limit + 1) + 1;
+      const leftCell = (current[column - 1] ?? limit + 1) + 1;
+      const diagonal = (previous[column - 1] ?? limit + 1) + cost;
+
+      let value = Math.min(up, leftCell, diagonal);
+
+      if (
+        row > 1 &&
+        column > 1 &&
+        left[row - 1] === right[column - 2] &&
+        left[row - 2] === right[column - 1]
+      ) {
+        const transposition = (beforePrevious?.[column - 2] ?? limit + 1) + 1;
+
+        value = Math.min(value, transposition);
+      }
+
+      current[column] = value;
+      rowMinimum = Math.min(rowMinimum, value);
+    }
+
+    if (rowMinimum > limit) {
+      return limit + 1;
+    }
+
+    beforePrevious = previous;
+    previous = current;
+  }
+
+  const distance = previous[right.length] ?? limit + 1;
+
+  return distance > limit ? limit + 1 : distance;
+}
+
 export function phoneticToken(token: string): string {
   return token
     .replaceAll("ph", "f")

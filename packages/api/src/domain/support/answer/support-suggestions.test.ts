@@ -205,6 +205,36 @@ describe("buildSupportSuggestions", () => {
     }
   });
 
+  it("suggests a directory classification correction from the shared lexicon", () => {
+    expect(
+      buildSupportSuggestions({
+        message: "ploremos",
+        locale: "es",
+        vocabulary,
+      }),
+    ).toEqual([
+      {
+        kind: "corrected_query",
+        label: '¿Quisiste decir "plomeros"?',
+        query: "plomeros",
+      },
+    ]);
+
+    expect(
+      buildSupportSuggestions({
+        message: "dame la lista de ploremos que esten abiertos",
+        locale: "es",
+        vocabulary,
+      }),
+    ).toEqual([
+      {
+        kind: "corrected_query",
+        label: '¿Quisiste decir "plomeros"?',
+        query: "dame la lista de plomeros que esten abiertos",
+      },
+    ]);
+  });
+
   it("exposes localized strings for both locales", () => {
     expect(SUPPORT_SUGGESTION_STRINGS.es.correctedQuery("hotcakes")).toBe(
       '¿Quisiste decir "hotcakes"?',

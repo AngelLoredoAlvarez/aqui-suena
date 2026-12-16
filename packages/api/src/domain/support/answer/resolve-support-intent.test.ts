@@ -119,6 +119,38 @@ describe("resolveSupportIntent", () => {
     });
   });
 
+  it("corrects a directory classification typo before resolving the product intent", () => {
+    const intent = resolveSupportIntent("dame la lista de ploremos que esten abiertos", {
+      profile: true,
+      directory: true,
+    });
+
+    expect(intent.wantsDirectory).toBe(true);
+    expect(intent.directoryListing).toBe(false);
+    expect(intent.product).toBe(false);
+    expect(intent.directoryClassification).toMatchObject({
+      category: "trades",
+      subcategory: "plumber",
+      labelEs: "plomeros",
+      labelEn: "plumbers",
+    });
+    expect(intent.directoryProductQuery).toBeNull();
+    expect(intent.productSearchQuery).toBeNull();
+    expect(intent.directoryClassificationUnresolved).toBe(false);
+  });
+
+  it("marks conflicting directory classification typos as unresolved instead of a product query", () => {
+    const intent = resolveSupportIntent(
+      "dame la lista de ploremos y electricidtas que esten abiertos",
+      { profile: true, directory: true },
+    );
+
+    expect(intent.wantsDirectory).toBe(true);
+    expect(intent.product).toBe(false);
+    expect(intent.directoryClassification).toBeNull();
+    expect(intent.directoryClassificationUnresolved).toBe(true);
+  });
+
   it("marks delivery requests in the directory intent", () => {
     const intent = resolveSupportIntent("que tacos estan abiertos ahorita y mandan a domicilio", {
       profile: true,
