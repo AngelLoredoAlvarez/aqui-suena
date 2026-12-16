@@ -6,6 +6,11 @@ export { AuthOtpInput } from "@aqui-suena/ui/auth/auth-otp-input";
 export { AuthPasswordField } from "@aqui-suena/ui/auth/auth-password-field";
 export { AuthScreenLayout } from "@aqui-suena/ui/auth/auth-screen-layout";
 export { AuthScrollView } from "@aqui-suena/ui/auth/auth-scroll-view";
+export {
+  type AuthSessionContextValue,
+  AuthSessionProvider,
+  useAuthSession,
+} from "@aqui-suena/ui/auth/auth-session";
 export { AuthSubmitButton } from "@aqui-suena/ui/auth/auth-submit-button";
 export { AuthSuccessPanel } from "@aqui-suena/ui/auth/auth-success-panel";
 export { AuthTabs } from "@aqui-suena/ui/auth/auth-tabs";
@@ -38,6 +43,15 @@ export {
   validateRegistration,
 } from "@aqui-suena/ui/auth/rules/auth-validation";
 export { SocialAuthButtons } from "@aqui-suena/ui/auth/social-auth-buttons";
-export type { AuthTab, AuthVariant } from "@aqui-suena/ui/auth/types";
+export type {
+  AuthPasswordCredentials,
+  AuthSessionClient,
+  AuthSessionSnapshot,
+  AuthSessionStatus,
+  AuthSessionUser,
+  AuthSignInError,
+  AuthTab,
+  AuthVariant,
+} from "@aqui-suena/ui/auth/types";
 export { type AuthCountdown, useAuthCountdown } from "@aqui-suena/ui/auth/use-auth-countdown";
 export { type VerifyEmailError, VerifyEmailScreen } from "@aqui-suena/ui/auth/verify-email-screen";

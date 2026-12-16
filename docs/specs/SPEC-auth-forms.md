@@ -1,6 +1,6 @@
 # SPEC: Authentication forms (login, signup, verification, password recovery)
 
-Status: implemented as presentation and validation UI. Network authentication is not wired; the screens expose submit and navigation callbacks through which a provider integration will be added without changing the presentation layer.
+Status: shared presentation and validation UI implemented on web and mobile. Web email/password login is wired to Supabase through the shared session provider; signup, email verification, password recovery, social login and native session wiring remain provider seams.
 
 Design source: `docs/designs/screens/{movil,tablet,web}/s04-menu-acceso-y-recuperacion-de-contrasena.md`.
 
@@ -40,11 +40,14 @@ The email address travels in the `email` query parameter between the register, v
 - The legal notice renders through the fitted-text engine as one line with a 12 px maximum and a 9 px minimum, so it fits a 390 px phone without wrapping or truncating the terms and privacy links across system font metrics.
 - All user-facing copy ships in the es-MX and en dictionaries; the parity test guards both.
 - The menu entry points navigate to the auth routes: "Tengo un negocio" opens `/register` and "Iniciar sesión" opens `/login` from the landing overlay, the shared header dialog and the phone menu screen.
-- The auth forms do not fake an authenticated session. Submit handlers and social buttons are optional callbacks. The current app wiring navigates only the local UI sequence (tabs, recovery steps, register to verification) and leaves credential submission for the provider integration.
+- The auth forms do not fake an authenticated session. Submit handlers and social buttons are optional callbacks. Shared auth primitives stay provider-agnostic through the `AuthSessionClient` port and `AuthSessionProvider`/`useAuthSession` in `packages/ui/src/auth`.
+- Web email/password login is wired through a browser Supabase client using `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The provider restores the persisted session on mount, listens for auth state and token refresh changes, exposes loading/error state to the existing `LoginScreen` (`invalid-credentials` and `too-many-attempts`), and navigates to the landing page after a successful sign-in. Missing configuration leaves the app bootable with an unauthenticated session.
+- The active access token is registered with the client-safe API client through `setApiAccessToken`, which attaches `Authorization: Bearer <token>` to tRPC queries and mutations while preserving unauthenticated calls without extra headers.
+- Signup, verification, password recovery, social providers and the native Supabase storage adapter remain pending provider integrations; the local UI sequence callbacks stay in place until they are wired.
 - Terms and privacy links are rendered by the shared legal notice. Their destinations remain placeholders until those screens ship.
 - Password visibility toggles between obscured and plain text on web and native, with localized accessible labels.
 - Form inputs declare explicit numeric corner radii on native; the password field pins `rounded={0}` inside its rounded container (the wrapper owns the border), so Tamagui's native `Input` default never sends a string corner radius to `AndroidTextInput` and login and registration render on Android.
 
 ## Verification
 
-Shared UI tests cover the primitives, validation rules, OTP behavior, countdown and every screen state; a native-input guard test renders login and registration with a Tamagui input double that rejects non-numeric corner radii, covering the Android `AndroidTextInput` crash. Web route helpers and mobile route adapters have unit tests; the mobile route tests assert that each route renders inside the player dock shell and navigates to the expected path.
+Shared UI tests cover the primitives, validation rules, OTP behavior, countdown and every screen state; a native-input guard test renders login and registration with a Tamagui input double that rejects non-numeric corner radii, covering the Android `AndroidTextInput` crash. Web route helpers and mobile route adapters have unit tests; the mobile route tests assert that each route renders inside the player dock shell and navigates to the expected path. Shared session-provider tests cover initial session loading, auth-state updates, token registration/clearing, sign-in success and error states, sign-out and missing-client fallback. Web Supabase adapter tests cover configuration trimming, session snapshots, error mapping and auth method delegation; API client tests cover bearer headers on queries and mutations.

@@ -73,6 +73,18 @@ export type { SupportStatus } from "@aqui-suena/api/domain/support/answer/suppor
 // guard) while satisfying the client-never-imports-server-entry rule.
 export { fetchProxiedStream } from "@aqui-suena/api/shared/stream-proxy";
 
+let apiAccessToken: string | null = null;
+
+export function setApiAccessToken(token: string | null): void {
+  const normalized = token?.trim() ?? "";
+
+  apiAccessToken = normalized.length > 0 ? normalized : null;
+}
+
+function apiAuthHeaders(): Record<string, string> {
+  return apiAccessToken === null ? {} : { authorization: `Bearer ${apiAccessToken}` };
+}
+
 // Client-safe fetcher for TanStack Query: calls the tRPC endpoint over HTTP and
 // validates the response with the shared schema, with no @trpc/server import
 // anywhere in this module graph (see client.test.ts guard).
@@ -160,7 +172,13 @@ async function httpError(response: Response): Promise<Error> {
 
 async function trpcQuery(path: string, input: unknown, base: string): Promise<unknown> {
   const query = input === undefined ? "" : `?input=${encodeURIComponent(JSON.stringify(input))}`;
-  const response = await fetch(`${base}/trpc/${path}${query}`);
+
+  const url = `${base}/trpc/${path}${query}`;
+
+  const headers = apiAuthHeaders();
+
+  const response =
+    Object.keys(headers).length === 0 ? await fetch(url) : await fetch(url, { headers });
 
   if (!response.ok) {
     throw await httpError(response);
@@ -174,7 +192,7 @@ async function trpcQuery(path: string, input: unknown, base: string): Promise<un
 async function trpcMutation(path: string, input: unknown, base: string): Promise<unknown> {
   const response = await fetch(`${base}/trpc/${path}`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...apiAuthHeaders() },
     body: JSON.stringify(input),
   });
 

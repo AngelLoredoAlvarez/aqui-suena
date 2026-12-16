@@ -9,13 +9,13 @@ import { AuthTabs } from "@aqui-suena/ui/auth/auth-tabs";
 import { AuthTextField } from "@aqui-suena/ui/auth/auth-text-field";
 import { type AuthFieldErrors, validateLogin } from "@aqui-suena/ui/auth/rules/auth-validation";
 import { SocialAuthButtons } from "@aqui-suena/ui/auth/social-auth-buttons";
-import type { AuthVariant } from "@aqui-suena/ui/auth/types";
+import type { AuthSignInError, AuthVariant } from "@aqui-suena/ui/auth/types";
 import { useAuthCountdown } from "@aqui-suena/ui/auth/use-auth-countdown";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { useState } from "react";
 import { YStack } from "tamagui";
 
-export type LoginError = "invalid-credentials" | "too-many-attempts";
+export type LoginError = AuthSignInError;
 
 export function LoginScreen({
   variant,
