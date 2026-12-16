@@ -403,6 +403,7 @@ export class AnswerSupportQuestion {
       : null;
 
     const listing = directoryIntent && directoryDay === null && activeIntent.directoryListing;
+    const directoryDelivery = directoryIntent && activeIntent.directoryDelivery;
 
     const plannedMatches = await this.withAccountPlans(matches);
 
@@ -507,6 +508,7 @@ export class AnswerSupportQuestion {
       productFilterMiss,
       listing,
       priceOrderedBusinessIds,
+      directoryDelivery,
     );
 
     const orderedDirectory =
@@ -1009,6 +1011,7 @@ export class AnswerSupportQuestion {
           ...input.intent,
           productSearchQuery: hintedQuery,
           directoryProductQuery: input.intent.wantsDirectory ? hintedQuery : null,
+          directoryDelivery: input.intent.directoryDelivery || hintedIntent.directoryDelivery,
         };
       } else if (hintedIntent.wantsDirectory || hintedIntent.product) {
         nextIntent = hintedIntent;
@@ -1502,6 +1505,7 @@ export class AnswerSupportQuestion {
     productFilterMiss: boolean,
     listing = false,
     businessOrder?: readonly string[],
+    delivery = false,
   ): Promise<SupportDirectoryEvidence | null> {
     if (!enabled || this.deps.directory === undefined) {
       return null;
@@ -1513,6 +1517,7 @@ export class AnswerSupportQuestion {
         ...(businessIds === undefined ? {} : { businessIds }),
         ...(productFilterMiss ? { productFilterMiss: true } : {}),
         ...(listing ? { listing: true } : {}),
+        ...(delivery ? { delivery: true } : {}),
         ...(businessOrder === undefined ? {} : { businessOrder }),
       });
     } catch (error) {

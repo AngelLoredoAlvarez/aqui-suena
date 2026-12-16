@@ -494,6 +494,16 @@ words are removed from the product query, the visible-product search filters to
 businesses that sell tacos, and the renderer lists only those open now. Without
 a product term, the same wording lists every open business.
 
+Delivery wording (`a domicilio`, `delivery`, English `deliver` forms) marks a
+delivery filter on the directory intent. `BuildDirectoryEvidence` keeps only
+businesses with `delivery = true` and echoes the filter in the evidence, and the
+filter combines with product, requested-day and open-now constraints. The
+deterministic directory intro names open-now and delivery when those filters are
+active. Mexican Spanish filter variants such as `ahorita`/`orita` and delivery
+verbs (`mandan`, `envían`, `entrega`, `delivery`) are stopwords so a combined
+question like "que tacos estan abiertos ahorita y mandan a domicilio" keeps the
+`taco` product query while applying the open-now and delivery filters.
+
 Directory answers are rendered deterministically from the directory evidence.
 The model is not called for open-now, listing or day-specific directory intent,
 and the directory pack is not part of the model prompt. `renderDirectoryReply`

@@ -2,6 +2,7 @@ import {
   isDirectoryListingQuestion,
   isDirectoryOrHoursQuestion,
   requestedDirectoryDay,
+  requestsDelivery,
 } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
 import { describe, expect, it } from "vitest";
 
@@ -9,6 +10,8 @@ describe("isDirectoryOrHoursQuestion", () => {
   it.each([
     "¿qué negocios están abiertos ahora?",
     "que negocios estan abiertos ahora",
+    "que tacos estan abiertos ahorita y mandan a domicilio",
+    "¿qué tacos mandan a domicilio?",
     "¿qué ferreterías abren ahora?",
     "horario de la ferretería",
     "¿cuál es el horario de Tacos El Profe?",
@@ -50,6 +53,28 @@ describe("isDirectoryOrHoursQuestion", () => {
   it("folds accents and case before matching", () => {
     expect(isDirectoryOrHoursQuestion("¿QUÉ NEGOCIOS ESTÁN ABIERTOS AHORA?")).toBe(true);
     expect(isDirectoryOrHoursQuestion("HORARIO")).toBe(true);
+  });
+});
+
+describe("requestsDelivery", () => {
+  it.each([
+    "que tacos estan abiertos ahorita y mandan a domicilio",
+    "que negocios de tacos estan abiertos ahora y tienen servicio a domicilio",
+    "¿qué tacos envían a domicilio?",
+    "tacos con delivery",
+    "which tacos are open now and have delivery?",
+    "do these businesses deliver?",
+  ])("detects a delivery request in %s", (message) => {
+    expect(requestsDelivery(message)).toBe(true);
+  });
+
+  it.each([
+    "quiero cenar tacos",
+    "¿cuál es el domicilio de Tacos El Profe?",
+    "¿qué negocios están abiertos ahora?",
+    "hola",
+  ])("does not treat %s as a delivery request", (message) => {
+    expect(requestsDelivery(message)).toBe(false);
   });
 });
 
@@ -100,6 +125,12 @@ describe("requestedDirectoryDay", () => {
 
   it("returns null when the question is about the current state", () => {
     expect(requestedDirectoryDay("¿qué negocios están abiertos ahora?")).toBeNull();
+    expect(
+      requestedDirectoryDay(
+        "que tacos estan abiertos ahorita y mandan a domicilio",
+        new Date("2026-12-05T18:00:00Z"),
+      ),
+    ).toBeNull();
     expect(requestedDirectoryDay("¿a qué hora cierran?")).toBeNull();
   });
 

@@ -2,6 +2,7 @@ import { isProductOrServiceQuestion } from "@aqui-suena/api/domain/support/answe
 import {
   isDirectoryListingQuestion,
   isDirectoryOrHoursQuestion,
+  requestsDelivery,
 } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
 import { isPlanCatalogQuestion } from "@aqui-suena/api/domain/support/answer/support-plan-catalog-intent";
 import {
@@ -24,6 +25,7 @@ export type SupportIntent = {
   readonly profile: boolean;
   readonly wantsDirectory: boolean;
   readonly directoryListing: boolean;
+  readonly directoryDelivery: boolean;
   readonly product: boolean;
   readonly cheapestProduct: boolean;
   readonly directoryProductQuery: ProductQuery | null;
@@ -38,6 +40,7 @@ export function resolveSupportIntent(
   const profile = capabilities.profile && isProductOrServiceQuestion(text);
   const wantsDirectory = capabilities.directory && isDirectoryOrHoursQuestion(text);
   const directoryListing = capabilities.directory && isDirectoryListingQuestion(text);
+  const directoryDelivery = wantsDirectory && requestsDelivery(text);
 
   const product =
     !wantsDirectory && !isPlanCatalogQuestion(text) && isSpecificProductQuery(text, groups);
@@ -57,6 +60,7 @@ export function resolveSupportIntent(
     profile,
     wantsDirectory,
     directoryListing,
+    directoryDelivery,
     product,
     cheapestProduct,
     directoryProductQuery,

@@ -21,6 +21,9 @@ describe("support language resources", () => {
     expect(SUPPORT_LANGUAGE_RESOURCES.en.stopwords).not.toContain("quiero");
     expect(SUPPORT_LANGUAGE_RESOURCES.es.chatVariants.q).toBe("que");
     expect(SUPPORT_LANGUAGE_RESOURCES.en.chatVariants).toEqual({});
+    expect(SUPPORT_LANGUAGE_RESOURCES.es.stopwords).toContain("ahorita");
+    expect(SUPPORT_LANGUAGE_RESOURCES.es.stopwords).toContain("mandan");
+    expect(SUPPORT_LANGUAGE_RESOURCES.en.stopwords).toContain("delivery");
   });
 
   it("stores locale intent patterns as data", () => {
@@ -33,6 +36,12 @@ describe("support language resources", () => {
 
     expect(matches(es.intent.directoryOrHours, "abren hoy")).toBe(true);
     expect(matches(en.intent.directoryOrHours, "open now")).toBe(true);
+    expect(matches(es.intent.delivery, "mandan a domicilio")).toBe(true);
+    expect(matches(es.intent.delivery, "tienen servicio a domicilio")).toBe(true);
+    expect(matches(es.intent.delivery, "hacen delivery")).toBe(true);
+    expect(matches(es.intent.delivery, "¿cuál es el domicilio?")).toBe(false);
+    expect(matches(en.intent.delivery, "with delivery")).toBe(true);
+    expect(matches(en.intent.delivery, "do you deliver?")).toBe(true);
     expect(matches(es.intent.dining, "quiero cenar")).toBe(true);
     expect(matches(es.intent.listing, "lista de negocios")).toBe(true);
     expect(matches(en.intent.listing, "list of businesses")).toBe(true);

@@ -946,6 +946,33 @@ describe("AnswerSupportQuestion", () => {
     expect(result.reply).toContain("Abre hasta las 3:00 PM");
   });
 
+  it.each([
+    "que tacos estan abiertos ahorita y mandan a domicilio",
+    "que negocios de tacos estan abiertos ahora y tienen servicio a domicilio",
+  ])("filters %s by open product and delivery together", async (message) => {
+    const directory = new FakeDirectory();
+    directory.evidence = { entries: [directoryEntry()], totalOpen: 1, delivery: true };
+
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [visibleProduct()];
+
+    const { useCase, answer } = fixture({ directory, productCatalog });
+
+    const result = await useCase.execute({ message, locale: "es" });
+
+    expect(productCatalog.calls[0]?.terms).toEqual(["taco"]);
+    expect(directory.calls[0]).toEqual({
+      businessIds: new Set(["biz-tacos", "biz-community"]),
+      delivery: true,
+    });
+    expect(answer.calls).toHaveLength(0);
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain(
+      "Estos negocios venden tacos, están abiertos ahora y tienen servicio a domicilio:",
+    );
+    expect(result.reply).toContain("Tacos El Profe");
+  });
+
   it("returns the empty-directory fallback for a listing", async () => {
     const answer = new FakeAnswer();
     const directory = new FakeDirectory();

@@ -278,6 +278,25 @@ describe("BuildDirectoryEvidence", () => {
     expect(evidence.productFilterMiss).toBe(true);
   });
 
+  it("keeps only delivery businesses and echoes the delivery filter", async () => {
+    const entries = [
+      entry(business("biz-delivery", "Tacos El Profe", "food"), [
+        hour("h1", "biz-delivery", 6, 9 * 60, 15 * 60),
+      ]),
+      entry({ ...business("biz-pickup", "Tacos Sin Envio", "food"), delivery: false }, [
+        hour("h2", "biz-pickup", 6, 9 * 60, 15 * 60),
+      ]),
+    ];
+
+    const { builder } = fixture(entries);
+
+    const evidence = await builder.build({ delivery: true });
+
+    expect(evidence.delivery).toBe(true);
+    expect(evidence.totalOpen).toBe(1);
+    expect(evidence.entries.map((item) => item.businessName)).toEqual(["Tacos El Profe"]);
+  });
+
   it("caps the listed open businesses and reports the total open count", async () => {
     const entries = Array.from({ length: 12 }, (_, index) =>
       entry(business(`biz-${index}`, `Negocio ${String(index).padStart(2, "0")}`, "food"), [
