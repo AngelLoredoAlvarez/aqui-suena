@@ -941,7 +941,7 @@ describe("AnswerSupportQuestion", () => {
     });
     expect(answer.calls).toHaveLength(0);
     expect(result.fallback).toBe(false);
-    expect(result.reply).toContain("Estos negocios venden tacos:");
+    expect(result.reply).toContain("Estos negocios venden tacos, están abiertos ahora:");
     expect(result.reply).toContain("Tacos El Profe");
     expect(result.reply).toContain("Abre hasta las 3:00 PM");
   });
@@ -1004,8 +1004,57 @@ describe("AnswerSupportQuestion", () => {
     });
     expect(answer.calls).toHaveLength(0);
     expect(result.fallback).toBe(false);
-    expect(result.reply).toContain("Estos negocios venden tacos en Rioverde:");
+    expect(result.reply).toContain(
+      "Estos negocios venden tacos, están abiertos ahora en Rioverde:",
+    );
     expect(result.reply).toContain("Tacos El Profe");
+  });
+
+  it("names open-now and location for a category question", async () => {
+    const directory = new FakeDirectory();
+    directory.evidence = {
+      entries: [
+        directoryEntry({
+          businessId: "biz-bakery",
+          businessName: "Repostería La Dulce",
+        }),
+      ],
+      totalOpen: 1,
+      location: "rioverde",
+      locationLabel: "Rioverde",
+    };
+
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [
+      visibleProduct({
+        businessId: "biz-bakery",
+        businessName: "Repostería La Dulce",
+        productId: "prod-cake",
+        productName: "Pastel de chocolate",
+        productDescription: "Pastel húmedo de chocolate",
+        productPrice: 25000,
+        businessAddress: "Calle Hidalgo #120, Zona Centro, Rioverde, San Luis Potosí",
+      }),
+    ];
+
+    const { useCase, answer } = fixture({ directory, productCatalog });
+
+    const result = await useCase.execute({
+      message: "que negocios de postres estan abiertos ahorita en rioverde",
+      locale: "es",
+    });
+
+    expect(productCatalog.calls[0]?.categories).toHaveLength(1);
+    expect(directory.calls[0]).toEqual({
+      businessIds: new Set(["biz-bakery"]),
+      location: "rioverde",
+    });
+    expect(answer.calls).toHaveLength(0);
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain(
+      "Estos negocios venden postres, están abiertos ahora en Rioverde:",
+    );
+    expect(result.reply).toContain("Repostería La Dulce");
   });
 
   it("combines the city filter with open-now and delivery filters", async () => {
@@ -1218,6 +1267,28 @@ describe("AnswerSupportQuestion", () => {
       fallback: true,
       links: [],
     });
+  });
+
+  it("reports no open businesses when matching products exist but none is open", async () => {
+    const directory = new FakeDirectory();
+    directory.evidence = { entries: [], totalOpen: 0 };
+
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [visibleProduct()];
+
+    const { useCase } = fixture({ directory, productCatalog });
+
+    const result = await useCase.execute({
+      message: "¿qué negocio abierto vende tacos?",
+      locale: "es",
+    });
+
+    expect(result).toEqual({
+      reply: "No encontré negocios abiertos ahora que vendan tacos.",
+      fallback: true,
+      links: [],
+    });
+    expect(directory.calls[0]?.productFilterMiss).not.toBe(true);
   });
 
   it("keeps the current-open fallback for now questions", async () => {

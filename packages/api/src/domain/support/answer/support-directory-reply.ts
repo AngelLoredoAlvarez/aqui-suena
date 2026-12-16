@@ -133,15 +133,27 @@ function intro(
         : `These businesses sell ${productLabel} and have hours on ${DAY_NAMES_FULL[locale][day]}${location}:`;
     }
 
+    if (evidence.listing === true) {
+      if (locale === "es") {
+        return delivery
+          ? `Estos negocios venden ${productLabel} y tienen servicio a domicilio${location}:`
+          : `Estos negocios venden ${productLabel}${location}:`;
+      }
+
+      return delivery
+        ? `These businesses sell ${productLabel} and offer delivery${location}:`
+        : `These businesses sell ${productLabel}${location}:`;
+    }
+
     if (locale === "es") {
       return delivery
         ? `Estos negocios venden ${productLabel}, están abiertos ahora y tienen servicio a domicilio${location}:`
-        : `Estos negocios venden ${productLabel}${location}:`;
+        : `Estos negocios venden ${productLabel}, están abiertos ahora${location}:`;
     }
 
     return delivery
       ? `These businesses sell ${productLabel}, are open now and offer delivery${location}:`
-      : `These businesses sell ${productLabel}${location}:`;
+      : `These businesses sell ${productLabel}, are open now${location}:`;
   }
 
   if (day !== undefined) {
@@ -177,6 +189,23 @@ function intro(
   return delivery
     ? `These businesses are open now and offer delivery${location}:`
     : `These businesses are open now${location}:`;
+}
+
+export function noOpenProductReply(
+  locale: SupportLocale,
+  productQuery: ProductQuery | null | undefined,
+): string {
+  const label = productQueryDisplayLabel(productQuery, locale);
+
+  if (label === null) {
+    return locale === "es"
+      ? "No encontré negocios abiertos ahora que vendan ese producto."
+      : "I couldn't find any businesses open right now selling that product.";
+  }
+
+  return locale === "es"
+    ? `No encontré negocios abiertos ahora que vendan ${label}.`
+    : `I couldn't find any businesses open right now selling ${label}.`;
 }
 
 export function noProductReply(

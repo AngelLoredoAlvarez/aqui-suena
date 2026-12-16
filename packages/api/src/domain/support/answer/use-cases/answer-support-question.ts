@@ -40,6 +40,7 @@ import {
   requestedDirectoryDay,
 } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
 import {
+  noOpenProductReply,
   noProductReply,
   renderDirectoryReply,
   type SupportProductOffer,
@@ -580,7 +581,9 @@ export class AnswerSupportQuestion {
           });
 
           return {
-            reply: noProductReply(input.locale, directoryProductQuery, undefined),
+            reply: listing
+              ? noProductReply(input.locale, directoryProductQuery, undefined)
+              : noOpenProductReply(input.locale, directoryProductQuery),
             fallback: true,
             links: [],
             ...suggestionFields,
