@@ -511,15 +511,31 @@ question like "que tacos estan abiertos ahorita y mandan a domicilio" keeps the
 `taco` product query while applying the open-now and delivery filters.
 
 City and municipality filtering extracts a location phrase such as
-`en rioverde`, `en el municipio de rioverde`, `en la ciudad de rioverde`,
-`en ciudad fernandez` or the `cd` abbreviation, removes it from the product and
-date parsing text, and matches the normalized location against the
-comma-separated address segments (excluding the street). The same match filters
-directory entries, product-catalog results and media evidence; the evidence
-echoes `location` and the original matched address label, and the deterministic
-intro includes it (`en Rioverde` / `in Rioverde`). Address matching folds
-accents and case, treats `cd` as `ciudad` and compares the squashed form so
-`rio verde` matches `Rioverde`.
+`en rioverde`, `de rioverde`, `de rio verde`, `en el municipio de rioverde`,
+`en la ciudad de rioverde`, `en ciudad fernandez` or the `cd` abbreviation,
+removes it from the product and date parsing text, and matches the normalized
+location against the comma-separated address segments (excluding the street).
+Known-location aliases recognize `rioverde` and `rio verde` (canonicalized to
+`rioverde`) even after `de` or before directory intent is known, so terse
+questions such as "dame la lista de plomeros de rio verde" keep the location
+filter. The same match filters directory entries, product-catalog results and
+media evidence; the evidence echoes `location` and the original matched address
+label, and the deterministic intro includes it (`en Rioverde` / `in Rioverde`).
+Address matching folds accents and case, treats `cd` as `ciudad` and compares
+the squashed form so `rio verde` matches `Rioverde`.
+
+Directory classification queries map trade, professional and health nouns
+(`plomeros`/`plomería`/`plumbers`, `electricistas`, `carpinteros`, `abogados`,
+dentistas and similar taxonomy terms) to a business category and subcategory.
+The classification activates directory intent, routes listing-style questions
+(for example "dame la lista de plomeros de rioverde") to a full directory listing
+instead of the product-search and semantic fallbacks, and filters
+`BuildDirectoryEvidence` by the matched category/subcategory before evidence
+limits. Classification filters combine with location, delivery and open-now
+filters: listing mode includes closed businesses, while open-now wording keeps
+the current-open filter. The deterministic intro names the classification with
+locale labels (`Directorio de plomeros en Rioverde:` / `Directory of plumbers:`;
+open-now uses `Estos plomeros están abiertos ahora:`).
 
 Directory answers are rendered deterministically from the directory evidence.
 The model is not called for open-now, listing or day-specific directory intent,
