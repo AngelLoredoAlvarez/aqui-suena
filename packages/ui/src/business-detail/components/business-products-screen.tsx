@@ -75,7 +75,7 @@ export function BusinessProductsSkeleton() {
 
 export function BusinessProductsLoading() {
   return (
-    <YStack flex={1} minH={0} bg="bg" pb={16}>
+    <YStack flex={1} minH={0} bg="bg" pt={8} pb={16}>
       <PlayerDockLayout player={<PersistentPlayer />}>
         <BusinessProductsSkeleton />
       </PlayerDockLayout>
@@ -109,7 +109,7 @@ export function BusinessProductsScreen({
 
   if (query.isError || query.data === undefined) {
     return (
-      <YStack flex={1} minH={0} bg="bg" pb={16}>
+      <YStack flex={1} minH={0} bg="bg" pt={8} pb={16}>
         <PlayerDockLayout player={<PersistentPlayer />}>
           <YStack flex={1} minH={0} items="center" justify="center" gap={12} p={24}>
             <Text testID="business-products-error" role="alert" color="error" fontSize={14}>
@@ -140,7 +140,7 @@ export function BusinessProductsScreen({
   const photos = query.data.photos.items;
 
   return (
-    <YStack testID="business-products" flex={1} minH={0} bg="bg" pb={16}>
+    <YStack testID="business-products" flex={1} minH={0} bg="bg" pt={8} pb={16}>
       <PlayerDockLayout player={<PersistentPlayer />}>
         <YStack flex={1} minH={0} px={12} gap={12}>
           <YStack
