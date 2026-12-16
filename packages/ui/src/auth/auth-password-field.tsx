@@ -63,6 +63,7 @@ export function AuthPasswordField({
           color="text"
           fontSize={15}
           borderWidth={0}
+          rounded={0}
         />
         <Button
           testID={`${testID}-visibility`}

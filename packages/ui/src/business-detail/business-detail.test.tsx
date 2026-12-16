@@ -265,6 +265,7 @@ describe("BusinessProductsScreen", () => {
     );
 
     expect(await screen.findByText("Hot cakes (3 pz)")).toBeTruthy();
+    expect(getComputedStyle(screen.getByTestId("business-products")).paddingTop).toBe("8px");
     expect(screen.getByTestId("business-products-scroll-thumb")).toBeTruthy();
     fireEvent.click(screen.getByTestId("business-detail-product-prod-1"));
 

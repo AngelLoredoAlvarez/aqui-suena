@@ -36,7 +36,7 @@ test.describe("mobile search header", () => {
     await page.goto("/search");
 
     await expect(page.getByTestId("mobile-search")).toBeVisible();
-    await expect(page.getByTestId("landing-theme")).toHaveCount(1);
+    await expect(page.getByTestId("landing-theme")).toHaveCount(0);
     await page.waitForTimeout(500);
     await expect(page.getByTestId("landing-header")).toHaveCount(0);
   });

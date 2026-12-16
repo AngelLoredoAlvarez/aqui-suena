@@ -68,10 +68,10 @@ describe("MobileSearchScreen", () => {
     cleanup();
   });
 
-  it("renders every category from the shared taxonomy", () => {
+  it("renders every category from the shared taxonomy without a theme toggle", () => {
     renderScreen();
 
-    expect(screen.getByTestId("landing-theme")).toBeTruthy();
+    expect(screen.queryByTestId("landing-theme")).toBeNull();
 
     for (const category of BUSINESS_CATEGORY_ORDER) {
       expect(screen.getByTestId(`mobile-search-category-${category}`)).toBeTruthy();

@@ -16,7 +16,9 @@
 > the shared header keeps the same designed 8 px top margin at phone and tablet widths,
 > including `/report`; the web wide header uses 0 to match the landing. The compact
 > assistant header also omits the theme toggle, and the assistant conversation keeps its own
-> back + title row below it. On `/assistant` the search icon renders only in the mobile variant
+> back + title row below it. The compact search header also omits the theme toggle: on phones
+> the `/search` row holds only the back control and the shared search field, while tablet and
+> desktop keep the shared header and its theme toggle. On `/assistant` the search icon renders only in the mobile variant
 > (mobile web and native phones); tablet and desktop keep the shared header without the search
 > icon. On other non-landing routes tablet and desktop keep the search icon left of the
 > assistant. The tablet/web
@@ -64,13 +66,14 @@ the directory/carousel is used, and no station screen is introduced.
   its options (Español / English) with an active check. The search icon button
   pushes `/search` on native and web; playback is app-level, so opening the
   search never stops the stream. The theme toggle switches Noche/Brasa from
-  every header except the compact assistant header and persists on the device.
+  every header except the compact assistant and compact search headers and
+  persists on the device.
   The shared header keeps the same designed 8 px top margin on every route that
   renders it at phone and tablet widths; the web wide header uses 0 to match the
   landing, and only the landing and `/search` use their own headers.
-- Search screen (`/search`): a back control, the theme toggle and the shared
-  search field with a
-  300 ms debounce. With an empty term it shows a two-column grid of the ten
+- Search screen (`/search`): on phones a back control and the shared search
+  field with a 300 ms debounce, with no theme toggle beside the input; tablet
+  and desktop keep the shared header above it. With an empty term it shows a two-column grid of the ten
   giros from the shared taxonomy, each label shrunk through the shared fitting
   helper against its measured width, adjusted by the system font scale, so it
   renders complete inside the button, and the persisted recent searches
@@ -95,7 +98,7 @@ the directory/carousel is used, and no station screen is introduced.
   carousel margins do not grow with the position.
 - Light theme (`Owner`) reuses the same layout with the dock above the card;
   the theme toggle is available in every header on web and native except the
-  compact assistant header.
+  compact assistant and compact search headers.
 
 ### Tablet (1024×768) — `TabletLanding`
 

@@ -32,7 +32,7 @@ function BusinessProductsPageContent() {
 
   if (!ready) {
     return (
-      <YStack flex={1} minH={0} bg="bg" pt={8}>
+      <YStack flex={1} minH={0} bg="bg">
         <YStack width="100%" maxW={CANVAS_PHONE} flex={1} mx="auto">
           <BusinessProductsLoading />
         </YStack>
@@ -45,7 +45,7 @@ function BusinessProductsPageContent() {
   }
 
   return (
-    <YStack flex={1} minH={0} bg="bg" pt={8}>
+    <YStack flex={1} minH={0} bg="bg">
       <YStack width="100%" maxW={CANVAS_PHONE} flex={1} mx="auto">
         <BusinessProductsScreen
           businessId={businessId}
