@@ -124,7 +124,10 @@ The shared `SupportMessageText` component parses normalized text into blocks:
   visible with a `Ver todos los negocios` expander. Featured items (`★ `) reuse
   the same card with the summary on the subtitle line, the `Destacado`/`Featured`
   badge as a pill and a 2px accent left border; their highlighted links are not
-  repeated as generic link cards below the message;
+  repeated as generic link cards below the message. Featured business cards
+  always navigate to the business detail, including highlighted entries backed
+  by product photos whose links carry product labels; those links are matched
+  to the featured cards by highlighted order and normalized to business links;
 - ordered list: the same layout with the marker column.
 
 Blocks are separated with the existing bubble gap. The business list owns a
@@ -181,7 +184,9 @@ the highlighted block.
 - A highlighted block with `★ ` items renders featured cards with the summary,
   the `Destacado`/`Featured` pill and the accent left border; the `★` line
   survives formatting even when the summary contains hyphens, and its
-  highlighted links do not render again below the message.
+  highlighted links do not render again below the message. Every featured card
+  opens the business detail, including when its highlighted link is a product
+  link whose label differs from the card name and summary.
 - A broad product recommendation lists the featured `★` cards before the `‣`
   product matches, without a separate highlighted-block title. A named-business
   profile answer includes its `‣` card with address, phone and hours before the
