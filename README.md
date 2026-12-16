@@ -270,11 +270,12 @@ The carousel keeps its approved 5 s auto-advance. Lighthouse LCP on the landing 
 - **Environments**: staging only (Worker + D1 + R2 + Pages). Production has no deployment, no company CSD and no payment provider, so production-only work is not tracked here.
 - **Proven on staging**: media round trip (presign → R2 → confirm → list → delete), account provisioning on a first request, account deletion with fiscal tombstone, CFDI issuing through the sandbox PAC, delivery by email with both attachments, invoice history with signed downloads, cancellation with motive `03`, the fifteen-minute cancellation sweep firing on its own, one-off Conekta charges (card, cash, SPEI) with the renewal scheduler, cancellation with motive `01` (substitution), support media insights (84 public ready rows), semantic catalog embeddings (63 vectors) and the semantic product/dining ordering checks.
 - **Not proven anywhere**: archiving a _real_ acuse (the sandbox returns a canned one, which the code now rejects), receiver acceptance or rejection, and the positive ficta.
-- **Not built**: the signup/verification provider flow, owner portal, push notifications, and offline handling. The authentication screens and their validation ship as UI with a provider seam.
+- **Not built**: the signup/verification provider flow, owner portal, push notifications, and offline handling. The authentication screens and their validation ship as UI; web email/password login is wired to Supabase, while the remaining auth flows keep their provider seams.
 
 ### History
 
 - **Authentication forms (2026-12-11)**: shared login, signup, email-verification and password-recovery screens ship in `packages/ui/src/auth` with fitted field and action labels, responsive phone/tablet/web composition and pure validation. Web and mobile expose `/login`, `/register`, `/verify-email`, `/forgot-password`, `/recovery-sent`, `/reset-password` and `/password-updated`, each with the shared header and the persistent player dock. Credential submission and social sign-in remain provider seams. See `docs/specs/SPEC-auth-forms.md`.
+- **Web login wiring (2026-12-16)**: the shared `AuthSessionProvider`/`useAuthSession` port restores the Supabase session on web, listens for auth/token refresh changes and exposes sign-in loading/error state to `/login`, which calls Supabase email/password sign-in through a browser adapter. The active access token is attached as `Authorization: Bearer` to client-safe API queries and mutations. Signup, verification, recovery, social providers and native session storage remain pending.
 - **Plan enforcement, visibility and UI consistency (2026-12-11)**: plan entitlements are enforced at creation and photo moves (service, work-entry, total-photo, per-product-photo and per-work-photo quotas), Comunidad flyer replacement enforces the 15-day cooldown, CFDI issuing requires the resolved paid plan, and paywalled failures use `FORBIDDEN` with the `UPGRADE_REQUIRED` hint. Business updates persist `hidden_at`/`retained_until` and public child reads reject hidden parents. The header brand returns to the landing, responsive sizes share one config, times render in 12-hour format with shared weekly-hours grouping, and shared defaults/dead code were consolidated.
 - **Assistant product labels (2026-12-14)**: matching terms stay separate from the visible product label. Product queries retain their folded surface words in `displayTerms`, so Spanish and English directory and product replies render "hot cakes" or "hotcakes" instead of truncated canonical stems, while matching, typo tolerance and joined/split forms keep their behavior. Task plan in `odd/tasks/assistant-fuzzy-search.md` (T2).
 - **Assistant fuzzy rules (2026-12-14)**: conservative four-character fuzzy matching, bidirectional joined/split product-name matching, language-aware Spanish/English plural variants and phonetic folding, and versioned locale resources for stopwords, intent patterns and chat variants. Task plan in `odd/tasks/assistant-fuzzy-search.md` (T3).
@@ -453,8 +454,12 @@ work belongs on a feature branch.
 
 Auth uses the dev Supabase project: `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
 `SUPABASE_SECRET_KEY` and `SUPABASE_JWKS_URL` come from Infisical `dev`, and an
-authenticated request provisions its account into the local D1. The web and
-native sign-in flows are not wired yet.
+authenticated request provisions its account into the local D1. Web
+email/password sign-in is wired through `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_ANON_KEY`, keeps the session alive with Supabase auth
+state updates and sends the access token as `Authorization: Bearer` to API
+calls. Signup, email verification, password recovery, social login and native
+session wiring are not wired yet.
 
 - `pnpm varlock:load` — resolve and validate the current environment.
 - `pnpm varlock:audit` — check that schema and code references agree.
