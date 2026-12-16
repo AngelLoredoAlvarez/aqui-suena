@@ -88,6 +88,16 @@ const LOCATION_BREAK_WORDS = new Set([
   "sabados",
 ]);
 
+const KNOWN_LOCATIONS: readonly {
+  readonly canonical: string;
+  readonly aliases: readonly string[];
+}[] = [
+  {
+    canonical: "rioverde",
+    aliases: ["rioverde", "rio verde"],
+  },
+];
+
 const NON_LOCATION_AFTER_EN = new Set([
   "el",
   "la",
@@ -175,6 +185,40 @@ function findExplicitLocation(tokens: readonly string[]): TokenSpan | null {
   return found;
 }
 
+function findKnownLocation(tokens: readonly string[]): TokenSpan | null {
+  for (const location of KNOWN_LOCATIONS) {
+    for (const alias of location.aliases) {
+      const aliasTokens = alias.split(" ");
+
+      for (let index = 0; index <= tokens.length - aliasTokens.length; index += 1) {
+        const matches = aliasTokens.every((token, offset) => tokens[index + offset] === token);
+
+        if (!matches) continue;
+
+        let start = index;
+
+        if (
+          index >= 2 &&
+          ARTICLES.has(tokens[index - 1] ?? "") &&
+          PREPOSITIONS.has(tokens[index - 2] ?? "")
+        ) {
+          start = index - 2;
+        } else if (index >= 1 && PREPOSITIONS.has(tokens[index - 1] ?? "")) {
+          start = index - 1;
+        }
+
+        return {
+          start,
+          end: index + aliasTokens.length,
+          locationTokens: [location.canonical],
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
 function findGenericLocation(tokens: readonly string[]): TokenSpan | null {
   let found: TokenSpan | null = null;
 
@@ -216,10 +260,17 @@ export function extractSupportLocation(message: string): SupportLocationExtracti
   if (normalized.length === 0) return null;
 
   const tokens = normalized.split(" ").filter((token) => token.length > 0);
+
   const explicit = findExplicitLocation(tokens);
+
+  const known = explicit === null ? findKnownLocation(tokens) : null;
+
   const generic =
-    explicit === null && isDirectoryOrHoursQuestion(message) ? findGenericLocation(tokens) : null;
-  const match = explicit ?? generic;
+    explicit === null && known === null && isDirectoryOrHoursQuestion(message)
+      ? findGenericLocation(tokens)
+      : null;
+
+  const match = explicit ?? known ?? generic;
 
   if (match === null) return null;
 

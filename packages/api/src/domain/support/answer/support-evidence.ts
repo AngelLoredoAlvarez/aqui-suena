@@ -1,6 +1,7 @@
 import type { BusinessCategory } from "@aqui-suena/api/domain/directory/contracts/categories";
 import type { Hour } from "@aqui-suena/api/domain/directory/model/hour";
 import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
+import type { SupportDirectoryClassification } from "@aqui-suena/api/domain/support/answer/support-directory-classification";
 import type { MediaInsightKind } from "@aqui-suena/api/domain/support/media/media-insight";
 
 export type SupportEvidenceEntry = {
@@ -47,6 +48,7 @@ export type SupportDirectoryEvidence = {
   readonly delivery?: boolean;
   readonly location?: string;
   readonly locationLabel?: string;
+  readonly classification?: SupportDirectoryClassification;
   readonly productFilterMiss?: boolean;
 };
 

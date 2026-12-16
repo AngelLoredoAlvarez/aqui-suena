@@ -1,6 +1,7 @@
 import { BUSINESS_CATEGORY_ORDER } from "@aqui-suena/api/domain/directory/contracts/categories";
 import { openingStateAt } from "@aqui-suena/api/domain/directory/contracts/listing";
 import type { BusinessDirectoryReader } from "@aqui-suena/api/domain/directory/model/business-directory";
+import type { SupportDirectoryClassification } from "@aqui-suena/api/domain/support/answer/support-directory-classification";
 import type {
   SupportDirectoryEntry,
   SupportDirectoryEvidence,
@@ -21,6 +22,7 @@ export type BuildDirectoryEvidenceInput = {
   readonly listing?: boolean;
   readonly delivery?: boolean;
   readonly location?: string;
+  readonly classification?: SupportDirectoryClassification;
   readonly productFilterMiss?: boolean;
   readonly businessOrder?: readonly string[];
 };
@@ -51,6 +53,17 @@ export class BuildDirectoryEvidence {
 
       if (input.delivery === true && !business.delivery) {
         continue;
+      }
+
+      if (input.classification !== undefined) {
+        if (business.category !== input.classification.category) continue;
+
+        if (
+          input.classification.subcategory !== null &&
+          business.subcategory !== input.classification.subcategory
+        ) {
+          continue;
+        }
       }
 
       if (input.location !== undefined) {
@@ -127,6 +140,7 @@ export class BuildDirectoryEvidence {
       ...(input.delivery === true ? { delivery: true } : {}),
       ...(input.location === undefined ? {} : { location: input.location }),
       ...(locationLabel === undefined ? {} : { locationLabel }),
+      ...(input.classification === undefined ? {} : { classification: input.classification }),
       ...(input.productFilterMiss === true ? { productFilterMiss: true } : {}),
     };
   }

@@ -101,6 +101,24 @@ describe("resolveSupportIntent", () => {
     expect(intent.cheapestProduct).toBe(false);
   });
 
+  it("routes trade category questions to a classified directory listing", () => {
+    const intent = resolveSupportIntent("dame la lista de plomeros", {
+      profile: true,
+      directory: true,
+    });
+
+    expect(intent.wantsDirectory).toBe(true);
+    expect(intent.directoryListing).toBe(true);
+    expect(intent.product).toBe(false);
+    expect(intent.directoryProductQuery).toBeNull();
+    expect(intent.directoryClassification).toMatchObject({
+      category: "trades",
+      subcategory: "plumber",
+      labelEs: "plomeros",
+      labelEn: "plumbers",
+    });
+  });
+
   it("marks delivery requests in the directory intent", () => {
     const intent = resolveSupportIntent("que tacos estan abiertos ahorita y mandan a domicilio", {
       profile: true,

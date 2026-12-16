@@ -484,6 +484,52 @@ describe("renderDirectoryReply", () => {
     expect(english).toContain("These businesses sell hotcakes and have hours on Tuesday:");
   });
 
+  it("names the classification in listing intros in both locales", () => {
+    const classification = {
+      category: "trades" as const,
+      subcategory: "plumber" as const,
+      labelEs: "plomeros",
+      labelEn: "plumbers",
+    };
+
+    const spanish = renderDirectoryReply({
+      locale: "es",
+      evidence: {
+        entries: [entry({ businessCategory: "trades" })],
+        totalOpen: 1,
+        listing: true,
+        location: "rioverde",
+        locationLabel: "Rioverde",
+        classification,
+      },
+    });
+
+    expect(spanish).toContain("Directorio de plomeros en Rioverde:");
+
+    const english = renderDirectoryReply({
+      locale: "en",
+      evidence: {
+        entries: [entry({ businessCategory: "trades" })],
+        totalOpen: 1,
+        listing: true,
+        classification,
+      },
+    });
+
+    expect(english).toContain("Directory of plumbers:");
+
+    const open = renderDirectoryReply({
+      locale: "es",
+      evidence: {
+        entries: [entry({ businessCategory: "trades" })],
+        totalOpen: 1,
+        classification,
+      },
+    });
+
+    expect(open).toContain("Estos plomeros están abiertos ahora:");
+  });
+
   it("discloses businesses omitted by the evidence limit", () => {
     const reply = renderDirectoryReply({
       locale: "es",

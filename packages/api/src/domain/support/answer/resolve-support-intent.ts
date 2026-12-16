@@ -1,5 +1,9 @@
 import { isProductOrServiceQuestion } from "@aqui-suena/api/domain/support/answer/support-business-profile-intent";
 import {
+  findSupportDirectoryClassification,
+  type SupportDirectoryClassification,
+} from "@aqui-suena/api/domain/support/answer/support-directory-classification";
+import {
   isDirectoryListingQuestion,
   isDirectoryOrHoursQuestion,
   requestsDelivery,
@@ -26,6 +30,7 @@ export type SupportIntent = {
   readonly wantsDirectory: boolean;
   readonly directoryListing: boolean;
   readonly directoryDelivery: boolean;
+  readonly directoryClassification: SupportDirectoryClassification | null;
   readonly product: boolean;
   readonly cheapestProduct: boolean;
   readonly directoryProductQuery: ProductQuery | null;
@@ -38,8 +43,19 @@ export function resolveSupportIntent(
   groups: readonly SupportProductCategoryGroup[] = DEFAULT_PRODUCT_CATEGORY_GROUPS,
 ): SupportIntent {
   const profile = capabilities.profile && isProductOrServiceQuestion(text);
-  const wantsDirectory = capabilities.directory && isDirectoryOrHoursQuestion(text);
-  const directoryListing = capabilities.directory && isDirectoryListingQuestion(text);
+
+  const directoryOrHours = capabilities.directory && isDirectoryOrHoursQuestion(text);
+
+  const directoryClassification = capabilities.directory
+    ? findSupportDirectoryClassification(text)
+    : null;
+
+  const wantsDirectory = directoryOrHours || directoryClassification !== null;
+
+  const directoryListing =
+    capabilities.directory &&
+    (isDirectoryListingQuestion(text) || (directoryClassification !== null && !directoryOrHours));
+
   const directoryDelivery = wantsDirectory && requestsDelivery(text);
 
   const product =
@@ -61,6 +77,7 @@ export function resolveSupportIntent(
     wantsDirectory,
     directoryListing,
     directoryDelivery,
+    directoryClassification,
     product,
     cheapestProduct,
     directoryProductQuery,

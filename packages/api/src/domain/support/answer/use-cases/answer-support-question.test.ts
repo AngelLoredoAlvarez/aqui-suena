@@ -890,6 +890,58 @@ describe("AnswerSupportQuestion", () => {
     expect(result.reply).not.toContain("Otras opciones destacadas");
   });
 
+  it.each(["dame la lista de plomeros de rioverde", "dame la lista de plomeros de rio verde"])(
+    "lists classified trades in the requested location for %s",
+    async (message) => {
+      const directory = new FakeDirectory();
+      const classification = {
+        category: "trades" as const,
+        subcategory: "plumber" as const,
+        labelEs: "plomeros",
+        labelEn: "plumbers",
+      };
+
+      directory.evidence = {
+        entries: [
+          directoryEntry({
+            businessId: "biz-plumber",
+            businessName: "Plomería El Buen Caño",
+            businessCategory: "trades",
+          }),
+        ],
+        totalOpen: 1,
+        listing: true,
+        location: "rioverde",
+        locationLabel: "Rioverde",
+        classification,
+      };
+
+      const productCatalog = new FakeProductCatalog();
+      productCatalog.results = [
+        visibleProduct({
+          businessId: "biz-other",
+          businessName: "Lonchería Sofía",
+        }),
+      ];
+
+      const { useCase, answer } = fixture({ directory, productCatalog });
+
+      const result = await useCase.execute({ message, locale: "es" });
+
+      expect(productCatalog.calls).toHaveLength(0);
+      expect(directory.calls[0]).toEqual({
+        classification,
+        listing: true,
+        location: "rioverde",
+      });
+      expect(answer.calls).toHaveLength(0);
+      expect(result.fallback).toBe(false);
+      expect(result.reply).toContain("Directorio de plomeros en Rioverde:");
+      expect(result.reply).toContain("Plomería El Buen Caño");
+      expect(result.reply).not.toContain("Lonchería Sofía");
+    },
+  );
+
   it("answers a listing question with the full directory", async () => {
     const answer = new FakeAnswer();
     const directory = new FakeDirectory();
