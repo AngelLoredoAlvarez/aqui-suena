@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import Index from "@aqui-suena/mobile/app/index";
+import { resetBootSplashForTests } from "@aqui-suena/mobile/components/use-boot-splash";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { useWindowDimensions } from "react-native";
@@ -12,6 +13,11 @@ const ui = vi.hoisted(() => ({
 }));
 
 const router = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn() }));
+
+const menuSession = vi.hoisted(() => ({
+  authenticated: false,
+  signOut: vi.fn(),
+}));
 
 vi.mock("expo-router", () => ({ useRouter: () => router }));
 
@@ -102,13 +108,14 @@ vi.mock("@aqui-suena/ui/menu", async () => {
         close: () => setOpen(false),
       };
     },
-    createMenuAuthActions: ({
+    useMenuAuthActions: ({
       push,
       close,
     }: {
       push: (path: string) => void;
       close?: () => void;
     }) => ({
+      authenticated: menuSession.authenticated,
       onCreateAccount: () => {
         close?.();
         push("/register");
@@ -117,21 +124,33 @@ vi.mock("@aqui-suena/ui/menu", async () => {
         close?.();
         push("/login");
       },
+      onSignOut: () => {
+        close?.();
+        menuSession.signOut();
+        push("/");
+      },
     }),
     MenuDialog: ({
       onClose,
       onReport,
       onCreateAccount,
       onLogin,
+      onSignOut,
+      authenticated,
     }: {
       onClose: () => void;
       onReport: () => void;
       onCreateAccount?: () => void;
       onLogin?: () => void;
+      onSignOut?: () => void;
+      authenticated?: boolean;
     }) =>
       React.createElement(
         "div",
-        { "data-testid": "menu-dialog" },
+        {
+          "data-testid": "menu-dialog",
+          "data-authenticated": String(authenticated ?? false),
+        },
         React.createElement("button", { type: "button", onClick: onClose }, "close-menu"),
         React.createElement("button", { type: "button", onClick: onReport }, "report-menu"),
         React.createElement(
@@ -140,6 +159,7 @@ vi.mock("@aqui-suena/ui/menu", async () => {
           "business-menu",
         ),
         React.createElement("button", { type: "button", onClick: onLogin }, "login-menu"),
+        React.createElement("button", { type: "button", onClick: onSignOut }, "signout-menu"),
       ),
   };
 });
@@ -156,8 +176,11 @@ afterEach(() => {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  resetBootSplashForTests();
   ui.loadPosition.mockResolvedValue(undefined);
   router.push.mockClear();
+  menuSession.authenticated = false;
+  menuSession.signOut.mockClear();
   vi.mocked(useWindowDimensions).mockReturnValue({
     width: 375,
     height: 812,
@@ -176,6 +199,23 @@ describe("Index", () => {
     await act(async () => {
       vi.advanceTimersByTime(2000);
     });
+
+    expect(screen.queryByLabelText("Cargando Aquí Suena")).toBeNull();
+  });
+
+  it("does not replay the boot splash when Index mounts again after boot", async () => {
+    const first = render(<Index />);
+
+    expect(screen.getByLabelText("Cargando Aquí Suena")).toBeTruthy();
+
+    await act(async () => {
+      vi.advanceTimersByTime(2000);
+    });
+
+    expect(screen.queryByLabelText("Cargando Aquí Suena")).toBeNull();
+
+    first.unmount();
+    render(<Index />);
 
     expect(screen.queryByLabelText("Cargando Aquí Suena")).toBeNull();
   });
@@ -290,6 +330,26 @@ describe("Index", () => {
     fireEvent.click(screen.getByTestId("open-menu"));
     fireEvent.click(screen.getByText("business-menu"));
     expect(router.push).toHaveBeenCalledWith("/register");
+    expect(screen.queryByTestId("menu-dialog")).toBeNull();
+  });
+
+  it("reflects an authenticated session and signs out from the tablet menu", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    menuSession.authenticated = true;
+    render(<Index />);
+
+    fireEvent.click(screen.getByTestId("open-menu"));
+    expect(screen.getByTestId("menu-dialog").getAttribute("data-authenticated")).toBe("true");
+
+    fireEvent.click(screen.getByText("signout-menu"));
+
+    expect(menuSession.signOut).toHaveBeenCalledOnce();
+    expect(router.push).toHaveBeenCalledWith("/");
     expect(screen.queryByTestId("menu-dialog")).toBeNull();
   });
 });

@@ -20,10 +20,8 @@ const native = vi.hoisted(() => ({
 
     return native.permission;
   }),
-  createAsset: vi.fn(async () => {
+  saveToLibraryAsync: vi.fn(async (_uri: string) => {
     native.order.push("asset");
-
-    return { id: "asset" };
   }),
   shareAsync: vi.fn(async () => {
     native.order.push("share");
@@ -69,9 +67,9 @@ vi.mock("expo-file-system", () => {
   return { File, Paths: { cache: "CACHE" } };
 });
 
-vi.mock("expo-media-library", () => ({
-  Asset: { create: native.createAsset },
+vi.mock("expo-media-library/legacy", () => ({
   requestPermissionsAsync: native.requestPermissionsAsync,
+  saveToLibraryAsync: native.saveToLibraryAsync,
 }));
 
 vi.mock("expo-sharing", () => ({
@@ -94,7 +92,7 @@ describe("saveFlyerToLibrary (native)", () => {
     native.platform.Version = "17.0";
     native.permission = { status: "granted", canAskAgain: true };
     native.requestPermissionsAsync.mockClear();
-    native.createAsset.mockClear();
+    native.saveToLibraryAsync.mockClear();
     native.shareAsync.mockClear();
     native.openURL.mockClear();
     native.downloadFileAsync.mockClear();
@@ -109,7 +107,7 @@ describe("saveFlyerToLibrary (native)", () => {
     expect(native.requestPermissionsAsync).toHaveBeenCalledWith(true, ["photo"]);
     expect(native.downloadFileAsync).toHaveBeenCalledWith(URL_VALUE, expect.anything());
     expect(native.lastFileParts).toEqual(["CACHE", "flyer-el-sazon-de-ale.jpg"]);
-    expect(native.createAsset).toHaveBeenCalledWith("file:///cache/flyer-el-sazon.jpg");
+    expect(native.saveToLibraryAsync).toHaveBeenCalledWith("file:///cache/flyer-el-sazon.jpg");
     expect(result).toEqual({ status: "saved" });
     expect(native.shareAsync).not.toHaveBeenCalled();
     expect(native.order).toEqual(["permission", "download", "asset"]);
@@ -131,7 +129,7 @@ describe("saveFlyerToLibrary (native)", () => {
     const result = await saveFlyerToLibrary(URL_VALUE, "El Sazón de Ale");
 
     expect(native.downloadFileAsync).not.toHaveBeenCalled();
-    expect(native.createAsset).not.toHaveBeenCalled();
+    expect(native.saveToLibraryAsync).not.toHaveBeenCalled();
     expect(result).toEqual({ status: "denied", canAskAgain: true });
     expect(native.order).toEqual(["permission"]);
   });
@@ -151,7 +149,7 @@ describe("saveFlyerToLibrary (native)", () => {
     const result = await saveFlyerToLibrary(URL_VALUE, "El Sazón de Ale");
 
     expect(native.requestPermissionsAsync).not.toHaveBeenCalled();
-    expect(native.createAsset).toHaveBeenCalledWith("file:///cache/flyer-el-sazon.jpg");
+    expect(native.saveToLibraryAsync).toHaveBeenCalledWith("file:///cache/flyer-el-sazon.jpg");
     expect(result).toEqual({ status: "saved" });
     expect(native.order).toEqual(["download", "asset"]);
   });
@@ -174,7 +172,7 @@ describe("shareFlyer (native)", () => {
     native.platform.Version = "17.0";
     native.permission = { status: "granted", canAskAgain: true };
     native.requestPermissionsAsync.mockClear();
-    native.createAsset.mockClear();
+    native.saveToLibraryAsync.mockClear();
     native.shareAsync.mockClear();
     native.openURL.mockClear();
     native.downloadFileAsync.mockClear();
@@ -190,7 +188,7 @@ describe("shareFlyer (native)", () => {
     expect(native.lastFileParts).toEqual(["CACHE", "flyer-el-sazon-de-ale.jpg"]);
     expect(native.shareAsync).toHaveBeenCalledWith("file:///cache/flyer-el-sazon.jpg");
     expect(native.requestPermissionsAsync).not.toHaveBeenCalled();
-    expect(native.createAsset).not.toHaveBeenCalled();
+    expect(native.saveToLibraryAsync).not.toHaveBeenCalled();
     expect(native.order).toEqual(["download", "share"]);
   });
 

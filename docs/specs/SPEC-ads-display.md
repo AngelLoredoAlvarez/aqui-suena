@@ -76,10 +76,13 @@ Conventions: sheet overlays content but never unmounts the player; carousel auto
   `onRequestClose`. Auto-advance pauses while the viewer is open and a
   navigation drag never opens it.
 - The viewer exposes save and share as separate actions. Native save writes the
-  cached flyer to the photo library through `expo-media-library`; write-only
-  photo access is requested only where the platform requires it (iOS and
-  Android 10 or older), while Android 11+ inserts through MediaStore without a
-  runtime permission. A denied permission shows one alert with an "Open
+  cached flyer to the photo library through `expo-media-library/legacy`
+  (`saveToLibraryAsync`), loaded lazily on save, which keeps app startup
+  independent of Expo Go 58 where the new class-based
+  `ExpoMediaLibraryNext` module is not exposed at runtime; write-only photo
+  access is requested only where the platform
+  requires it (iOS and Android 10 or older), while Android 11+ inserts through
+  MediaStore without a runtime permission. A denied permission shows one alert with an "Open
   settings" shortcut only when it cannot be requested again. Native share opens
   the system share sheet with the same cached file through `expo-sharing`. Web
   keeps a single download action from a blob. Save and share disable together

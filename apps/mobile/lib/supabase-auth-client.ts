@@ -10,6 +10,7 @@ import type { AuthSessionClient } from "@aqui-suena/ui/auth/types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 import { makeRedirectUri } from "expo-auth-session";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as WebBrowser from "expo-web-browser";
 
 export type MobileSupabaseAuthConfig = {
@@ -71,11 +72,28 @@ const defaultOAuthBrowser: MobileAuthBrowser = {
     WebBrowser.openAuthSessionAsync(authUrl, redirectTo),
 };
 
+function isExpoGoRuntime(): boolean {
+  return (
+    Constants.appOwnership === "expo" ||
+    (Constants.expoGoConfig !== null && Constants.expoGoConfig !== undefined) ||
+    Constants.executionEnvironment === ExecutionEnvironment.StoreClient
+  );
+}
+
+function expoGoHostUri(): string | null {
+  return Constants.expoConfig?.hostUri ?? Constants.expoGoConfig?.debuggerHost ?? null;
+}
+
 export function mobileOAuthRedirectUri(): string {
-  return makeRedirectUri({
-    scheme: "aqui-suena",
-    path: authRoutes.oauthCallback.replace(/^\/+/, ""),
-  });
+  const path = authRoutes.oauthCallback.replace(/^\/+/, "");
+
+  if (isExpoGoRuntime()) {
+    const host = expoGoHostUri()?.trim();
+
+    return host ? `exp://${host}/--/${path}` : makeRedirectUri({ scheme: "exp", path });
+  }
+
+  return makeRedirectUri({ scheme: "aqui-suena", path });
 }
 
 export function createMobileAuthSessionClient({

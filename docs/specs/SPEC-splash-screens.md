@@ -21,7 +21,7 @@ A single branded boot experience across desktop (Tauri), native (Expo) and the i
 
 - `expo-splash-screen` keeps the system splash visible until Plus Jakarta Sans loads; `SplashScreen.hide()` then hands off to the in-app `MSplash`/`TSplash` boot screen.
 - The system splash uses the transparent `splash-logo-dark.png` on `#0F1720` with `imageWidth: 140`. Android 12+ uses the app icon for its system splash; the full composition lives in the in-app screen.
-- The in-app boot screen is an overlay above `PlayerLanding`; the player and its queries start behind it.
+- The in-app boot screen is an overlay above `PlayerLanding`; the player and its queries start behind it. Completion is tracked per app process, so navigating back to `/` after sign-out or remounting the landing route does not replay the overlay; a cold start still shows it.
 - Current duration: 2 s fixed.
 - Files: `apps/mobile/app.json`, `apps/mobile/app/_layout.tsx`, `apps/mobile/app/index.tsx`, `apps/mobile/components/native-boot-splash.tsx`.
 

@@ -1,6 +1,5 @@
 import { flyerDownloadName } from "@aqui-suena/ui/flyer-lightbox/download-name";
 import { File, Paths } from "expo-file-system";
-import { Asset, requestPermissionsAsync } from "expo-media-library";
 import * as Sharing from "expo-sharing";
 import { Linking, Platform } from "react-native";
 
@@ -27,8 +26,10 @@ async function cacheFlyer(imageUrl: string, name: string): Promise<File> {
 }
 
 export async function saveFlyerToLibrary(imageUrl: string, name: string): Promise<FlyerSaveResult> {
+  const mediaLibrary = await import("expo-media-library/legacy");
+
   if (needsPhotoPermission()) {
-    const permission = await requestPermissionsAsync(true, ["photo"]);
+    const permission = await mediaLibrary.requestPermissionsAsync(true, ["photo"]);
 
     if (permission.status !== "granted") {
       return { status: "denied", canAskAgain: permission.canAskAgain };
@@ -37,7 +38,7 @@ export async function saveFlyerToLibrary(imageUrl: string, name: string): Promis
 
   const file = await cacheFlyer(imageUrl, name);
 
-  await Asset.create(file.uri);
+  await mediaLibrary.saveToLibraryAsync(file.uri);
 
   return { status: "saved" };
 }

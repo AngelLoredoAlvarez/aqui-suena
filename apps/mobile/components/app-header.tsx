@@ -1,6 +1,6 @@
 import { useResponsive } from "@aqui-suena/mobile/lib/use-responsive";
 import { LandingHeader } from "@aqui-suena/ui";
-import { createMenuAuthActions, MenuDialog } from "@aqui-suena/ui/menu";
+import { MenuDialog, useMenuAuthActions } from "@aqui-suena/ui/menu";
 import { usePathname, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,6 +16,11 @@ export function MobileAppHeader() {
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+
+  const menuAuth = useMenuAuthActions({
+    push: (path) => router.push(path),
+    close: () => setMenuOpen(false),
+  });
 
   if (pathname === "/") {
     return null;
@@ -50,11 +55,6 @@ export function MobileAppHeader() {
     setMenuOpen(true);
   };
 
-  const menuAuth = createMenuAuthActions({
-    push: (path) => router.push(path),
-    close: () => setMenuOpen(false),
-  });
-
   return (
     <>
       <YStack bg="bg" pt={insets.top + 8} pb={compactMenuHeader ? 12 : 0}>
@@ -71,9 +71,11 @@ export function MobileAppHeader() {
       </YStack>
       {!isCompact && menuOpen ? (
         <MenuDialog
+          authenticated={menuAuth.authenticated}
           onClose={() => setMenuOpen(false)}
           onCreateAccount={menuAuth.onCreateAccount}
           onLogin={menuAuth.onLogin}
+          onSignOut={menuAuth.onSignOut}
           onReport={() => {
             setMenuOpen(false);
             router.push("/report");
