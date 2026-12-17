@@ -6,10 +6,12 @@ inlined into the JS bundle at build time, so changing an endpoint requires
 rebuilding the app. The local path builds Android on this machine; the EAS path
 builds Android and iOS in the cloud.
 
-| Purpose                                                   | Variable                      | Value                                                             |
-| --------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------- |
-| Worker base for the shared API client and `/stream` proxy | `EXPO_PUBLIC_API_BASE_URL`    | `https://aqui-suena-api-staging.angel-loredo-alvarez.workers.dev` |
-| `/test-streams/*` fixtures used by the native player      | `EXPO_PUBLIC_STREAM_BASE_URL` | `https://aqui-suena-web-staging.pages.dev`                        |
+| Purpose                                                   | Variable                        | Value                                                             |
+| --------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------- |
+| Worker base for the shared API client and `/stream` proxy | `EXPO_PUBLIC_API_BASE_URL`      | `https://aqui-suena-api-staging.angel-loredo-alvarez.workers.dev` |
+| `/test-streams/*` fixtures used by the native player      | `EXPO_PUBLIC_STREAM_BASE_URL`   | `https://aqui-suena-web-staging.pages.dev`                        |
+| Supabase project URL for mobile auth                      | `EXPO_PUBLIC_SUPABASE_URL`      | from Infisical `staging`                                          |
+| Supabase publishable/anon key for mobile auth             | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | from Infisical `staging`                                          |
 
 Two bases are required because a native app has no same-origin server. The test
 fixtures live in `apps/web/public/test-streams` and are deployed to Cloudflare
@@ -18,9 +20,14 @@ contract and the `/stream` proxy the web driver uses; the native bundle bakes it
 so the staging app matches that contract, even though the current native driver
 plays the Pages fixtures directly.
 
-The endpoints are defined once in `apps/mobile/eas.json` under
+The API and stream endpoints are defined once in `apps/mobile/eas.json` under
 `build.staging.env`. Both build paths below read them from there, so the local
-APK and the EAS builds cannot drift apart. Native requests send no `Origin`
+APK and the EAS builds cannot drift apart. The Supabase public variables are
+client-safe and come from Infisical `staging` at build time; for a local release
+build run it through Infisical (`pnpm exec infisical run --env=staging -- pnpm
+build:mobile:staging`). For EAS cloud builds, configure the same two variables
+in the EAS environment/profile. Missing Supabase configuration leaves the app
+bootable with unauthenticated auth routes. Native requests send no `Origin`
 header, which the Worker allows.
 
 ## Local release APK
