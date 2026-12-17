@@ -1,5 +1,10 @@
 import type { AuthSessionSnapshot } from "@aqui-suena/ui/auth";
-import { authPostRegisterPath, authPostVerifyPath } from "@aqui-suena/web/app/auth-flow";
+import {
+  authPostForgotPasswordPath,
+  authPostPasswordUpdatePath,
+  authPostRegisterPath,
+  authPostVerifyPath,
+} from "@aqui-suena/web/app/auth-flow";
 import { describe, expect, it } from "vitest";
 
 const session: AuthSessionSnapshot = {
@@ -30,5 +35,17 @@ describe("auth flow destinations", () => {
   it("sends verified OTP sessions to the landing page and keeps failures in place", () => {
     expect(authPostVerifyPath({ status: "verified", session })).toBe("/");
     expect(authPostVerifyPath({ status: "error", error: "invalid-code" })).toBeNull();
+  });
+
+  it("sends password recovery requests to the sent confirmation and keeps failures in place", () => {
+    expect(authPostForgotPasswordPath(null, " hola@example.com ")).toBe(
+      "/recovery-sent?email=hola%40example.com",
+    );
+    expect(authPostForgotPasswordPath("too-many-attempts", "hola@example.com")).toBeNull();
+  });
+
+  it("sends updated passwords to the confirmation and keeps failures in place", () => {
+    expect(authPostPasswordUpdatePath(null)).toBe("/password-updated");
+    expect(authPostPasswordUpdatePath("weak-password")).toBeNull();
   });
 });
