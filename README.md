@@ -100,8 +100,8 @@ flowchart LR
 
 ## 🚧 Current scope
 
-- ✅ **Built:** player, directory, search, ads carousel, assistant (guardrails, conversation context, media evidence, semantic catalog retrieval, low-confidence suggestions backend and chat UI, learned-variant feedback loop behind the `supportLearnedVariants` flag, default off in code and enabled in staging, and reply formatting), memberships with enforced entitlements, billing, CFDI, transactional email and authentication UI routes with web and mobile Supabase login, signup, six-digit email verification, password recovery with six-digit OTP and the localized Send Email Hook.
-- 🚧 **Not built yet:** social provider wiring, owner portal, push notifications and offline handling.
+- ✅ **Built:** player, directory, search, ads carousel, assistant (guardrails, conversation context, media evidence, semantic catalog retrieval, low-confidence suggestions backend and chat UI, learned-variant feedback loop behind the `supportLearnedVariants` flag, default off in code and enabled in staging, and reply formatting), memberships with enforced entitlements, billing, CFDI, transactional email and authentication UI routes with web and mobile Supabase login, signup, six-digit email verification, password recovery with six-digit OTP, Google/Facebook social login and the localized Send Email Hook.
+- 🚧 **Not built yet:** owner portal, push notifications and offline handling.
 
 ## 🔐 Running it locally
 
@@ -214,12 +214,16 @@ header menu opens the phone menu screen (`/menu`) or the tablet/desktop dialog;
 its report action routes to `/report`, and the tablet/web brand lockup returns
 to the landing from any non-landing route. Authentication forms ship as shared UI on
 web and mobile: `/login`, `/register`, `/verify-email`, `/forgot-password`,
-`/recovery-sent`, `/reset-password` and `/password-updated` render the shared
-header and the persistent player dock. Web and mobile login, signup, six-digit
-email verification and password recovery are wired to Supabase, including
-resend, session/token updates after verification and localized OTP emails
-delivered through the Supabase Auth Send Email Hook for signup and recovery;
-social login remains a provider seam (see `docs/specs/SPEC-auth-forms.md`). Auth card titles are centered on login, register and recovery, and the recovery request heading is centered too. Their cards follow the design widths
+`/recovery-sent`, `/reset-password` and `/password-updated`, plus the OAuth
+callback route `/auth/callback`, render the shared header and the persistent
+player dock. Web and mobile login, signup, six-digit email verification,
+password recovery and Google/Facebook social login are wired to Supabase,
+including resend, session/token updates after verification, localized OTP
+emails delivered through the Supabase Auth Send Email Hook for signup and
+recovery, PKCE OAuth callbacks, and loading/error states on the existing
+social buttons; the Facebook button is temporarily rendered disabled with the
+designed disabled style until the Facebook provider is configured, while Google
+sign-in is active (see `docs/specs/SPEC-auth-forms.md`). Auth card titles are centered on login, register and recovery, and the recovery request heading is centered too. Their cards follow the design widths
 per breakpoint (register pairs email and password on tablet) and stay centered
 between the header and the player dock, which shares the header's centered
 1440 px canvas and side margins. The Google and Facebook buttons center the badge and label as one group, the legal notice shrinks to one line on phones, and the auth scroll area uses the shared auto-hiding scrollbar. The menu's "Tengo un negocio" and "Iniciar sesión" actions navigate
@@ -269,20 +273,21 @@ The carousel keeps its approved 5 s auto-advance. Lighthouse LCP on the landing 
 ### Current state (2026-12-15)
 
 - **API** ships the public player surface, the business directory and search, memberships with enforced entitlements, billing, media storage, fiscal archives (XML, PDF and acuse), transactional email and the support assistant with its D1 retrieval indexes. API 2808 tests across 289 files; the UI, mobile, web, db, player and config suites add 716, 111, 36, 89, 66 and 17 tests; `typecheck`, `biome`, `pnpm arch` and `check:singletons` are green in CI on every pull request.
-- **Clients**: web and mobile render the responsive landing shell (sponsored directory, ads carousel and player dock) from shared `packages/ui` code; desktop is a dev-only Tauri shell. Both clients also ship the support assistant (`/assistant`), business/product detail (`/business`, `/product`), report content (`/report`), the web/mobile search routes, the guest header menu (phone `/menu` screen or tablet/desktop dialog with the 17Labs contact card) and the shared authentication forms/routes (`/login`, `/register`, verification and recovery). Native tablets render the assistant with the wide composition (sidebar search and business list plus the chat panel); phones keep the search above the chat. The assistant restores its recent text conversation when a stored credential exists. The owner portal and billing view are not built.
+- **Clients**: web and mobile render the responsive landing shell (sponsored directory, ads carousel and player dock) from shared `packages/ui` code; desktop is a dev-only Tauri shell. Both clients also ship the support assistant (`/assistant`), business/product detail (`/business`, `/product`), report content (`/report`), the web/mobile search routes, the guest header menu (phone `/menu` screen or tablet/desktop dialog with the 17Labs contact card) and the shared authentication forms/routes (`/login`, `/register`, verification, recovery and the OAuth callback). Native tablets render the assistant with the wide composition (sidebar search and business list plus the chat panel); phones keep the search above the chat. The assistant restores its recent text conversation when a stored credential exists. The owner portal and billing view are not built.
 - **Environments**: staging only (Worker + D1 + R2 + Pages). Production has no deployment, no company CSD and no payment provider, so production-only work is not tracked here.
 - **Proven on staging**: media round trip (presign → R2 → confirm → list → delete), account provisioning on a first request, account deletion with fiscal tombstone, CFDI issuing through the sandbox PAC, delivery by email with both attachments, invoice history with signed downloads, cancellation with motive `03`, the fifteen-minute cancellation sweep firing on its own, one-off Conekta charges (card, cash, SPEI) with the renewal scheduler, cancellation with motive `01` (substitution), support media insights (84 public ready rows), semantic catalog embeddings (63 vectors) and the semantic product/dining ordering checks.
 - **Not proven anywhere**: archiving a _real_ acuse (the sandbox returns a canned one, which the code now rejects), receiver acceptance or rejection, and the positive ficta.
-- **Not built**: social provider wiring, owner portal, push notifications, and offline handling. The authentication screens and their validation ship as UI; web and mobile email/password login, signup, six-digit email verification and password recovery are wired to Supabase, while social login keeps its provider seam.
+- **Not built**: owner portal, push notifications, and offline handling. Web and mobile email/password login, signup, six-digit email verification, password recovery and Google/Facebook social login are wired to Supabase.
 
 ### History
 
-- **Authentication forms (2026-12-11)**: shared login, signup, email-verification and password-recovery screens ship in `packages/ui/src/auth` with fitted field and action labels, responsive phone/tablet/web composition and pure validation. Web and mobile expose `/login`, `/register`, `/verify-email`, `/forgot-password`, `/recovery-sent`, `/reset-password` and `/password-updated`, each with the shared header and the persistent player dock. Credential submission and social sign-in remain provider seams. See `docs/specs/SPEC-auth-forms.md`.
+- **Authentication forms (2026-12-11)**: shared login, signup, email-verification and password-recovery screens ship in `packages/ui/src/auth` with fitted field and action labels, responsive phone/tablet/web composition and pure validation. Web and mobile expose `/login`, `/register`, `/verify-email`, `/forgot-password`, `/recovery-sent`, `/reset-password` and `/password-updated`, each with the shared header and the persistent player dock. That initial slice kept credential submission and social sign-in as seams; later entries wire email/password, recovery and social login. See `docs/specs/SPEC-auth-forms.md`.
 - **Web login wiring (2026-12-16)**: the shared `AuthSessionProvider`/`useAuthSession` port restores the Supabase session on web, listens for auth/token refresh changes and exposes sign-in loading/error state to `/login`, which calls Supabase email/password sign-in through a browser adapter. The active access token is attached as `Authorization: Bearer` to client-safe API queries and mutations.
-- **Web signup and email verification wiring (2026-12-16)**: the shared auth session port and browser Supabase adapter gained `signUp`, `verifyOtp` and `resend`. `/register` submits real Supabase email/password signup with loading and mapped error alerts and routes to `/verify-email?email=...` when confirmation is required. `/verify-email` verifies the six-digit email OTP, shows invalid/expired code states, resends with the existing countdown reset and in-flight guard, applies the returned session access token to the API client and navigates to the landing page. Password recovery, social providers and native session storage remain pending.
+- **Web signup and email verification wiring (2026-12-16)**: the shared auth session port and browser Supabase adapter gained `signUp`, `verifyOtp` and `resend`. `/register` submits real Supabase email/password signup with loading and mapped error alerts and routes to `/verify-email?email=...` when confirmation is required. `/verify-email` verifies the six-digit email OTP, shows invalid/expired code states, resends with the existing countdown reset and in-flight guard, applies the returned session access token to the API client and navigates to the landing page. Password recovery, social providers and native session storage were still pending at that point.
 - **Supabase Auth Send Email Hook (2026-12-16)**: `POST /webhooks/supabase/send-email` verifies Standard Webhooks signatures, handles the `signup` OTP action and renders the branded `verify-email-otp` email in `es-MX` or `en` from the locale stored in signup user metadata, then sends through Resend. Invalid signatures, payloads, unsupported actions and delivery failures use the Supabase hook error envelope without leaking transport details. The hook is configured in Supabase dev and staging; `RESEND_FROM` remains `onboarding@resend.dev` until a sending domain is verified, so it only delivers to the Resend account owner's address.
 - **Web password recovery wiring (2026-12-17)**: the shared auth session port and browser Supabase adapter gained `requestPasswordReset` (`resetPasswordForEmail`), `verifyRecoveryOtp` (`verifyOtp` with `type: "recovery"`) and `updatePassword` (`updateUser`). `/forgot-password` submits the real recovery request with loading and mapped errors, `/reset-password` verifies the six-digit code using the shared OTP screen with recovery copy and then updates the password through the designed new-password screen, and `/password-updated` returns to `/login`. The Send Email Hook now also accepts the `recovery` action and renders the localized `recovery-otp` template in the user's stored locale (falling back to `es-MX`).
 - **Mobile auth wiring (2026-12-17)**: the shared Supabase auth adapter moved to `packages/ui/src/auth/supabase-auth-client.ts` and the native app creates its client from `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` using AsyncStorage session persistence and the React Native URL polyfill. `apps/mobile/app/_layout.tsx` wraps the app in `AuthSessionProvider`; `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` and `/password-updated` now use the same shared session hook, error mapping, locale forwarding, recovery OTP step and destination helpers as web.
+- **Social login wiring (2026-12-17)**: added Google and Facebook OAuth to the shared `AuthSessionClient`/`AuthSessionProvider`/`useAuthSession` port with typed `oauthSigningIn`/`oauthError` state and `signInWithOAuth(provider)`. The shared Supabase adapter handles web PKCE redirects and the native `WebBrowser.openAuthSessionAsync` + `exchangeCodeForSession` flow, including callback error mapping and cancellation. `/login` and `/register` on web and mobile wire the existing social buttons with designed loading states and the existing alert slot, web returns through `/auth/callback` to the landing page or `/login?oauth_error=...`, mobile returns through `aqui-suena://auth/callback` (Expo Go uses `exp://.../--/auth/callback`) with the `/auth/callback` route resolving the session, and docs cover Supabase/provider redirect prerequisites. Added Expo SDK 58-compatible `expo-auth-session`, `expo-web-browser`, and `expo-crypto` to mobile. The Facebook button is temporarily rendered disabled with the designed disabled style until the Facebook provider is configured; Google is enabled in the Supabase dev and staging projects.
 - **Plan enforcement, visibility and UI consistency (2026-12-11)**: plan entitlements are enforced at creation and photo moves (service, work-entry, total-photo, per-product-photo and per-work-photo quotas), Comunidad flyer replacement enforces the 15-day cooldown, CFDI issuing requires the resolved paid plan, and paywalled failures use `FORBIDDEN` with the `UPGRADE_REQUIRED` hint. Business updates persist `hidden_at`/`retained_until` and public child reads reject hidden parents. The header brand returns to the landing, responsive sizes share one config, times render in 12-hour format with shared weekly-hours grouping, and shared defaults/dead code were consolidated.
 - **Assistant product labels (2026-12-14)**: matching terms stay separate from the visible product label. Product queries retain their folded surface words in `displayTerms`, so Spanish and English directory and product replies render "hot cakes" or "hotcakes" instead of truncated canonical stems, while matching, typo tolerance and joined/split forms keep their behavior. Task plan in `odd/tasks/assistant-fuzzy-search.md` (T2).
 - **Assistant fuzzy rules (2026-12-14)**: conservative four-character fuzzy matching, bidirectional joined/split product-name matching, language-aware Spanish/English plural variants and phonetic folding, and versioned locale resources for stopwords, intent patterns and chat variants. Task plan in `odd/tasks/assistant-fuzzy-search.md` (T3).
@@ -462,13 +467,27 @@ work belongs on a feature branch.
 Auth uses the dev Supabase project: `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
 `SUPABASE_SECRET_KEY` and `SUPABASE_JWKS_URL` come from Infisical `dev`, and an
 authenticated request provisions its account into the local D1. Web
-email/password sign-in, signup, six-digit email verification and password
-recovery are wired through `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_PUBLIC_SUPABASE_ANON_KEY`; mobile uses the same flows through
+email/password sign-in, signup, six-digit email verification, password
+recovery and Google/Facebook OAuth are wired through `NEXT_PUBLIC_SUPABASE_URL`
+and `NEXT_PUBLIC_SUPABASE_ANON_KEY`; mobile uses the same flows through
 `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` with AsyncStorage
 session persistence. Both keep the session alive with Supabase auth state
 updates and send the access token as `Authorization: Bearer` to API calls.
-Social login is not wired yet.
+
+Social login manual prerequisites (OAuth client IDs and secrets live in the
+Supabase dashboard, never in this repository): enable the Google and Facebook
+providers in Supabase Auth and paste their OAuth client credentials there;
+register `https://<project-ref>.supabase.co/auth/v1/callback` as the authorized
+redirect URI in the Google and Facebook developer consoles; add the app
+redirect URLs to the Supabase Auth redirect allow list:
+`http://localhost:3000/auth/callback` for local web,
+`https://aqui-suena-web-staging.pages.dev/auth/callback` for staging web (and
+any preview origin), `aqui-suena://auth/callback` for native builds, and
+`exp://**` (or the exact `exp://<host>:<port>/--/auth/callback` URL) for Expo Go
+development. The same public variables listed above are the only app
+configuration needed; no new secrets or variables are required. The native
+scheme `aqui-suena` is declared in `apps/mobile/app.json`; after changing the
+scheme or adding native OAuth modules, run `expo prebuild --clean` and rebuild.
 
 Supabase project setup for the web six-digit verification and recovery flow:
 enable email confirmation with six-digit OTPs and a 600-second expiry (the OTP

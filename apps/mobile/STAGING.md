@@ -30,6 +30,53 @@ in the EAS environment/profile. Missing Supabase configuration leaves the app
 bootable with unauthenticated auth routes. Native requests send no `Origin`
 header, which the Worker allows.
 
+## Social login (Google and Facebook)
+
+Social login uses Supabase OAuth through Expo SDK 58-compatible modules:
+`expo-auth-session` (`~58.0.20`), `expo-web-browser` (`~58.1.0`) and
+`expo-crypto` (`~58.0.9`), with the `expo-web-browser` config plugin registered
+in `app.json`. The Supabase client uses PKCE (`flowType: "pkce"`) and builds the
+redirect URI with `makeRedirectUri({ scheme: "aqui-suena", path: "auth/callback" })`.
+
+Manual Supabase Auth configuration (OAuth client IDs and secrets live in the
+Supabase dashboard, never in this repository or in `EXPO_PUBLIC_*`):
+
+- Enable Google and Facebook under Supabase Authentication > Providers and
+  enter each provider's OAuth client ID and secret in the Supabase dashboard.
+- Register `https://<project-ref>.supabase.co/auth/v1/callback` as an
+  authorized redirect URI in the Google Cloud Console and the Meta/Facebook
+  developer console.
+- Add the app redirect URLs to the Supabase Auth redirect allow list:
+  - `https://aqui-suena-web-staging.pages.dev/auth/callback` for staging web
+    (and `http://localhost:3000/auth/callback` for local web).
+  - `aqui-suena://auth/callback` for native staging builds.
+  - `exp://**` or the exact `exp://<host>:<port>/--/auth/callback` URL printed
+    by the Expo dev server for Expo Go development.
+- Keep `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` from
+  Infisical `staging` as listed in the table above; no other app variables are
+  required for social login.
+- Google is enabled in the staging Supabase project. The Facebook button stays
+  temporarily disabled with the designed disabled style until the Facebook
+  provider is configured.
+
+Behavior by runtime:
+
+- **Native builds** (local release APK and EAS): the browser session returns
+  through `aqui-suena://auth/callback`. `apps/mobile/app/auth/callback.tsx`
+  waits for the PKCE code exchange and replaces the route with `/` when the
+  session is authenticated (or `/login` on failure or cold-start deep links).
+  Use a native build for production-like staging verification.
+- **Expo Go**: `makeRedirectUri` produces
+  `exp://<host>:<port>/--/auth/callback`, which changes with the dev server
+  host, so the Supabase allow list must include `exp://**` or the current exact
+  URL. The same `/auth/callback` route resolves the session. Expo Go is for
+  development; verify production-like redirects on a native build.
+- Cancelling the browser session or denying provider consent returns to the
+  app without a session and without an error alert; other failures show the
+  existing generic auth alert. The app scheme `aqui-suena` is already declared
+  in `app.json`; after changing the scheme or adding native OAuth modules run
+  `expo prebuild --clean` before building a binary.
+
 ## Local release APK
 
 Prerequisites:
@@ -237,4 +284,8 @@ on `expo-audio`) because the app only reads photos and never records.
 After installing, open the app and press play. The station should reach the
 playing state and switch between Test Pop, Test Jingle, and Test Night. If it
 fails, check that the Worker `/health` responds and that the Pages
-`/test-streams/aqui-suena-pop.m4a` URL returns `audio/mp4`.
+`/test-streams/aqui-suena-pop.m4a` URL returns `audio/mp4`. For social login,
+open `/login` or `/register` and tap "Continuar con Google" or "Continuar con
+Facebook"; the provider flow should return to `/` with an authenticated session,
+and cancelling the browser should return to the auth screen without an error
+alert.
