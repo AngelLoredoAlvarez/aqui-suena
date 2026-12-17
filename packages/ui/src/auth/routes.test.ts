@@ -1,10 +1,10 @@
-import type { AuthSessionSnapshot } from "@aqui-suena/ui/auth";
 import {
   authPostForgotPasswordPath,
   authPostPasswordUpdatePath,
   authPostRegisterPath,
   authPostVerifyPath,
-} from "@aqui-suena/web/app/auth-flow";
+} from "@aqui-suena/ui/auth/routes";
+import type { AuthSessionSnapshot } from "@aqui-suena/ui/auth/types";
 import { describe, expect, it } from "vitest";
 
 const session: AuthSessionSnapshot = {

@@ -15,6 +15,7 @@ describe("LoginScreen", () => {
     renderWithProviders(<LoginScreen variant="web" />);
 
     expect(screen.getByText(en.myBusinesses)).not.toBeNull();
+    expect((screen.getByText(en.myBusinesses) as HTMLElement).style.textAlign).toBe("center");
     expect(screen.getByRole("tab", { name: en.signIn })).not.toBeNull();
     expect(screen.getByText(en.continueWithGoogle)).not.toBeNull();
     expect(screen.getByLabelText(en.emailLabel)).not.toBeNull();

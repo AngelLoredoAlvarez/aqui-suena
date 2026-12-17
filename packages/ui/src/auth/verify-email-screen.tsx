@@ -41,6 +41,7 @@ export function VerifyEmailScreen({
   variant,
   email,
   title,
+  titleAlign = "left",
   onVerify,
   onResend,
   loading = false,
@@ -51,6 +52,7 @@ export function VerifyEmailScreen({
   variant: AuthVariant;
   email: string;
   title?: string;
+  titleAlign?: "left" | "center" | "right";
   onVerify?: (code: string) => void;
   onResend?: () => void;
   loading?: boolean;
@@ -95,6 +97,7 @@ export function VerifyEmailScreen({
     <AuthScreenLayout
       variant={variant}
       title={title ?? dictionary.verifyEmailTitle}
+      titleAlign={titleAlign}
       cardWidth={variant === "web" ? 560 : 600}
       testID="verify-email-screen"
     >

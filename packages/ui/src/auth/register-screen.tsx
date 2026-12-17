@@ -119,6 +119,7 @@ export function RegisterScreen({
     <AuthScreenLayout
       variant={variant}
       title={dictionary.createAccount}
+      titleAlign="center"
       cardWidth={variant === "tablet" ? 600 : undefined}
       testID="register-screen"
     >

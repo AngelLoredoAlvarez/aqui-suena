@@ -17,6 +17,29 @@ const theme = vi.hoisted(() => ({
   savePersistedThemeAsync: vi.fn(async (): Promise<void> => {}),
 }));
 
+const auth = vi.hoisted(() => ({
+  createMobileAuthSessionClient: vi.fn<() => { readonly id: string } | null>(() => null),
+}));
+
+vi.mock("@aqui-suena/mobile/lib/supabase-auth-client", () => ({
+  createMobileAuthSessionClient: auth.createMobileAuthSessionClient,
+}));
+
+vi.mock("@aqui-suena/ui/auth", () => ({
+  AuthSessionProvider: ({
+    client,
+    children,
+  }: {
+    client?: { readonly id?: string } | null;
+    children?: React.ReactNode;
+  }) =>
+    React.createElement(
+      "div",
+      { "data-testid": "auth-provider", "data-client": client?.id ?? "none" },
+      children,
+    ),
+}));
+
 vi.mock("@aqui-suena/ui/state", () => ({
   loadPersistedThemeAsync: theme.loadPersistedThemeAsync,
   savePersistedThemeAsync: theme.savePersistedThemeAsync,
@@ -84,6 +107,7 @@ beforeEach(() => {
   ]);
   ui.loadPersistedLocaleAsync.mockResolvedValue(undefined);
   theme.loadPersistedThemeAsync.mockResolvedValue(undefined);
+  auth.createMobileAuthSessionClient.mockReset().mockReturnValue(null);
 });
 
 describe("RootLayout", () => {
@@ -93,6 +117,16 @@ describe("RootLayout", () => {
     expect(ui.detectNativeLocale).toHaveBeenCalledWith("es-MX");
     expect(screen.getByTestId("stack")).toBeTruthy();
     expect(ui.loadPersistedLocaleAsync).toHaveBeenCalled();
+  });
+
+  it("wraps the app in the auth session provider with the native client", () => {
+    auth.createMobileAuthSessionClient.mockReturnValueOnce({ id: "native-client" });
+
+    render(<RootLayout />);
+
+    expect(auth.createMobileAuthSessionClient).toHaveBeenCalled();
+    expect(screen.getByTestId("auth-provider").dataset.client).toBe("native-client");
+    expect(screen.getByTestId("stack")).toBeTruthy();
   });
 
   it("renders nothing while the fonts are loading", () => {

@@ -9,17 +9,66 @@ import ResetPasswordRoute from "@aqui-suena/mobile/app/reset-password";
 import VerifyEmailRoute from "@aqui-suena/mobile/app/verify-email";
 import { authEmailParam } from "@aqui-suena/mobile/components/auth-routes";
 import { authEmailPath } from "@aqui-suena/ui/auth/routes";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { useWindowDimensions } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn() }));
 const params = vi.hoisted(() => ({ current: {} as { email?: string } }));
+const locale = vi.hoisted(() => ({ current: "es" as "es" | "en" }));
+
+const AUTHENTICATED_SESSION = {
+  status: "authenticated",
+  accessToken: "token-1",
+  user: { id: "user-1", email: "hola@example.com" },
+};
+
+const authState = vi.hoisted(() => ({
+  status: "unauthenticated",
+  accessToken: null as string | null,
+  user: null as { id: string; email: string | null } | null,
+  signingIn: false,
+  error: null as "invalid-credentials" | "too-many-attempts" | null,
+  signInWithPassword: vi.fn(),
+  signingUp: false,
+  signUpError: null as
+    | "email-in-use"
+    | "invalid-email"
+    | "weak-password"
+    | "too-many-attempts"
+    | "unknown"
+    | null,
+  signUp: vi.fn(),
+  verifyingOtp: false,
+  verifyOtpError: null as "invalid-code" | "expired" | null,
+  verifyOtp: vi.fn(),
+  resendingOtp: false,
+  resendError: null as "too-many-attempts" | "unknown" | null,
+  resend: vi.fn(),
+  requestingPasswordReset: false,
+  passwordResetRequestError: null as "invalid-email" | "too-many-attempts" | "unknown" | null,
+  requestPasswordReset: vi.fn(),
+  verifyingRecoveryOtp: false,
+  recoveryOtpError: null as "invalid-code" | "expired" | null,
+  verifyRecoveryOtp: vi.fn(),
+  updatingPassword: false,
+  updatePasswordError: null as "weak-password" | "unknown" | null,
+  updatePassword: vi.fn(),
+  signOut: vi.fn(),
+  clearError: vi.fn(),
+}));
 
 vi.mock("expo-router", () => ({
   useRouter: () => router,
   useLocalSearchParams: () => params.current,
+}));
+
+vi.mock("@aqui-suena/ui/i18n", () => ({
+  useLocale: () => ({
+    locale: locale.current,
+    dictionary: { recoverPasswordTitle: "Recuperar contraseña" },
+  }),
 }));
 
 vi.mock("tamagui", () => ({
@@ -45,31 +94,62 @@ vi.mock("@aqui-suena/ui", () => ({
 vi.mock("@aqui-suena/ui/auth", () => ({
   AuthScrollView: ({ children, testID }: { children?: React.ReactNode; testID?: string }) =>
     React.createElement("div", { "data-testid": testID }, children),
+  useAuthSession: () => authState,
   LoginScreen: ({
     variant,
+    onSubmit,
+    loading,
+    error,
     onCreateAccount,
     onForgotPassword,
   }: {
     variant?: string;
+    onSubmit?: (values: { email: string; password: string }) => void;
+    loading?: boolean;
+    error?: string | null;
     onCreateAccount?: () => void;
     onForgotPassword?: () => void;
   }) =>
     React.createElement(
       "div",
-      { "data-testid": "login-screen", "data-variant": variant },
+      {
+        "data-testid": "login-screen",
+        "data-variant": variant,
+        "data-loading": String(loading),
+        "data-error": error ?? "",
+      },
       React.createElement("button", { type: "button", onClick: onCreateAccount }, "go-register"),
       React.createElement("button", { type: "button", onClick: onForgotPassword }, "go-forgot"),
+      React.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: () => onSubmit?.({ email: "hola@example.com", password: "secret123" }),
+        },
+        "submit-login",
+      ),
     ),
   RegisterScreen: ({
+    variant,
     onSignIn,
     onSubmit,
+    loading,
+    error,
   }: {
+    variant?: string;
     onSignIn?: () => void;
     onSubmit?: (values: { email: string; password: string; confirmation: string }) => void;
+    loading?: boolean;
+    error?: string | null;
   }) =>
     React.createElement(
       "div",
-      { "data-testid": "register-screen" },
+      {
+        "data-testid": "register-screen",
+        "data-variant": variant,
+        "data-loading": String(loading),
+        "data-error": error ?? "",
+      },
       React.createElement("button", { type: "button", onClick: onSignIn }, "go-signin"),
       React.createElement(
         "button",
@@ -85,26 +165,153 @@ vi.mock("@aqui-suena/ui/auth", () => ({
         "submit-register",
       ),
     ),
-  VerifyEmailScreen: ({ email }: { email: string }) =>
-    React.createElement("div", { "data-testid": "verify-screen", "data-email": email }),
-  ForgotPasswordScreen: ({ onSubmit }: { onSubmit?: (values: { email: string }) => void }) =>
+  VerifyEmailScreen: ({
+    email,
+    title,
+    onVerify,
+    onResend,
+    loading,
+    resending,
+    error,
+  }: {
+    email: string;
+    title?: string;
+    onVerify?: (code: string) => void;
+    onResend?: () => void;
+    loading?: boolean;
+    resending?: boolean;
+    error?: string | null;
+  }) =>
+    React.createElement(
+      "div",
+      {
+        "data-testid": "verify-screen",
+        "data-email": email,
+        "data-title": title ?? "",
+        "data-loading": String(loading),
+        "data-resending": String(resending),
+        "data-error": error ?? "",
+      },
+      React.createElement(
+        "button",
+        { type: "button", onClick: () => onVerify?.("123456") },
+        "verify-code",
+      ),
+      React.createElement("button", { type: "button", onClick: onResend }, "resend-code"),
+    ),
+  ForgotPasswordScreen: ({
+    onSubmit,
+    loading,
+    error,
+  }: {
+    onSubmit?: (values: { email: string }) => void;
+    loading?: boolean;
+    error?: string | null;
+  }) =>
+    React.createElement(
+      "div",
+      {
+        "data-testid": "forgot-screen",
+        "data-loading": String(loading),
+        "data-error": error ?? "",
+      },
+      React.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: () => onSubmit?.({ email: "hola@example.com" }),
+        },
+        "submit-forgot",
+      ),
+    ),
+  RecoverySentScreen: ({ email, onEnterCode }: { email?: string; onEnterCode?: () => void }) =>
     React.createElement(
       "button",
-      { type: "button", onClick: () => onSubmit?.({ email: "hola@example.com" }) },
-      "submit-forgot",
+      {
+        type: "button",
+        "data-email": email,
+        onClick: onEnterCode,
+      },
+      "enter-code",
     ),
-  RecoverySentScreen: ({ onEnterCode }: { onEnterCode?: () => void }) =>
-    React.createElement("button", { type: "button", onClick: onEnterCode }, "enter-code"),
-  ResetPasswordScreen: ({ onSubmit }: { onSubmit?: () => void }) =>
-    React.createElement("button", { type: "button", onClick: onSubmit }, "submit-reset"),
+  ResetPasswordScreen: ({
+    onSubmit,
+    loading,
+    error,
+  }: {
+    onSubmit?: (values: { password: string; confirmation: string }) => void;
+    loading?: boolean;
+    error?: string | null;
+  }) =>
+    React.createElement(
+      "div",
+      {
+        "data-testid": "reset-screen",
+        "data-loading": String(loading),
+        "data-error": error ?? "",
+      },
+      React.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: () => onSubmit?.({ password: "secret123", confirmation: "secret123" }),
+        },
+        "submit-reset",
+      ),
+    ),
   PasswordUpdatedScreen: ({ onSignIn }: { onSignIn?: () => void }) =>
     React.createElement("button", { type: "button", onClick: onSignIn }, "go-login"),
 }));
 
+function resetAuthState(): void {
+  Object.assign(authState, {
+    status: "unauthenticated",
+    accessToken: null,
+    user: null,
+    signingIn: false,
+    error: null,
+    signingUp: false,
+    signUpError: null,
+    verifyingOtp: false,
+    verifyOtpError: null,
+    resendingOtp: false,
+    resendError: null,
+    requestingPasswordReset: false,
+    passwordResetRequestError: null,
+    verifyingRecoveryOtp: false,
+    recoveryOtpError: null,
+    updatingPassword: false,
+    updatePasswordError: null,
+  });
+  authState.signInWithPassword.mockReset().mockResolvedValue(null);
+  authState.signUp.mockReset().mockResolvedValue({ status: "verification-required" });
+  authState.verifyOtp
+    .mockReset()
+    .mockResolvedValue({ status: "verified", session: AUTHENTICATED_SESSION });
+  authState.resend.mockReset().mockResolvedValue(null);
+  authState.requestPasswordReset.mockReset().mockResolvedValue(null);
+  authState.verifyRecoveryOtp
+    .mockReset()
+    .mockResolvedValue({ status: "verified", session: AUTHENTICATED_SESSION });
+  authState.updatePassword.mockReset().mockResolvedValue(null);
+  authState.signOut.mockReset().mockResolvedValue(undefined);
+  authState.clearError.mockReset();
+}
+
+async function press(label: string): Promise<void> {
+  await act(async () => {
+    fireEvent.click(screen.getByText(label));
+    await Promise.resolve();
+  });
+}
+
 describe("mobile auth routes", () => {
   beforeEach(() => {
     router.push.mockClear();
+    router.back.mockClear();
     params.current = {};
+    locale.current = "es";
+    resetAuthState();
     vi.mocked(useWindowDimensions).mockReturnValue({
       width: 375,
       height: 812,
@@ -162,28 +369,122 @@ describe("mobile auth routes", () => {
     expect(router.push).toHaveBeenNthCalledWith(2, "/forgot-password");
   });
 
+  it("wires sign-in, loading/error props and landing navigation", async () => {
+    authState.signingIn = true;
+    authState.error = "invalid-credentials";
+    authState.signInWithPassword
+      .mockResolvedValueOnce("invalid-credentials")
+      .mockResolvedValueOnce(null);
+
+    render(<LoginRoute />);
+
+    const loginScreen = screen.getByTestId("login-screen");
+    expect(loginScreen.dataset.loading).toBe("true");
+    expect(loginScreen.dataset.error).toBe("invalid-credentials");
+
+    await press("submit-login");
+
+    expect(authState.signInWithPassword).toHaveBeenCalledWith({
+      email: "hola@example.com",
+      password: "secret123",
+    });
+    expect(router.push).not.toHaveBeenCalled();
+
+    await press("submit-login");
+
+    expect(router.push).toHaveBeenCalledWith("/");
+  });
+
+  it("wires signup with locale, loading/errors and destinations", async () => {
+    locale.current = "en";
+    authState.signingUp = true;
+    authState.signUpError = "email-in-use";
+    authState.signUp
+      .mockResolvedValueOnce({ status: "verification-required" })
+      .mockResolvedValueOnce({ status: "authenticated", session: AUTHENTICATED_SESSION })
+      .mockResolvedValueOnce({ status: "error", error: "email-in-use" });
+
+    render(<RegisterRoute />);
+
+    const registerScreen = screen.getByTestId("register-screen");
+    expect(registerScreen.dataset.loading).toBe("true");
+    expect(registerScreen.dataset.error).toBe("email-in-use");
+
+    await press("submit-register");
+
+    expect(authState.signUp).toHaveBeenCalledWith({
+      email: "hola@example.com",
+      password: "secret123",
+      locale: "en",
+    });
+    expect(router.push).toHaveBeenNthCalledWith(1, "/verify-email?email=hola%40example.com");
+
+    await press("submit-register");
+    expect(router.push).toHaveBeenNthCalledWith(2, "/");
+
+    await press("submit-register");
+    expect(router.push).toHaveBeenCalledTimes(2);
+  });
+
   it("register navigates to sign in and verify email", () => {
     render(<RegisterRoute />);
 
     fireEvent.click(screen.getByText("go-signin"));
-    fireEvent.click(screen.getByText("submit-register"));
 
-    expect(router.push).toHaveBeenNthCalledWith(1, "/login");
-    expect(router.push).toHaveBeenNthCalledWith(2, "/verify-email?email=hola%40example.com");
+    expect(router.push).toHaveBeenCalledWith("/login");
   });
 
-  it("verify email reads the email parameter", () => {
+  it("wires email OTP verification and resend", async () => {
     params.current = { email: " hola@example.com " };
+    authState.verifyingOtp = true;
+    authState.verifyOtpError = "expired";
+    authState.resendingOtp = true;
+    authState.verifyOtp
+      .mockResolvedValueOnce({ status: "error", error: "expired" })
+      .mockResolvedValueOnce({ status: "verified", session: AUTHENTICATED_SESSION });
+
     render(<VerifyEmailRoute />);
 
-    expect(screen.getByTestId("verify-screen").getAttribute("data-email")).toBe("hola@example.com");
+    const verifyScreen = screen.getByTestId("verify-screen");
+    expect(verifyScreen.dataset.email).toBe("hola@example.com");
+    expect(verifyScreen.dataset.loading).toBe("true");
+    expect(verifyScreen.dataset.resending).toBe("true");
+    expect(verifyScreen.dataset.error).toBe("expired");
+
+    await press("verify-code");
+
+    expect(authState.verifyOtp).toHaveBeenCalledWith({
+      email: "hola@example.com",
+      token: "123456",
+    });
+    expect(router.push).not.toHaveBeenCalled();
+
+    await press("verify-code");
+    expect(router.push).toHaveBeenCalledWith("/");
+
+    await press("resend-code");
+    expect(authState.resend).toHaveBeenCalledWith("hola@example.com");
   });
 
-  it("forgot password navigates to the sent confirmation", () => {
+  it("wires password recovery requests and navigates on success", async () => {
+    authState.requestingPasswordReset = true;
+    authState.passwordResetRequestError = "too-many-attempts";
+    authState.requestPasswordReset
+      .mockResolvedValueOnce("too-many-attempts")
+      .mockResolvedValueOnce(null);
+
     render(<ForgotPasswordRoute />);
 
-    fireEvent.click(screen.getByText("submit-forgot"));
+    const forgotScreen = screen.getByTestId("forgot-screen");
+    expect(forgotScreen.dataset.loading).toBe("true");
+    expect(forgotScreen.dataset.error).toBe("too-many-attempts");
 
+    await press("submit-forgot");
+
+    expect(authState.requestPasswordReset).toHaveBeenCalledWith("hola@example.com");
+    expect(router.push).not.toHaveBeenCalled();
+
+    await press("submit-forgot");
     expect(router.push).toHaveBeenCalledWith("/recovery-sent?email=hola%40example.com");
   });
 
@@ -196,11 +497,50 @@ describe("mobile auth routes", () => {
     expect(router.push).toHaveBeenCalledWith("/reset-password?email=hola%40example.com");
   });
 
-  it("reset password navigates to the updated confirmation", () => {
+  it("wires recovery OTP verification, resend and password update", async () => {
+    params.current = { email: " hola@example.com " };
+    authState.verifyingRecoveryOtp = true;
+    authState.recoveryOtpError = "invalid-code";
+    authState.requestingPasswordReset = true;
+    authState.updatingPassword = true;
+    authState.updatePasswordError = "weak-password";
+    authState.verifyRecoveryOtp
+      .mockResolvedValueOnce({ status: "error", error: "invalid-code" })
+      .mockResolvedValueOnce({ status: "verified", session: AUTHENTICATED_SESSION });
+    authState.updatePassword.mockResolvedValueOnce("weak-password").mockResolvedValueOnce(null);
+
     render(<ResetPasswordRoute />);
 
-    fireEvent.click(screen.getByText("submit-reset"));
+    const verifyScreen = screen.getByTestId("verify-screen");
+    expect(verifyScreen.dataset.email).toBe("hola@example.com");
+    expect(verifyScreen.dataset.title).toBe("Recuperar contraseña");
+    expect(verifyScreen.dataset.loading).toBe("true");
+    expect(verifyScreen.dataset.resending).toBe("true");
+    expect(verifyScreen.dataset.error).toBe("invalid-code");
 
+    await press("verify-code");
+
+    expect(authState.verifyRecoveryOtp).toHaveBeenCalledWith({
+      email: "hola@example.com",
+      token: "123456",
+    });
+    expect(screen.queryByTestId("reset-screen")).toBeNull();
+
+    await press("resend-code");
+    expect(authState.requestPasswordReset).toHaveBeenCalledWith("hola@example.com");
+
+    await press("verify-code");
+
+    const resetScreen = screen.getByTestId("reset-screen");
+    expect(resetScreen.dataset.loading).toBe("true");
+    expect(resetScreen.dataset.error).toBe("weak-password");
+
+    await press("submit-reset");
+
+    expect(authState.updatePassword).toHaveBeenCalledWith("secret123");
+    expect(router.push).not.toHaveBeenCalled();
+
+    await press("submit-reset");
     expect(router.push).toHaveBeenCalledWith("/password-updated");
   });
 

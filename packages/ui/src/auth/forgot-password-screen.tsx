@@ -60,6 +60,7 @@ export function ForgotPasswordScreen({
     <AuthScreenLayout
       variant={variant}
       title={dictionary.recoverPasswordTitle}
+      titleAlign="center"
       cardWidth={variant === "web" ? 560 : 600}
       testID="forgot-screen"
     >
@@ -70,6 +71,7 @@ export function ForgotPasswordScreen({
           fontWeight="700"
           maxFontSize={22}
           minFontSize={14}
+          textAlign="center"
         />
         <Text color="muted" fontSize={14} lineHeight={1.45}>
           {dictionary.recoverIntro}

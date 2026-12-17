@@ -1,8 +1,12 @@
 "use client";
 
-import { ResetPasswordScreen, useAuthSession, VerifyEmailScreen } from "@aqui-suena/ui/auth";
+import {
+  authPostPasswordUpdatePath,
+  ResetPasswordScreen,
+  useAuthSession,
+  VerifyEmailScreen,
+} from "@aqui-suena/ui/auth";
 import { useLocale } from "@aqui-suena/ui/i18n";
-import { authPostPasswordUpdatePath } from "@aqui-suena/web/app/auth-flow";
 import { AuthPageShell } from "@aqui-suena/web/app/auth-page-shell";
 import { authEmailFromParam } from "@aqui-suena/web/app/auth-routes";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -62,6 +66,7 @@ function ResetPasswordPageContent() {
             variant={variant}
             email={email}
             title={dictionary.recoverPasswordTitle}
+            titleAlign="center"
             onVerify={handleVerify}
             onResend={handleResend}
             loading={verifyingRecoveryOtp}

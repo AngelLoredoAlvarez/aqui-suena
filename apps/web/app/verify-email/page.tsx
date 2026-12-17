@@ -1,7 +1,6 @@
 "use client";
 
-import { useAuthSession, VerifyEmailScreen } from "@aqui-suena/ui/auth";
-import { authPostVerifyPath } from "@aqui-suena/web/app/auth-flow";
+import { authPostVerifyPath, useAuthSession, VerifyEmailScreen } from "@aqui-suena/ui/auth";
 import { AuthPageShell } from "@aqui-suena/web/app/auth-page-shell";
 import { authEmailFromParam } from "@aqui-suena/web/app/auth-routes";
 import { useRouter, useSearchParams } from "next/navigation";

@@ -15,6 +15,9 @@ describe("RegisterScreen", () => {
     renderWithProviders(<RegisterScreen variant="web" />);
 
     expect(screen.getAllByText(en.createAccount).length).toBeGreaterThan(0);
+    expect((screen.getAllByText(en.createAccount)[0] as HTMLElement).style.textAlign).toBe(
+      "center",
+    );
     expect(screen.getByText(en.continueWithGoogle)).not.toBeNull();
     expect(screen.getByLabelText(en.emailLabel)).not.toBeNull();
     expect(screen.getByLabelText(en.passwordLabel)).not.toBeNull();

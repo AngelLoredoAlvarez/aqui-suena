@@ -1,7 +1,10 @@
 "use client";
 
-import { ForgotPasswordScreen, useAuthSession } from "@aqui-suena/ui/auth";
-import { authPostForgotPasswordPath } from "@aqui-suena/web/app/auth-flow";
+import {
+  authPostForgotPasswordPath,
+  ForgotPasswordScreen,
+  useAuthSession,
+} from "@aqui-suena/ui/auth";
 import { AuthPageShell } from "@aqui-suena/web/app/auth-page-shell";
 import { useRouter } from "next/navigation";
 

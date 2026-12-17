@@ -30,12 +30,14 @@ function cardPadding(variant: AuthVariant): number {
 export function AuthScreenLayout({
   variant,
   title,
+  titleAlign = "left",
   cardWidth,
   children,
   testID,
 }: {
   variant: AuthVariant;
   title?: string;
+  titleAlign?: "left" | "center" | "right";
   cardWidth?: number;
   children: ReactNode;
   testID?: string;
@@ -71,6 +73,7 @@ export function AuthScreenLayout({
             fontWeight="700"
             maxFontSize={titleFontSize(variant)}
             minFontSize={16}
+            textAlign={titleAlign}
           />
         )}
         {children}
