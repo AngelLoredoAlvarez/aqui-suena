@@ -26,6 +26,15 @@ describe("ForgotPasswordScreen", () => {
     expect(screen.getByTestId("auth-forgot-submit")).not.toBeNull();
   });
 
+  it("centers the recovery title and heading", () => {
+    renderWithProviders(<ForgotPasswordScreen variant="mobile" />);
+
+    expect((screen.getByText(en.recoverPasswordTitle) as HTMLElement).style.textAlign).toBe(
+      "center",
+    );
+    expect((screen.getByText(en.forgotPassword) as HTMLElement).style.textAlign).toBe("center");
+  });
+
   it("validates the email before sending", () => {
     const onSubmit = vi.fn();
     renderWithProviders(<ForgotPasswordScreen variant="mobile" onSubmit={onSubmit} />);
@@ -87,6 +96,9 @@ describe("RecoverySentScreen", () => {
 
     expect(screen.getByText(en.checkEmailTitle)).not.toBeNull();
     expect(screen.getByText(en.checkEmailBody(email))).not.toBeNull();
+    expect((screen.getByText(en.recoverPasswordTitle) as HTMLElement).style.textAlign).toBe(
+      "center",
+    );
     fireEvent.click(screen.getByText(en.enterCodeAction));
     expect(onEnterCode).toHaveBeenCalledOnce();
   });

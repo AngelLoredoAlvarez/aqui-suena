@@ -89,7 +89,12 @@ export function LoginScreen({
   };
 
   return (
-    <AuthScreenLayout variant={variant} title={dictionary.myBusinesses} testID="login-screen">
+    <AuthScreenLayout
+      variant={variant}
+      title={dictionary.myBusinesses}
+      titleAlign="center"
+      testID="login-screen"
+    >
       <YStack width="100%" gap={10}>
         <AuthTabs
           active="signIn"

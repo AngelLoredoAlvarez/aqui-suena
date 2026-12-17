@@ -19,6 +19,7 @@ export function RecoverySentScreen({
     <AuthScreenLayout
       variant={variant}
       title={dictionary.recoverPasswordTitle}
+      titleAlign="center"
       cardWidth={variant === "web" ? 560 : 600}
       testID="recovery-sent-screen"
     >

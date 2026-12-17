@@ -30,11 +30,15 @@ describe("VerifyEmailScreen", () => {
         variant="web"
         email={email}
         title={en.recoverPasswordTitle}
+        titleAlign="center"
         resendSeconds={45}
       />,
     );
 
     expect(screen.getByText(en.recoverPasswordTitle)).not.toBeNull();
+    expect((screen.getByText(en.recoverPasswordTitle) as HTMLElement).style.textAlign).toBe(
+      "center",
+    );
     expect(screen.queryByText(en.verifyEmailTitle)).toBeNull();
     expect(screen.getByText(en.codeSentTo(email))).not.toBeNull();
   });
