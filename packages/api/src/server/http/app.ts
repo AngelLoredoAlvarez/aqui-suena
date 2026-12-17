@@ -81,6 +81,7 @@ export interface AppOptions {
   logRequests?: boolean;
   billing?: BillingSurfaces;
   conektaWebhook?: Handler;
+  supabaseSendEmailHook?: Handler;
   // Cloudflare binding; absent in the Node dev server and tests.
   rateLimiter?: RateLimit;
 }
@@ -204,6 +205,11 @@ export function createApp(options: AppOptions): Hono {
   app.post(
     "/webhooks/conekta",
     options.conektaWebhook ?? ((c) => c.text("webhook not configured", 503)),
+  );
+
+  app.post(
+    "/webhooks/supabase/send-email",
+    options.supabaseSendEmailHook ?? ((c) => c.text("webhook not configured", 503)),
   );
 
   app.use(

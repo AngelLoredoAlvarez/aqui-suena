@@ -37,7 +37,7 @@ export function emailBillingUrl(appUrl: string | undefined): string {
   return `${appUrl ?? DEFAULT_EMAIL_APP_URL}${EMAIL_BILLING_PATH}`;
 }
 
-function createRenderer(settings: EmailSettings): EmailTemplateRenderer {
+export function createEmailRenderer(settings: EmailSettings): EmailTemplateRenderer {
   const from = settings.from ?? DEFAULT_EMAIL_FROM;
 
   return createEmailTemplateRenderer({
@@ -48,7 +48,7 @@ function createRenderer(settings: EmailSettings): EmailTemplateRenderer {
   });
 }
 
-function createSender(settings: EmailSettings): ResendEmailSender {
+export function createEmailSender(settings: EmailSettings): ResendEmailSender {
   // `apiKey` is checked by every caller before this runs.
   return new ResendEmailSender({
     apiKey: settings.apiKey ?? "",
@@ -63,7 +63,10 @@ export function createSubscriptionNotifier(
     return undefined;
   }
 
-  return new TemplateSubscriptionNotifier(createSender(settings), createRenderer(settings));
+  return new TemplateSubscriptionNotifier(
+    createEmailSender(settings),
+    createEmailRenderer(settings),
+  );
 }
 
 export function createCfdiNotifier(settings: EmailSettings): CfdiNotifier | undefined {
@@ -71,7 +74,7 @@ export function createCfdiNotifier(settings: EmailSettings): CfdiNotifier | unde
     return undefined;
   }
 
-  return new TemplateCfdiNotifier(createSender(settings), createRenderer(settings));
+  return new TemplateCfdiNotifier(createEmailSender(settings), createEmailRenderer(settings));
 }
 
 export function createPaymentNotifier(settings: EmailSettings): PaymentNotifier | undefined {
@@ -80,8 +83,8 @@ export function createPaymentNotifier(settings: EmailSettings): PaymentNotifier 
   }
 
   return new TemplatePaymentNotifier(
-    createSender(settings),
-    createRenderer(settings),
+    createEmailSender(settings),
+    createEmailRenderer(settings),
     emailBillingUrl(settings.appUrl),
   );
 }

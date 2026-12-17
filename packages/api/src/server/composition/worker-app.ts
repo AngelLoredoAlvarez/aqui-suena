@@ -79,6 +79,8 @@ import { type BackgroundTasks, noopBackgroundTasks } from "@aqui-suena/api/serve
 import { createAiBudget } from "@aqui-suena/api/server/composition/ai-budget";
 import {
   createCfdiNotifier,
+  createEmailRenderer,
+  createEmailSender,
   createPaymentNotifier,
   createSubscriptionNotifier,
   emailBillingUrl,
@@ -100,6 +102,7 @@ import {
 import { parseAllowedOrigins } from "@aqui-suena/api/server/env";
 import { createApp } from "@aqui-suena/api/server/http/app";
 import { createConektaWebhookHandler } from "@aqui-suena/api/server/http/webhooks/conekta-webhook";
+import { createSupabaseSendEmailHookHandler } from "@aqui-suena/api/server/http/webhooks/supabase-send-email-hook";
 import type { AiBinding } from "@aqui-suena/api/server/routers/support";
 import type { WorkerEnv } from "@aqui-suena/api/server/worker-env";
 
@@ -491,6 +494,19 @@ export function createWorkerApp(
     supportEmail: env.EMAIL_SUPPORT_ADDRESS,
   };
 
+  const supabaseSendEmailHook =
+    env.SUPABASE_SEND_EMAIL_HOOK_SECRET !== undefined &&
+    env.SUPABASE_SEND_EMAIL_HOOK_SECRET.length > 0 &&
+    env.RESEND_API_KEY !== undefined &&
+    env.RESEND_API_KEY.length > 0
+      ? createSupabaseSendEmailHookHandler({
+          secret: env.SUPABASE_SEND_EMAIL_HOOK_SECRET,
+          sender: createEmailSender(emailSettings),
+          renderer: createEmailRenderer(emailSettings),
+          onError: (message) => console.error(message),
+        })
+      : undefined;
+
   const subscriptionNotifier = createSubscriptionNotifier(emailSettings);
 
   const cfdiNotifier = createCfdiNotifier(emailSettings);
@@ -618,6 +634,7 @@ export function createWorkerApp(
       reconcile: cancellation?.reconcile,
     },
     conektaWebhook,
+    supabaseSendEmailHook,
     paymentCustomerDeleter: conekta,
     stationRepository: new D1StationRepository(env.aqui_suena_db),
     rateLimiter: env.RATE_LIMITER,

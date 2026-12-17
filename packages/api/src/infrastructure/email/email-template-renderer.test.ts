@@ -21,6 +21,7 @@ const baseVars: EmailTemplateVars = {
   businessName: "Panadería La Espiga",
   recommendedPlan: "Comercios & Catálogo",
   verifyUrl: "https://aquisuena.mx/verificar?token=abc123",
+  token: "123456",
   downloadUrl: "https://aquisuena.mx/cuenta/facturas/A-000123",
   method: "Efectivo",
   reference: "1234567890",
@@ -64,6 +65,18 @@ describe("createEmailTemplateRenderer", () => {
     const email = renderer.render("downgrade", "es-MX", baseVars);
 
     expect(email.html).toContain("https://aquisuena.mx/cuenta/suscripcion");
+  });
+
+  it("renders the localized OTP email with the code", () => {
+    const es = renderer.render("verify-email-otp", "es-MX", { token: "123456" });
+    const en = renderer.render("verify-email-otp", "en", { token: "123456" });
+
+    expect(es.subject).toBe("Verifica tu correo electrónico");
+    expect(es.html).toContain("123456");
+    expect(es.html).toContain("10 minutos");
+    expect(en.subject).toBe("Verify your email address");
+    expect(en.html).toContain("123456");
+    expect(en.html).toContain("10 minutes");
   });
 
   it("renders summary rows for receipt templates", () => {

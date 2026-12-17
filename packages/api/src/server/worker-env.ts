@@ -5,6 +5,8 @@ export interface WorkerEnv {
   SUPABASE_PUBLISHABLE_KEY?: string;
   SUPABASE_SECRET_KEY?: string;
   SUPABASE_JWKS_URL?: string;
+  /** Supabase Auth Send Email Hook signing secret (`v1,whsec_...`). */
+  SUPABASE_SEND_EMAIL_HOOK_SECRET?: string;
   aqui_suena_db: D1Database;
   AI: Ai;
   /** Flagship binding; absent when the Worker has no Flagship app attached. */
