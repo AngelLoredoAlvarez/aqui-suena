@@ -17,6 +17,10 @@ export type AuthVerifyOtpError = "invalid-code" | "expired";
 
 export type AuthResendError = "too-many-attempts" | "unknown";
 
+export type AuthPasswordResetRequestError = "invalid-email" | "too-many-attempts" | "unknown";
+
+export type AuthUpdatePasswordError = "weak-password" | "unknown";
+
 export type AuthSessionStatus = "loading" | "authenticated" | "unauthenticated";
 
 export type AuthSessionUser = {
@@ -76,5 +80,8 @@ export interface AuthSessionClient {
   signUp(credentials: AuthSignUpCredentials): Promise<AuthSignUpResult>;
   verifyOtp(credentials: AuthVerifyOtpCredentials): Promise<AuthVerifyOtpResult>;
   resend(email: string): Promise<AuthResendError | null>;
+  requestPasswordReset(email: string): Promise<AuthPasswordResetRequestError | null>;
+  verifyRecoveryOtp(credentials: AuthVerifyOtpCredentials): Promise<AuthVerifyOtpResult>;
+  updatePassword(password: string): Promise<AuthUpdatePasswordError | null>;
   signOut(): Promise<void>;
 }

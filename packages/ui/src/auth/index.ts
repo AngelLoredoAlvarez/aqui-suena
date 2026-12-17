@@ -45,6 +45,7 @@ export {
 export { SocialAuthButtons } from "@aqui-suena/ui/auth/social-auth-buttons";
 export type {
   AuthPasswordCredentials,
+  AuthPasswordResetRequestError,
   AuthResendError,
   AuthSessionClient,
   AuthSessionSnapshot,
@@ -56,6 +57,7 @@ export type {
   AuthSignUpLocale,
   AuthSignUpResult,
   AuthTab,
+  AuthUpdatePasswordError,
   AuthVariant,
   AuthVerifyOtpCredentials,
   AuthVerifyOtpError,

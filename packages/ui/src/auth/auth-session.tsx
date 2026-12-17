@@ -1,6 +1,7 @@
 import { setApiAccessToken } from "@aqui-suena/api/client";
 import type {
   AuthPasswordCredentials,
+  AuthPasswordResetRequestError,
   AuthResendError,
   AuthSessionClient,
   AuthSessionSnapshot,
@@ -9,6 +10,7 @@ import type {
   AuthSignUpCredentials,
   AuthSignUpError,
   AuthSignUpResult,
+  AuthUpdatePasswordError,
   AuthVerifyOtpCredentials,
   AuthVerifyOtpError,
   AuthVerifyOtpResult,
@@ -53,6 +55,17 @@ export type AuthSessionContextValue = {
   readonly resendingOtp: boolean;
   readonly resendError: AuthResendError | null;
   readonly resend: (email: string) => Promise<AuthResendError | null>;
+  readonly requestingPasswordReset: boolean;
+  readonly passwordResetRequestError: AuthPasswordResetRequestError | null;
+  readonly requestPasswordReset: (email: string) => Promise<AuthPasswordResetRequestError | null>;
+  readonly verifyingRecoveryOtp: boolean;
+  readonly recoveryOtpError: AuthVerifyOtpError | null;
+  readonly verifyRecoveryOtp: (
+    credentials: AuthVerifyOtpCredentials,
+  ) => Promise<AuthVerifyOtpResult>;
+  readonly updatingPassword: boolean;
+  readonly updatePasswordError: AuthUpdatePasswordError | null;
+  readonly updatePassword: (password: string) => Promise<AuthUpdatePasswordError | null>;
   readonly signOut: () => Promise<void>;
   readonly clearError: () => void;
 };
@@ -85,6 +98,21 @@ export function AuthSessionProvider({
   const [resendingOtp, setResendingOtp] = useState(false);
 
   const [resendError, setResendError] = useState<AuthResendError | null>(null);
+
+  const [requestingPasswordReset, setRequestingPasswordReset] = useState(false);
+
+  const [passwordResetRequestError, setPasswordResetRequestError] =
+    useState<AuthPasswordResetRequestError | null>(null);
+
+  const [verifyingRecoveryOtp, setVerifyingRecoveryOtp] = useState(false);
+
+  const [recoveryOtpError, setRecoveryOtpError] = useState<AuthVerifyOtpError | null>(null);
+
+  const [updatingPassword, setUpdatingPassword] = useState(false);
+
+  const [updatePasswordError, setUpdatePasswordError] = useState<AuthUpdatePasswordError | null>(
+    null,
+  );
 
   const applySnapshot = useCallback((next: AuthSessionSnapshot) => {
     setSnapshot(next);
@@ -265,6 +293,107 @@ export function AuthSessionProvider({
     [client],
   );
 
+  const requestPasswordReset = useCallback(
+    async (email: string): Promise<AuthPasswordResetRequestError | null> => {
+      if (client === null) {
+        setPasswordResetRequestError("unknown");
+
+        return "unknown";
+      }
+
+      setPasswordResetRequestError(null);
+
+      setRequestingPasswordReset(true);
+
+      try {
+        const failure = await client.requestPasswordReset(email);
+
+        if (failure !== null) {
+          setPasswordResetRequestError(failure);
+
+          return failure;
+        }
+
+        return null;
+      } catch {
+        setPasswordResetRequestError("unknown");
+
+        return "unknown";
+      } finally {
+        setRequestingPasswordReset(false);
+      }
+    },
+    [client],
+  );
+
+  const verifyRecoveryOtp = useCallback(
+    async (credentials: AuthVerifyOtpCredentials): Promise<AuthVerifyOtpResult> => {
+      if (client === null) {
+        setRecoveryOtpError("invalid-code");
+
+        return { status: "error", error: "invalid-code" };
+      }
+
+      setRecoveryOtpError(null);
+
+      setVerifyingRecoveryOtp(true);
+
+      try {
+        const result = await client.verifyRecoveryOtp(credentials);
+
+        if (result.status === "error") {
+          setRecoveryOtpError(result.error);
+
+          return result;
+        }
+
+        applySnapshot(result.session);
+
+        return result;
+      } catch {
+        setRecoveryOtpError("invalid-code");
+
+        return { status: "error", error: "invalid-code" };
+      } finally {
+        setVerifyingRecoveryOtp(false);
+      }
+    },
+    [applySnapshot, client],
+  );
+
+  const updatePassword = useCallback(
+    async (password: string): Promise<AuthUpdatePasswordError | null> => {
+      if (client === null) {
+        setUpdatePasswordError("unknown");
+
+        return "unknown";
+      }
+
+      setUpdatePasswordError(null);
+
+      setUpdatingPassword(true);
+
+      try {
+        const failure = await client.updatePassword(password);
+
+        if (failure !== null) {
+          setUpdatePasswordError(failure);
+
+          return failure;
+        }
+
+        return null;
+      } catch {
+        setUpdatePasswordError("unknown");
+
+        return "unknown";
+      } finally {
+        setUpdatingPassword(false);
+      }
+    },
+    [client],
+  );
+
   const signOut = useCallback(async () => {
     if (client === null) {
       return;
@@ -300,12 +429,25 @@ export function AuthSessionProvider({
       resendingOtp,
       resendError,
       resend,
+      requestingPasswordReset,
+      passwordResetRequestError,
+      requestPasswordReset,
+      verifyingRecoveryOtp,
+      recoveryOtpError,
+      verifyRecoveryOtp,
+      updatingPassword,
+      updatePasswordError,
+      updatePassword,
       signOut,
       clearError,
     }),
     [
       clearError,
       error,
+      passwordResetRequestError,
+      recoveryOtpError,
+      requestPasswordReset,
+      requestingPasswordReset,
       resend,
       resendError,
       resendingOtp,
@@ -316,9 +458,14 @@ export function AuthSessionProvider({
       signingIn,
       signingUp,
       snapshot,
+      updatePassword,
+      updatePasswordError,
+      updatingPassword,
       verifyOtp,
       verifyOtpError,
+      verifyRecoveryOtp,
       verifyingOtp,
+      verifyingRecoveryOtp,
     ],
   );
 

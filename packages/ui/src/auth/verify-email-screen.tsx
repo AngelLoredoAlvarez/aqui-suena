@@ -40,6 +40,7 @@ function otpErrorText(
 export function VerifyEmailScreen({
   variant,
   email,
+  title,
   onVerify,
   onResend,
   loading = false,
@@ -49,6 +50,7 @@ export function VerifyEmailScreen({
 }: {
   variant: AuthVariant;
   email: string;
+  title?: string;
   onVerify?: (code: string) => void;
   onResend?: () => void;
   loading?: boolean;
@@ -92,7 +94,7 @@ export function VerifyEmailScreen({
   return (
     <AuthScreenLayout
       variant={variant}
-      title={dictionary.verifyEmailTitle}
+      title={title ?? dictionary.verifyEmailTitle}
       cardWidth={variant === "web" ? 560 : 600}
       testID="verify-email-screen"
     >

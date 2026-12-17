@@ -1,3 +1,4 @@
+import { AuthAlert } from "@aqui-suena/ui/auth/auth-alert";
 import { AuthPasswordField } from "@aqui-suena/ui/auth/auth-password-field";
 import { AuthScreenLayout } from "@aqui-suena/ui/auth/auth-screen-layout";
 import { AuthSubmitButton } from "@aqui-suena/ui/auth/auth-submit-button";
@@ -5,26 +6,43 @@ import {
   type AuthFieldErrors,
   validateNewPassword,
 } from "@aqui-suena/ui/auth/rules/auth-validation";
-import type { AuthVariant } from "@aqui-suena/ui/auth/types";
+import type { AuthUpdatePasswordError, AuthVariant } from "@aqui-suena/ui/auth/types";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { FittedLabel } from "@aqui-suena/ui/shared/fitted-label";
 import { useState } from "react";
 import { Text, YStack } from "tamagui";
 
+function updatePasswordErrorText(
+  error: AuthUpdatePasswordError | null,
+  dictionary: ReturnType<typeof useLocale>["dictionary"],
+): string | null {
+  switch (error) {
+    case "weak-password":
+      return dictionary.weakPassword;
+    case "unknown":
+      return dictionary.authGenericError;
+    default:
+      return null;
+  }
+}
+
 export function ResetPasswordScreen({
   variant,
   onSubmit,
   loading = false,
+  error = null,
 }: {
   variant: AuthVariant;
   onSubmit?: (values: { password: string; confirmation: string }) => void;
   loading?: boolean;
+  error?: AuthUpdatePasswordError | null;
 }) {
   const { dictionary } = useLocale();
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [errors, setErrors] = useState<AuthFieldErrors>({});
   const [submitted, setSubmitted] = useState(false);
+  const alertMessage = updatePasswordErrorText(error, dictionary);
 
   const validate = (values: { password: string; confirmation: string }): void => {
     if (submitted) {
@@ -86,6 +104,7 @@ export function ResetPasswordScreen({
           error={submitted ? errors.confirmation : null}
           autoComplete="new-password"
         />
+        {alertMessage === null ? null : <AuthAlert message={alertMessage} />}
         <AuthSubmitButton
           testID="auth-reset-submit"
           label={dictionary.savePassword}
