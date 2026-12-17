@@ -1,9 +1,8 @@
 "use client";
 
-import { RegisterScreen, useAuthSession } from "@aqui-suena/ui/auth";
+import { authPostRegisterPath, RegisterScreen, useAuthSession } from "@aqui-suena/ui/auth";
 import { authRoutes } from "@aqui-suena/ui/auth/routes";
 import { useLocale } from "@aqui-suena/ui/i18n";
-import { authPostRegisterPath } from "@aqui-suena/web/app/auth-flow";
 import { AuthPageShell } from "@aqui-suena/web/app/auth-page-shell";
 import { useRouter } from "next/navigation";
 
