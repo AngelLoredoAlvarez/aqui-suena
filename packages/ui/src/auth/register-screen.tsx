@@ -10,8 +10,13 @@ import {
   type AuthFieldErrors,
   validateRegistration,
 } from "@aqui-suena/ui/auth/rules/auth-validation";
-import { SocialAuthButtons } from "@aqui-suena/ui/auth/social-auth-buttons";
-import type { AuthSignUpError, AuthVariant } from "@aqui-suena/ui/auth/types";
+import { SocialAuthButtons, socialAuthErrorMessage } from "@aqui-suena/ui/auth/social-auth-buttons";
+import type {
+  AuthOAuthError,
+  AuthOAuthProvider,
+  AuthSignUpError,
+  AuthVariant,
+} from "@aqui-suena/ui/auth/types";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { useState } from "react";
 import { Text, XStack, YStack } from "tamagui";
@@ -46,6 +51,8 @@ export function RegisterScreen({
   onPrivacy,
   loading = false,
   error = null,
+  socialLoading = null,
+  socialError = null,
 }: {
   variant: AuthVariant;
   onSubmit?: (values: { email: string; password: string; confirmation: string }) => void;
@@ -56,6 +63,8 @@ export function RegisterScreen({
   onPrivacy?: () => void;
   loading?: boolean;
   error?: AuthSignUpError | null;
+  socialLoading?: AuthOAuthProvider | null;
+  socialError?: AuthOAuthError | null;
 }) {
   const { dictionary } = useLocale();
   const [email, setEmail] = useState("");
@@ -64,7 +73,8 @@ export function RegisterScreen({
   const [errors, setErrors] = useState<AuthFieldErrors>({});
   const [submitted, setSubmitted] = useState(false);
 
-  const alertMessage = registerErrorText(error, dictionary);
+  const alertMessage =
+    registerErrorText(error, dictionary) ?? socialAuthErrorMessage(socialError, dictionary);
 
   const validate = (values: { email: string; password: string; confirmation: string }): void => {
     if (submitted) {
@@ -125,7 +135,7 @@ export function RegisterScreen({
     >
       <YStack width="100%" gap={10}>
         <AuthTabs active="createAccount" onChange={(tab) => tab === "signIn" && onSignIn?.()} />
-        <SocialAuthButtons onGoogle={onGoogle} onFacebook={onFacebook} />
+        <SocialAuthButtons onGoogle={onGoogle} onFacebook={onFacebook} loading={socialLoading} />
         <AuthDivider />
         {variant === "tablet" ? (
           <XStack testID="register-credentials-row" width="100%" gap={10} items="flex-start">

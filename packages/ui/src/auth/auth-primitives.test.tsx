@@ -44,16 +44,19 @@ describe("auth primitives", () => {
     expect(onChange).toHaveBeenCalledWith("createAccount");
   });
 
-  it("renders both social providers and reports presses", () => {
+  it("renders both social providers and keeps Facebook temporarily disabled", () => {
     const onGoogle = vi.fn();
     const onFacebook = vi.fn();
     renderWithProviders(<SocialAuthButtons onGoogle={onGoogle} onFacebook={onFacebook} />);
+
+    expect(screen.getByTestId("auth-social-google").getAttribute("aria-disabled")).not.toBe("true");
+    expect(screen.getByTestId("auth-social-facebook").getAttribute("aria-disabled")).toBe("true");
 
     fireEvent.click(screen.getByText(en.continueWithGoogle));
     fireEvent.click(screen.getByText(en.continueWithFacebook));
 
     expect(onGoogle).toHaveBeenCalledOnce();
-    expect(onFacebook).toHaveBeenCalledOnce();
+    expect(onFacebook).not.toHaveBeenCalled();
   });
 
   it("renders a text field with a fitted label, value and error", () => {
