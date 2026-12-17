@@ -1,0 +1,269 @@
+// @vitest-environment jsdom
+
+import { AppChrome } from "@aqui-suena/web/app/app-chrome";
+import MenuPage from "@aqui-suena/web/app/menu/page";
+import HomePage from "@aqui-suena/web/app/page";
+import { act, createElement, type ReactElement, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const shell = vi.hoisted(() => ({
+  pathname: "/business",
+  menuOpen: true,
+  authenticated: true,
+  responsive: {
+    isWide: true,
+    isDesktop: false,
+    variant: "tablet" as "mobile" | "tablet" | "web",
+  },
+  signOut: vi.fn(),
+  router: {
+    back: vi.fn(),
+    push: vi.fn(),
+  },
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => shell.pathname,
+  useRouter: () => shell.router,
+}));
+
+vi.mock("@aqui-suena/web/app/use-responsive", () => ({
+  useResponsive: () => shell.responsive,
+}));
+
+vi.mock("@aqui-suena/web/app/tray-bridge", () => ({
+  trayBridge: {},
+}));
+
+vi.mock("@aqui-suena/ui/state", () => ({
+  loadPersistedPlayerCardPosition: () => undefined,
+  savePersistedPlayerCardPosition: () => {},
+}));
+
+vi.mock("@aqui-suena/ui/player-landing", async () => {
+  const React = await import("react");
+
+  return {
+    PlayerLanding: () => React.createElement("div", { "data-testid": "player-landing" }),
+  };
+});
+
+vi.mock("@aqui-suena/ui/player-landing/components/landing-header", async () => {
+  const React = await import("react");
+
+  return {
+    LandingHeader: () => React.createElement("div", { "data-testid": "landing-header" }),
+    LandingHeaderSkeleton: () =>
+      React.createElement("div", { "data-testid": "landing-header-skeleton" }),
+  };
+});
+
+vi.mock("tamagui", async () => {
+  const React = await import("react");
+
+  return {
+    YStack: ({ children }: { children?: ReactNode }) => React.createElement("div", null, children),
+  };
+});
+
+vi.mock("@aqui-suena/ui/menu", async () => {
+  const React = await import("react");
+
+  return {
+    useMenuController: () => {
+      const [open, setOpen] = React.useState(shell.menuOpen);
+
+      return {
+        open,
+        toggle: () => setOpen((current) => !current),
+        close: () => setOpen(false),
+      };
+    },
+    useMenuAuthActions: ({
+      push,
+      close,
+    }: {
+      push: (path: string) => void;
+      close?: () => void;
+    }) => ({
+      authenticated: shell.authenticated,
+      onCreateAccount: () => {
+        close?.();
+        push("/register");
+      },
+      onLogin: () => {
+        close?.();
+        push("/login");
+      },
+      onSignOut: () => {
+        close?.();
+        shell.signOut();
+        push("/");
+      },
+    }),
+    MenuDialog: ({
+      onClose,
+      onReport,
+      onCreateAccount,
+      onLogin,
+      onSignOut,
+      authenticated,
+    }: {
+      onClose: () => void;
+      onReport: () => void;
+      onCreateAccount?: () => void;
+      onLogin?: () => void;
+      onSignOut?: () => void;
+      authenticated?: boolean;
+    }) =>
+      React.createElement(
+        "div",
+        {
+          "data-testid": "menu-dialog",
+          "data-authenticated": String(authenticated ?? false),
+        },
+        React.createElement("button", { type: "button", onClick: onClose }, "close"),
+        React.createElement(
+          "button",
+          { type: "button", "data-testid": "menu-report", onClick: onReport },
+          "report",
+        ),
+        React.createElement(
+          "button",
+          { type: "button", "data-testid": "menu-business", onClick: onCreateAccount },
+          "business",
+        ),
+        React.createElement(
+          "button",
+          { type: "button", "data-testid": "menu-login", onClick: onLogin },
+          "login",
+        ),
+        React.createElement(
+          "button",
+          { type: "button", "data-testid": "menu-sign-out", onClick: onSignOut },
+          "signout",
+        ),
+      ),
+    MenuScreen: ({
+      onReport,
+      onSignOut,
+      authenticated,
+    }: {
+      onReport: () => void;
+      onSignOut?: () => void;
+      authenticated?: boolean;
+    }) =>
+      React.createElement(
+        "div",
+        {
+          "data-testid": "menu-screen",
+          "data-authenticated": String(authenticated ?? false),
+        },
+        React.createElement(
+          "button",
+          { type: "button", "data-testid": "menu-report", onClick: onReport },
+          "report",
+        ),
+        React.createElement(
+          "button",
+          { type: "button", "data-testid": "menu-sign-out", onClick: onSignOut },
+          "signout",
+        ),
+      ),
+  };
+});
+
+let container: HTMLDivElement | null = null;
+let root: Root | null = null;
+
+function renderComponent(element: ReactElement): void {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+
+  act(() => {
+    root?.render(element);
+  });
+}
+
+function click(testID: string): void {
+  const button = container?.querySelector<HTMLButtonElement>(`[data-testid="${testID}"]`);
+
+  expect(button).not.toBeNull();
+
+  act(() => {
+    button?.click();
+  });
+}
+
+beforeEach(() => {
+  shell.pathname = "/business";
+  shell.menuOpen = true;
+  shell.authenticated = true;
+  shell.responsive = { isWide: true, isDesktop: false, variant: "tablet" };
+  shell.signOut.mockClear();
+  shell.router.back.mockClear();
+  shell.router.push.mockClear();
+});
+
+afterEach(() => {
+  if (root !== null) {
+    act(() => {
+      root?.unmount();
+    });
+  }
+
+  container?.remove();
+  root = null;
+  container = null;
+  delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
+});
+
+describe("web menu shell session wiring", () => {
+  it("passes the authenticated session to the tablet dialog in AppChrome and signs out", () => {
+    renderComponent(
+      createElement(AppChrome, null, createElement("div", { "data-testid": "page-content" })),
+    );
+
+    expect(container?.querySelector('[data-testid="page-content"]')).not.toBeNull();
+    expect(
+      container?.querySelector('[data-testid="menu-dialog"]')?.getAttribute("data-authenticated"),
+    ).toBe("true");
+
+    click("menu-sign-out");
+
+    expect(shell.signOut).toHaveBeenCalledOnce();
+    expect(shell.router.push).toHaveBeenCalledWith("/");
+    expect(container?.querySelector('[data-testid="menu-dialog"]')).toBeNull();
+  });
+
+  it("passes the authenticated session to the landing dialog and signs out", () => {
+    renderComponent(createElement(HomePage));
+
+    expect(
+      container?.querySelector('[data-testid="menu-dialog"]')?.getAttribute("data-authenticated"),
+    ).toBe("true");
+
+    click("menu-sign-out");
+
+    expect(shell.signOut).toHaveBeenCalledOnce();
+    expect(shell.router.push).toHaveBeenCalledWith("/");
+    expect(container?.querySelector('[data-testid="menu-dialog"]')).toBeNull();
+  });
+
+  it("passes the authenticated session to the phone menu screen and signs out", () => {
+    shell.responsive = { isWide: false, isDesktop: false, variant: "mobile" };
+    renderComponent(createElement(MenuPage));
+
+    expect(
+      container?.querySelector('[data-testid="menu-screen"]')?.getAttribute("data-authenticated"),
+    ).toBe("true");
+
+    click("menu-sign-out");
+
+    expect(shell.signOut).toHaveBeenCalledOnce();
+    expect(shell.router.push).toHaveBeenCalledWith("/");
+  });
+});

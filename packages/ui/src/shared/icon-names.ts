@@ -15,6 +15,7 @@ export type IconName =
   | "arrow-right"
   | "store"
   | "user"
+  | "log-out"
   | "home"
   | "x"
   | "plus"

@@ -1,6 +1,6 @@
 "use client";
 
-import { createMenuAuthActions, MenuDialog, useMenuController } from "@aqui-suena/ui/menu";
+import { MenuDialog, useMenuAuthActions, useMenuController } from "@aqui-suena/ui/menu";
 import {
   LandingHeader,
   LandingHeaderSkeleton,
@@ -22,7 +22,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
     onNavigate: (path) => router.push(path),
   });
 
-  const menuAuth = createMenuAuthActions({
+  const menuAuth = useMenuAuthActions({
     push: (path) => router.push(path),
     close: menu.close,
   });
@@ -84,9 +84,11 @@ export function AppChrome({ children }: { children: ReactNode }) {
       </main>
       {atLeastTablet && menu.open ? (
         <MenuDialog
+          authenticated={menuAuth.authenticated}
           onClose={menu.close}
           onCreateAccount={menuAuth.onCreateAccount}
           onLogin={menuAuth.onLogin}
+          onSignOut={menuAuth.onSignOut}
           onReport={() => {
             menu.close();
             router.push("/report");

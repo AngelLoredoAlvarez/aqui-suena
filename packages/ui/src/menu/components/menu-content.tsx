@@ -5,16 +5,20 @@ import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
 import { Button, XStack, YStack } from "tamagui";
 
 export type MenuContentProps = {
+  readonly authenticated?: boolean;
   readonly onCreateAccount?: () => void;
   readonly onLogin?: () => void;
+  readonly onSignOut?: () => void;
   readonly onPrivacy?: () => void;
   readonly onTerms?: () => void;
   readonly onReport: () => void;
 };
 
 export function MenuContent({
+  authenticated = false,
   onCreateAccount,
   onLogin,
+  onSignOut,
   onPrivacy,
   onTerms,
   onReport,
@@ -30,102 +34,106 @@ export function MenuContent({
 
   return (
     <YStack width="100%" gap={8}>
-      <Button
-        testID="menu-business"
-        type="button"
-        aria-label={dictionary.menuBusinessTitle}
-        onPress={onCreateAccount}
-        minH={60}
-        px={14}
-        gap={12}
-        items="center"
-        justify="flex-start"
-        bg="accent"
-        rounded={18}
-      >
-        <YStack
-          width={40}
-          height={40}
-          shrink={0}
-          bg="onAccent"
-          rounded={999}
-          items="center"
-          justify="center"
-        >
-          <Icon name="store" size={20} tone="accent" />
-        </YStack>
-        <YStack flex={1} minW={0} items="flex-start" gap={1}>
-          <XStack width="100%" minW={0}>
-            <FittedText
-              testID="menu-business-title"
-              text={dictionary.menuBusinessTitle}
-              maxFontSize={titleSize}
-              minFontSize={titleMinSize}
-              color="onAccent"
-              fontWeight="700"
-            />
-          </XStack>
-          <XStack width="100%" minW={0} opacity={0.85}>
-            <FittedText
-              text={dictionary.menuBusinessDescription}
-              maxFontSize={hintSize}
-              minFontSize={hintMinSize}
-              color="onAccent"
-            />
-          </XStack>
-        </YStack>
-        <Icon name="chevron-right" size={18} tone="onAccent" />
-      </Button>
+      {authenticated ? null : (
+        <>
+          <Button
+            testID="menu-business"
+            type="button"
+            aria-label={dictionary.menuBusinessTitle}
+            onPress={onCreateAccount}
+            minH={60}
+            px={14}
+            gap={12}
+            items="center"
+            justify="flex-start"
+            bg="accent"
+            rounded={18}
+          >
+            <YStack
+              width={40}
+              height={40}
+              shrink={0}
+              bg="onAccent"
+              rounded={999}
+              items="center"
+              justify="center"
+            >
+              <Icon name="store" size={20} tone="accent" />
+            </YStack>
+            <YStack flex={1} minW={0} items="flex-start" gap={1}>
+              <XStack width="100%" minW={0}>
+                <FittedText
+                  testID="menu-business-title"
+                  text={dictionary.menuBusinessTitle}
+                  maxFontSize={titleSize}
+                  minFontSize={titleMinSize}
+                  color="onAccent"
+                  fontWeight="700"
+                />
+              </XStack>
+              <XStack width="100%" minW={0} opacity={0.85}>
+                <FittedText
+                  text={dictionary.menuBusinessDescription}
+                  maxFontSize={hintSize}
+                  minFontSize={hintMinSize}
+                  color="onAccent"
+                />
+              </XStack>
+            </YStack>
+            <Icon name="chevron-right" size={18} tone="onAccent" />
+          </Button>
 
-      <Button
-        testID="menu-login"
-        type="button"
-        aria-label={dictionary.menuLoginTitle}
-        onPress={onLogin}
-        minH={48}
-        px={0}
-        gap={12}
-        items="center"
-        justify="flex-start"
-        bg="transparent"
-        borderWidth={0}
-        borderBottomWidth={1}
-        borderColor="borderColor"
-        rounded={0}
-      >
-        <YStack
-          width={40}
-          height={40}
-          shrink={0}
-          bg="surface2"
-          rounded={999}
-          items="center"
-          justify="center"
-        >
-          <Icon name="user" size={20} tone="accent" />
-        </YStack>
-        <YStack flex={1} minW={0} items="flex-start" gap={1}>
-          <XStack width="100%" minW={0}>
-            <FittedText
-              testID="menu-login-title"
-              text={dictionary.menuLoginTitle}
-              maxFontSize={titleSize}
-              minFontSize={titleMinSize}
-              color="text"
-              fontWeight="700"
-            />
-          </XStack>
-          <XStack width="100%" minW={0}>
-            <FittedText
-              text={dictionary.menuLoginDescription}
-              maxFontSize={hintSize}
-              minFontSize={hintMinSize}
-              color="muted"
-            />
-          </XStack>
-        </YStack>
-        <Icon name="chevron-right" size={18} tone="muted" />
-      </Button>
+          <Button
+            testID="menu-login"
+            type="button"
+            aria-label={dictionary.menuLoginTitle}
+            onPress={onLogin}
+            minH={48}
+            px={0}
+            gap={12}
+            items="center"
+            justify="flex-start"
+            bg="transparent"
+            borderWidth={0}
+            borderBottomWidth={1}
+            borderColor="borderColor"
+            rounded={0}
+          >
+            <YStack
+              width={40}
+              height={40}
+              shrink={0}
+              bg="surface2"
+              rounded={999}
+              items="center"
+              justify="center"
+            >
+              <Icon name="user" size={20} tone="accent" />
+            </YStack>
+            <YStack flex={1} minW={0} items="flex-start" gap={1}>
+              <XStack width="100%" minW={0}>
+                <FittedText
+                  testID="menu-login-title"
+                  text={dictionary.menuLoginTitle}
+                  maxFontSize={titleSize}
+                  minFontSize={titleMinSize}
+                  color="text"
+                  fontWeight="700"
+                />
+              </XStack>
+              <XStack width="100%" minW={0}>
+                <FittedText
+                  text={dictionary.menuLoginDescription}
+                  maxFontSize={hintSize}
+                  minFontSize={hintMinSize}
+                  color="muted"
+                />
+              </XStack>
+            </YStack>
+            <Icon name="chevron-right" size={18} tone="muted" />
+          </Button>
+        </>
+      )}
 
       <XStack flexWrap="wrap" gap={14} pt={2}>
         <Button
@@ -186,6 +194,35 @@ export function MenuContent({
           />
         </Button>
       </XStack>
+
+      {authenticated ? (
+        <Button
+          testID="menu-sign-out"
+          type="button"
+          aria-label={dictionary.menuSignOut}
+          onPress={onSignOut}
+          width="100%"
+          minH={44}
+          px={16}
+          gap={8}
+          items="center"
+          justify="center"
+          bg="transparent"
+          borderWidth={1}
+          borderColor="borderColor"
+          rounded={999}
+        >
+          <Icon name="log-out" size={20} tone="text" />
+          <FittedText
+            text={dictionary.menuSignOut}
+            maxFontSize={titleSize}
+            minFontSize={titleMinSize}
+            color="text"
+            fontWeight="700"
+            fill={false}
+          />
+        </Button>
+      ) : null}
     </YStack>
   );
 }

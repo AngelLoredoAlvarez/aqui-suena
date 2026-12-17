@@ -27,9 +27,16 @@
 > on native and web with categories, recent searches and results. Playback is
 > provided above the router, so the stream keeps running across navigation. The
 > assistant, directory detail routes and contact actions open their app routes;
-> the guest header menu opens the dedicated `/menu` phone screen or a
-> content-sized tablet/desktop dialog with the 17Labs contact card, report action,
-> auth routes (`/register`, `/login`) and placeholder legal destinations; its labels scale with the viewport and
+> the shared header menu opens the dedicated `/menu` phone screen or a
+> content-sized tablet/desktop dialog with the 17Labs contact card, report action
+> and placeholder legal destinations. Its content follows the session status:
+> unauthenticated and loading sessions render the guest auth routes (`/register`,
+> `/login`), while authenticated sessions hide them and render the legal links
+> followed by a `Cerrar sesión` / `Sign out` action that signs out, closes the
+> overlay and returns to `/`. `Mis negocios` and `Eliminar cuenta` from the
+> signed-in reference designs are intentionally out of this slice because their
+> owner and account-deletion routes do not exist yet. The hamburger trigger stays
+> unchanged and language/theme controls stay in the header; menu labels scale with the viewport and
 > the phone header keeps 8 px above and 12 px below. On native tablets the
 > `/assistant` route uses the shared wide composition from
 > 768 px: sidebar search with the sponsored business list on the left and the
@@ -246,6 +253,13 @@ screens ship.
   the dialog is content-sized instead of full height, and on phones the player
   dock and the card share the same width; the card carries the splash's
   animated terminal mark in the design's per-theme logo colors;
+  the menu content follows `useAuthSession().status` through the shared
+  `useMenuAuthActions`/`MenuContent` contract: unauthenticated and loading
+  sessions show the guest actions, while authenticated sessions hide `Tengo un
+  negocio` and `Iniciar sesión` and show the legal links followed by `Cerrar
+  sesión` / `Sign out`, wired to `signOut()` before closing and navigating to
+  `/`; `Mis negocios` and `Eliminar cuenta` are not rendered yet because their
+  routes and screens are deferred to a later slice;
   menu labels and the account-button hints use the shared fitted text and the
   whole menu text and 17Labs mark scale down with the viewport below the
   390 px reference width; language/theme stay in the header),
@@ -260,12 +274,15 @@ screens ship.
   the same shell footprint (CSS-responsive 390/1440 width), a neutral header
   placeholder and a full-height landing skeleton, so refreshing never flashes
   the mobile header or leaves the dock skeleton under it.
-- Inert: my businesses, and the menu's "Aviso de privacidad" and "Términos y
-  condiciones" destinations, which render in the menu but have no route yet.
-  "Tengo un negocio" and "Iniciar sesión" navigate to `/register` and `/login`,
-  and report content navigates to `/report`. The legal footer (privacy, terms
-  and report) was removed from the landing; report content stays reachable from
-  the business detail, while privacy and terms remain placeholders.
+- Inert: the signed-in `Mis negocios` and `Eliminar cuenta` menu actions are
+  intentionally not rendered yet because their routes and screens do not exist,
+  and the menu's "Aviso de privacidad" and "Términos y condiciones"
+  destinations render in the menu but have no route yet. "Tengo un negocio" and
+  "Iniciar sesión" navigate to `/register` and `/login`, `Cerrar sesión` /
+  `Sign out` signs out and returns to `/`, and report content navigates to
+  `/report`. The legal footer (privacy, terms and report) was removed from the
+  landing; report content stays reachable from the business detail, while
+  privacy and terms remain placeholders.
 
 ## Non-goals
 
@@ -279,9 +296,13 @@ screens ship.
   persistence and the shared theme toggle, recent search storage/classification and sidebar focus/select/
   clear behavior, the mobile search screen (categories, recents, results, empty),
   app-level playback activation and continuity across a consumer remount, the
-  category-label resolver and the shared status line, the guest menu content,
-  dialog and screen, the menu controller and scale, existing player/carousel
-  suites.
+  category-label resolver and the shared status line, the shared menu content
+  in guest and authenticated states (including the sign-out action and absence
+  of `Mis negocios`/`Eliminar cuenta` placeholders and language/theme rows),
+  the shared menu auth actions and session-state hook (including sign-out close
+  and home navigation ordering), the web and mobile menu shell adapters (dialog
+  and phone menu), the menu dialog and screen, the menu controller and scale,
+  existing player/carousel suites.
 - E2E: 390×844 mobile shell, the mobile search route (open, query, back and
   browser back, playback continuity, no autoplay on a direct `/search` load),
   the phone `/menu` route and the tablet/desktop dialog (content-sized, Escape

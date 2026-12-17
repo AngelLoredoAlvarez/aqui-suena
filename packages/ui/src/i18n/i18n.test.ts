@@ -59,6 +59,11 @@ describe("i18n contract", () => {
     expect(en.otpDigitLabel(3)).toBe("Digit 3");
   });
 
+  it("ships the menu session translations in both locales", () => {
+    expect(es.menuSignOut).toBe("Cerrar sesión");
+    expect(en.menuSignOut).toBe("Sign out");
+  });
+
   it("ships spot translations", () => {
     expect(es.playing).toBe("Reproduciendo");
     expect(en.playing).toBe("Playing");

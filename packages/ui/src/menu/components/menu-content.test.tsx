@@ -20,8 +20,32 @@ describe("MenuContent", () => {
     expect(screen.getByText("Aviso de privacidad")).toBeTruthy();
     expect(screen.getByText("Términos y condiciones")).toBeTruthy();
     expect(screen.getByText("Reportar contenido")).toBeTruthy();
+    expect(screen.queryByText("Cerrar sesión")).toBeNull();
     expect(screen.queryByText("Idioma")).toBeNull();
     expect(screen.queryByText("Tema")).toBeNull();
+  });
+
+  it("renders the signed-in actions without guest actions or placeholders", () => {
+    const onSignOut = vi.fn();
+
+    renderWithProviders(<MenuContent authenticated onSignOut={onSignOut} onReport={() => {}} />, {
+      locale: "es",
+    });
+
+    expect(screen.queryByText("Tengo un negocio")).toBeNull();
+    expect(screen.queryByText("Iniciar sesión")).toBeNull();
+    expect(screen.queryByText("Mis negocios")).toBeNull();
+    expect(screen.queryByText("Eliminar cuenta")).toBeNull();
+    expect(screen.getByText("Aviso de privacidad")).toBeTruthy();
+    expect(screen.getByText("Términos y condiciones")).toBeTruthy();
+    expect(screen.getByText("Reportar contenido")).toBeTruthy();
+    expect(screen.getByText("Cerrar sesión")).toBeTruthy();
+    expect(screen.queryByText("Idioma")).toBeNull();
+    expect(screen.queryByText("Tema")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("menu-sign-out"));
+
+    expect(onSignOut).toHaveBeenCalledTimes(1);
   });
 
   it("calls the provided handlers from every action", () => {

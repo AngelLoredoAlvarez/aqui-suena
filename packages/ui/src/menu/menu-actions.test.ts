@@ -30,4 +30,38 @@ describe("menu auth actions", () => {
 
     expect(push).toHaveBeenCalledWith("/login");
   });
+
+  it("closes the menu, signs out and opens the home route after sign-out resolves", async () => {
+    const push = vi.fn();
+    const close = vi.fn();
+
+    let resolveSignOut!: () => void;
+    const signOut = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveSignOut = resolve;
+        }),
+    );
+
+    createMenuAuthActions({ push, close, signOut }).onSignOut();
+
+    expect(close).toHaveBeenCalledOnce();
+    expect(signOut).toHaveBeenCalledOnce();
+    expect(push).not.toHaveBeenCalled();
+
+    resolveSignOut();
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/"));
+    expect(close.mock.invocationCallOrder[0]).toBeLessThan(
+      signOut.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it("opens the home route even when sign-out fails", async () => {
+    const push = vi.fn();
+    const signOut = vi.fn().mockRejectedValue(new Error("network"));
+
+    createMenuAuthActions({ push, signOut }).onSignOut();
+
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/"));
+  });
 });
