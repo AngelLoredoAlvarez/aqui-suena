@@ -55,6 +55,23 @@ describe("ForgotPasswordScreen", () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByTestId("auth-forgot-submit").getAttribute("aria-disabled")).toBe("true");
   });
+
+  it("shows the mapped recovery request errors", () => {
+    const { rerender } = renderWithProviders(
+      <ForgotPasswordScreen variant="web" error="too-many-attempts" />,
+    );
+
+    expect(screen.getByRole("alert").textContent).toContain(en.tooManyAttempts);
+
+    rerender(<ForgotPasswordScreen variant="web" error="invalid-email" />);
+    expect(screen.getByRole("alert").textContent).toContain(en.invalidEmail);
+
+    rerender(<ForgotPasswordScreen variant="web" error="unknown" />);
+    expect(screen.getByRole("alert").textContent).toContain(en.authGenericError);
+
+    rerender(<ForgotPasswordScreen variant="web" error={null} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });
 
 describe("RecoverySentScreen", () => {
@@ -121,6 +138,20 @@ describe("ResetPasswordScreen", () => {
     fireEvent.click(screen.getByTestId("auth-reset-submit"));
 
     expect(onSubmit).toHaveBeenCalledWith({ password: "secret123", confirmation: "secret123" });
+  });
+
+  it("shows the mapped password update errors", () => {
+    const { rerender } = renderWithProviders(
+      <ResetPasswordScreen variant="web" error="weak-password" />,
+    );
+
+    expect(screen.getByRole("alert").textContent).toContain(en.weakPassword);
+
+    rerender(<ResetPasswordScreen variant="web" error="unknown" />);
+    expect(screen.getByRole("alert").textContent).toContain(en.authGenericError);
+
+    rerender(<ResetPasswordScreen variant="web" error={null} />);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

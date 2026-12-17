@@ -100,8 +100,8 @@ flowchart LR
 
 ## 🚧 Current scope
 
-- ✅ **Built:** player, directory, search, ads carousel, assistant (guardrails, conversation context, media evidence, semantic catalog retrieval, low-confidence suggestions backend and chat UI, learned-variant feedback loop behind the `supportLearnedVariants` flag, default off in code and enabled in staging, and reply formatting), memberships with enforced entitlements, billing, CFDI, transactional email and authentication UI routes with web Supabase login, signup, six-digit email verification and the localized Send Email Hook.
-- 🚧 **Not built yet:** password-recovery and social provider wiring, owner portal, push notifications and offline handling.
+- ✅ **Built:** player, directory, search, ads carousel, assistant (guardrails, conversation context, media evidence, semantic catalog retrieval, low-confidence suggestions backend and chat UI, learned-variant feedback loop behind the `supportLearnedVariants` flag, default off in code and enabled in staging, and reply formatting), memberships with enforced entitlements, billing, CFDI, transactional email and authentication UI routes with web Supabase login, signup, six-digit email verification, password recovery with six-digit OTP and the localized Send Email Hook.
+- 🚧 **Not built yet:** social provider wiring, owner portal, push notifications and offline handling.
 
 ## 🔐 Running it locally
 
@@ -215,11 +215,11 @@ its report action routes to `/report`, and the tablet/web brand lockup returns
 to the landing from any non-landing route. Authentication forms ship as shared UI on
 web and mobile: `/login`, `/register`, `/verify-email`, `/forgot-password`,
 `/recovery-sent`, `/reset-password` and `/password-updated` render the shared
-header and the persistent player dock. Web login, signup and six-digit email
-verification are wired to Supabase, including resend, session/token updates
-after verification and localized OTP emails delivered through the Supabase Auth
-Send Email Hook; password recovery and social login remain provider seams
-(see `docs/specs/SPEC-auth-forms.md`). Their cards follow the design widths
+header and the persistent player dock. Web login, signup, six-digit email
+verification and password recovery are wired to Supabase, including resend,
+session/token updates after verification and localized OTP emails delivered
+through the Supabase Auth Send Email Hook for signup and recovery; social login
+remains a provider seam (see `docs/specs/SPEC-auth-forms.md`). Their cards follow the design widths
 per breakpoint (register pairs email and password on tablet) and stay centered
 between the header and the player dock, which shares the header's centered
 1440 px canvas and side margins. The Google and Facebook buttons center the badge and label as one group, the legal notice shrinks to one line on phones, and the auth scroll area uses the shared auto-hiding scrollbar. The menu's "Tengo un negocio" and "Iniciar sesión" actions navigate
@@ -273,14 +273,15 @@ The carousel keeps its approved 5 s auto-advance. Lighthouse LCP on the landing 
 - **Environments**: staging only (Worker + D1 + R2 + Pages). Production has no deployment, no company CSD and no payment provider, so production-only work is not tracked here.
 - **Proven on staging**: media round trip (presign → R2 → confirm → list → delete), account provisioning on a first request, account deletion with fiscal tombstone, CFDI issuing through the sandbox PAC, delivery by email with both attachments, invoice history with signed downloads, cancellation with motive `03`, the fifteen-minute cancellation sweep firing on its own, one-off Conekta charges (card, cash, SPEI) with the renewal scheduler, cancellation with motive `01` (substitution), support media insights (84 public ready rows), semantic catalog embeddings (63 vectors) and the semantic product/dining ordering checks.
 - **Not proven anywhere**: archiving a _real_ acuse (the sandbox returns a canned one, which the code now rejects), receiver acceptance or rejection, and the positive ficta.
-- **Not built**: password-recovery and social provider wiring, owner portal, push notifications, and offline handling. The authentication screens and their validation ship as UI; web email/password login, signup and six-digit email verification are wired to Supabase, while the remaining auth flows keep their provider seams.
+- **Not built**: social provider wiring, owner portal, push notifications, and offline handling. The authentication screens and their validation ship as UI; web email/password login, signup, six-digit email verification and password recovery are wired to Supabase, while social login and native session wiring keep their provider seams.
 
 ### History
 
 - **Authentication forms (2026-12-11)**: shared login, signup, email-verification and password-recovery screens ship in `packages/ui/src/auth` with fitted field and action labels, responsive phone/tablet/web composition and pure validation. Web and mobile expose `/login`, `/register`, `/verify-email`, `/forgot-password`, `/recovery-sent`, `/reset-password` and `/password-updated`, each with the shared header and the persistent player dock. Credential submission and social sign-in remain provider seams. See `docs/specs/SPEC-auth-forms.md`.
 - **Web login wiring (2026-12-16)**: the shared `AuthSessionProvider`/`useAuthSession` port restores the Supabase session on web, listens for auth/token refresh changes and exposes sign-in loading/error state to `/login`, which calls Supabase email/password sign-in through a browser adapter. The active access token is attached as `Authorization: Bearer` to client-safe API queries and mutations.
 - **Web signup and email verification wiring (2026-12-16)**: the shared auth session port and browser Supabase adapter gained `signUp`, `verifyOtp` and `resend`. `/register` submits real Supabase email/password signup with loading and mapped error alerts and routes to `/verify-email?email=...` when confirmation is required. `/verify-email` verifies the six-digit email OTP, shows invalid/expired code states, resends with the existing countdown reset and in-flight guard, applies the returned session access token to the API client and navigates to the landing page. Password recovery, social providers and native session storage remain pending.
-- **Supabase Auth Send Email Hook (2026-12-16)**: `POST /webhooks/supabase/send-email` verifies Standard Webhooks signatures, handles signup OTP actions and renders the branded `verify-email-otp` email in `es-MX` or `en` from the locale stored in signup user metadata, then sends through Resend. Invalid signatures, payloads, unsupported actions and delivery failures use the Supabase hook error envelope without leaking transport details. Supabase dev/staging still need the hook URL and `SUPABASE_SEND_EMAIL_HOOK_SECRET` configured before delivery moves off the SMTP template.
+- **Supabase Auth Send Email Hook (2026-12-16)**: `POST /webhooks/supabase/send-email` verifies Standard Webhooks signatures, handles the `signup` OTP action and renders the branded `verify-email-otp` email in `es-MX` or `en` from the locale stored in signup user metadata, then sends through Resend. Invalid signatures, payloads, unsupported actions and delivery failures use the Supabase hook error envelope without leaking transport details. The hook is configured in Supabase dev and staging; `RESEND_FROM` remains `onboarding@resend.dev` until a sending domain is verified, so it only delivers to the Resend account owner's address.
+- **Web password recovery wiring (2026-12-17)**: the shared auth session port and browser Supabase adapter gained `requestPasswordReset` (`resetPasswordForEmail`), `verifyRecoveryOtp` (`verifyOtp` with `type: "recovery"`) and `updatePassword` (`updateUser`). `/forgot-password` submits the real recovery request with loading and mapped errors, `/reset-password` verifies the six-digit code using the shared OTP screen with recovery copy and then updates the password through the designed new-password screen, and `/password-updated` returns to `/login`. The Send Email Hook now also accepts the `recovery` action and renders the localized `recovery-otp` template in the user's stored locale (falling back to `es-MX`). Password recovery remains pending on mobile.
 - **Plan enforcement, visibility and UI consistency (2026-12-11)**: plan entitlements are enforced at creation and photo moves (service, work-entry, total-photo, per-product-photo and per-work-photo quotas), Comunidad flyer replacement enforces the 15-day cooldown, CFDI issuing requires the resolved paid plan, and paywalled failures use `FORBIDDEN` with the `UPGRADE_REQUIRED` hint. Business updates persist `hidden_at`/`retained_until` and public child reads reject hidden parents. The header brand returns to the landing, responsive sizes share one config, times render in 12-hour format with shared weekly-hours grouping, and shared defaults/dead code were consolidated.
 - **Assistant product labels (2026-12-14)**: matching terms stay separate from the visible product label. Product queries retain their folded surface words in `displayTerms`, so Spanish and English directory and product replies render "hot cakes" or "hotcakes" instead of truncated canonical stems, while matching, typo tolerance and joined/split forms keep their behavior. Task plan in `odd/tasks/assistant-fuzzy-search.md` (T2).
 - **Assistant fuzzy rules (2026-12-14)**: conservative four-character fuzzy matching, bidirectional joined/split product-name matching, language-aware Spanish/English plural variants and phonetic folding, and versioned locale resources for stopwords, intent patterns and chat variants. Task plan in `odd/tasks/assistant-fuzzy-search.md` (T3).
@@ -460,20 +461,27 @@ work belongs on a feature branch.
 Auth uses the dev Supabase project: `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
 `SUPABASE_SECRET_KEY` and `SUPABASE_JWKS_URL` come from Infisical `dev`, and an
 authenticated request provisions its account into the local D1. Web
-email/password sign-in, signup and six-digit email verification are wired
-through `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, keep
-the session alive with Supabase auth state updates and send the access token as
-`Authorization: Bearer` to API calls. Password recovery, social login and
-native session wiring are not wired yet.
+email/password sign-in, signup, six-digit email verification and password
+recovery are wired through `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_ANON_KEY`, keep the session alive with Supabase auth
+state updates and send the access token as `Authorization: Bearer` to API
+calls. Social login and native session wiring are not wired yet.
 
-Supabase project setup for the web six-digit verification flow: enable email
-confirmation with six-digit OTPs and a 600-second expiry, enable the Send Email
+Supabase project setup for the web six-digit verification and recovery flow:
+enable email confirmation with six-digit OTPs and a 600-second expiry (the OTP
+length and expiry apply to signup and recovery codes), enable the Send Email
 Hook in Authentication Hooks pointing at
 `<API origin>/webhooks/supabase/send-email`, and store the dashboard signing
 secret (`v1,whsec_...`) as `SUPABASE_SEND_EMAIL_HOOK_SECRET` in Infisical and as
-an API Worker secret. The hook renders the branded OTP template in the signup
-locale and sends through Resend, replacing the Supabase SMTP template for signup
-delivery.
+an API Worker secret. The hook handles the `signup` and `recovery` actions,
+renders the branded `verify-email-otp` or `recovery-otp` template in the user
+locale (`user_metadata.locale`, falling back to `es-MX`) and sends through
+Resend, replacing the Supabase SMTP templates for both flows; the Supabase
+`Recovery` template can remain at its default. Resend still uses
+`RESEND_FROM=onboarding@resend.dev`, which only delivers to the Resend account
+owner's address until a sending domain is verified: verify the domain in Resend
+and point `RESEND_FROM` at an address on it before expecting recovery or signup
+codes to reach arbitrary users.
 
 - `pnpm varlock:load` — resolve and validate the current environment.
 - `pnpm varlock:audit` — check that schema and code references agree.

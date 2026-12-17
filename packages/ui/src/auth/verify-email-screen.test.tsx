@@ -24,6 +24,21 @@ describe("VerifyEmailScreen", () => {
     expect(screen.getByText(en.resendCodeIn("0:45"))).not.toBeNull();
   });
 
+  it("accepts a custom title for other OTP flows", () => {
+    renderWithProviders(
+      <VerifyEmailScreen
+        variant="web"
+        email={email}
+        title={en.recoverPasswordTitle}
+        resendSeconds={45}
+      />,
+    );
+
+    expect(screen.getByText(en.recoverPasswordTitle)).not.toBeNull();
+    expect(screen.queryByText(en.verifyEmailTitle)).toBeNull();
+    expect(screen.getByText(en.codeSentTo(email))).not.toBeNull();
+  });
+
   it("requires a complete code before verifying", () => {
     const onVerify = vi.fn();
     renderWithProviders(<VerifyEmailScreen variant="mobile" email={email} onVerify={onVerify} />);

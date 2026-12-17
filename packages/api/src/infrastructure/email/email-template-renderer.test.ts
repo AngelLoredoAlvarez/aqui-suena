@@ -79,6 +79,20 @@ describe("createEmailTemplateRenderer", () => {
     expect(en.html).toContain("10 minutes");
   });
 
+  it("renders the localized password recovery OTP email with the code", () => {
+    const es = renderer.render("recovery-otp", "es-MX", { token: "123456" });
+    const en = renderer.render("recovery-otp", "en", { token: "123456" });
+
+    expect(es.subject).toBe("Restablece tu contraseña — Aquí Suena");
+    expect(es.html).toContain("123456");
+    expect(es.html).toContain("10 minutos");
+    expect(es.html).toContain("solo funciona una vez");
+    expect(en.subject).toBe("Reset your password — Aquí Suena");
+    expect(en.html).toContain("123456");
+    expect(en.html).toContain("10 minutes");
+    expect(en.html).toContain("works only once");
+  });
+
   it("renders summary rows for receipt templates", () => {
     const email = renderer.render("receipt", "es-MX", baseVars);
 

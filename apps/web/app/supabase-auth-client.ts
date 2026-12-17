@@ -1,5 +1,6 @@
 import type {
   AuthPasswordCredentials,
+  AuthPasswordResetRequestError,
   AuthResendError,
   AuthSessionClient,
   AuthSessionSnapshot,
@@ -7,6 +8,7 @@ import type {
   AuthSignUpCredentials,
   AuthSignUpError,
   AuthSignUpResult,
+  AuthUpdatePasswordError,
   AuthVerifyOtpCredentials,
   AuthVerifyOtpError,
   AuthVerifyOtpResult,
@@ -52,7 +54,7 @@ export type SupabaseAuthLike = {
     verifyOtp(credentials: {
       readonly email: string;
       readonly token: string;
-      readonly type: "email";
+      readonly type: "email" | "recovery";
     }): Promise<{
       readonly data: { readonly session: SupabaseSessionLike };
       readonly error?: unknown;
@@ -61,6 +63,8 @@ export type SupabaseAuthLike = {
       readonly email: string;
       readonly type: "signup";
     }): Promise<{ readonly error?: unknown }>;
+    resetPasswordForEmail(email: string): Promise<{ readonly error?: unknown }>;
+    updateUser(attributes: { readonly password: string }): Promise<{ readonly error?: unknown }>;
     signOut(): Promise<{ readonly error?: unknown }>;
   };
 };
@@ -132,6 +136,30 @@ export function authSignInErrorFromSupabase(error: unknown): AuthSignInError {
   return isRateLimitError(error) ? "too-many-attempts" : "invalid-credentials";
 }
 
+function isWeakPasswordError(error: unknown): boolean {
+  const code = lowerString(errorField(error, "code"));
+  const message = lowerString(errorField(error, "message"));
+
+  return (
+    code.includes("weak_password") ||
+    message.includes("weak password") ||
+    message.includes("weak and easy") ||
+    message.includes("password should be")
+  );
+}
+
+function isInvalidEmailError(error: unknown): boolean {
+  const code = lowerString(errorField(error, "code"));
+  const message = lowerString(errorField(error, "message"));
+
+  return (
+    code.includes("email_address_invalid") ||
+    code.includes("validation_failed") ||
+    message.includes("invalid email") ||
+    message.includes("unable to validate email")
+  );
+}
+
 export function authSignUpErrorFromSupabase(error: unknown): AuthSignUpError {
   if (isRateLimitError(error)) {
     return "too-many-attempts";
@@ -149,21 +177,11 @@ export function authSignUpErrorFromSupabase(error: unknown): AuthSignUpError {
     return "email-in-use";
   }
 
-  if (
-    code.includes("weak_password") ||
-    message.includes("weak password") ||
-    message.includes("weak and easy") ||
-    message.includes("password should be")
-  ) {
+  if (isWeakPasswordError(error)) {
     return "weak-password";
   }
 
-  if (
-    code.includes("email_address_invalid") ||
-    code.includes("validation_failed") ||
-    message.includes("invalid email") ||
-    message.includes("unable to validate email")
-  ) {
+  if (isInvalidEmailError(error)) {
     return "invalid-email";
   }
 
@@ -183,7 +201,44 @@ export function authResendErrorFromSupabase(error: unknown): AuthResendError {
   return isRateLimitError(error) ? "too-many-attempts" : "unknown";
 }
 
+export function authPasswordResetRequestErrorFromSupabase(
+  error: unknown,
+): AuthPasswordResetRequestError {
+  if (isRateLimitError(error)) {
+    return "too-many-attempts";
+  }
+
+  return isInvalidEmailError(error) ? "invalid-email" : "unknown";
+}
+
+export function authUpdatePasswordErrorFromSupabase(error: unknown): AuthUpdatePasswordError {
+  return isWeakPasswordError(error) ? "weak-password" : "unknown";
+}
+
 export function createSupabaseAuthSessionClient(supabase: SupabaseAuthLike): AuthSessionClient {
+  const verifyOtpWithType = async (
+    type: "email" | "recovery",
+    credentials: AuthVerifyOtpCredentials,
+  ): Promise<AuthVerifyOtpResult> => {
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: credentials.email,
+      token: credentials.token,
+      type,
+    });
+
+    if (error !== null && error !== undefined) {
+      return { status: "error", error: authVerifyOtpErrorFromSupabase(error) };
+    }
+
+    const session = authSessionSnapshotFromSupabase(data.session);
+
+    if (session.status !== "authenticated") {
+      return { status: "error", error: "invalid-code" };
+    }
+
+    return { status: "verified", session };
+  };
+
   return {
     async getSession(): Promise<AuthSessionSnapshot> {
       const { data, error } = await supabase.auth.getSession();
@@ -241,23 +296,7 @@ export function createSupabaseAuthSessionClient(supabase: SupabaseAuthLike): Aut
     },
 
     async verifyOtp(credentials: AuthVerifyOtpCredentials): Promise<AuthVerifyOtpResult> {
-      const { data, error } = await supabase.auth.verifyOtp({
-        email: credentials.email,
-        token: credentials.token,
-        type: "email",
-      });
-
-      if (error !== null && error !== undefined) {
-        return { status: "error", error: authVerifyOtpErrorFromSupabase(error) };
-      }
-
-      const session = authSessionSnapshotFromSupabase(data.session);
-
-      if (session.status !== "authenticated") {
-        return { status: "error", error: "invalid-code" };
-      }
-
-      return { status: "verified", session };
+      return verifyOtpWithType("email", credentials);
     },
 
     async resend(email: string): Promise<AuthResendError | null> {
@@ -271,6 +310,30 @@ export function createSupabaseAuthSessionClient(supabase: SupabaseAuthLike): Aut
       }
 
       return authResendErrorFromSupabase(error);
+    },
+
+    async requestPasswordReset(email: string): Promise<AuthPasswordResetRequestError | null> {
+      const { error } = await supabase.auth.resetPasswordForEmail(email);
+
+      if (error === null || error === undefined) {
+        return null;
+      }
+
+      return authPasswordResetRequestErrorFromSupabase(error);
+    },
+
+    async verifyRecoveryOtp(credentials: AuthVerifyOtpCredentials): Promise<AuthVerifyOtpResult> {
+      return verifyOtpWithType("recovery", credentials);
+    },
+
+    async updatePassword(password: string): Promise<AuthUpdatePasswordError | null> {
+      const { error } = await supabase.auth.updateUser({ password });
+
+      if (error === null || error === undefined) {
+        return null;
+      }
+
+      return authUpdatePasswordErrorFromSupabase(error);
     },
 
     async signOut(): Promise<void> {

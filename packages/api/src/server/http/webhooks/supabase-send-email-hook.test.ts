@@ -146,8 +146,40 @@ describe("handleSupabaseSendEmailHook", () => {
     },
   );
 
+  it("sends the localized branded password recovery OTP email", async () => {
+    const body = payload({ action: "recovery", locale: "en", token: "654321" });
+    const { sent, deps, headers } = setup(body);
+
+    const result = await handleSupabaseSendEmailHook(body, headers, deps);
+
+    expect(result).toEqual({ status: 200, body: {} });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.to).toBe("hola@example.com");
+    expect(sent[0]?.subject).toBe("Reset your password — Aquí Suena");
+    expect(sent[0]?.html).toContain("654321");
+    expect(sent[0]?.html).toContain("10 minutes");
+    expect(sent[0]?.html).toContain("works only once");
+    expect(sent[0]?.html).toContain("Aquí Suena");
+    expect(sent[0]?.html).not.toContain("{{ .Token }}");
+  });
+
+  it("sends recovery email in Spanish by default when the user locale is missing or unknown", async () => {
+    for (const locale of [undefined, "fr", "es"]) {
+      const body = payload({ action: "recovery", locale, token: "123456" });
+      const { sent, deps, headers } = setup(body);
+
+      const result = await handleSupabaseSendEmailHook(body, headers, deps);
+
+      expect(result.status).toBe(200);
+      expect(sent[0]?.subject).toBe("Restablece tu contraseña — Aquí Suena");
+      expect(sent[0]?.html).toContain("10 minutos");
+      expect(sent[0]?.html).toContain("solo funciona una vez");
+      expect(sent[0]?.html).toContain("123456");
+    }
+  });
+
   it("rejects unsupported email actions without sending", async () => {
-    const body = payload({ action: "recovery" });
+    const body = payload({ action: "invite" });
     const { sent, deps, headers } = setup(body);
 
     const result = await handleSupabaseSendEmailHook(body, headers, deps);
@@ -160,24 +192,26 @@ describe("handleSupabaseSendEmailHook", () => {
   });
 
   it("returns a generic failure and logs when delivery fails", async () => {
-    const body = payload();
+    for (const action of ["signup", "recovery"]) {
+      const body = payload({ action });
 
-    const { errors, deps, headers } = setup(body, {
-      sender: {
-        async send() {
-          throw new Error("Resend API error 500: internal details");
+      const { errors, deps, headers } = setup(body, {
+        sender: {
+          async send() {
+            throw new Error("Resend API error 500: internal details");
+          },
         },
-      },
-    });
+      });
 
-    const result = await handleSupabaseSendEmailHook(body, headers, deps);
+      const result = await handleSupabaseSendEmailHook(body, headers, deps);
 
-    expect(result).toEqual({
-      status: 500,
-      body: { error: { http_code: 500, message: "Email delivery failed" } },
-    });
-    expect(errors).toHaveLength(1);
-    expect(errors[0]).toContain("Resend API error 500");
+      expect(result).toEqual({
+        status: 500,
+        body: { error: { http_code: 500, message: "Email delivery failed" } },
+      });
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain("Resend API error 500");
+    }
   });
 });
 
@@ -199,24 +233,26 @@ describe("createSupabaseSendEmailHookHandler", () => {
   });
 
   it("forwards signed requests and returns an empty JSON body", async () => {
-    const body = payload({ locale: "en" });
-    const { sent, deps } = setup(body);
-    const app = new Hono();
-    app.post("/hook", createSupabaseSendEmailHookHandler(deps));
+    for (const action of ["signup", "recovery"]) {
+      const body = payload({ action, locale: "en" });
+      const { sent, deps } = setup(body);
+      const app = new Hono();
+      app.post("/hook", createSupabaseSendEmailHookHandler(deps));
 
-    const response = await app.request("https://api.test/hook", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "webhook-id": WEBHOOK_ID,
-        "webhook-timestamp": TIMESTAMP,
-        "webhook-signature": sign(body),
-      },
-      body,
-    });
+      const response = await app.request("https://api.test/hook", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "webhook-id": WEBHOOK_ID,
+          "webhook-timestamp": TIMESTAMP,
+          "webhook-signature": sign(body),
+        },
+        body,
+      });
 
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({});
-    expect(sent).toHaveLength(1);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({});
+      expect(sent).toHaveLength(1);
+    }
   });
 });

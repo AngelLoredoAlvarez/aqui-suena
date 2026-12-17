@@ -9,8 +9,10 @@ The runtime lives in `packages/api/src/infrastructure/email/`.
 ## Design artifacts (this folder)
 
 - `SPEC.md` — the visual specification in words (tokens, spacing, hierarchy).
-- `TEMPLATES.md` — the single source for the contract of the 12 templates:
-  subject, preheader, CTA, secondary link and variables.
+- `TEMPLATES.md` — the single source for the contract of the 14 templates
+  (12 notification templates plus the `verify-email-otp` and `recovery-otp`
+  Supabase Auth hook templates): subject, preheader, CTA, secondary link and
+  variables.
 - `email-<n>-<slug>.{es-MX,en}.html` — pre-rendered output with sample data (20 files;
   template 12 has no pre-rendered reference).
 - `logo-aqui-suena-noche.svg` — app logo for dark backgrounds.

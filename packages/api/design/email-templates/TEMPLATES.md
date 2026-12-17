@@ -14,6 +14,8 @@
 | 10  | cancellation           | Tu cancelación ha sido confirmada           | Your cancellation has been confirmed     | Ver mi suscripción -> billingUrl        | Ver planes -> billingUrl    | activeUntil, planName, billingUrl, appUrl, supportEmail                                     |
 | 11  | cancellation-immediate | Tu cancelación ha sido confirmada           | Your cancellation has been confirmed     | Ver mi suscripción -> billingUrl        | Ver planes -> billingUrl    | planName, billingUrl, appUrl, supportEmail                                                  |
 | 12  | payment-pending        | Completa tu pago — Aquí Suena               | Complete your payment — Aquí Suena       | Continuar con el pago -> actionUrl      | -                           | actionUrl, amount, expiresAt, method, planName, reference, billingUrl, appUrl, supportEmail |
+| 13  | verify-email-otp       | Verifica tu correo electrónico              | Verify your email address                | - (6-digit code block)                  | -                           | token, appUrl, billingUrl, supportEmail                                                     |
+| 14  | recovery-otp           | Restablece tu contraseña — Aquí Suena       | Reset your password — Aquí Suena         | - (6-digit code block)                  | -                           | token, appUrl, billingUrl, supportEmail                                                     |
 
 ## Implementation status
 

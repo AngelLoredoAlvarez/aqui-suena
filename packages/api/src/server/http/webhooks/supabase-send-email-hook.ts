@@ -33,9 +33,12 @@ export type SupabaseSendEmailHookResult = {
   readonly body: SupabaseSendEmailHookBody;
 };
 
+type SupportedEmailAction = "signup" | "recovery";
+
 type ParsedPayload =
   | {
       readonly kind: "ok";
+      readonly action: SupportedEmailAction;
       readonly to: string;
       readonly token: string;
       readonly locale: EmailLocale;
@@ -98,12 +101,15 @@ function parsePayload(rawBody: string): ParsedPayload {
     return { kind: "invalid" };
   }
 
-  if (action.toLowerCase() !== "signup") {
+  const normalizedAction = action.toLowerCase();
+
+  if (normalizedAction !== "signup" && normalizedAction !== "recovery") {
     return { kind: "unsupported", action };
   }
 
   return {
     kind: "ok",
+    action: normalizedAction,
     to,
     token,
     locale: localeFromMetadata(objectValue(user.user_metadata)),
@@ -147,7 +153,10 @@ export async function handleSupabaseSendEmailHook(
   }
 
   try {
-    const rendered = deps.renderer.render("verify-email-otp", payload.locale, {
+    const templateId =
+      payload.action === "signup" ? ("verify-email-otp" as const) : ("recovery-otp" as const);
+
+    const rendered = deps.renderer.render(templateId, payload.locale, {
       token: payload.token,
     });
 
