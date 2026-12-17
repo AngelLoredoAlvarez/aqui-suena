@@ -169,6 +169,8 @@ vi.mock("react-native-svg", () => {
   };
 });
 
+vi.mock("react-native-url-polyfill/auto", () => ({}));
+
 vi.mock("@react-native-async-storage/async-storage", () => ({
   default: {
     getItem: () => Promise.resolve(null),

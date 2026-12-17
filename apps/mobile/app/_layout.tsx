@@ -1,4 +1,5 @@
 import { MobileAppHeader } from "@aqui-suena/mobile/components/app-header";
+import { createMobileAuthSessionClient } from "@aqui-suena/mobile/lib/supabase-auth-client";
 import {
   type AsyncLocaleStore,
   detectNativeLocale,
@@ -9,6 +10,7 @@ import {
   savePersistedLocaleAsync,
   UiProvider,
 } from "@aqui-suena/ui";
+import { type AuthSessionClient, AuthSessionProvider } from "@aqui-suena/ui/auth";
 import {
   loadPersistedThemeAsync,
   savePersistedThemeAsync,
@@ -50,6 +52,7 @@ export default function RootLayout() {
 
   const [locale, setLocale] = useState<SupportedLocale>(initialNativeLocale);
   const [theme, setTheme] = useState<ThemePreference>("noche");
+  const [authClient] = useState<AuthSessionClient | null>(() => createMobileAuthSessionClient());
 
   useEffect(() => {
     if (!fontsLoaded) {
@@ -112,7 +115,9 @@ export default function RootLayout() {
       <UiProvider queryClient={queryClient} theme={theme} onThemeChange={handleThemeChange}>
         <LocaleProvider locale={locale} onChange={handleChange}>
           <PlaybackProvider>
-            <ThemedShell />
+            <AuthSessionProvider client={authClient}>
+              <ThemedShell />
+            </AuthSessionProvider>
           </PlaybackProvider>
         </LocaleProvider>
       </UiProvider>
