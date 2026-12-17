@@ -12,7 +12,7 @@ describe("account router", () => {
 
     await expect(caller.delete()).resolves.toEqual({ deleted: true });
 
-    expect(execute).toHaveBeenCalledWith("acc-1");
+    expect(execute).toHaveBeenCalledWith("acc-1", "u1");
   });
 
   it("refuses when no deletion path is configured", async () => {

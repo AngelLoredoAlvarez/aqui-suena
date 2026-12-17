@@ -1,4 +1,5 @@
 import type { PaymentCustomerDeleter } from "@aqui-suena/api/domain/accounts/payment-customer-deleter";
+import type { UserDirectory } from "@aqui-suena/api/domain/accounts/user-directory";
 import type { SubscriptionNotifier } from "@aqui-suena/api/domain/billing/subscriptions/ports/subscription-notifier";
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
@@ -16,8 +17,10 @@ import type {
 } from "@aqui-suena/api/domain/support/moderation/support-moderation";
 import type { ContentReportRepository } from "@aqui-suena/api/domain/support/reports/content-report";
 import { SubmitContentReport } from "@aqui-suena/api/domain/support/reports/use-cases/submit-content-report";
+import { SupabaseUserDirectory } from "@aqui-suena/api/infrastructure/accounts/supabase-user-directory";
 import { InMemoryStationRepository } from "@aqui-suena/api/infrastructure/memory/radio/in-memory-station-repository";
 import { InMemoryContentReports } from "@aqui-suena/api/infrastructure/memory/support/in-memory-content-reports";
+import { createSupabaseAdminClient } from "@aqui-suena/api/server/auth/supabase";
 import type { BackgroundTasks } from "@aqui-suena/api/server/background";
 import { createDeleteAccount } from "@aqui-suena/api/server/composition/accounts";
 import { defaultPlanRepository } from "@aqui-suena/api/server/composition/plans";
@@ -76,6 +79,7 @@ export interface AppOptions {
   supportConversations?: SupportConversationRepository;
   backgroundTasks?: BackgroundTasks;
   paymentCustomerDeleter?: PaymentCustomerDeleter;
+  userDirectory?: UserDirectory;
   subscriptionNotifier?: SubscriptionNotifier;
   logger?: RequestLogger;
   logRequests?: boolean;
@@ -136,6 +140,13 @@ export function createApp(options: AppOptions): Hono {
   );
 
   const supabase = createSupabaseFromEnv(options.supabaseUrl, options.supabaseAnonKey);
+
+  const userDirectory =
+    options.userDirectory ??
+    (() => {
+      const admin = createSupabaseAdminClient(options.supabaseUrl, options.supabaseSecretKey);
+      return admin === null ? undefined : new SupabaseUserDirectory(admin);
+    })();
 
   const app = new Hono();
 
@@ -216,7 +227,8 @@ export function createApp(options: AppOptions): Hono {
     "/trpc/*",
     trpcServer({
       router: appRouter,
-      createContext: ({ req }) => createContext(req, supabase, directoryRepositories.account),
+      createContext: ({ req }) =>
+        createContext(req, supabase, directoryRepositories.account, userDirectory),
     }),
   );
 

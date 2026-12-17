@@ -243,7 +243,11 @@ function setup() {
     },
   };
 
-  const users: UserDirectory = { deleteUser: async () => undefined };
+  const users: UserDirectory = {
+    deleteUser: async () => undefined,
+    userExists: async () => false,
+    bindAccount: async () => undefined,
+  };
 
   const accounts = new D1AccountRepository(db);
 
@@ -262,7 +266,7 @@ describe("account deletion against real SQLite", () => {
   it("purges what is personal, keeps what the law requires, and frees the email", async () => {
     const { database, deleteAccount, deletedObjects } = setup();
 
-    await deleteAccount.execute("acc-1");
+    await deleteAccount.execute("acc-1", "acc-1");
 
     expect(count(database, "businesses")).toBe(0);
     expect(count(database, "products")).toBe(0);
@@ -298,7 +302,7 @@ describe("account deletion against real SQLite", () => {
   it("lets the freed email provision a brand-new account", async () => {
     const { database, accounts, deleteAccount } = setup();
 
-    await deleteAccount.execute("acc-1");
+    await deleteAccount.execute("acc-1", "acc-1");
 
     await accounts.ensure("acc-new", "owner@example.com");
 

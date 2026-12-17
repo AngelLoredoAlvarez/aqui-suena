@@ -40,7 +40,7 @@ function accountMediaPrefixes(accountId: string): string[] {
 export class DeleteAccount {
   constructor(private readonly deps: DeleteAccountDependencies) {}
 
-  async execute(accountId: string): Promise<void> {
+  async execute(accountId: string, userId: string): Promise<void> {
     const account = await this.deps.accounts.getById(accountId);
 
     if (account === null) {
@@ -51,7 +51,7 @@ export class DeleteAccount {
       return;
     }
 
-    await this.deps.users.deleteUser(accountId);
+    await this.deps.users.deleteUser(userId);
     await this.purgeMedia(accountId);
     await this.deps.businesses.deleteByAccount(accountId);
     await this.deps.supportConversations?.deleteForAccount(accountId);
