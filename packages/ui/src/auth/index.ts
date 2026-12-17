@@ -32,6 +32,7 @@ export { ResetPasswordScreen } from "@aqui-suena/ui/auth/reset-password-screen";
 export {
   authEmailPath,
   authPostForgotPasswordPath,
+  authPostOAuthPath,
   authPostPasswordUpdatePath,
   authPostRegisterPath,
   authPostVerifyPath,
@@ -51,6 +52,7 @@ export {
 } from "@aqui-suena/ui/auth/rules/auth-validation";
 export { SocialAuthButtons } from "@aqui-suena/ui/auth/social-auth-buttons";
 export {
+  authOAuthErrorFromSupabase,
   authPasswordResetRequestErrorFromSupabase,
   authResendErrorFromSupabase,
   authSessionSnapshotFromSupabase,
@@ -60,9 +62,17 @@ export {
   authVerifyOtpErrorFromSupabase,
   createSupabaseAuthSessionClient,
   type SupabaseAuthLike,
+  type SupabaseAuthSessionClientOptions,
+  type SupabaseOAuthCallback,
+  type SupabaseOAuthOpenSession,
+  type SupabaseOAuthOptions,
+  type SupabaseOAuthSessionResult,
   type SupabaseSessionLike,
+  supabaseOAuthCallbackFromUrl,
 } from "@aqui-suena/ui/auth/supabase-auth-client";
 export type {
+  AuthOAuthError,
+  AuthOAuthProvider,
   AuthPasswordCredentials,
   AuthPasswordResetRequestError,
   AuthResendError,

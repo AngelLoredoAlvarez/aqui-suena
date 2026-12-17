@@ -1,4 +1,6 @@
 import type {
+  AuthOAuthError,
+  AuthOAuthProvider,
   AuthPasswordCredentials,
   AuthPasswordResetRequestError,
   AuthResendError,
@@ -38,6 +40,20 @@ export type SupabaseAuthLike = {
       readonly email: string;
       readonly password: string;
     }): Promise<{ readonly error?: unknown }>;
+    signInWithOAuth(credentials: {
+      readonly provider: AuthOAuthProvider;
+      readonly options?: {
+        readonly redirectTo?: string;
+        readonly skipBrowserRedirect?: boolean;
+      };
+    }): Promise<{
+      readonly data?: { readonly url?: string | null } | null;
+      readonly error?: unknown;
+    }>;
+    exchangeCodeForSession(authCode: string): Promise<{
+      readonly data?: { readonly session?: SupabaseSessionLike } | null;
+      readonly error?: unknown;
+    }>;
     signUp(credentials: {
       readonly email: string;
       readonly password: string;
@@ -62,6 +78,30 @@ export type SupabaseAuthLike = {
     updateUser(attributes: { readonly password: string }): Promise<{ readonly error?: unknown }>;
     signOut(): Promise<{ readonly error?: unknown }>;
   };
+};
+
+export type SupabaseOAuthSessionResult = {
+  readonly type: string;
+  readonly url?: string | null;
+};
+
+export type SupabaseOAuthOpenSession = (
+  authUrl: string,
+  redirectTo: string,
+) => Promise<SupabaseOAuthSessionResult>;
+
+export type SupabaseOAuthOptions = {
+  readonly redirectTo: string;
+  readonly openAuthSessionAsync?: SupabaseOAuthOpenSession;
+};
+
+export type SupabaseAuthSessionClientOptions = {
+  readonly oauth?: SupabaseOAuthOptions;
+};
+
+export type SupabaseOAuthCallback = {
+  readonly code: string | null;
+  readonly error: AuthOAuthError | null;
 };
 
 const UNAUTHENTICATED_SESSION: AuthSessionSnapshot = {
@@ -116,6 +156,61 @@ function isRateLimitError(error: unknown): boolean {
 
 export function authSignInErrorFromSupabase(error: unknown): AuthSignInError {
   return isRateLimitError(error) ? "too-many-attempts" : "invalid-credentials";
+}
+
+export function authOAuthErrorFromSupabase(error: unknown): AuthOAuthError {
+  return isRateLimitError(error) ? "too-many-attempts" : "unknown";
+}
+
+function parseCallbackParams(url: string): { query: URLSearchParams; hash: URLSearchParams } {
+  let queryString = "";
+  let hashString = "";
+
+  try {
+    const parsed = new URL(url);
+    queryString = parsed.search;
+    hashString = parsed.hash;
+  } catch {
+    const hashIndex = url.indexOf("#");
+    const beforeHash = hashIndex >= 0 ? url.slice(0, hashIndex) : url;
+    const queryIndex = beforeHash.indexOf("?");
+    queryString = queryIndex >= 0 ? beforeHash.slice(queryIndex) : "";
+    hashString = hashIndex >= 0 ? url.slice(hashIndex) : "";
+  }
+
+  return {
+    query: new URLSearchParams(queryString),
+    hash: new URLSearchParams(hashString.startsWith("#") ? hashString.slice(1) : hashString),
+  };
+}
+
+function callbackParam(
+  params: { query: URLSearchParams; hash: URLSearchParams },
+  key: string,
+): string | null {
+  const value = params.query.get(key)?.trim() || params.hash.get(key)?.trim() || "";
+
+  return value.length > 0 ? value : null;
+}
+
+export function supabaseOAuthCallbackFromUrl(url: string): SupabaseOAuthCallback {
+  const params = parseCallbackParams(url);
+  const errorValue = (
+    callbackParam(params, "error_code") ?? callbackParam(params, "error")
+  )?.toLowerCase();
+  let error: AuthOAuthError | null = null;
+
+  if (errorValue !== undefined) {
+    error =
+      errorValue === "access_denied" || errorValue === "cancelled" || errorValue === "canceled"
+        ? "cancelled"
+        : "unknown";
+  }
+
+  return {
+    code: callbackParam(params, "code"),
+    error,
+  };
 }
 
 function isWeakPasswordError(error: unknown): boolean {
@@ -197,7 +292,10 @@ export function authUpdatePasswordErrorFromSupabase(error: unknown): AuthUpdateP
   return isWeakPasswordError(error) ? "weak-password" : "unknown";
 }
 
-export function createSupabaseAuthSessionClient(supabase: SupabaseAuthLike): AuthSessionClient {
+export function createSupabaseAuthSessionClient(
+  supabase: SupabaseAuthLike,
+  options: SupabaseAuthSessionClientOptions = {},
+): AuthSessionClient {
   const verifyOtpWithType = async (
     type: "email" | "recovery",
     credentials: AuthVerifyOtpCredentials,
@@ -219,6 +317,28 @@ export function createSupabaseAuthSessionClient(supabase: SupabaseAuthLike): Aut
     }
 
     return { status: "verified", session };
+  };
+
+  const completeNativeOAuth = async (callbackUrl: string): Promise<AuthOAuthError | null> => {
+    const callback = supabaseOAuthCallbackFromUrl(callbackUrl);
+
+    if (callback.error !== null) {
+      return callback.error;
+    }
+
+    if (callback.code === null) {
+      return "unknown";
+    }
+
+    const { data, error } = await supabase.auth.exchangeCodeForSession(callback.code);
+
+    if (error !== null && error !== undefined) {
+      return authOAuthErrorFromSupabase(error);
+    }
+
+    const session = authSessionSnapshotFromSupabase(data?.session);
+
+    return session.status === "authenticated" ? null : "unknown";
   };
 
   return {
@@ -253,6 +373,70 @@ export function createSupabaseAuthSessionClient(supabase: SupabaseAuthLike): Aut
       }
 
       return authSignInErrorFromSupabase(error);
+    },
+
+    async signInWithOAuth(provider: AuthOAuthProvider): Promise<AuthOAuthError | null> {
+      const oauth = options.oauth;
+      const redirectTo = oauth?.redirectTo.trim() ?? "";
+
+      try {
+        if (oauth?.openAuthSessionAsync !== undefined) {
+          if (redirectTo.length === 0) {
+            return "unknown";
+          }
+
+          const { data, error } = await supabase.auth.signInWithOAuth({
+            provider,
+            options: {
+              redirectTo,
+              skipBrowserRedirect: true,
+            },
+          });
+
+          if (error !== null && error !== undefined) {
+            return authOAuthErrorFromSupabase(error);
+          }
+
+          const authUrl = data?.url?.trim() ?? "";
+
+          if (authUrl.length === 0) {
+            return "unknown";
+          }
+
+          const result = await oauth.openAuthSessionAsync(authUrl, redirectTo);
+
+          if (result.type === "cancel" || result.type === "dismiss") {
+            return "cancelled";
+          }
+
+          if (result.type !== "success") {
+            return "unknown";
+          }
+
+          const callbackUrl = result.url?.trim() ?? "";
+
+          if (callbackUrl.length === 0) {
+            return "unknown";
+          }
+
+          return await completeNativeOAuth(callbackUrl);
+        }
+
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider,
+          ...(redirectTo.length === 0 ? {} : { options: { redirectTo } }),
+        });
+
+        if (error !== null && error !== undefined) {
+          return authOAuthErrorFromSupabase(error);
+        }
+
+        const authUrl = data?.url?.trim() ?? "";
+
+        return authUrl.length === 0 ? "unknown" : null;
+      } catch {
+        return "unknown";
+      }
     },
 
     async signUp(credentials: AuthSignUpCredentials): Promise<AuthSignUpResult> {

@@ -2,6 +2,7 @@
 
 import { AuthSessionProvider, useAuthSession } from "@aqui-suena/ui/auth/auth-session";
 import type {
+  AuthOAuthError,
   AuthSessionClient,
   AuthSessionSnapshot,
   AuthSignUpResult,
@@ -39,6 +40,7 @@ type MockAuthSessionClient = AuthSessionClient & {
   getSession: ReturnType<typeof vi.fn>;
   onAuthStateChange: ReturnType<typeof vi.fn>;
   signInWithPassword: ReturnType<typeof vi.fn>;
+  signInWithOAuth: ReturnType<typeof vi.fn>;
   signOut: ReturnType<typeof vi.fn>;
   signUp: ReturnType<typeof vi.fn>;
   verifyOtp: ReturnType<typeof vi.fn>;
@@ -53,6 +55,7 @@ function makeClient(overrides: Partial<AuthSessionClient> = {}): MockAuthSession
     getSession: vi.fn().mockResolvedValue(UNAUTHENTICATED),
     onAuthStateChange: vi.fn(() => vi.fn()),
     signInWithPassword: vi.fn().mockResolvedValue(null),
+    signInWithOAuth: vi.fn().mockResolvedValue(null),
     signOut: vi.fn().mockResolvedValue(undefined),
     signUp: vi.fn().mockResolvedValue({ status: "verification-required" }),
     verifyOtp: vi.fn().mockResolvedValue({ status: "error", error: "invalid-code" }),
@@ -173,6 +176,91 @@ describe("AuthSessionProvider", () => {
     expect(result.current.status).toBe("authenticated");
     expect(result.current.accessToken).toBe("token-after-login");
     expect(result.current.error).toBeNull();
+  });
+
+  it("signs in with OAuth, tracks the loading provider and applies the session", async () => {
+    let resolveOAuth: ((failure: AuthOAuthError | null) => void) | null = null;
+
+    const signedIn = authenticated("token-after-oauth");
+
+    const client = makeClient({
+      getSession: vi.fn().mockResolvedValueOnce(UNAUTHENTICATED).mockResolvedValueOnce(signedIn),
+      signInWithOAuth: vi.fn(
+        () =>
+          new Promise<AuthOAuthError | null>((resolve) => {
+            resolveOAuth = resolve;
+          }),
+      ),
+    });
+
+    const { result } = renderHook(() => useAuthSession(), {
+      wrapper: wrapperFor(client),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("unauthenticated"));
+
+    let pending: Promise<AuthOAuthError | null>;
+
+    act(() => {
+      pending = result.current.signInWithOAuth("google");
+    });
+
+    expect(result.current.oauthSigningIn).toBe("google");
+    expect(result.current.oauthError).toBeNull();
+    expect(client.signInWithOAuth).toHaveBeenCalledWith("google");
+
+    await act(async () => {
+      resolveOAuth?.(null);
+      await pending;
+    });
+
+    expect(result.current.oauthSigningIn).toBeNull();
+    expect(result.current.oauthError).toBeNull();
+    expect(result.current.status).toBe("authenticated");
+    expect(result.current.accessToken).toBe("token-after-oauth");
+    expect(setApiAccessToken).toHaveBeenCalledWith("token-after-oauth");
+  });
+
+  it("exposes typed OAuth errors and maps unexpected failures to unknown", async () => {
+    const client = makeClient({
+      signInWithOAuth: vi
+        .fn()
+        .mockResolvedValueOnce("cancelled")
+        .mockResolvedValueOnce("too-many-attempts")
+        .mockRejectedValueOnce(new Error("network down")),
+    });
+
+    const { result } = renderHook(() => useAuthSession(), {
+      wrapper: wrapperFor(client),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("unauthenticated"));
+
+    let failure: AuthOAuthError | null = null;
+
+    await act(async () => {
+      failure = await result.current.signInWithOAuth("google");
+    });
+
+    expect(failure).toBe("cancelled");
+    expect(result.current.oauthError).toBe("cancelled");
+    expect(result.current.oauthSigningIn).toBeNull();
+
+    await act(async () => {
+      failure = await result.current.signInWithOAuth("facebook");
+    });
+
+    expect(failure).toBe("too-many-attempts");
+    expect(result.current.oauthError).toBe("too-many-attempts");
+    expect(result.current.oauthSigningIn).toBeNull();
+
+    await act(async () => {
+      failure = await result.current.signInWithOAuth("google");
+    });
+
+    expect(failure).toBe("unknown");
+    expect(result.current.oauthError).toBe("unknown");
+    expect(result.current.oauthSigningIn).toBeNull();
   });
 
   it("exposes login errors and clears them on request", async () => {
@@ -714,6 +802,16 @@ describe("AuthSessionProvider", () => {
       });
       await result.current.signOut();
     });
+
+    let oauthFailure: AuthOAuthError | null = null;
+
+    await act(async () => {
+      oauthFailure = await result.current.signInWithOAuth("google");
+    });
+
+    expect(oauthFailure).toBe("unknown");
+    expect(result.current.oauthError).toBe("unknown");
+    expect(result.current.oauthSigningIn).toBeNull();
 
     expect(failure).toBe("invalid-credentials");
     expect(result.current.error).toBe("invalid-credentials");
