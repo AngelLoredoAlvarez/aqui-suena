@@ -6,6 +6,7 @@ import type {
   AuthSessionSnapshot,
   AuthSessionUser,
   AuthSignInError,
+  AuthSignUpCredentials,
   AuthSignUpError,
   AuthSignUpResult,
   AuthVerifyOtpCredentials,
@@ -45,7 +46,7 @@ export type AuthSessionContextValue = {
   ) => Promise<AuthSignInError | null>;
   readonly signingUp: boolean;
   readonly signUpError: AuthSignUpError | null;
-  readonly signUp: (credentials: AuthPasswordCredentials) => Promise<AuthSignUpResult>;
+  readonly signUp: (credentials: AuthSignUpCredentials) => Promise<AuthSignUpResult>;
   readonly verifyingOtp: boolean;
   readonly verifyOtpError: AuthVerifyOtpError | null;
   readonly verifyOtp: (credentials: AuthVerifyOtpCredentials) => Promise<AuthVerifyOtpResult>;
@@ -159,7 +160,7 @@ export function AuthSessionProvider({
   );
 
   const signUp = useCallback(
-    async (credentials: AuthPasswordCredentials): Promise<AuthSignUpResult> => {
+    async (credentials: AuthSignUpCredentials): Promise<AuthSignUpResult> => {
       if (client === null) {
         setSignUpError("unknown");
 

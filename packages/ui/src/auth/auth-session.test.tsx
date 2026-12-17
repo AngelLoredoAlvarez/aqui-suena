@@ -307,6 +307,32 @@ describe("AuthSessionProvider", () => {
     expect(setApiAccessToken).toHaveBeenCalledWith("token-signup");
   });
 
+  it("forwards the signup locale to the client", async () => {
+    const client = makeClient({
+      signUp: vi.fn().mockResolvedValue({ status: "verification-required" }),
+    });
+
+    const { result } = renderHook(() => useAuthSession(), {
+      wrapper: wrapperFor(client),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("unauthenticated"));
+
+    await act(async () => {
+      await result.current.signUp({
+        email: "hola@example.com",
+        password: "secret123",
+        locale: "en",
+      });
+    });
+
+    expect(client.signUp).toHaveBeenCalledWith({
+      email: "hola@example.com",
+      password: "secret123",
+      locale: "en",
+    });
+  });
+
   it("exposes sign-up errors and maps unexpected failures to unknown", async () => {
     const client = makeClient({
       signUp: vi

@@ -35,6 +35,12 @@ export type AuthPasswordCredentials = {
   readonly password: string;
 };
 
+export type AuthSignUpLocale = "es" | "en";
+
+export type AuthSignUpCredentials = AuthPasswordCredentials & {
+  readonly locale?: AuthSignUpLocale;
+};
+
 export type AuthVerifyOtpCredentials = {
   readonly email: string;
   readonly token: string;
@@ -67,7 +73,7 @@ export interface AuthSessionClient {
   getSession(): Promise<AuthSessionSnapshot>;
   onAuthStateChange(listener: (snapshot: AuthSessionSnapshot) => void): () => void;
   signInWithPassword(credentials: AuthPasswordCredentials): Promise<AuthSignInError | null>;
-  signUp(credentials: AuthPasswordCredentials): Promise<AuthSignUpResult>;
+  signUp(credentials: AuthSignUpCredentials): Promise<AuthSignUpResult>;
   verifyOtp(credentials: AuthVerifyOtpCredentials): Promise<AuthVerifyOtpResult>;
   resend(email: string): Promise<AuthResendError | null>;
   signOut(): Promise<void>;
