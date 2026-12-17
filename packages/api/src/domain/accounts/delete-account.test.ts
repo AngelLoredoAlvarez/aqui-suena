@@ -93,6 +93,8 @@ function usersThatDelete(): UserDirectory & { calls: number } {
     deleteUser: async () => {
       directory.calls += 1;
     },
+    userExists: async () => false,
+    bindAccount: async () => undefined,
   };
 
   return directory;
@@ -139,7 +141,7 @@ describe("DeleteAccount", () => {
   it("purges media and businesses and anonymizes the account", async () => {
     const { accounts, businesses, media, deleteAccount } = setup();
 
-    await deleteAccount.execute("acc-1");
+    await deleteAccount.execute("acc-1", "acc-1");
 
     expect(await media.listByOwner({ ownerId: "acc-1", limit: 10, offset: 0 })).toMatchObject({
       items: [],
@@ -167,7 +169,7 @@ describe("DeleteAccount", () => {
       },
     });
 
-    await deleteAccount.execute("acc-1");
+    await deleteAccount.execute("acc-1", "acc-1");
 
     expect(calls).toEqual(["acc-1"]);
   });
@@ -180,7 +182,7 @@ describe("DeleteAccount", () => {
 
     const { deleteAccount } = setup({ storage });
 
-    await deleteAccount.execute("acc-1");
+    await deleteAccount.execute("acc-1", "acc-1");
 
     expect(await storage.list("media/v1/acc-1/")).toEqual([]);
     expect(await storage.list("flyer/acc-1/")).toEqual([]);
@@ -195,7 +197,7 @@ describe("DeleteAccount", () => {
       onMediaPurgeError: (error) => errors.push(error),
     });
 
-    await deleteAccount.execute("acc-1");
+    await deleteAccount.execute("acc-1", "acc-1");
 
     expect(errors).toHaveLength(1);
     expect((await accounts.getById("acc-1"))?.deletedAt).toBeInstanceOf(Date);
@@ -211,7 +213,7 @@ describe("DeleteAccount", () => {
 
     const { accounts, deleteAccount } = setup({ paymentCustomers });
 
-    await deleteAccount.execute("acc-1");
+    await deleteAccount.execute("acc-1", "acc-1");
 
     expect(calls).toEqual(["cus-1"]);
     expect((await accounts.getById("acc-1"))?.savedCard).toBeUndefined();
@@ -230,7 +232,7 @@ describe("DeleteAccount", () => {
       onPaymentCustomerError: (_error, customerId) => errors.push(customerId),
     });
 
-    await deleteAccount.execute("acc-1");
+    await deleteAccount.execute("acc-1", "acc-1");
 
     expect(errors).toEqual(["cus-1"]);
     expect((await accounts.getById("acc-1"))?.deletedAt).toBeInstanceOf(Date);
@@ -241,11 +243,13 @@ describe("DeleteAccount", () => {
       deleteUser: async () => {
         throw new Error("supabase down");
       },
+      userExists: async () => false,
+      bindAccount: async () => undefined,
     };
 
     const { accounts, businesses, media, deleteAccount } = setup({ users });
 
-    await expect(deleteAccount.execute("acc-1")).rejects.toThrow("supabase down");
+    await expect(deleteAccount.execute("acc-1", "acc-1")).rejects.toThrow("supabase down");
 
     expect((await accounts.getById("acc-1"))?.email).toBe("owner@example.com");
     expect((await accounts.getById("acc-1"))?.deletedAt).toBeUndefined();
@@ -258,7 +262,7 @@ describe("DeleteAccount", () => {
   it("keeps the media row when its object cannot be deleted", async () => {
     const { accounts, media, deleteAccount } = setup({ storage: failingStorage() });
 
-    await expect(deleteAccount.execute("acc-1")).rejects.toThrow("R2 down");
+    await expect(deleteAccount.execute("acc-1", "acc-1")).rejects.toThrow("R2 down");
 
     expect(
       (await media.listByOwner({ ownerId: "acc-1", limit: 10, offset: 0 })).items,
@@ -271,11 +275,11 @@ describe("DeleteAccount", () => {
 
     const { accounts, deleteAccount } = setup({ users });
 
-    await deleteAccount.execute("acc-1");
+    await deleteAccount.execute("acc-1", "acc-1");
 
     const firstDeletion = (await accounts.getById("acc-1"))?.deletedAt;
 
-    await deleteAccount.execute("acc-1");
+    await deleteAccount.execute("acc-1", "acc-1");
 
     expect((await accounts.getById("acc-1"))?.deletedAt).toEqual(firstDeletion);
     expect(users.calls).toBe(1);
@@ -284,6 +288,24 @@ describe("DeleteAccount", () => {
   it("throws NotFoundError for an unknown account", async () => {
     const { deleteAccount } = setup();
 
-    await expect(deleteAccount.execute("missing")).rejects.toBeInstanceOf(NotFoundError);
+    await expect(deleteAccount.execute("missing", "missing")).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("deletes the login by its user id, not the resolved account id", async () => {
+    const deleted: string[] = [];
+
+    const users: UserDirectory = {
+      deleteUser: async (userId) => {
+        deleted.push(userId);
+      },
+      userExists: async () => false,
+      bindAccount: async () => undefined,
+    };
+
+    const { deleteAccount } = setup({ users });
+
+    await deleteAccount.execute("acc-1", "login-1");
+
+    expect(deleted).toEqual(["login-1"]);
   });
 });

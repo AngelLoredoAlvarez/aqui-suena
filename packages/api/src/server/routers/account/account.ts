@@ -65,7 +65,7 @@ export function createAccountRouter(deps: AccountRouterDeps) {
         });
       }
 
-      await deleteAccount.execute(ctx.user.accountId);
+      await deleteAccount.execute(ctx.user.accountId, ctx.user.id);
 
       return { deleted: true };
     }),

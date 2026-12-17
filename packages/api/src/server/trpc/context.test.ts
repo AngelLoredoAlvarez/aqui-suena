@@ -1,4 +1,5 @@
 import { AccountEmailConflictError } from "@aqui-suena/api/domain/accounts/account-repository";
+import type { UserDirectory } from "@aqui-suena/api/domain/accounts/user-directory";
 import { InMemoryAccountRepository } from "@aqui-suena/api/infrastructure/memory/accounts/in-memory-account-repository";
 import { createContext } from "@aqui-suena/api/server/trpc/context";
 import { describe, expect, it, vi } from "vitest";
@@ -9,6 +10,16 @@ function supabaseWith(user: unknown): MockSupabase {
   return {
     auth: { getUser: vi.fn().mockResolvedValue({ data: { user }, error: null }) },
   } as unknown as MockSupabase;
+}
+
+function usersWith(options: { exists: boolean }) {
+  const users = {
+    deleteUser: vi.fn().mockResolvedValue(undefined),
+    userExists: vi.fn().mockResolvedValue(options.exists),
+    bindAccount: vi.fn().mockResolvedValue(undefined),
+  };
+
+  return users satisfies UserDirectory;
 }
 
 function rejectingSupabase(): MockSupabase {
@@ -125,6 +136,93 @@ describe("createContext", () => {
     ).rejects.toBeInstanceOf(AccountEmailConflictError);
 
     expect(log).toHaveBeenCalledWith("account provisioning: email already owned");
+
+    log.mockRestore();
+  });
+
+  it("reclaims an orphaned account when the owning login no longer exists", async () => {
+    const accounts = new InMemoryAccountRepository([
+      { id: "acc-old", email: "owner@example.com", planId: "trades", locale: "es-MX" },
+    ]);
+    const users = usersWith({ exists: false });
+    const supabase = supabaseWith({
+      id: "u1",
+      email: "Owner@Example.com",
+      email_confirmed_at: "2026-12-17T00:00:00Z",
+    });
+
+    const ctx = await createContext(requestWith("Bearer good-token"), supabase, accounts, users);
+
+    expect(ctx.user).toEqual({ id: "u1", accountId: "acc-old" });
+    expect(await accounts.getById("acc-old")).toMatchObject({ email: "owner@example.com" });
+    expect(await accounts.getById("u1")).toBeNull();
+    expect(users.bindAccount).toHaveBeenCalledWith("u1", "acc-old");
+  });
+
+  it("keeps the conflict when the owning login still exists", async () => {
+    const accounts = new InMemoryAccountRepository([
+      { id: "acc-old", email: "taken@example.com", planId: "community", locale: "es-MX" },
+    ]);
+    const users = usersWith({ exists: true });
+    const supabase = supabaseWith({
+      id: "u1",
+      email: "taken@example.com",
+      email_confirmed_at: "2026-12-17T00:00:00Z",
+    });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(
+      createContext(requestWith("Bearer good-token"), supabase, accounts, users),
+    ).rejects.toBeInstanceOf(AccountEmailConflictError);
+
+    expect(users.bindAccount).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledWith("account provisioning: email already owned");
+
+    log.mockRestore();
+  });
+
+  it("does not reclaim when the session email is unconfirmed", async () => {
+    const accounts = new InMemoryAccountRepository([
+      { id: "acc-old", email: "taken@example.com", planId: "community", locale: "es-MX" },
+    ]);
+    const users = usersWith({ exists: false });
+    const supabase = supabaseWith({ id: "u1", email: "taken@example.com" });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(
+      createContext(requestWith("Bearer good-token"), supabase, accounts, users),
+    ).rejects.toBeInstanceOf(AccountEmailConflictError);
+
+    expect(users.userExists).not.toHaveBeenCalled();
+    expect(users.bindAccount).not.toHaveBeenCalled();
+
+    log.mockRestore();
+  });
+
+  it("does not reclaim a deleted account tombstone", async () => {
+    const accounts = new InMemoryAccountRepository([
+      {
+        id: "acc-old",
+        email: "taken@example.com",
+        planId: "community",
+        locale: "es-MX",
+        deletedAt: new Date("2026-12-16T00:00:00Z"),
+      },
+    ]);
+    const users = usersWith({ exists: false });
+    const supabase = supabaseWith({
+      id: "u1",
+      email: "taken@example.com",
+      email_confirmed_at: "2026-12-17T00:00:00Z",
+    });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(
+      createContext(requestWith("Bearer good-token"), supabase, accounts, users),
+    ).rejects.toBeInstanceOf(AccountEmailConflictError);
+
+    expect(users.userExists).not.toHaveBeenCalled();
+    expect(users.bindAccount).not.toHaveBeenCalled();
 
     log.mockRestore();
   });

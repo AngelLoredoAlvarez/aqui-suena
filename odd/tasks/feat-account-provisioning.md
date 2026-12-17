@@ -24,7 +24,10 @@ instruction.
 - **S5 — No email, no account.** A session without an email address creates
   nothing and fails with a clear server error naming the cause.
 - **S6 — No adoption.** An email already stored against a different account id
-  is not reassigned: the request fails with a logged error naming both ids.
+  is not reassigned: the request fails with a logged error naming both ids. The
+  live-owner guard is preserved; an orphaned owner whose Supabase login no
+  longer exists is reclaimed under the rules in
+  `odd/tasks/fix-orphaned-account-reclaim.md`.
 - **S7 — Owned writes work immediately.** A brand-new session can create an
   owned resource (the `accounts(id)` foreign key is satisfied) without any
   manual row.
@@ -114,3 +117,8 @@ to move behind that step.
   reported `unreachable` once and `configured` on the next three calls: it costs
   a real R2 read, so a transient network error shows up there, and this slice
   does not touch that path.
+- L9 — Email conflicts now reclaim an orphaned owner when the session email is
+  confirmed, the owner row is not a tombstone, and Supabase confirms the owning
+  login no longer exists; the new login is bound to the existing account id
+  through `app_metadata.account_id`. Live owners keep the conflict guard. See
+  `odd/tasks/fix-orphaned-account-reclaim.md`.

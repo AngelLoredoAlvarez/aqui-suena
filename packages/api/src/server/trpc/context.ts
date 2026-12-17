@@ -2,9 +2,10 @@ import {
   AccountEmailConflictError,
   type AccountRepository,
 } from "@aqui-suena/api/domain/accounts/account-repository";
+import type { UserDirectory } from "@aqui-suena/api/domain/accounts/user-directory";
 import { createSupabaseClient } from "@aqui-suena/api/server/auth/supabase";
 import type { Context } from "@aqui-suena/api/server/trpc/trpc";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 async function hashClientIp(request: Request): Promise<string | undefined> {
   const ip = request.headers.get("cf-connecting-ip");
@@ -18,10 +19,40 @@ async function hashClientIp(request: Request): Promise<string | undefined> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+function hasConfirmedEmail(user: User): boolean {
+  return user.email_confirmed_at != null || user.confirmed_at != null;
+}
+
+async function reclaimOrphanedAccount(
+  conflict: AccountEmailConflictError,
+  sessionUser: User,
+  accounts: AccountRepository,
+  users: UserDirectory | undefined,
+): Promise<string | null> {
+  if (users === undefined || !hasConfirmedEmail(sessionUser)) {
+    return null;
+  }
+
+  const owner = await accounts.getById(conflict.ownerId);
+
+  if (owner === null || owner.deletedAt != null) {
+    return null;
+  }
+
+  if (await users.userExists(conflict.ownerId)) {
+    return null;
+  }
+
+  await users.bindAccount(sessionUser.id, conflict.ownerId);
+
+  return conflict.ownerId;
+}
+
 export async function createContext(
   req: Request,
   supabase: SupabaseClient | null,
   accounts: AccountRepository,
+  users?: UserDirectory,
 ): Promise<Context> {
   const origin = new URL(req.url).origin;
   const clientIpHash = await hashClientIp(req);
@@ -48,17 +79,26 @@ export async function createContext(
     throw new Error(`Account provisioning requires an email address (account ${accountId})`);
   }
 
+  let resolvedAccountId = accountId;
+
   try {
     await accounts.ensure(accountId, email);
   } catch (error) {
     if (error instanceof AccountEmailConflictError) {
-      console.error("account provisioning: email already owned");
-    }
+      const reclaimed = await reclaimOrphanedAccount(error, data.user, accounts, users);
 
-    throw error;
+      if (reclaimed !== null) {
+        resolvedAccountId = reclaimed;
+      } else {
+        console.error("account provisioning: email already owned");
+        throw error;
+      }
+    } else {
+      throw error;
+    }
   }
 
-  return { user: { id: data.user.id, accountId }, origin, clientIpHash };
+  return { user: { id: data.user.id, accountId: resolvedAccountId }, origin, clientIpHash };
 }
 
 export function createSupabaseFromEnv(
