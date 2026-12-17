@@ -7,6 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 
+const menuSession = vi.hoisted(() => ({
+  authenticated: false,
+  signOut: vi.fn(),
+}));
+
 vi.mock("expo-router", () => ({ useRouter: () => router }));
 
 vi.mock("tamagui", () => ({
@@ -15,13 +20,8 @@ vi.mock("tamagui", () => ({
 }));
 
 vi.mock("@aqui-suena/ui/menu", () => ({
-  createMenuAuthActions: ({
-    push,
-    close,
-  }: {
-    push: (path: string) => void;
-    close?: () => void;
-  }) => ({
+  useMenuAuthActions: ({ push, close }: { push: (path: string) => void; close?: () => void }) => ({
+    authenticated: menuSession.authenticated,
     onCreateAccount: () => {
       close?.();
       push("/register");
@@ -30,19 +30,31 @@ vi.mock("@aqui-suena/ui/menu", () => ({
       close?.();
       push("/login");
     },
+    onSignOut: () => {
+      close?.();
+      menuSession.signOut();
+      push("/");
+    },
   }),
   MenuScreen: ({
     onReport,
     onCreateAccount,
     onLogin,
+    onSignOut,
+    authenticated,
   }: {
     onReport: () => void;
     onCreateAccount?: () => void;
     onLogin?: () => void;
+    onSignOut?: () => void;
+    authenticated?: boolean;
   }) =>
     React.createElement(
       "div",
-      null,
+      {
+        "data-testid": "menu-screen",
+        "data-authenticated": String(authenticated ?? false),
+      },
       React.createElement(
         "button",
         { type: "button", "data-testid": "menu-report", onClick: onReport },
@@ -58,6 +70,11 @@ vi.mock("@aqui-suena/ui/menu", () => ({
         { type: "button", "data-testid": "menu-login", onClick: onLogin },
         "login",
       ),
+      React.createElement(
+        "button",
+        { type: "button", "data-testid": "menu-sign-out", onClick: onSignOut },
+        "signout",
+      ),
     ),
 }));
 
@@ -65,6 +82,8 @@ afterEach(cleanup);
 
 beforeEach(() => {
   router.push.mockClear();
+  menuSession.authenticated = false;
+  menuSession.signOut.mockClear();
 });
 
 describe("MenuRoute", () => {
@@ -90,5 +109,17 @@ describe("MenuRoute", () => {
     fireEvent.click(screen.getByTestId("menu-business"));
 
     expect(router.push).toHaveBeenCalledWith("/register");
+  });
+
+  it("renders the signed-in menu and signs out to the landing", () => {
+    menuSession.authenticated = true;
+    render(<MenuRoute />);
+
+    expect(screen.getByTestId("menu-screen").getAttribute("data-authenticated")).toBe("true");
+
+    fireEvent.click(screen.getByTestId("menu-sign-out"));
+
+    expect(menuSession.signOut).toHaveBeenCalledOnce();
+    expect(router.push).toHaveBeenCalledWith("/");
   });
 });

@@ -12,7 +12,13 @@ const router = vi.hoisted(() => ({
   push: vi.fn(),
   canGoBack: vi.fn(),
 }));
+
 const navigation = vi.hoisted(() => ({ pathname: "/" }));
+
+const menuSession = vi.hoisted(() => ({
+  authenticated: false,
+  signOut: vi.fn(),
+}));
 
 vi.mock("expo-router", () => ({
   usePathname: () => navigation.pathname,
@@ -58,13 +64,8 @@ vi.mock("@aqui-suena/ui", () => ({
 }));
 
 vi.mock("@aqui-suena/ui/menu", () => ({
-  createMenuAuthActions: ({
-    push,
-    close,
-  }: {
-    push: (path: string) => void;
-    close?: () => void;
-  }) => ({
+  useMenuAuthActions: ({ push, close }: { push: (path: string) => void; close?: () => void }) => ({
+    authenticated: menuSession.authenticated,
     onCreateAccount: () => {
       close?.();
       push("/register");
@@ -73,25 +74,38 @@ vi.mock("@aqui-suena/ui/menu", () => ({
       close?.();
       push("/login");
     },
+    onSignOut: () => {
+      close?.();
+      menuSession.signOut();
+      push("/");
+    },
   }),
   MenuDialog: ({
     onClose,
     onReport,
     onCreateAccount,
     onLogin,
+    onSignOut,
+    authenticated,
   }: {
     onClose: () => void;
     onReport: () => void;
     onCreateAccount?: () => void;
     onLogin?: () => void;
+    onSignOut?: () => void;
+    authenticated?: boolean;
   }) =>
     React.createElement(
       "div",
-      { "data-testid": "menu-dialog" },
+      {
+        "data-testid": "menu-dialog",
+        "data-authenticated": String(authenticated ?? false),
+      },
       React.createElement("button", { type: "button", onClick: onClose }, "close-menu"),
       React.createElement("button", { type: "button", onClick: onReport }, "report-menu"),
       React.createElement("button", { type: "button", onClick: onCreateAccount }, "business-menu"),
       React.createElement("button", { type: "button", onClick: onLogin }, "login-menu"),
+      React.createElement("button", { type: "button", onClick: onSignOut }, "signout-menu"),
     ),
 }));
 
@@ -102,6 +116,8 @@ beforeEach(() => {
   router.push.mockClear();
   router.canGoBack.mockReset();
   navigation.pathname = "/";
+  menuSession.authenticated = false;
+  menuSession.signOut.mockClear();
   vi.mocked(useWindowDimensions).mockReturnValue({
     width: 375,
     height: 812,
@@ -229,6 +245,28 @@ describe("MobileAppHeader", () => {
     fireEvent.click(screen.getByText("menu"));
     fireEvent.click(screen.getByText("business-menu"));
     expect(router.push).toHaveBeenCalledWith("/register");
+    expect(screen.queryByTestId("menu-dialog")).toBeNull();
+  });
+
+  it("reflects an authenticated session and signs out from the tablet menu", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    menuSession.authenticated = true;
+    navigation.pathname = "/business/abc";
+
+    render(<MobileAppHeader />);
+
+    fireEvent.click(screen.getByText("menu"));
+    expect(screen.getByTestId("menu-dialog").getAttribute("data-authenticated")).toBe("true");
+
+    fireEvent.click(screen.getByText("signout-menu"));
+
+    expect(menuSession.signOut).toHaveBeenCalledOnce();
+    expect(router.push).toHaveBeenCalledWith("/");
     expect(screen.queryByTestId("menu-dialog")).toBeNull();
   });
 

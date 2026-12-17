@@ -10,6 +10,10 @@ export {
   type MenuAuthActions,
 } from "@aqui-suena/ui/menu/menu-actions";
 export {
+  type MenuSessionActions,
+  useMenuAuthActions,
+} from "@aqui-suena/ui/menu/use-menu-auth-actions";
+export {
   type MenuController,
   type UseMenuControllerOptions,
   useMenuController,

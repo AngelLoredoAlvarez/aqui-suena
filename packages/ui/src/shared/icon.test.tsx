@@ -30,6 +30,14 @@ describe("Icon", () => {
     }
   });
 
+  it("renders the log-out icon", () => {
+    const { container } = renderWithProviders(<Icon name="log-out" />);
+    const svg = container.querySelector("svg");
+
+    expect(svg).not.toBeNull();
+    expect(svg?.querySelectorAll("path").length).toBeGreaterThan(0);
+  });
+
   it("applies the requested size", () => {
     const { container } = renderWithProviders(<Icon name="menu" size={22} />);
 

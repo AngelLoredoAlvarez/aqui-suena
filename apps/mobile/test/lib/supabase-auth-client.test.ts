@@ -8,7 +8,25 @@ import {
 } from "@aqui-suena/mobile/lib/supabase-auth-client";
 import { makeRedirectUri } from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const constants = vi.hoisted(() => ({
+  current: {
+    appOwnership: null as string | null,
+    expoGoConfig: null as { debuggerHost?: string } | null,
+    expoConfig: null as { hostUri?: string } | null,
+    executionEnvironment: "bare",
+  },
+}));
+
+vi.mock("expo-constants", () => ({
+  default: constants.current,
+  ExecutionEnvironment: {
+    Bare: "bare",
+    Standalone: "standalone",
+    StoreClient: "storeClient",
+  },
+}));
 
 const SESSION = {
   access_token: "access-token",
@@ -63,6 +81,14 @@ function makeBrowser(
     openAuthSessionAsync: vi.fn(async () => result),
   } satisfies MobileAuthBrowser;
 }
+
+beforeEach(() => {
+  constants.current.appOwnership = null;
+  constants.current.expoGoConfig = null;
+  constants.current.expoConfig = { hostUri: "127.0.0.1:8081" };
+  constants.current.executionEnvironment = "bare";
+  vi.mocked(makeRedirectUri).mockClear();
+});
 
 describe("resolveMobileSupabaseAuthConfig", () => {
   it("returns null when either value is missing or blank", () => {
@@ -137,6 +163,39 @@ describe("createMobileAuthSessionClient", () => {
     expect(mobileOAuthRedirectUri()).toBe("aqui-suena://auth/callback");
     expect(makeRedirectUri).toHaveBeenCalledWith({
       scheme: "aqui-suena",
+      path: "auth/callback",
+    });
+  });
+
+  it("uses the Expo Go exp redirect and dev server host when appOwnership is expo", () => {
+    constants.current.appOwnership = "expo";
+
+    expect(mobileOAuthRedirectUri()).toBe("exp://127.0.0.1:8081/--/auth/callback");
+    expect(makeRedirectUri).not.toHaveBeenCalled();
+  });
+
+  it("detects Expo Go from expoGoConfig and uses its debugger host", () => {
+    constants.current.expoGoConfig = { debuggerHost: "192.168.0.21:8081" };
+    constants.current.expoConfig = null;
+
+    expect(mobileOAuthRedirectUri()).toBe("exp://192.168.0.21:8081/--/auth/callback");
+  });
+
+  it("detects Expo Go from the store client execution environment", () => {
+    constants.current.executionEnvironment = "storeClient";
+    constants.current.expoConfig = { hostUri: "10.0.2.2:8081" };
+
+    expect(mobileOAuthRedirectUri()).toBe("exp://10.0.2.2:8081/--/auth/callback");
+  });
+
+  it("falls back to the exp scheme when Expo Go has no host URI", () => {
+    constants.current.appOwnership = "expo";
+    constants.current.expoConfig = null;
+    vi.mocked(makeRedirectUri).mockReturnValueOnce("exp://fallback/--/auth/callback");
+
+    expect(mobileOAuthRedirectUri()).toBe("exp://fallback/--/auth/callback");
+    expect(makeRedirectUri).toHaveBeenCalledWith({
+      scheme: "exp",
       path: "auth/callback",
     });
   });

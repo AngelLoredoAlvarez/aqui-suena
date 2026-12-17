@@ -2,10 +2,30 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 const webRoot = fileURLToPath(new URL("./", import.meta.url));
+const uiRoot = fileURLToPath(new URL("../../packages/ui/src", import.meta.url));
 
 export default defineConfig({
+  oxc: { jsx: { runtime: "automatic" } },
   resolve: {
-    alias: { "@aqui-suena/web": webRoot },
+    alias: [
+      {
+        find: "@aqui-suena/ui/player-landing/components/landing-header",
+        replacement: fileURLToPath(
+          new URL(
+            "../../packages/ui/src/player-landing/components/landing-header.tsx",
+            import.meta.url,
+          ),
+        ),
+      },
+      {
+        find: "@aqui-suena/ui/player-landing",
+        replacement: fileURLToPath(
+          new URL("../../packages/ui/src/player-landing/index.ts", import.meta.url),
+        ),
+      },
+      { find: "@aqui-suena/ui", replacement: uiRoot },
+      { find: "@aqui-suena/web", replacement: webRoot },
+    ],
   },
   test: {
     environment: "node",

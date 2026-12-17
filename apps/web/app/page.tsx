@@ -1,6 +1,6 @@
 "use client";
 
-import { createMenuAuthActions, MenuDialog, useMenuController } from "@aqui-suena/ui/menu";
+import { MenuDialog, useMenuAuthActions, useMenuController } from "@aqui-suena/ui/menu";
 import { PlayerLanding } from "@aqui-suena/ui/player-landing";
 import type { PlayerCardPosition } from "@aqui-suena/ui/state";
 import {
@@ -25,7 +25,7 @@ export default function HomePage() {
     onNavigate: navigate,
   });
 
-  const menuAuth = createMenuAuthActions({ push: navigate, close: menu.close });
+  const menuAuth = useMenuAuthActions({ push: navigate, close: menu.close });
 
   useEffect(() => {
     const persistedPosition = loadPersistedPlayerCardPosition(window.localStorage);
@@ -68,9 +68,11 @@ export default function HomePage() {
       />
       {isWide && menu.open ? (
         <MenuDialog
+          authenticated={menuAuth.authenticated}
           onClose={menu.close}
           onCreateAccount={menuAuth.onCreateAccount}
           onLogin={menuAuth.onLogin}
+          onSignOut={menuAuth.onSignOut}
           onReport={() => {
             menu.close();
             router.push("/report");

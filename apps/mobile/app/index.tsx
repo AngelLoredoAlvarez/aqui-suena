@@ -1,7 +1,8 @@
 import { NativeBootSplash } from "@aqui-suena/mobile/components/native-boot-splash";
+import { useBootSplash } from "@aqui-suena/mobile/components/use-boot-splash";
 import { useResponsive } from "@aqui-suena/mobile/lib/use-responsive";
 import { PlayerLanding } from "@aqui-suena/ui";
-import { createMenuAuthActions, MenuDialog, useMenuController } from "@aqui-suena/ui/menu";
+import { MenuDialog, useMenuAuthActions, useMenuController } from "@aqui-suena/ui/menu";
 import type { PlayerCardPosition } from "@aqui-suena/ui/state";
 import {
   loadPersistedPlayerCardPositionAsync,
@@ -17,7 +18,7 @@ const deviceStore = AsyncStorage;
 export default function Index() {
   const router = useRouter();
   const { isWide } = useResponsive();
-  const [booted, setBooted] = useState(false);
+  const booted = useBootSplash();
   const [initialPosition, setInitialPosition] = useState<PlayerCardPosition | undefined>(undefined);
 
   const menu = useMenuController({
@@ -26,18 +27,10 @@ export default function Index() {
     onNavigate: (path) => router.push(path),
   });
 
-  const menuAuth = createMenuAuthActions({
+  const menuAuth = useMenuAuthActions({
     push: (path) => router.push(path),
     close: menu.close,
   });
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setBooted(true);
-    }, 2000);
-
-    return () => clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -81,9 +74,11 @@ export default function Index() {
       />
       {isWide && menu.open ? (
         <MenuDialog
+          authenticated={menuAuth.authenticated}
           onClose={menu.close}
           onCreateAccount={menuAuth.onCreateAccount}
           onLogin={menuAuth.onLogin}
+          onSignOut={menuAuth.onSignOut}
           onReport={() => {
             menu.close();
             router.push("/report");

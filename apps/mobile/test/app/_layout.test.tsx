@@ -52,6 +52,12 @@ vi.mock("tamagui", async (importOriginal) => ({
 
 vi.mock("@aqui-suena/ui/menu", () => ({
   MenuDialog: () => null,
+  useMenuAuthActions: () => ({
+    authenticated: false,
+    onCreateAccount: () => {},
+    onLogin: () => {},
+    onSignOut: () => {},
+  }),
   useMenuController: () => ({ open: false, toggle: () => {}, close: () => {} }),
 }));
 

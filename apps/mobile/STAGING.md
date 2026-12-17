@@ -66,11 +66,13 @@ Behavior by runtime:
   waits for the PKCE code exchange and replaces the route with `/` when the
   session is authenticated (or `/login` on failure or cold-start deep links).
   Use a native build for production-like staging verification.
-- **Expo Go**: `makeRedirectUri` produces
+- **Expo Go**: the client detects Expo Go through `expo-constants` and uses
   `exp://<host>:<port>/--/auth/callback`, which changes with the dev server
   host, so the Supabase allow list must include `exp://**` or the current exact
-  URL. The same `/auth/callback` route resolves the session. Expo Go is for
-  development; verify production-like redirects on a native build.
+  URL. Do not force the `aqui-suena` scheme in Expo Go: the provider would
+  redirect to an unhandled `aqui-suena://` URL. The same `/auth/callback` route
+  resolves the session. Expo Go is for development; verify production-like
+  redirects on a native build.
 - Cancelling the browser session or denying provider consent returns to the
   app without a session and without an error alert; other failures show the
   existing generic auth alert. The app scheme `aqui-suena` is already declared
