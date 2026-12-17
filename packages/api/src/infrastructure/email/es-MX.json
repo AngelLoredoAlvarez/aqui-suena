@@ -151,5 +151,16 @@
     ],
     "rows": ["Plan", "Método", "Monto", "Referencia", "Vence"],
     "cta": "Continuar con el pago"
+  },
+  "t13": {
+    "s": "Verifica tu correo electrónico",
+    "pre": "Activa tu cuenta para publicar tu negocio.",
+    "h": "Verifica tu correo electrónico",
+    "p": [
+      "Bienvenido a Aquí Suena. Para activar tu cuenta y publicar tu negocio, verifica tu correo electrónico.",
+      "Ingresa este código de 6 dígitos en la pantalla de verificación. Vence en 10 minutos y solo funciona una vez.",
+      "Si no creaste esta cuenta, puedes ignorar este mensaje."
+    ],
+    "cta": ""
   }
 }

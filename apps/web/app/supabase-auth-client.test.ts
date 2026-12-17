@@ -29,6 +29,7 @@ function makeSupabase(
     signUp?: (credentials: {
       email: string;
       password: string;
+      options?: { readonly data?: Record<string, unknown> };
     }) => Promise<{ data: { session: SupabaseSessionLike }; error?: unknown }>;
     verifyOtp?: (credentials: {
       email: string;
@@ -363,6 +364,20 @@ describe("createSupabaseAuthSessionClient", () => {
     await expect(
       failing.signUp({ email: "hola@example.com", password: "secret123" }),
     ).resolves.toEqual({ status: "error", error: "email-in-use" });
+  });
+
+  it("passes the signup locale in user metadata when provided", async () => {
+    const supabase = makeSupabase();
+    const client = createSupabaseAuthSessionClient(supabase);
+
+    await expect(
+      client.signUp({ email: "hola@example.com", password: "secret123", locale: "en" }),
+    ).resolves.toEqual({ status: "verification-required" });
+    expect(supabase.auth.signUp).toHaveBeenCalledWith({
+      email: "hola@example.com",
+      password: "secret123",
+      options: { data: { locale: "en" } },
+    });
   });
 
   it("verifies an email OTP and returns the session", async () => {

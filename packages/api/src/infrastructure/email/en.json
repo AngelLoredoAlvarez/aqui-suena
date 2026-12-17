@@ -151,5 +151,16 @@
     ],
     "rows": ["Plan", "Method", "Amount", "Reference", "Expires"],
     "cta": "Continue with payment"
+  },
+  "t13": {
+    "s": "Verify your email address",
+    "pre": "Activate your account to publish your business.",
+    "h": "Verify your email address",
+    "p": [
+      "Welcome to Aquí Suena. To activate your account and publish your business, verify your email address.",
+      "Enter this 6-digit code on the verification screen. It expires in 10 minutes and works only once.",
+      "If you didn't create this account, you can ignore this message."
+    ],
+    "cta": ""
   }
 }

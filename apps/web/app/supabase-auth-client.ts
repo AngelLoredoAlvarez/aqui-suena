@@ -4,6 +4,7 @@ import type {
   AuthSessionClient,
   AuthSessionSnapshot,
   AuthSignInError,
+  AuthSignUpCredentials,
   AuthSignUpError,
   AuthSignUpResult,
   AuthVerifyOtpCredentials,
@@ -40,7 +41,11 @@ export type SupabaseAuthLike = {
       readonly email: string;
       readonly password: string;
     }): Promise<{ readonly error?: unknown }>;
-    signUp(credentials: { readonly email: string; readonly password: string }): Promise<{
+    signUp(credentials: {
+      readonly email: string;
+      readonly password: string;
+      readonly options?: { readonly data?: Record<string, unknown> };
+    }): Promise<{
       readonly data: { readonly session: SupabaseSessionLike };
       readonly error?: unknown;
     }>;
@@ -213,10 +218,13 @@ export function createSupabaseAuthSessionClient(supabase: SupabaseAuthLike): Aut
       return authSignInErrorFromSupabase(error);
     },
 
-    async signUp(credentials: AuthPasswordCredentials): Promise<AuthSignUpResult> {
+    async signUp(credentials: AuthSignUpCredentials): Promise<AuthSignUpResult> {
       const { data, error } = await supabase.auth.signUp({
         email: credentials.email,
         password: credentials.password,
+        ...(credentials.locale === undefined
+          ? {}
+          : { options: { data: { locale: credentials.locale } } }),
       });
 
       if (error !== null && error !== undefined) {

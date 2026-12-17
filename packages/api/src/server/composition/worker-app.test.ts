@@ -159,4 +159,23 @@ describe("createWorkerApp", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: "ok", media: "unconfigured" });
   });
+
+  it("wires the Supabase send email hook when the secret and Resend key are configured", async () => {
+    const workerEnv = env({
+      SUPABASE_SEND_EMAIL_HOOK_SECRET: "v1,whsec_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      RESEND_API_KEY: "re_test_key",
+    });
+
+    const app = createWorkerApp(workerEnv, createWorkerCore(workerEnv));
+
+    const response = await app.request("https://api.test/webhooks/supabase/send-email", {
+      method: "POST",
+      body: "{}",
+    });
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      error: { http_code: 401, message: "Invalid signature" },
+    });
+  });
 });

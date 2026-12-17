@@ -4,7 +4,13 @@ import type {
 } from "@aqui-suena/api/domain/billing/payments/model/payment";
 import type { PaymentEventRepository } from "@aqui-suena/api/domain/billing/payments/model/payment-event";
 import { verifyConektaWebhook } from "@aqui-suena/api/infrastructure/billing/conekta/conekta-webhook-verifier";
+import {
+  isWebhookBodyTooLarge,
+  MAX_WEBHOOK_BODY_BYTES,
+} from "@aqui-suena/api/server/http/webhooks/body";
 import type { Handler } from "hono";
+
+export { isWebhookBodyTooLarge, MAX_WEBHOOK_BODY_BYTES };
 
 export interface PaymentWebhookService {
   readonly complete: { execute(paymentId: string, paidAt?: Date): Promise<unknown> };
@@ -113,19 +119,6 @@ export async function handleConektaWebhook(
     );
     return 500;
   }
-}
-
-// Cap the buffered body so an oversized POST is rejected before reading it.
-export const MAX_WEBHOOK_BODY_BYTES = 1_000_000;
-
-export function isWebhookBodyTooLarge(contentLength: string | null | undefined): boolean {
-  if (contentLength === null || contentLength === undefined || contentLength === "") {
-    return false;
-  }
-
-  const parsed = Number(contentLength);
-
-  return Number.isFinite(parsed) && parsed > MAX_WEBHOOK_BODY_BYTES;
 }
 
 export function createConektaWebhookHandler(deps: ConektaWebhookDependencies): Handler {

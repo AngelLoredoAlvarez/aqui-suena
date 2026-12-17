@@ -22,7 +22,8 @@ type TemplateKey =
   | "t9"
   | "t10"
   | "t11"
-  | "t12";
+  | "t12"
+  | "t13";
 
 interface TemplateCopy {
   readonly s: string;
@@ -60,7 +61,8 @@ const L: Record<EmailLocale, LocaleCopy> = {
 
 interface TemplateMeta {
   readonly key: TemplateKey;
-  readonly ctaUrl: string;
+  readonly ctaUrl?: string;
+  readonly codeVariable?: string;
   readonly rows?: readonly string[];
   readonly secondaryUrl?: string;
 }
@@ -72,6 +74,7 @@ const TEMPLATE_META: Record<EmailTemplateId, TemplateMeta> = {
   "renewal-7d": { key: "t4", ctaUrl: "billingUrl" },
   "renewal-1d": { key: "t5", ctaUrl: "billingUrl" },
   "verify-email": { key: "t6", ctaUrl: "verifyUrl" },
+  "verify-email-otp": { key: "t13", codeVariable: "token" },
   receipt: {
     key: "t7",
     ctaUrl: "billingUrl",
@@ -165,12 +168,21 @@ export function renderEmail(
       `</ul>`;
   }
 
-  const url = escapeHtml(value(vars, meta.ctaUrl));
-  const btn = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 8px"><tr><td bgcolor="#C8431D" style="border-radius:8px"><a href="${url}" style="display:inline-block;padding:14px 28px;font:700 16px/20px ${F};color:#ffffff;text-decoration:none;border-radius:8px">${t.cta}</a></td></tr></table>`;
-  const lk =
-    meta.key === "t6"
-      ? `<p style="margin:16px 0 0;font:13px/20px ${F};color:#566170">${c.fb}<br><a href="${url}" style="color:#C8431D;word-break:break-all">${url}</a></p>`
-      : "";
+  let action = "";
+
+  if (meta.ctaUrl !== undefined) {
+    const url = escapeHtml(value(vars, meta.ctaUrl));
+    action += `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 8px"><tr><td bgcolor="#C8431D" style="border-radius:8px"><a href="${url}" style="display:inline-block;padding:14px 28px;font:700 16px/20px ${F};color:#ffffff;text-decoration:none;border-radius:8px">${t.cta}</a></td></tr></table>`;
+
+    if (meta.key === "t6") {
+      action += `<p style="margin:16px 0 0;font:13px/20px ${F};color:#566170">${c.fb}<br><a href="${url}" style="color:#C8431D;word-break:break-all">${url}</a></p>`;
+    }
+  }
+
+  if (meta.codeVariable !== undefined) {
+    const code = escapeHtml(value(vars, meta.codeVariable));
+    action += `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0 8px"><tr><td align="center" bgcolor="#F6F3EE" style="border-radius:12px;padding:18px 28px;font:700 34px/40px ui-monospace,Menlo,Consolas,monospace;letter-spacing:8px;color:#C8431D">${code}</td></tr></table>`;
+  }
   const l2 = meta.secondaryUrl
     ? `<p style="margin:12px 0 0;font:14px/20px ${F}"><a href="${escapeHtml(value(vars, meta.secondaryUrl))}" style="color:#C8431D">${t.c2 ?? ""}</a></p>`
     : "";
@@ -184,7 +196,7 @@ export function renderEmail(
 <table role="presentation" class="w" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%">
 <tr><td class="px" bgcolor="#0F1720" style="padding:22px 32px;border-radius:12px 12px 0 0">${logo}</td></tr>
 <tr><td class="px" bgcolor="#ffffff" style="padding:32px">
-<h1 style="margin:0 0 16px;font:700 24px/30px ${F};color:#1B2430">${f(t.h)}</h1>${b}${btn}${lk}${l2}</td></tr>
+<h1 style="margin:0 0 16px;font:700 24px/30px ${F};color:#1B2430">${f(t.h)}</h1>${b}${action}${l2}</td></tr>
 <tr><td class="px" bgcolor="#172230" style="padding:22px 32px;border-radius:0 0 12px 12px;font:13px/20px ${F};color:#A3B3C2">
 <strong style="color:#F2F5F7">Aquí Suena</strong> · ${c.tag}<br>${c.help} <a href="mailto:${escapeHtml(value(vars, "supportEmail"))}" style="color:#FF8A65">${escapeHtml(value(vars, "supportEmail"))}</a><br>
 <a href="${escapeHtml(value(vars, "appUrl"))}" style="color:#FF8A65">${c.app}</a> · <a href="${escapeHtml(value(vars, "billingUrl"))}" style="color:#FF8A65">${c.bill}</a>
