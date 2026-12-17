@@ -23,7 +23,8 @@ type TemplateKey =
   | "t10"
   | "t11"
   | "t12"
-  | "t13";
+  | "t13"
+  | "t14";
 
 interface TemplateCopy {
   readonly s: string;
@@ -75,6 +76,7 @@ const TEMPLATE_META: Record<EmailTemplateId, TemplateMeta> = {
   "renewal-1d": { key: "t5", ctaUrl: "billingUrl" },
   "verify-email": { key: "t6", ctaUrl: "verifyUrl" },
   "verify-email-otp": { key: "t13", codeVariable: "token" },
+  "recovery-otp": { key: "t14", codeVariable: "token" },
   receipt: {
     key: "t7",
     ctaUrl: "billingUrl",

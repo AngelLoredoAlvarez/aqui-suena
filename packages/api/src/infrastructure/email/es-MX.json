@@ -162,5 +162,16 @@
       "Si no creaste esta cuenta, puedes ignorar este mensaje."
     ],
     "cta": ""
+  },
+  "t14": {
+    "s": "Restablece tu contraseña — Aquí Suena",
+    "pre": "Usa este código para restablecer tu contraseña.",
+    "h": "Restablece tu contraseña",
+    "p": [
+      "Recibimos una solicitud para restablecer la contraseña de tu cuenta de Aquí Suena.",
+      "Ingresa este código de 6 dígitos en la pantalla de recuperación. Vence en 10 minutos y solo funciona una vez.",
+      "Si no solicitaste este cambio, puedes ignorar este mensaje."
+    ],
+    "cta": ""
   }
 }

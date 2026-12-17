@@ -12,6 +12,7 @@ export const EMAIL_TEMPLATE_IDS = [
   "renewal-1d",
   "verify-email",
   "verify-email-otp",
+  "recovery-otp",
   "receipt",
   "invoice-cfdi",
   "welcome",

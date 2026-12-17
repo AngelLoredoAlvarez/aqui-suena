@@ -162,5 +162,16 @@
       "If you didn't create this account, you can ignore this message."
     ],
     "cta": ""
+  },
+  "t14": {
+    "s": "Reset your password — Aquí Suena",
+    "pre": "Use this code to reset your password.",
+    "h": "Reset your password",
+    "p": [
+      "We received a request to reset the password for your Aquí Suena account.",
+      "Enter this 6-digit code on the recovery screen. It expires in 10 minutes and works only once.",
+      "If you didn't request this change, you can ignore this message."
+    ],
+    "cta": ""
   }
 }
