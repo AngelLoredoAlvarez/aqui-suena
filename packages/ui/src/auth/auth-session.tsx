@@ -1,5 +1,7 @@
 import { setApiAccessToken } from "@aqui-suena/api/client";
 import type {
+  AuthOAuthError,
+  AuthOAuthProvider,
   AuthPasswordCredentials,
   AuthPasswordResetRequestError,
   AuthResendError,
@@ -46,6 +48,9 @@ export type AuthSessionContextValue = {
   readonly signInWithPassword: (
     credentials: AuthPasswordCredentials,
   ) => Promise<AuthSignInError | null>;
+  readonly oauthSigningIn: AuthOAuthProvider | null;
+  readonly oauthError: AuthOAuthError | null;
+  readonly signInWithOAuth: (provider: AuthOAuthProvider) => Promise<AuthOAuthError | null>;
   readonly signingUp: boolean;
   readonly signUpError: AuthSignUpError | null;
   readonly signUp: (credentials: AuthSignUpCredentials) => Promise<AuthSignUpResult>;
@@ -86,6 +91,10 @@ export function AuthSessionProvider({
   const [signingIn, setSigningIn] = useState(false);
 
   const [error, setError] = useState<AuthSignInError | null>(null);
+
+  const [oauthSigningIn, setOAuthSigningIn] = useState<AuthOAuthProvider | null>(null);
+
+  const [oauthError, setOAuthError] = useState<AuthOAuthError | null>(null);
 
   const [signingUp, setSigningUp] = useState(false);
 
@@ -161,6 +170,7 @@ export function AuthSessionProvider({
       }
 
       setError(null);
+      setOAuthError(null);
 
       setSigningIn(true);
 
@@ -182,6 +192,43 @@ export function AuthSessionProvider({
         return "invalid-credentials";
       } finally {
         setSigningIn(false);
+      }
+    },
+    [applySnapshot, client],
+  );
+
+  const signInWithOAuth = useCallback(
+    async (provider: AuthOAuthProvider): Promise<AuthOAuthError | null> => {
+      if (client === null) {
+        setOAuthError("unknown");
+
+        return "unknown";
+      }
+
+      setError(null);
+
+      setOAuthError(null);
+
+      setOAuthSigningIn(provider);
+
+      try {
+        const failure = await client.signInWithOAuth(provider);
+
+        if (failure !== null) {
+          setOAuthError(failure);
+
+          return failure;
+        }
+
+        applySnapshot(await client.getSession());
+
+        return null;
+      } catch {
+        setOAuthError("unknown");
+
+        return "unknown";
+      } finally {
+        setOAuthSigningIn(null);
       }
     },
     [applySnapshot, client],
@@ -420,6 +467,9 @@ export function AuthSessionProvider({
       signingIn,
       error,
       signInWithPassword,
+      oauthSigningIn,
+      oauthError,
+      signInWithOAuth,
       signingUp,
       signUpError,
       signUp,
@@ -444,6 +494,8 @@ export function AuthSessionProvider({
     [
       clearError,
       error,
+      oauthError,
+      oauthSigningIn,
       passwordResetRequestError,
       recoveryOtpError,
       requestPasswordReset,
@@ -451,6 +503,7 @@ export function AuthSessionProvider({
       resend,
       resendError,
       resendingOtp,
+      signInWithOAuth,
       signInWithPassword,
       signOut,
       signUp,

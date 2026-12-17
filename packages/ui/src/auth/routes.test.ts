@@ -1,8 +1,10 @@
 import {
   authPostForgotPasswordPath,
+  authPostOAuthPath,
   authPostPasswordUpdatePath,
   authPostRegisterPath,
   authPostVerifyPath,
+  authRoutes,
 } from "@aqui-suena/ui/auth/routes";
 import type { AuthSessionSnapshot } from "@aqui-suena/ui/auth/types";
 import { describe, expect, it } from "vitest";
@@ -47,5 +49,16 @@ describe("auth flow destinations", () => {
   it("sends updated passwords to the confirmation and keeps failures in place", () => {
     expect(authPostPasswordUpdatePath(null)).toBe("/password-updated");
     expect(authPostPasswordUpdatePath("weak-password")).toBeNull();
+  });
+
+  it("defines the shared OAuth callback route", () => {
+    expect(authRoutes.oauthCallback).toBe("/auth/callback");
+  });
+
+  it("sends completed OAuth sign-ins to the landing page and keeps failures in place", () => {
+    expect(authPostOAuthPath(null)).toBe("/");
+    expect(authPostOAuthPath("cancelled")).toBeNull();
+    expect(authPostOAuthPath("too-many-attempts")).toBeNull();
+    expect(authPostOAuthPath("unknown")).toBeNull();
   });
 });

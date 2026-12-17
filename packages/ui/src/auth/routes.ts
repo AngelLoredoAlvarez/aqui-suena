@@ -1,4 +1,5 @@
 import type {
+  AuthOAuthError,
   AuthPasswordResetRequestError,
   AuthSignUpResult,
   AuthUpdatePasswordError,
@@ -13,6 +14,7 @@ export const authRoutes = {
   recoverySent: "/recovery-sent",
   resetPassword: "/reset-password",
   passwordUpdated: "/password-updated",
+  oauthCallback: "/auth/callback",
 } as const;
 
 export function authEmailPath(route: string, email: string): string {
@@ -35,6 +37,10 @@ export function authPostRegisterPath(result: AuthSignUpResult, email: string): s
 
 export function authPostVerifyPath(result: AuthVerifyOtpResult): string | null {
   return result.status === "verified" ? authLandingPath : null;
+}
+
+export function authPostOAuthPath(failure: AuthOAuthError | null): string | null {
+  return failure === null ? authLandingPath : null;
 }
 
 export function authPostForgotPasswordPath(

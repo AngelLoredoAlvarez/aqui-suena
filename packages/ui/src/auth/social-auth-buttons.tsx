@@ -1,3 +1,4 @@
+import type { AuthOAuthError, AuthOAuthProvider } from "@aqui-suena/ui/auth/types";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
 import { useEffect, useRef, useState } from "react";
@@ -5,19 +6,39 @@ import type { LayoutChangeEvent } from "react-native";
 import { Button, isWeb, type TamaguiElement, Text, XStack, YStack } from "tamagui";
 
 type SocialProvider = {
-  id: "google" | "facebook";
+  id: AuthOAuthProvider;
   badge: string;
   label: (dictionary: ReturnType<typeof useLocale>["dictionary"]) => string;
   onPress?: () => void;
 };
 
+// Temporary until the Facebook OAuth provider is configured in Supabase.
+const temporarilyDisabledProviders: readonly AuthOAuthProvider[] = ["facebook"];
+
+export function socialAuthErrorMessage(
+  error: AuthOAuthError | null | undefined,
+  dictionary: ReturnType<typeof useLocale>["dictionary"],
+): string | null {
+  if (error === "too-many-attempts") {
+    return dictionary.tooManyAttempts;
+  }
+
+  if (error === "unknown") {
+    return dictionary.authGenericError;
+  }
+
+  return null;
+}
+
 export function SocialAuthButtons({
   onGoogle,
   onFacebook,
+  loading = null,
   layout = "stack",
 }: {
   onGoogle?: () => void;
   onFacebook?: () => void;
+  loading?: AuthOAuthProvider | null;
   layout?: "stack" | "grid";
 }) {
   const { dictionary } = useLocale();
@@ -74,54 +95,63 @@ export function SocialAuthButtons({
     },
   ];
 
-  const content = providers.map((provider) => (
-    <Button
-      key={provider.id}
-      ref={buttonRef}
-      testID={`auth-social-${provider.id}`}
-      type="button"
-      aria-label={provider.label(dictionary)}
-      onPress={provider.onPress}
-      {...(isWeb
-        ? {}
-        : {
-            onLayout: (event: LayoutChangeEvent) => setButtonWidth(event.nativeEvent.layout.width),
-          })}
-      flex={layout === "grid" ? 1 : undefined}
-      width={layout === "grid" ? undefined : "100%"}
-      minH={48}
-      px={10}
-      gap={10}
-      justify="center"
-      bg="surface"
-      borderWidth={1}
-      borderColor="borderColor"
-      rounded={999}
-    >
-      <XStack
-        width={24}
-        height={24}
-        shrink={0}
-        bg="surface2"
-        rounded={999}
-        items="center"
+  const content = providers.map((provider) => {
+    const disabled = loading !== null || temporarilyDisabledProviders.includes(provider.id);
+
+    return (
+      <Button
+        key={provider.id}
+        ref={buttonRef}
+        testID={`auth-social-${provider.id}`}
+        type="button"
+        aria-label={provider.label(dictionary)}
+        aria-disabled={disabled || undefined}
+        aria-busy={provider.id === loading || undefined}
+        disabled={disabled}
+        onPress={disabled ? undefined : provider.onPress}
+        {...(isWeb
+          ? {}
+          : {
+              onLayout: (event: LayoutChangeEvent) =>
+                setButtonWidth(event.nativeEvent.layout.width),
+            })}
+        flex={layout === "grid" ? 1 : undefined}
+        width={layout === "grid" ? undefined : "100%"}
+        minH={48}
+        px={10}
+        gap={10}
         justify="center"
+        bg="surface"
+        borderWidth={1}
+        borderColor="borderColor"
+        rounded={999}
+        opacity={disabled ? 0.5 : 1}
       >
-        <Text color="text" fontWeight="700" fontSize={13}>
-          {provider.badge}
-        </Text>
-      </XStack>
-      <FittedText
-        text={provider.label(dictionary)}
-        maxFontSize={15}
-        minFontSize={10}
-        color="text"
-        fontWeight="600"
-        fill={false}
-        availableWidth={labelAvailableWidth}
-      />
-    </Button>
-  ));
+        <XStack
+          width={24}
+          height={24}
+          shrink={0}
+          bg="surface2"
+          rounded={999}
+          items="center"
+          justify="center"
+        >
+          <Text color="text" fontWeight="700" fontSize={13}>
+            {provider.badge}
+          </Text>
+        </XStack>
+        <FittedText
+          text={provider.label(dictionary)}
+          maxFontSize={15}
+          minFontSize={10}
+          color="text"
+          fontWeight="600"
+          fill={false}
+          availableWidth={labelAvailableWidth}
+        />
+      </Button>
+    );
+  });
 
   if (layout === "grid") {
     return (

@@ -101,4 +101,45 @@ describe("RegisterScreen", () => {
     rerender(<RegisterScreen variant="web" error="weak-password" />);
     expect(screen.getByRole("alert").textContent).toContain(en.weakPassword);
   });
+
+  it("invokes the Google callback and keeps Facebook temporarily disabled", () => {
+    const onGoogle = vi.fn();
+    const onFacebook = vi.fn();
+    renderWithProviders(
+      <RegisterScreen variant="mobile" onGoogle={onGoogle} onFacebook={onFacebook} />,
+    );
+
+    const google = screen.getByTestId("auth-social-google");
+    const facebook = screen.getByTestId("auth-social-facebook");
+
+    expect(google.getAttribute("aria-disabled")).not.toBe("true");
+    expect(facebook.getAttribute("aria-disabled")).toBe("true");
+
+    fireEvent.click(google);
+    fireEvent.click(facebook);
+
+    expect(onGoogle).toHaveBeenCalledOnce();
+    expect(onFacebook).not.toHaveBeenCalled();
+  });
+
+  it("shows social sign-up errors with the existing alert and ignores cancellation", () => {
+    const { rerender } = renderWithProviders(
+      <RegisterScreen variant="web" socialError="unknown" />,
+    );
+
+    expect(screen.getByRole("alert").textContent).toContain(en.authGenericError);
+
+    rerender(<RegisterScreen variant="web" socialError="too-many-attempts" />);
+    expect(screen.getByRole("alert").textContent).toContain(en.tooManyAttempts);
+
+    rerender(<RegisterScreen variant="web" socialError="cancelled" />);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("disables social buttons while an OAuth sign-in is loading", () => {
+    renderWithProviders(<RegisterScreen variant="mobile" socialLoading="facebook" />);
+
+    expect(screen.getByTestId("auth-social-google").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByTestId("auth-social-facebook").getAttribute("aria-disabled")).toBe("true");
+  });
 });

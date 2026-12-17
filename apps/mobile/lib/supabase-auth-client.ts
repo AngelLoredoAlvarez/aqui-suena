@@ -1,12 +1,16 @@
 import "react-native-url-polyfill/auto";
 
+import { authRoutes } from "@aqui-suena/ui/auth/routes";
 import {
   createSupabaseAuthSessionClient,
   type SupabaseAuthLike,
+  type SupabaseOAuthSessionResult,
 } from "@aqui-suena/ui/auth/supabase-auth-client";
 import type { AuthSessionClient } from "@aqui-suena/ui/auth/types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
+import { makeRedirectUri } from "expo-auth-session";
+import * as WebBrowser from "expo-web-browser";
 
 export type MobileSupabaseAuthConfig = {
   readonly url: string;
@@ -19,12 +23,17 @@ export type MobileAuthStorage = {
   removeItem(key: string): Promise<void>;
 };
 
+export type MobileAuthBrowser = {
+  openAuthSessionAsync(authUrl: string, redirectTo: string): Promise<SupabaseOAuthSessionResult>;
+};
+
 export type MobileSupabaseClientOptions = {
   readonly auth: {
     readonly storage: MobileAuthStorage;
     readonly persistSession: boolean;
     readonly autoRefreshToken: boolean;
     readonly detectSessionInUrl: boolean;
+    readonly flowType: "pkce";
   };
 };
 
@@ -57,18 +66,36 @@ export function resolveMobileSupabaseAuthConfig(
 const defaultCreateSupabase: MobileSupabaseClientFactory = (url, anonKey, options) =>
   createClient(url, anonKey, options);
 
+const defaultOAuthBrowser: MobileAuthBrowser = {
+  openAuthSessionAsync: (authUrl, redirectTo) =>
+    WebBrowser.openAuthSessionAsync(authUrl, redirectTo),
+};
+
+export function mobileOAuthRedirectUri(): string {
+  return makeRedirectUri({
+    scheme: "aqui-suena",
+    path: authRoutes.oauthCallback.replace(/^\/+/, ""),
+  });
+}
+
 export function createMobileAuthSessionClient({
   config = resolveMobileSupabaseAuthConfig(),
   storage = AsyncStorage,
   createSupabase = defaultCreateSupabase,
+  browser = defaultOAuthBrowser,
+  redirectUri,
 }: {
   config?: MobileSupabaseAuthConfig | null;
   storage?: MobileAuthStorage;
   createSupabase?: MobileSupabaseClientFactory;
+  browser?: MobileAuthBrowser;
+  redirectUri?: string;
 } = {}): AuthSessionClient | null {
   if (config === null) {
     return null;
   }
+
+  const redirectTo = redirectUri ?? mobileOAuthRedirectUri();
 
   const supabase = createSupabase(config.url, config.anonKey, {
     auth: {
@@ -76,8 +103,14 @@ export function createMobileAuthSessionClient({
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: false,
+      flowType: "pkce",
     },
   });
 
-  return createSupabaseAuthSessionClient(supabase);
+  return createSupabaseAuthSessionClient(supabase, {
+    oauth: {
+      redirectTo,
+      openAuthSessionAsync: (authUrl, target) => browser.openAuthSessionAsync(authUrl, target),
+    },
+  });
 }

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import AuthCallbackRoute from "@aqui-suena/mobile/app/auth/callback";
 import ForgotPasswordRoute from "@aqui-suena/mobile/app/forgot-password";
 import LoginRoute from "@aqui-suena/mobile/app/login";
 import PasswordUpdatedRoute from "@aqui-suena/mobile/app/password-updated";
@@ -14,7 +15,7 @@ import React from "react";
 import { useWindowDimensions } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const router = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn() }));
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 const params = vi.hoisted(() => ({ current: {} as { email?: string } }));
 const locale = vi.hoisted(() => ({ current: "es" as "es" | "en" }));
 
@@ -31,6 +32,9 @@ const authState = vi.hoisted(() => ({
   signingIn: false,
   error: null as "invalid-credentials" | "too-many-attempts" | null,
   signInWithPassword: vi.fn(),
+  oauthSigningIn: null as "google" | "facebook" | null,
+  oauthError: null as "cancelled" | "too-many-attempts" | "unknown" | null,
+  signInWithOAuth: vi.fn(),
   signingUp: false,
   signUpError: null as
     | "email-in-use"
@@ -98,15 +102,23 @@ vi.mock("@aqui-suena/ui/auth", () => ({
   LoginScreen: ({
     variant,
     onSubmit,
+    onGoogle,
+    onFacebook,
     loading,
     error,
+    socialLoading,
+    socialError,
     onCreateAccount,
     onForgotPassword,
   }: {
     variant?: string;
     onSubmit?: (values: { email: string; password: string }) => void;
+    onGoogle?: () => void;
+    onFacebook?: () => void;
     loading?: boolean;
     error?: string | null;
+    socialLoading?: "google" | "facebook" | null;
+    socialError?: string | null;
     onCreateAccount?: () => void;
     onForgotPassword?: () => void;
   }) =>
@@ -117,9 +129,13 @@ vi.mock("@aqui-suena/ui/auth", () => ({
         "data-variant": variant,
         "data-loading": String(loading),
         "data-error": error ?? "",
+        "data-social-loading": socialLoading ?? "",
+        "data-social-error": socialError ?? "",
       },
       React.createElement("button", { type: "button", onClick: onCreateAccount }, "go-register"),
       React.createElement("button", { type: "button", onClick: onForgotPassword }, "go-forgot"),
+      React.createElement("button", { type: "button", onClick: onGoogle }, "google-login"),
+      React.createElement("button", { type: "button", onClick: onFacebook }, "facebook-login"),
       React.createElement(
         "button",
         {
@@ -133,14 +149,22 @@ vi.mock("@aqui-suena/ui/auth", () => ({
     variant,
     onSignIn,
     onSubmit,
+    onGoogle,
+    onFacebook,
     loading,
     error,
+    socialLoading,
+    socialError,
   }: {
     variant?: string;
     onSignIn?: () => void;
     onSubmit?: (values: { email: string; password: string; confirmation: string }) => void;
+    onGoogle?: () => void;
+    onFacebook?: () => void;
     loading?: boolean;
     error?: string | null;
+    socialLoading?: "google" | "facebook" | null;
+    socialError?: string | null;
   }) =>
     React.createElement(
       "div",
@@ -149,8 +173,12 @@ vi.mock("@aqui-suena/ui/auth", () => ({
         "data-variant": variant,
         "data-loading": String(loading),
         "data-error": error ?? "",
+        "data-social-loading": socialLoading ?? "",
+        "data-social-error": socialError ?? "",
       },
       React.createElement("button", { type: "button", onClick: onSignIn }, "go-signin"),
+      React.createElement("button", { type: "button", onClick: onGoogle }, "google-register"),
+      React.createElement("button", { type: "button", onClick: onFacebook }, "facebook-register"),
       React.createElement(
         "button",
         {
@@ -270,6 +298,8 @@ function resetAuthState(): void {
     user: null,
     signingIn: false,
     error: null,
+    oauthSigningIn: null,
+    oauthError: null,
     signingUp: false,
     signUpError: null,
     verifyingOtp: false,
@@ -284,6 +314,7 @@ function resetAuthState(): void {
     updatePasswordError: null,
   });
   authState.signInWithPassword.mockReset().mockResolvedValue(null);
+  authState.signInWithOAuth.mockReset().mockResolvedValue(null);
   authState.signUp.mockReset().mockResolvedValue({ status: "verification-required" });
   authState.verifyOtp
     .mockReset()
@@ -308,6 +339,7 @@ async function press(label: string): Promise<void> {
 describe("mobile auth routes", () => {
   beforeEach(() => {
     router.push.mockClear();
+    router.replace.mockClear();
     router.back.mockClear();
     params.current = {};
     locale.current = "es";
@@ -395,6 +427,36 @@ describe("mobile auth routes", () => {
     expect(router.push).toHaveBeenCalledWith("/");
   });
 
+  it("wires social sign-in on login with loading/errors and landing navigation", async () => {
+    authState.oauthSigningIn = "google";
+    authState.oauthError = "unknown";
+    authState.signInWithOAuth
+      .mockResolvedValueOnce("cancelled")
+      .mockResolvedValueOnce("too-many-attempts")
+      .mockResolvedValueOnce(null);
+
+    render(<LoginRoute />);
+
+    const loginScreen = screen.getByTestId("login-screen");
+    expect(loginScreen.dataset.socialLoading).toBe("google");
+    expect(loginScreen.dataset.socialError).toBe("unknown");
+
+    await press("google-login");
+
+    expect(authState.signInWithOAuth).toHaveBeenNthCalledWith(1, "google");
+    expect(router.push).not.toHaveBeenCalled();
+
+    await press("facebook-login");
+
+    expect(authState.signInWithOAuth).toHaveBeenNthCalledWith(2, "facebook");
+    expect(router.push).not.toHaveBeenCalled();
+
+    await press("google-login");
+
+    expect(authState.signInWithOAuth).toHaveBeenNthCalledWith(3, "google");
+    expect(router.push).toHaveBeenCalledWith("/");
+  });
+
   it("wires signup with locale, loading/errors and destinations", async () => {
     locale.current = "en";
     authState.signingUp = true;
@@ -424,6 +486,28 @@ describe("mobile auth routes", () => {
 
     await press("submit-register");
     expect(router.push).toHaveBeenCalledTimes(2);
+  });
+
+  it("wires social sign-in on register with loading/errors and landing navigation", async () => {
+    authState.oauthSigningIn = "facebook";
+    authState.oauthError = "too-many-attempts";
+    authState.signInWithOAuth.mockResolvedValueOnce("unknown").mockResolvedValueOnce(null);
+
+    render(<RegisterRoute />);
+
+    const registerScreen = screen.getByTestId("register-screen");
+    expect(registerScreen.dataset.socialLoading).toBe("facebook");
+    expect(registerScreen.dataset.socialError).toBe("too-many-attempts");
+
+    await press("facebook-register");
+
+    expect(authState.signInWithOAuth).toHaveBeenNthCalledWith(1, "facebook");
+    expect(router.push).not.toHaveBeenCalled();
+
+    await press("google-register");
+
+    expect(authState.signInWithOAuth).toHaveBeenNthCalledWith(2, "google");
+    expect(router.push).toHaveBeenCalledWith("/");
   });
 
   it("register navigates to sign in and verify email", () => {
@@ -550,5 +634,28 @@ describe("mobile auth routes", () => {
     fireEvent.click(screen.getByText("go-login"));
 
     expect(router.push).toHaveBeenCalledWith("/login");
+  });
+
+  it("waits for an in-flight OAuth session before resolving the callback route", () => {
+    authState.status = "loading";
+    render(<AuthCallbackRoute />);
+    expect(router.replace).not.toHaveBeenCalled();
+    cleanup();
+
+    authState.status = "unauthenticated";
+    authState.oauthSigningIn = "google";
+    render(<AuthCallbackRoute />);
+    expect(router.replace).not.toHaveBeenCalled();
+    cleanup();
+
+    authState.oauthSigningIn = null;
+    render(<AuthCallbackRoute />);
+    expect(router.replace).toHaveBeenCalledWith("/login");
+    cleanup();
+
+    router.replace.mockClear();
+    authState.status = "authenticated";
+    render(<AuthCallbackRoute />);
+    expect(router.replace).toHaveBeenCalledWith("/");
   });
 });

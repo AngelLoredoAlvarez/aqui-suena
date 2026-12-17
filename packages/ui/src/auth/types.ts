@@ -6,6 +6,10 @@ export type AuthTab = "signIn" | "createAccount";
 
 export type AuthSignInError = "invalid-credentials" | "too-many-attempts";
 
+export type AuthOAuthProvider = "google" | "facebook";
+
+export type AuthOAuthError = "cancelled" | "too-many-attempts" | "unknown";
+
 export type AuthSignUpError =
   | "email-in-use"
   | "invalid-email"
@@ -77,6 +81,7 @@ export interface AuthSessionClient {
   getSession(): Promise<AuthSessionSnapshot>;
   onAuthStateChange(listener: (snapshot: AuthSessionSnapshot) => void): () => void;
   signInWithPassword(credentials: AuthPasswordCredentials): Promise<AuthSignInError | null>;
+  signInWithOAuth(provider: AuthOAuthProvider): Promise<AuthOAuthError | null>;
   signUp(credentials: AuthSignUpCredentials): Promise<AuthSignUpResult>;
   verifyOtp(credentials: AuthVerifyOtpCredentials): Promise<AuthVerifyOtpResult>;
   resend(email: string): Promise<AuthResendError | null>;

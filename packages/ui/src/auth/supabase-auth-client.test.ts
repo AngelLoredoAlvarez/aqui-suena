@@ -1,4 +1,5 @@
 import {
+  authOAuthErrorFromSupabase,
   authPasswordResetRequestErrorFromSupabase,
   authResendErrorFromSupabase,
   authSessionSnapshotFromSupabase,
@@ -9,6 +10,7 @@ import {
   createSupabaseAuthSessionClient,
   type SupabaseAuthLike,
   type SupabaseSessionLike,
+  supabaseOAuthCallbackFromUrl,
 } from "@aqui-suena/ui/auth/supabase-auth-client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -27,6 +29,17 @@ function makeSupabase(
       email: string;
       password: string;
     }) => Promise<{ error?: unknown }>;
+    signInWithOAuth?: (credentials: {
+      provider: string;
+      options?: { readonly redirectTo?: string; readonly skipBrowserRedirect?: boolean };
+    }) => Promise<{
+      readonly data?: { readonly url?: string | null } | null;
+      readonly error?: unknown;
+    }>;
+    exchangeCodeForSession?: (authCode: string) => Promise<{
+      readonly data?: { readonly session?: SupabaseSessionLike } | null;
+      readonly error?: unknown;
+    }>;
     signUp?: (credentials: {
       email: string;
       password: string;
@@ -47,6 +60,8 @@ function makeSupabase(
     getSession: ReturnType<typeof vi.fn>;
     onAuthStateChange: ReturnType<typeof vi.fn>;
     signInWithPassword: ReturnType<typeof vi.fn>;
+    signInWithOAuth: ReturnType<typeof vi.fn>;
+    exchangeCodeForSession: ReturnType<typeof vi.fn>;
     signUp: ReturnType<typeof vi.fn>;
     verifyOtp: ReturnType<typeof vi.fn>;
     resend: ReturnType<typeof vi.fn>;
@@ -65,6 +80,17 @@ function makeSupabase(
           (() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
       ),
       signInWithPassword: vi.fn(overrides.signInWithPassword ?? (async () => ({ error: null }))),
+      signInWithOAuth: vi.fn(
+        overrides.signInWithOAuth ??
+          (async () => ({
+            data: { url: "https://example.supabase.co/auth/v1/authorize?provider=google" },
+            error: null,
+          })),
+      ),
+      exchangeCodeForSession: vi.fn(
+        overrides.exchangeCodeForSession ??
+          (async () => ({ data: { session: SESSION }, error: null })),
+      ),
       signUp: vi.fn(overrides.signUp ?? (async () => ({ data: { session: null }, error: null }))),
       verifyOtp: vi.fn(
         overrides.verifyOtp ?? (async () => ({ data: { session: SESSION }, error: null })),
@@ -81,6 +107,8 @@ function makeSupabase(
       getSession: ReturnType<typeof vi.fn>;
       onAuthStateChange: ReturnType<typeof vi.fn>;
       signInWithPassword: ReturnType<typeof vi.fn>;
+      signInWithOAuth: ReturnType<typeof vi.fn>;
+      exchangeCodeForSession: ReturnType<typeof vi.fn>;
       signUp: ReturnType<typeof vi.fn>;
       verifyOtp: ReturnType<typeof vi.fn>;
       resend: ReturnType<typeof vi.fn>;
@@ -248,6 +276,74 @@ describe("authPasswordResetRequestErrorFromSupabase", () => {
       expect(authPasswordResetRequestErrorFromSupabase(error)).toBe("unknown");
     },
   );
+});
+
+describe("authOAuthErrorFromSupabase", () => {
+  it.each([
+    { status: 429 },
+    { code: "over_request_rate_limit" },
+    { code: "too_many_attempts" },
+    { message: "Too many requests, please try again later" },
+  ])("maps %j to too-many-attempts", (error) => {
+    expect(authOAuthErrorFromSupabase(error)).toBe("too-many-attempts");
+  });
+
+  it.each([
+    null,
+    "unexpected",
+    { status: 400, code: "provider_not_enabled", message: "Unsupported provider" },
+    { status: 500, message: "Internal error" },
+  ])("maps %j to unknown", (error) => {
+    expect(authOAuthErrorFromSupabase(error)).toBe("unknown");
+  });
+});
+
+describe("supabaseOAuthCallbackFromUrl", () => {
+  it("extracts the PKCE code from query parameters", () => {
+    expect(supabaseOAuthCallbackFromUrl("aqui-suena://auth/callback?code=abc123")).toEqual({
+      code: "abc123",
+      error: null,
+    });
+    expect(
+      supabaseOAuthCallbackFromUrl("https://example.com/auth/callback?code=%20abc%20"),
+    ).toEqual({
+      code: "abc",
+      error: null,
+    });
+  });
+
+  it("maps access denial to cancelled and other callback errors to unknown", () => {
+    expect(
+      supabaseOAuthCallbackFromUrl(
+        "aqui-suena://auth/callback?error=access_denied&error_description=User%20denied",
+      ),
+    ).toEqual({ code: null, error: "cancelled" });
+    expect(supabaseOAuthCallbackFromUrl("aqui-suena://auth/callback#error=access_denied")).toEqual({
+      code: null,
+      error: "cancelled",
+    });
+    expect(supabaseOAuthCallbackFromUrl("aqui-suena://auth/callback?error=server_error")).toEqual({
+      code: null,
+      error: "unknown",
+    });
+    expect(
+      supabaseOAuthCallbackFromUrl("aqui-suena://auth/callback?error_code=otp_expired"),
+    ).toEqual({
+      code: null,
+      error: "unknown",
+    });
+  });
+
+  it("returns empty values when the callback has no auth parameters", () => {
+    expect(supabaseOAuthCallbackFromUrl("aqui-suena://auth/callback")).toEqual({
+      code: null,
+      error: null,
+    });
+    expect(supabaseOAuthCallbackFromUrl("not a url")).toEqual({
+      code: null,
+      error: null,
+    });
+  });
 });
 
 describe("authUpdatePasswordErrorFromSupabase", () => {
@@ -541,6 +637,150 @@ describe("createSupabaseAuthSessionClient", () => {
     );
 
     await expect(failing.updatePassword("short")).resolves.toBe("weak-password");
+  });
+
+  it("starts a redirect OAuth sign-in with redirectTo and maps failures", async () => {
+    const supabase = makeSupabase();
+
+    const client = createSupabaseAuthSessionClient(supabase, {
+      oauth: { redirectTo: "https://example.com/auth/callback" },
+    });
+
+    await expect(client.signInWithOAuth("google")).resolves.toBeNull();
+    expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: { redirectTo: "https://example.com/auth/callback" },
+    });
+
+    const failing = createSupabaseAuthSessionClient(
+      makeSupabase({
+        signInWithOAuth: async () => ({ data: { url: null }, error: { status: 429 } }),
+      }),
+      { oauth: { redirectTo: "https://example.com/auth/callback" } },
+    );
+
+    await expect(failing.signInWithOAuth("facebook")).resolves.toBe("too-many-attempts");
+
+    const missingUrl = createSupabaseAuthSessionClient(
+      makeSupabase({
+        signInWithOAuth: async () => ({ data: { url: "  " }, error: null }),
+      }),
+      { oauth: { redirectTo: "https://example.com/auth/callback" } },
+    );
+
+    await expect(missingUrl.signInWithOAuth("google")).resolves.toBe("unknown");
+  });
+
+  it("runs the native OAuth browser flow and exchanges the returned PKCE code", async () => {
+    const openAuthSessionAsync = vi.fn().mockResolvedValue({
+      type: "success",
+      url: "aqui-suena://auth/callback?code=pkce-code",
+    });
+
+    const supabase = makeSupabase();
+
+    const client = createSupabaseAuthSessionClient(supabase, {
+      oauth: {
+        redirectTo: "aqui-suena://auth/callback",
+        openAuthSessionAsync,
+      },
+    });
+
+    await expect(client.signInWithOAuth("google")).resolves.toBeNull();
+    expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: {
+        redirectTo: "aqui-suena://auth/callback",
+        skipBrowserRedirect: true,
+      },
+    });
+    expect(openAuthSessionAsync).toHaveBeenCalledWith(
+      "https://example.supabase.co/auth/v1/authorize?provider=google",
+      "aqui-suena://auth/callback",
+    );
+    expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith("pkce-code");
+  });
+
+  it.each([
+    [{ type: "cancel" }, "cancelled"],
+    [{ type: "dismiss" }, "cancelled"],
+    [{ type: "success", url: "aqui-suena://auth/callback?error=access_denied" }, "cancelled"],
+    [{ type: "success", url: "aqui-suena://auth/callback?error=server_error" }, "unknown"],
+    [{ type: "success", url: "aqui-suena://auth/callback" }, "unknown"],
+    [{ type: "success", url: "" }, "unknown"],
+    [{ type: "locked" }, "unknown"],
+  ])("maps the native browser result %j to %s", async (result, expected) => {
+    const openAuthSessionAsync = vi.fn().mockResolvedValue(result);
+
+    const client = createSupabaseAuthSessionClient(makeSupabase(), {
+      oauth: {
+        redirectTo: "aqui-suena://auth/callback",
+        openAuthSessionAsync,
+      },
+    });
+
+    await expect(client.signInWithOAuth("facebook")).resolves.toBe(expected);
+  });
+
+  it("maps native OAuth start, exchange and browser failures", async () => {
+    const openAuthSessionAsync = vi.fn().mockResolvedValue({
+      type: "success",
+      url: "aqui-suena://auth/callback?code=pkce-code",
+    });
+
+    const startFailing = createSupabaseAuthSessionClient(
+      makeSupabase({
+        signInWithOAuth: async () => ({ data: { url: null }, error: { status: 429 } }),
+      }),
+      {
+        oauth: { redirectTo: "aqui-suena://auth/callback", openAuthSessionAsync },
+      },
+    );
+
+    await expect(startFailing.signInWithOAuth("google")).resolves.toBe("too-many-attempts");
+    expect(openAuthSessionAsync).not.toHaveBeenCalled();
+
+    const missingUrl = createSupabaseAuthSessionClient(
+      makeSupabase({
+        signInWithOAuth: async () => ({ data: { url: "" }, error: null }),
+      }),
+      {
+        oauth: { redirectTo: "aqui-suena://auth/callback", openAuthSessionAsync },
+      },
+    );
+
+    await expect(missingUrl.signInWithOAuth("google")).resolves.toBe("unknown");
+
+    const exchangeFailing = createSupabaseAuthSessionClient(
+      makeSupabase({
+        exchangeCodeForSession: async () => ({ data: { session: null }, error: { status: 429 } }),
+      }),
+      {
+        oauth: { redirectTo: "aqui-suena://auth/callback", openAuthSessionAsync },
+      },
+    );
+
+    await expect(exchangeFailing.signInWithOAuth("google")).resolves.toBe("too-many-attempts");
+
+    const missingSession = createSupabaseAuthSessionClient(
+      makeSupabase({
+        exchangeCodeForSession: async () => ({ data: { session: null }, error: null }),
+      }),
+      {
+        oauth: { redirectTo: "aqui-suena://auth/callback", openAuthSessionAsync },
+      },
+    );
+
+    await expect(missingSession.signInWithOAuth("google")).resolves.toBe("unknown");
+
+    const browserFailing = createSupabaseAuthSessionClient(makeSupabase(), {
+      oauth: {
+        redirectTo: "aqui-suena://auth/callback",
+        openAuthSessionAsync: vi.fn().mockRejectedValue(new Error("browser failed")),
+      },
+    });
+
+    await expect(browserFailing.signInWithOAuth("google")).resolves.toBe("unknown");
   });
 
   it("signs out", async () => {

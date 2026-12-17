@@ -195,6 +195,14 @@ vi.mock("expo-localization", () => ({
   getLocales: () => [{ languageTag: "es-MX" }],
 }));
 
+vi.mock("expo-auth-session", () => ({
+  makeRedirectUri: vi.fn(() => "aqui-suena://auth/callback"),
+}));
+
+vi.mock("expo-web-browser", () => ({
+  openAuthSessionAsync: vi.fn(async () => ({ type: "cancel" })),
+}));
+
 vi.mock("react-native-safe-area-context", () => ({
   SafeAreaProvider: ({ children }: Props) => children,
   useSafeAreaInsets: vi.fn(() => ({ top: 0, bottom: 0, left: 0, right: 0 })),

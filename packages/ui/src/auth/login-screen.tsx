@@ -8,8 +8,13 @@ import { AuthSubmitButton } from "@aqui-suena/ui/auth/auth-submit-button";
 import { AuthTabs } from "@aqui-suena/ui/auth/auth-tabs";
 import { AuthTextField } from "@aqui-suena/ui/auth/auth-text-field";
 import { type AuthFieldErrors, validateLogin } from "@aqui-suena/ui/auth/rules/auth-validation";
-import { SocialAuthButtons } from "@aqui-suena/ui/auth/social-auth-buttons";
-import type { AuthSignInError, AuthVariant } from "@aqui-suena/ui/auth/types";
+import { SocialAuthButtons, socialAuthErrorMessage } from "@aqui-suena/ui/auth/social-auth-buttons";
+import type {
+  AuthOAuthError,
+  AuthOAuthProvider,
+  AuthSignInError,
+  AuthVariant,
+} from "@aqui-suena/ui/auth/types";
 import { useAuthCountdown } from "@aqui-suena/ui/auth/use-auth-countdown";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { useState } from "react";
@@ -28,6 +33,8 @@ export function LoginScreen({
   onPrivacy,
   loading = false,
   error = null,
+  socialLoading = null,
+  socialError = null,
   blockedSeconds = 0,
 }: {
   variant: AuthVariant;
@@ -40,6 +47,8 @@ export function LoginScreen({
   onPrivacy?: () => void;
   loading?: boolean;
   error?: LoginError | null;
+  socialLoading?: AuthOAuthProvider | null;
+  socialError?: AuthOAuthError | null;
   blockedSeconds?: number;
 }) {
   const { dictionary } = useLocale();
@@ -50,12 +59,15 @@ export function LoginScreen({
   const blocked = blockedSeconds > 0;
   const countdown = useAuthCountdown(blockedSeconds, blocked);
   const blockedLabel = dictionary.tryAgainIn(countdown.formatted);
+  const socialAlertMessage = socialAuthErrorMessage(socialError, dictionary);
   let alertMessage: string | null = null;
 
   if (blocked) {
     alertMessage = dictionary.tooManyAttempts;
   } else if (error === "invalid-credentials") {
     alertMessage = dictionary.invalidCredentials;
+  } else if (socialAlertMessage !== null) {
+    alertMessage = socialAlertMessage;
   }
 
   const updateEmail = (value: string): void => {
@@ -100,7 +112,7 @@ export function LoginScreen({
           active="signIn"
           onChange={(tab) => tab === "createAccount" && onCreateAccount?.()}
         />
-        <SocialAuthButtons onGoogle={onGoogle} onFacebook={onFacebook} />
+        <SocialAuthButtons onGoogle={onGoogle} onFacebook={onFacebook} loading={socialLoading} />
         <AuthDivider />
         <AuthTextField
           testID="login-email"
