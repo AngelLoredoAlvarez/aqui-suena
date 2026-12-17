@@ -55,7 +55,8 @@
           "granularPermissions": []
         }
       ],
-      "./plugins/with-arm64-only"
+      "./plugins/with-arm64-only",
+      "expo-web-browser"
     ],
     "extra": {
       "router": {

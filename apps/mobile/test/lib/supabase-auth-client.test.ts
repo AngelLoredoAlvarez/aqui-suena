@@ -1,9 +1,13 @@
 import {
   createMobileAuthSessionClient,
+  type MobileAuthBrowser,
   type MobileAuthStorage,
   type MobileSupabaseClientFactory,
+  mobileOAuthRedirectUri,
   resolveMobileSupabaseAuthConfig,
 } from "@aqui-suena/mobile/lib/supabase-auth-client";
+import { makeRedirectUri } from "expo-auth-session";
+import * as WebBrowser from "expo-web-browser";
 import { describe, expect, it, vi } from "vitest";
 
 const SESSION = {
@@ -27,6 +31,19 @@ function makeSupabase() {
         data: { subscription: { unsubscribe: vi.fn() } },
       })),
       signInWithPassword: vi.fn(async () => ({ error: null })),
+      signInWithOAuth: vi.fn(async () => ({
+        data: { url: "https://example.supabase.co/auth/v1/authorize?provider=google" },
+        error: null,
+      })),
+      exchangeCodeForSession: vi.fn(
+        async (): Promise<{
+          data?: { session?: typeof SESSION | null } | null;
+          error?: unknown;
+        }> => ({
+          data: { session: SESSION },
+          error: null,
+        }),
+      ),
       signUp: vi.fn(async () => ({ data: { session: null }, error: null })),
       verifyOtp: vi.fn(async () => ({ data: { session: SESSION }, error: null })),
       resend: vi.fn(async () => ({ error: null })),
@@ -35,6 +52,16 @@ function makeSupabase() {
       signOut: vi.fn(async () => ({ error: null })),
     },
   };
+}
+
+function makeBrowser(
+  result: Awaited<ReturnType<MobileAuthBrowser["openAuthSessionAsync"]>> = {
+    type: "cancel",
+  },
+) {
+  return {
+    openAuthSessionAsync: vi.fn(async () => result),
+  } satisfies MobileAuthBrowser;
 }
 
 describe("resolveMobileSupabaseAuthConfig", () => {
@@ -95,6 +122,7 @@ describe("createMobileAuthSessionClient", () => {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: false,
+        flowType: "pkce",
       },
     });
     expect(client).not.toBeNull();
@@ -103,5 +131,134 @@ describe("createMobileAuthSessionClient", () => {
       accessToken: "access-token",
       user: { id: "user-1", email: "hola@example.com" },
     });
+  });
+
+  it("resolves the mobile OAuth redirect from the app scheme and callback path", () => {
+    expect(mobileOAuthRedirectUri()).toBe("aqui-suena://auth/callback");
+    expect(makeRedirectUri).toHaveBeenCalledWith({
+      scheme: "aqui-suena",
+      path: "auth/callback",
+    });
+  });
+
+  it("runs the OAuth browser flow, exchanges the callback code and returns the session", async () => {
+    const supabase = makeSupabase();
+
+    const storage = makeStorage();
+
+    const browser = makeBrowser({
+      type: "success",
+      url: "aqui-suena://auth/callback?code=code-1",
+    });
+
+    const createSupabase = vi.fn<
+      (url: string, anonKey: string, options: Parameters<MobileSupabaseClientFactory>[2]) => unknown
+    >(() => supabase);
+
+    const client = createMobileAuthSessionClient({
+      config: { url: "https://example.supabase.co", anonKey: "anon-key" },
+      storage,
+      createSupabase: createSupabase as unknown as MobileSupabaseClientFactory,
+      browser,
+    });
+
+    await expect(client?.signInWithOAuth("google")).resolves.toBeNull();
+    expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: {
+        redirectTo: "aqui-suena://auth/callback",
+        skipBrowserRedirect: true,
+      },
+    });
+    expect(browser.openAuthSessionAsync).toHaveBeenCalledWith(
+      "https://example.supabase.co/auth/v1/authorize?provider=google",
+      "aqui-suena://auth/callback",
+    );
+    expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith("code-1");
+  });
+
+  it("maps OAuth cancellation and callback errors", async () => {
+    const supabase = makeSupabase();
+    const storage = makeStorage();
+
+    const cancelled = createMobileAuthSessionClient({
+      config: { url: "https://example.supabase.co", anonKey: "anon-key" },
+      storage,
+      createSupabase: (() => supabase) as unknown as MobileSupabaseClientFactory,
+      browser: makeBrowser({ type: "cancel" }),
+    });
+
+    await expect(cancelled?.signInWithOAuth("google")).resolves.toBe("cancelled");
+    expect(supabase.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+
+    const denied = createMobileAuthSessionClient({
+      config: { url: "https://example.supabase.co", anonKey: "anon-key" },
+      storage,
+      createSupabase: (() => supabase) as unknown as MobileSupabaseClientFactory,
+      browser: makeBrowser({
+        type: "success",
+        url: "aqui-suena://auth/callback?error=access_denied",
+      }),
+    });
+
+    await expect(denied?.signInWithOAuth("facebook")).resolves.toBe("cancelled");
+
+    const failed = createMobileAuthSessionClient({
+      config: { url: "https://example.supabase.co", anonKey: "anon-key" },
+      storage,
+      createSupabase: (() => supabase) as unknown as MobileSupabaseClientFactory,
+      browser: makeBrowser({
+        type: "success",
+        url: "aqui-suena://auth/callback?error=server_error",
+      }),
+    });
+
+    await expect(failed?.signInWithOAuth("google")).resolves.toBe("unknown");
+  });
+
+  it("uses the Expo browser opener and app-scheme redirect by default", async () => {
+    const supabase = makeSupabase();
+
+    const storage = makeStorage();
+
+    const createSupabase = vi.fn<
+      (url: string, anonKey: string, options: Parameters<MobileSupabaseClientFactory>[2]) => unknown
+    >(() => supabase);
+
+    vi.mocked(WebBrowser.openAuthSessionAsync).mockClear();
+
+    const client = createMobileAuthSessionClient({
+      config: { url: "https://example.supabase.co", anonKey: "anon-key" },
+      storage,
+      createSupabase: createSupabase as unknown as MobileSupabaseClientFactory,
+    });
+
+    await expect(client?.signInWithOAuth("google")).resolves.toBe("cancelled");
+    expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith(
+      "https://example.supabase.co/auth/v1/authorize?provider=google",
+      "aqui-suena://auth/callback",
+    );
+  });
+
+  it("maps OAuth exchange failures to typed errors", async () => {
+    const supabase = makeSupabase();
+    supabase.auth.exchangeCodeForSession.mockResolvedValueOnce({
+      data: { session: null },
+      error: { status: 429 },
+    });
+
+    const storage = makeStorage();
+
+    const client = createMobileAuthSessionClient({
+      config: { url: "https://example.supabase.co", anonKey: "anon-key" },
+      storage,
+      createSupabase: (() => supabase) as unknown as MobileSupabaseClientFactory,
+      browser: makeBrowser({
+        type: "success",
+        url: "aqui-suena://auth/callback?code=code-1",
+      }),
+    });
+
+    await expect(client?.signInWithOAuth("facebook")).resolves.toBe("too-many-attempts");
   });
 });
