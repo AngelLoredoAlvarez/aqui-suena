@@ -34,6 +34,7 @@ vi.mock("@aqui-suena/ui", () => ({
   LandingHeader: ({
     variant,
     onBack,
+    onOpenHome,
     onOpenSearch,
     onOpenAssistant,
     onOpenMenu,
@@ -42,6 +43,7 @@ vi.mock("@aqui-suena/ui", () => ({
   }: {
     variant: string;
     onBack?: () => void;
+    onOpenHome?: () => void;
     onOpenSearch?: () => void;
     onOpenAssistant?: () => void;
     onOpenMenu?: () => void;
@@ -57,6 +59,7 @@ vi.mock("@aqui-suena/ui", () => ({
         "data-show-theme-toggle": String(showThemeToggle ?? true),
       },
       React.createElement("button", { type: "button", onClick: onBack }, "back"),
+      React.createElement("button", { type: "button", onClick: onOpenHome }, "home"),
       React.createElement("button", { type: "button", onClick: onOpenSearch }, "search"),
       React.createElement("button", { type: "button", onClick: onOpenAssistant }, "assistant"),
       React.createElement("button", { type: "button", onClick: onOpenMenu }, "menu"),
@@ -165,6 +168,16 @@ describe("MobileAppHeader", () => {
     fireEvent.click(screen.getByText("assistant"));
     expect(router.push).toHaveBeenNthCalledWith(1, "/search");
     expect(router.push).toHaveBeenNthCalledWith(2, "/assistant");
+  });
+
+  it("returns to the landing from the header brand on a phone route", () => {
+    navigation.pathname = "/business/abc";
+    router.canGoBack.mockReturnValue(true);
+
+    render(<MobileAppHeader />);
+
+    fireEvent.click(screen.getByText("home"));
+    expect(router.push).toHaveBeenCalledWith("/");
   });
 
   it("opens the menu screen from the phone header", () => {

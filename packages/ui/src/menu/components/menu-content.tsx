@@ -135,7 +135,14 @@ export function MenuContent({
         </>
       )}
 
-      <XStack flexWrap="wrap" gap={14} pt={2}>
+      <XStack
+        testID="menu-legal-links"
+        width="100%"
+        flexWrap="wrap"
+        justify="center"
+        gap={14}
+        pt={2}
+      >
         <Button
           testID="menu-privacy"
           type="button"
