@@ -6,8 +6,11 @@
 > rows/actions + dock; the theme toggle works and persists on web and native. The top header
 > is persistent on every non-landing route on web and native, rendered by the
 > shared app shell; on mobile non-landing views it shows the back button beside
-> the landing search button, plus the assistant, a compact language pill, theme
-> and menu controls, while the landing keeps its own. The business products list
+> the Aquí Suena brand-mark button (which returns to the landing), with the search
+> icon, assistant, a compact language pill, theme and menu controls grouped on the
+> right and the search icon immediately left of the assistant; the mobile landing
+> header groups the same controls on the right with search left of assistant,
+> while the landing keeps its own. The business products list
 > and the product detail use the shared header directly; their old title rows and
 > header contact actions are removed. On web mobile and native phones the shared header is
 > shown on the business products list, the product detail and `/assistant`, and hidden on
@@ -29,7 +32,8 @@
 > assistant, directory detail routes and contact actions open their app routes;
 > the shared header menu opens the dedicated `/menu` phone screen or a
 > content-sized tablet/desktop dialog with the 17Labs contact card, report action
-> and placeholder legal destinations. Its content follows the session status:
+> and placeholder legal destinations; the legal links are centered in the shared
+> menu content. Its content follows the session status:
 > unauthenticated and loading sessions render the guest auth routes (`/register`,
 > `/login`), while authenticated sessions hide them and render the legal links
 > followed by a `Cerrar sesión` / `Sign out` action that signs out, closes the
@@ -68,8 +72,10 @@ the directory/carousel is used, and no station screen is introduced.
 
 ### Mobile (390×844) — `Main` / `Owner`
 
-- Header: search icon button, assistant icon button, language `ES`/`EN` pill,
-  theme toggle, menu icon. The language pill opens a compact dropdown sized to
+- Header: search icon button immediately left of the assistant icon button,
+  language `ES`/`EN` pill, theme toggle, menu icon; on non-landing routes the
+  back button is followed by the Aquí Suena brand-mark button that returns to
+  the landing. The language pill opens a compact dropdown sized to
   its options (Español / English) with an active check. The search icon button
   pushes `/search` on native and web; playback is app-level, so opening the
   search never stops the stream. The theme toggle switches Noche/Brasa from
@@ -91,7 +97,8 @@ the directory/carousel is used, and no station screen is introduced.
   assistant CTA in the search results remains pending; the `/assistant` route
   itself ships.
 - Assistant screen (`/assistant`): the shared header renders above the chat with
-  back, search, assistant, language and menu controls, without the theme toggle,
+  back, the brand-mark button, search left of assistant, language and menu
+  controls, without the theme toggle,
   and keeps the designed 8 px top margin; the conversation keeps its own back +
   title row and no longer renders a theme toggle.
 - Content: one ads card (flyer, open badge, navigation arrows, name, localized meta, CTA),
@@ -238,8 +245,10 @@ screens ship.
 
 - Working: language menu (the ES/EN pill opens a dropdown listing Español and
   English, with the active check), theme toggle + persistence on web and native
-  (sun while Noche is active, moon while Brasa is), the tablet/web brand lockup
-  returning to the landing on non-landing routes, directory
+  (sun while Noche is active, moon while Brasa is), the mobile brand-mark button
+  and the tablet/web brand lockup returning to the landing on non-landing routes,
+  the search icon sitting immediately left of the assistant in every mobile
+  header, directory
   filters, the tablet/web sidebar search (debounce, filters, status, empty
   state), recent searches (focus, select, clear, local persistence), the mobile
   search screen (`/search`: categories, recents, filters, results, empty state;
@@ -262,7 +271,8 @@ screens ship.
   routes and screens are deferred to a later slice;
   menu labels and the account-button hints use the shared fitted text and the
   whole menu text and 17Labs mark scale down with the viewport below the
-  390 px reference width; language/theme stay in the header),
+  390 px reference width; the legal links are centered in the shared menu
+  content; language/theme stay in the header),
   carousel
   auto-advance, arrows and drag, station selector, play/pause, move-player
   control, the assistant route, business cards and the carousel "Ver negocio"
@@ -270,7 +280,10 @@ screens ship.
   native, the card contact rows as informational data, and WhatsApp/Get
   directions opening the system handlers on every platform (Call only on
   native). Search, sponsored-list and detail loads render skeletons that fill
-  the component footprint instead of loading labels. The first web paint uses
+  the component footprint instead of loading labels; skeleton boxes cap width to
+  their container, and list skeletons (landing sidebar, search and assistant
+  results) render only the cards that fit the current viewport height so they
+  never spill outside their containers on short screens. The first web paint uses
   the same shell footprint (CSS-responsive 390/1440 width), a neutral header
   placeholder and a full-height landing skeleton, so refreshing never flashes
   the mobile header or leaves the dock skeleton under it.
@@ -292,7 +305,8 @@ screens ship.
 
 ## Testing
 
-- Unit: header/sidebar/contact rendering, schedule formatting, theme
+- Unit: header/sidebar/contact rendering (including the mobile brand-mark
+  button and search-left-of-assistant ordering), schedule formatting, theme
   persistence and the shared theme toggle, recent search storage/classification and sidebar focus/select/
   clear behavior, the mobile search screen (categories, recents, results, empty),
   app-level playback activation and continuity across a consumer remount, the
@@ -300,9 +314,9 @@ screens ship.
   in guest and authenticated states (including the sign-out action and absence
   of `Mis negocios`/`Eliminar cuenta` placeholders and language/theme rows),
   the shared menu auth actions and session-state hook (including sign-out close
-  and home navigation ordering), the web and mobile menu shell adapters (dialog
-  and phone menu), the menu dialog and screen, the menu controller and scale,
-  existing player/carousel suites.
+  and home navigation ordering), centered menu legal links, the web and mobile
+  menu shell adapters (dialog and phone menu), the menu dialog and screen, the
+  menu controller and scale, existing player/carousel suites.
 - E2E: 390×844 mobile shell, the mobile search route (open, query, back and
   browser back, playback continuity, no autoplay on a direct `/search` load),
   the phone `/menu` route and the tablet/desktop dialog (content-sized, Escape
