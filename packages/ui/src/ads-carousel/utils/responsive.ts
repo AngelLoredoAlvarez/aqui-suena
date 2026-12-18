@@ -31,6 +31,18 @@ export function getViewBusinessFontSize(media: ResponsiveMedia): number {
   return 15;
 }
 
+export function getNameFontSize(media: ResponsiveMedia): number {
+  if (media.xl) {
+    return 26;
+  }
+
+  if (media.lg || media.md) {
+    return 24;
+  }
+
+  return 22;
+}
+
 export function getViewBusinessLabelWidth(
   detailsWidth: number | undefined,
   isWide: boolean,

@@ -1,5 +1,6 @@
 import { CANVAS_PHONE, CANVAS_WIDE } from "@aqui-suena/config/breakpoints";
 import {
+  getNameFontSize,
   getResponsiveCarouselMaxW,
   getResponsiveFlyerWidth,
   getViewBusinessFontSize,
@@ -16,6 +17,21 @@ describe("getResponsiveCarouselMaxW", () => {
     expect(getResponsiveCarouselMaxW({ md: true, lg: false, xl: false })).toBe(CANVAS_WIDE);
     expect(getResponsiveCarouselMaxW({ md: true, lg: true, xl: false })).toBe(CANVAS_WIDE);
     expect(getResponsiveCarouselMaxW({ md: true, lg: true, xl: true })).toBe(CANVAS_WIDE);
+  });
+});
+
+describe("getNameFontSize", () => {
+  it("is 22 on mobile", () => {
+    expect(getNameFontSize({ md: false, lg: false, xl: false })).toBe(22);
+  });
+
+  it("is 24 on tablet", () => {
+    expect(getNameFontSize({ md: true, lg: false, xl: false })).toBe(24);
+    expect(getNameFontSize({ md: true, lg: true, xl: false })).toBe(24);
+  });
+
+  it("is 26 on web", () => {
+    expect(getNameFontSize({ md: true, lg: true, xl: true })).toBe(26);
   });
 });
 

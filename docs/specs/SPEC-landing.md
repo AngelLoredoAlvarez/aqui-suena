@@ -281,9 +281,13 @@ screens ship.
   directions opening the system handlers on every platform (Call only on
   native). Search, sponsored-list and detail loads render skeletons that fill
   the component footprint instead of loading labels; skeleton boxes cap width to
-  their container, and list skeletons (landing sidebar, search and assistant
-  results) render only the cards that fit the current viewport height so they
-  never spill outside their containers on short screens. The first web paint uses
+  their container, the carousel skeleton mirrors the real flyer layout at every
+  breakpoint from shared responsive props (a full-bleed flexible flyer over a
+  padded natural-height details block on phones, and the 330/480 px flyer beside
+  a flexible 24 px-padded details panel on tablet and wide layouts), and list
+  skeletons (landing sidebar, search and assistant results) render only the
+  cards that fit the current viewport height so they never spill outside their
+  containers on short screens. The first web paint uses
   the same shell footprint (CSS-responsive 390/1440 width), a neutral header
   placeholder and a full-height landing skeleton, so refreshing never flashes
   the mobile header or leaves the dock skeleton under it.

@@ -48,19 +48,6 @@
   margin-inline: 12px;
 }
 
-.ads-carousel-skeleton {
-  flex-direction: column;
-}
-
-.ads-carousel-skeleton-media {
-  padding: 16px;
-  border-radius: 18px;
-}
-
-.ads-carousel-skeleton-details {
-  padding: 16px;
-}
-
 @media (min-width: 768px) {
   .app-shell-width {
     max-width: 1440px;
@@ -81,19 +68,6 @@
 
   .landing-skeleton-carousel {
     margin-inline: 0;
-  }
-
-  .app-shell-width .ads-carousel-skeleton {
-    flex-direction: row;
-  }
-
-  .ads-carousel-skeleton-media {
-    padding: 0;
-    border-radius: 0;
-  }
-
-  .ads-carousel-skeleton-details {
-    padding: 24px;
   }
 }
 
