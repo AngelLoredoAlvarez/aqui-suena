@@ -1,6 +1,6 @@
 # Spec: business-directory — Aquí Suena (by 17Labs)
 
-> **Status: partial (2026-12-15).** Backend complete: directory routers, D1 repositories, ownership guards, visibility/hidden-parent filtering, plan entitlement quotas, pagination and `search.businesses` ship in `packages/api`. The landing shell renders a read-only sponsored business list and contact panel from `ads.carousel` (see `SPEC-landing.md`). The public detail route ships on web (`/business?id=<id>`, phone layout below 768 px and the wide two-column layout from 768 px) and mobile (`/business/[id]`), opened from the carousel CTA, the sidebar directory, search and the assistant; sidebar and mobile search include paid-first ranking, filters and recent searches. The owner UI remains unbuilt.
+> **Status: partial (2026-12-15).** Backend complete: directory routers, D1 repositories, ownership guards, visibility/hidden-parent filtering, plan entitlement quotas, pagination and `search.businesses` ship in `packages/api`. The landing shell renders a read-only sponsored business list and contact panel from `ads.carousel` (see `SPEC-landing.md`). The public detail route ships on web (`/business?id=<id>`, phone layout below 768 px and the wide two-column layout from 768 px) and mobile (`/business/[id]`), opened from the carousel CTA, the sidebar directory, search and the assistant; sidebar and mobile search include paid-first ranking, filters, recent searches, the shared header and the persistent player dock at every breakpoint. The owner UI remains unbuilt.
 
 ## Objective
 
@@ -112,6 +112,7 @@ Conventions: valibot schemas shared between API and forms; hours stored as weekl
 - Ranking: plan priority (`commerce` > `trades` > `community`), then match source (name, category, product), then name.
 - Each result carries the giro, subcategory, free text, delivery, plan, open state and `opensAt`, plus the matched product (name, price) when the hit is a product.
 - The read path scans the visible businesses and joins products, hours and the active subscription per business, mirroring the carousel; it does not require a flyer, so the search and the sponsored carousel are independent. A SQL/FTS optimization is a follow-up.
+- The `/search` route renders the shared header and persistent player dock on web mobile, web tablet/desktop and native (including compact phones); the compact screen keeps only the shared search field below the header without a duplicate back control, and playback keeps running across search navigation.
 
 ## Success Criteria
 
@@ -123,6 +124,7 @@ Conventions: valibot schemas shared between API and forms; hours stored as weekl
 - Delivery flag display is conditional (rendered only when delivery is true, absent when false with no negative badge) via i18n dictionary: ES "Servicio a domicilio" / EN "Home delivery", no hardcoded UI copy.
 - Open-status badge is always visible on card + sheet as exactly one of Abierto/Cerrado via i18n dictionary (ES "Abierto" / "Cerrado" + EN "Open" / "Closed"), server-derived from hours + now in the business timezone, same visibility tier as the delivery flag, no hardcoded UI copy.
 - Opening a listing from web or native never pauses audio.
+- The `/search` and `/report` routes keep the shared header and persistent player dock visible on mobile, tablet, web and desktop, with the shared 12 px header/dock/content spacing when the dock is above, 12 px dock-to-content spacing and each shell's bottom padding (plus the native safe-area inset) when the dock is below, and no duplicate back control on compact search.
 - No plan-tier badge is rendered in the public card or sheet; carousel priority is resolved server-side in ranking (see SPEC-memberships). The only plan badge is "Recomendado"/"Recommended" on the billing screen.
 - Comunidad listings render direct contact details, one basic flyer, open/closed status, and map location with enforced limits (see SPEC-memberships).
 - Oficios & Servicios listings can render specialties, coverage area, previous-work gallery, urgency badge, and base diagnostic rates.

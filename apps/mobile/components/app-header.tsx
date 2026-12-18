@@ -28,12 +28,7 @@ export function MobileAppHeader() {
 
   const isMenu = pathname === "/menu";
   const compactMenuHeader = isCompact && isMenu;
-  const hideHeader = isCompact && pathname === "/search";
   const hideThemeToggle = isCompact && pathname === "/assistant";
-
-  if (hideHeader) {
-    return null;
-  }
 
   const goBack = (): void => {
     if (router.canGoBack()) {

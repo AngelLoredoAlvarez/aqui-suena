@@ -496,7 +496,8 @@ test.describe("mobile search route", () => {
     await page.getByTestId("sidebar-search-input").fill("casa");
     await expect(page.getByTestId("business-card-search-casa")).toBeVisible();
 
-    await page.getByTestId("mobile-search-back").click();
+    await expect(page.getByTestId("player-dock")).toBeVisible();
+    await page.getByTestId("landing-back").click();
     await page.waitForURL((url) => url.pathname === "/");
     await expect(page.getByTestId("mobile-search")).toBeHidden();
     await expect(page.getByTestId("player-dock")).toBeVisible();
@@ -528,15 +529,46 @@ test.describe("mobile search route", () => {
     expect(errors, `console errors: ${errors.join("\n")}`).toEqual([]);
   });
 
-  test("a direct /search load does not start playback", async ({ page }) => {
-    await trackPlayCalls(page);
+  test("a direct /search load mounts the persistent dock and player controls", async ({
+    page,
+  }, testInfo) => {
+    const copy = COPY[localeOf(testInfo.project.name)];
+    const errors = trackConsole(page);
+    await fulfillStreamWithWav(page);
 
     await page.goto("/search");
 
     await expect(page.getByTestId("mobile-search")).toBeVisible();
     await expect(page.getByTestId("mobile-search-category-food")).toBeVisible();
+    await expect(page.getByTestId("landing-header")).toBeVisible();
+    await expect(page.getByTestId("landing-back")).toBeVisible();
+    await expect(page.getByTestId("mobile-search-back")).toHaveCount(0);
+    await expect(page.getByTestId("player-dock")).toBeVisible();
+    await settlePlayback(page, copy);
 
-    await page.waitForTimeout(1000);
-    expect(await playCalls(page), "search alone must not autoplay").toBe(0);
+    expect(errors, `console errors: ${errors.join("\n")}`).toEqual([]);
+  });
+
+  test("opening /report from the menu keeps playback", async ({ page }, testInfo) => {
+    const copy = COPY[localeOf(testInfo.project.name)];
+    const errors = trackConsole(page);
+    await fulfillStreamWithWav(page);
+    await trackPlayCalls(page);
+
+    await page.goto("/");
+    await settlePlayback(page, copy);
+    const playsBefore = await playCalls(page);
+
+    await page.getByTestId("landing-menu").click();
+    await expect(page).toHaveURL(/\/menu$/);
+    await page.getByTestId("menu-report").click();
+    await page.waitForURL("**/report");
+
+    await expect(page.getByTestId("report-content")).toBeVisible();
+    await expect(page.getByTestId("landing-header")).toBeVisible();
+    await expect(page.getByTestId("player-dock")).toBeVisible();
+    await expect(page.getByText(copy.playing)).toBeVisible();
+    expect(await playCalls(page), "opening the report must not restart playback").toBe(playsBefore);
+    expect(errors, `console errors: ${errors.join("\n")}`).toEqual([]);
   });
 });

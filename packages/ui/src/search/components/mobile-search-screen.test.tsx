@@ -10,6 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const searchHook = vi.hoisted(() => ({ useBusinessSearch: vi.fn() }));
 
+vi.mock("@aqui-suena/ui/player-landing/components/persistent-player", () => ({
+  PersistentPlayer: () => <div data-testid="persistent-player" />,
+}));
+
 vi.mock("@aqui-suena/ui/search/hooks/use-business-search", () => ({
   useBusinessSearch: searchHook.useBusinessSearch,
 }));
@@ -46,14 +50,8 @@ function fakeStore(initial: readonly (string | RecentSearch)[] = []) {
   };
 }
 
-function renderScreen({
-  store,
-  onBack = vi.fn(),
-}: {
-  store?: RecentSearchStore;
-  onBack?: () => void;
-} = {}) {
-  return renderWithProviders(<MobileSearchScreen recentSearchStore={store} onBack={onBack} />, {
+function renderScreen({ store }: { store?: RecentSearchStore } = {}) {
+  return renderWithProviders(<MobileSearchScreen recentSearchStore={store} />, {
     locale: "en",
   });
 }
@@ -247,12 +245,10 @@ describe("MobileSearchScreen", () => {
     );
   });
 
-  it("calls the back handler", () => {
-    const onBack = vi.fn();
-    renderScreen({ onBack });
+  it("renders the persistent player dock without a duplicate back control", () => {
+    renderScreen();
 
-    fireEvent.click(screen.getByTestId("mobile-search-back"));
-
-    expect(onBack).toHaveBeenCalled();
+    expect(screen.getByTestId("persistent-player")).toBeTruthy();
+    expect(screen.queryByTestId("mobile-search-back")).toBeNull();
   });
 }, 15000);

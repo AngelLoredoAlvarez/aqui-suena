@@ -5,7 +5,9 @@
 > header + sponsored directory (300/380 px) + carousel detail panel with contact
 > rows/actions + dock; the theme toggle works and persists on web and native. The top header
 > is persistent on every non-landing route on web and native, rendered by the
-> shared app shell; on mobile non-landing views it shows the back button beside
+> shared app shell, including compact `/search` and `/report`; the transient
+> `/auth/callback` route renders no body or dock while resolving OAuth. On mobile
+> non-landing views the header shows the back button beside
 > the Aquí Suena brand-mark button (which returns to the landing), with the search
 > icon, assistant, a compact language pill, theme and menu controls grouped on the
 > right and the search icon immediately left of the assistant; the mobile landing
@@ -13,15 +15,15 @@
 > while the landing keeps its own. The business products list
 > and the product detail use the shared header directly; their old title rows and
 > header contact actions are removed. On web mobile and native phones the shared header is
-> shown on the business products list, the product detail and `/assistant`, and hidden on
-> `/search`, where the design uses its own back + search field header; the search screen
-> keeps its own back control and absorbs the safe-area top inset. Every route that renders
+> shown on the business products list, the product detail, `/assistant`, `/search`
+> and `/report`. The search screen drops its old back control and keeps only the
+> shared search field below the shared header, so compact phones do not duplicate
+> navigation controls; `/search` and `/report` render the persistent player dock
+> through `PlayerDockLayout` + `PersistentPlayer`. Every route that renders
 > the shared header keeps the same designed 8 px top margin at phone and tablet widths,
-> including `/report`; the web wide header uses 0 to match the landing. The compact
-> assistant header also omits the theme toggle, and the assistant conversation keeps its own
-> back + title row below it. The compact search header also omits the theme toggle: on phones
-> the `/search` row holds only the back control and the shared search field, while tablet and
-> desktop keep the shared header and its theme toggle. On `/assistant` the search icon renders only in the mobile variant
+> including `/report` and `/search`; the web wide header uses 0 to match the landing. The compact
+> assistant header omits the theme toggle, and the assistant conversation keeps its own
+> back + title row below it. Compact search keeps the shared header including its theme toggle. On `/assistant` the search icon renders only in the mobile variant
 > (mobile web and native phones); tablet and desktop keep the shared header without the search
 > icon. On other non-landing routes tablet and desktop keep the search icon left of the
 > assistant. The tablet/web
@@ -79,14 +81,20 @@ the directory/carousel is used, and no station screen is introduced.
   its options (Español / English) with an active check. The search icon button
   pushes `/search` on native and web; playback is app-level, so opening the
   search never stops the stream. The theme toggle switches Noche/Brasa from
-  every header except the compact assistant and compact search headers and
-  persists on the device.
+  every header except the compact assistant header and persists on the device.
   The shared header keeps the same designed 8 px top margin on every route that
   renders it at phone and tablet widths; the web wide header uses 0 to match the
-  landing, and only the landing and `/search` use their own headers.
-- Search screen (`/search`): on phones a back control and the shared search
-  field with a 300 ms debounce, with no theme toggle beside the input; tablet
-  and desktop keep the shared header above it. With an empty term it shows a two-column grid of the ten
+  landing, and only the landing uses its own header.
+- Search screen (`/search`): the shared header renders on phones, tablet and
+  desktop, and below it the shared search field with a 300 ms debounce is the
+  only row control on phones (no duplicate back control, no extra theme toggle
+  beside the input); tablet and desktop keep the shared header above it too.
+  The screen renders the persistent player dock through `PlayerDockLayout` +
+  `PersistentPlayer`, with 12 px between the header and a top dock, a single
+  12 px gap between dock and content, 8 px content top padding with the dock
+  below, and shell bottom padding of 16 px on phones/tablet and 12 px on
+  desktop. Desktop search content uses 24 px horizontal padding to align with
+  the header and dock canvas margins. With an empty term it shows a two-column grid of the ten
   giros from the shared taxonomy, each label shrunk through the shared fitting
   helper against its measured width, adjusted by the system font scale, so it
   renders complete inside the button, and the persisted recent searches
@@ -96,6 +104,15 @@ the directory/carousel is used, and no station screen is introduced.
   status line, result cards and the empty state with a clear action. The
   assistant CTA in the search results remains pending; the `/assistant` route
   itself ships.
+- Report content (`/report`): the shared header renders above the report form
+  on web and native, and the screen keeps its own back + title row, reason
+  choices, body scroll and action buttons. The persistent player dock renders
+  through `PlayerDockLayout` + `PersistentPlayer` with the same spacing
+  contract: 12 px header-to-dock gap and 12 px dock-to-content gap with the dock
+  above, 8 px content top padding with the dock below, 16 px bottom padding on
+  phone/tablet (plus the native safe-area inset) and 12 px on desktop. The web
+  page constrains the shell to the same 1440 px canvas as the shared header and
+  dock.
 - Assistant screen (`/assistant`): the shared header renders above the chat with
   back, the brand-mark button, search left of assistant, language and menu
   controls, without the theme toggle,
@@ -112,7 +129,7 @@ the directory/carousel is used, and no station screen is introduced.
   carousel margins do not grow with the position.
 - Light theme (`Owner`) reuses the same layout with the dock above the card;
   the theme toggle is available in every header on web and native except the
-  compact assistant and compact search headers.
+  compact assistant header.
 
 ### Tablet (1024×768) — `TabletLanding`
 
@@ -201,12 +218,16 @@ the directory/carousel is used, and no station screen is introduced.
 - The player keeps audio running while the carousel advances, filters change, or
   the station sheet opens.
 - Playback state (the audio element, status and active URL) lives in a provider
-  above the router on both apps, so navigating to `/search` and back never
-  stops or restarts the stream. Playback starts only when the landing mounts,
-  so a direct `/search` load never autoplays without player controls.
+  above the router on both apps, so navigating to `/search`, `/report` and back
+  never stops or restarts the stream. Every route that renders the persistent
+  dock, including `/search` and `/report`, mounts `PersistentPlayer`, so a direct
+  route load has the same player controls and autoplay/blocked behavior as the
+  landing. The transient `/auth/callback` route renders no dock and therefore
+  does not activate playback while OAuth resolves.
 - Moving the dock changes the layout order without remounting the player, so
   playback never restarts as a second audio element.
-- On every non-landing screen that renders the persistent dock, the shared
+- On every non-landing screen that renders the persistent dock, including
+  `/search` and `/report`, the shared
   dock layout owns the vertical spacing: with the dock above, it leaves a 12 px
   gap below the shared header and a single 12 px gap before the content; with
   the dock below, the designed content top padding (8 px on compact phone
@@ -260,8 +281,11 @@ screens ship.
   header, directory
   filters, the tablet/web sidebar search (debounce, filters, status, empty
   state), recent searches (focus, select, clear, local persistence), the mobile
-  search screen (`/search`: categories, recents, filters, results, empty state;
-  routed on native and web, with playback surviving the navigation), the header
+  search screen (`/search`: shared header on every breakpoint, shared search
+  field without a duplicate back control, categories, recents, filters, results,
+  empty state and persistent dock; routed on native and web, with playback
+  surviving the navigation), report content (`/report`: shared header,
+  persistent dock and spacing contract on web, desktop/Tauri and native), the header
   menu (phones navigate to `/menu` with the menu card and player dock and
   the header's 8 px top and 12 px bottom spacing;
   tablet/desktop open the tablet-designed 400 px dialog with backdrop, close,
@@ -321,7 +345,10 @@ screens ship.
 - Unit: header/sidebar/contact rendering (including the mobile brand-mark
   button and search-left-of-assistant ordering), schedule formatting, theme
   persistence and the shared theme toggle, recent search storage/classification and sidebar focus/select/
-  clear behavior, the mobile search screen (categories, recents, results, empty),
+  clear behavior, the mobile search screen (categories, recents, results, empty,
+  persistent dock and no duplicate back control), the report content screen
+  (persistent dock and captured actions), mobile app header compact search
+  visibility and theme toggle, web compact search/report header visibility,
   app-level playback activation and continuity across a consumer remount, the
   category-label resolver and the shared status line, the shared menu content
   in guest and authenticated states (including the sign-out action and absence
@@ -331,9 +358,11 @@ screens ship.
   menu shell adapters (dialog and phone menu), the menu dialog and screen, the
   menu controller and scale, existing player/carousel suites.
 - E2E: 390×844 mobile shell, the mobile search route (open, query, back and
-  browser back, playback continuity, no autoplay on a direct `/search` load),
-  the phone `/menu` route and the tablet/desktop dialog (content-sized, Escape
+  browser back, playback continuity, direct `/search` persistent dock and
+  playback), the phone `/menu` route and the tablet/desktop dialog (content-sized, Escape
   and backdrop close, report navigation, equal player/card width), 1024×768
   two-column shell, 1440×900 web shell, theme toggle + reload persistence, one
-  `<main>` landmark on the landing and on a non-landing route, and the existing
-  player/splash specs.
+  `<main>` landmark on the landing and on a non-landing route, the `route-chrome`
+  suite covering shared header and dock presence plus top/bottom spacing
+  geometry on `/search` and `/report` at 390×844, 1024×768 and 1440×900, and
+  report playback continuity, and the existing player/splash specs.

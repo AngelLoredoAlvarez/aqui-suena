@@ -283,12 +283,16 @@ describe("MobileAppHeader", () => {
     expect(screen.queryByTestId("menu-dialog")).toBeNull();
   });
 
-  it("hides the header on a phone for /search", () => {
+  it("keeps the shared header on a phone for /search", () => {
     navigation.pathname = "/search";
 
-    const { container } = render(<MobileAppHeader />);
+    render(<MobileAppHeader />);
 
-    expect(container.firstChild).toBeNull();
+    const header = screen.getByTestId("landing-header");
+
+    expect(header.getAttribute("data-variant")).toBe("mobile");
+    expect(header.getAttribute("data-show-search")).toBe("true");
+    expect(header.getAttribute("data-show-theme-toggle")).toBe("true");
   });
 
   it("keeps the phone header on the assistant route without the theme toggle", () => {
@@ -354,7 +358,7 @@ describe("MobileAppHeader", () => {
     expect(screen.getByTestId("landing-header").getAttribute("data-variant")).toBe("mobile");
   });
 
-  it.each(["/business/abc/products", "/product/abc", "/assistant", "/report"])(
+  it.each(["/business/abc/products", "/product/abc", "/assistant", "/report", "/search"])(
     "adds the designed top margin above the %s header",
     (pathname) => {
       vi.mocked(useSafeAreaInsets).mockReturnValue({ top: 24, bottom: 0, left: 0, right: 0 });

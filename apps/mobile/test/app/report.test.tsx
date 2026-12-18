@@ -3,6 +3,7 @@
 import ReportScreen from "@aqui-suena/mobile/app/report";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const router = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn() }));
@@ -30,8 +31,8 @@ vi.mock("@aqui-suena/api/client", () => ({
 }));
 
 vi.mock("tamagui", () => ({
-  YStack: ({ children }: { children?: React.ReactNode }) =>
-    React.createElement("div", null, children),
+  YStack: ({ children, pb }: { children?: React.ReactNode; pb?: number }) =>
+    React.createElement("div", { "data-pb": pb }, children),
 }));
 
 vi.mock("@aqui-suena/ui", () => ({
@@ -86,6 +87,19 @@ describe("ReportScreen", () => {
     render(<ReportScreen />);
 
     expect(screen.getByTestId("report-screen").dataset.target).toBe("null");
+  });
+
+  it("keeps the native bottom safe-area inset around the screen", () => {
+    vi.mocked(useSafeAreaInsets).mockReturnValueOnce({
+      top: 0,
+      bottom: 24,
+      left: 0,
+      right: 0,
+    });
+
+    render(<ReportScreen />);
+
+    expect(screen.getByTestId("report-screen").parentElement?.dataset.pb).toBe("24");
   });
 
   it("goes back and finishes after a successful report", async () => {

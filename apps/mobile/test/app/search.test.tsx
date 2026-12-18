@@ -11,20 +11,13 @@ vi.mock("expo-router", () => ({ useRouter: () => router }));
 
 vi.mock("@aqui-suena/ui", () => ({
   MobileSearchScreen: ({
-    onBack,
     onSelectBusiness,
   }: {
-    onBack?: () => void;
     onSelectBusiness?: (item: { id: string }) => void;
   }) =>
     React.createElement(
       "div",
       null,
-      React.createElement(
-        "button",
-        { type: "button", "data-testid": "mobile-search-screen", onClick: onBack },
-        "search",
-      ),
       React.createElement(
         "button",
         {
@@ -45,14 +38,6 @@ beforeEach(() => {
 });
 
 describe("SearchScreen", () => {
-  it("renders the search screen and goes back", () => {
-    render(<SearchScreen />);
-
-    fireEvent.click(screen.getByTestId("mobile-search-screen"));
-
-    expect(router.back).toHaveBeenCalled();
-  });
-
   it("opens a selected business", () => {
     render(<SearchScreen />);
 

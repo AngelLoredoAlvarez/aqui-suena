@@ -15,7 +15,6 @@ export default function SearchPage() {
     <YStack flex={1} width="100%" maxW={maxW} minH={0} mx="auto" bg="bg">
       <MobileSearchScreen
         recentSearchStore={typeof window === "undefined" ? undefined : window.localStorage}
-        onBack={() => router.back()}
         onSelectBusiness={(item) => router.push(`/business?id=${encodeURIComponent(item.id)}`)}
       />
     </YStack>
