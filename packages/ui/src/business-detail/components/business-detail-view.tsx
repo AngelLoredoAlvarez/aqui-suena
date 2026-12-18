@@ -46,6 +46,7 @@ export type BusinessDetailViewProps = {
   onBack?: () => void;
   onOpenProduct: (productId: string) => void;
   onOpenProducts?: () => void;
+  onOpenServices?: () => void;
   onReport?: () => void;
 };
 
@@ -203,7 +204,7 @@ export function ProductRow({
   );
 }
 
-function ServiceRow({ service }: { service: ServiceView }) {
+export function ServiceRow({ service }: { service: ServiceView }) {
   const { dictionary } = useLocale();
   const media = useMedia();
 
@@ -271,6 +272,7 @@ export function BusinessDetailView({
   onBack,
   onOpenProduct,
   onOpenProducts,
+  onOpenServices,
   onReport,
 }: BusinessDetailViewProps) {
   const { dictionary } = useLocale();
@@ -574,22 +576,6 @@ export function BusinessDetailView({
               {...contactScroll.handlers}
             >
               {contact}
-              {hasServices ? (
-                <YStack testID="business-detail-services" gap={6} pt={10}>
-                  <XStack width="100%" minW={0} mb={2}>
-                    <FittedText
-                      text={dictionary.servicesCount(services.length)}
-                      maxFontSize={14}
-                      minFontSize={10}
-                      color="text"
-                      fontWeight="700"
-                    />
-                  </XStack>
-                  {services.map((service) => (
-                    <ServiceRow key={service.id} service={service} />
-                  ))}
-                </YStack>
-              ) : null}
             </ScrollView>
             <ScrollbarThumb
               testID="business-detail-contact-scroll-thumb"
@@ -657,6 +643,53 @@ export function BusinessDetailView({
                     text={`${dictionary.productsCount(products.length)} · ${dictionary.productsFrom(
                       formatMoney(Math.min(...products.map((product) => product.price))),
                     )}`}
+                    maxFontSize={13}
+                    minFontSize={9}
+                    color="muted"
+                  />
+                </XStack>
+              </YStack>
+              <Icon name="chevron-right" size={20} tone="muted" />
+            </Button>
+          ) : null}
+          {services.length > 0 && onOpenServices !== undefined ? (
+            <Button
+              testID="business-detail-services"
+              type="button"
+              minH={64}
+              p={10}
+              gap={12}
+              items="center"
+              justify="flex-start"
+              bg="surface2"
+              borderWidth={0}
+              rounded={18}
+              onPress={onOpenServices}
+            >
+              <YStack
+                width={44}
+                height={44}
+                shrink={0}
+                rounded={12}
+                bg="surface"
+                items="center"
+                justify="center"
+              >
+                <Icon name="store" size={20} tone="accent" />
+              </YStack>
+              <YStack flex={1} minW={0} gap={2} items="flex-start">
+                <XStack width="100%" minW={0}>
+                  <FittedText
+                    text={dictionary.viewServices}
+                    maxFontSize={15}
+                    minFontSize={10}
+                    color="text"
+                    fontWeight="700"
+                  />
+                </XStack>
+                <XStack width="100%" minW={0}>
+                  <FittedText
+                    text={dictionary.servicesCount(services.length)}
                     maxFontSize={13}
                     minFontSize={9}
                     color="muted"

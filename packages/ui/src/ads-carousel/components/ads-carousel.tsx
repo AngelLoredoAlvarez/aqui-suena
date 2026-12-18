@@ -164,18 +164,27 @@ function AdsCarouselDetails({
   const { dictionary } = useLocale();
   const scrollRef = useRef<GetRef<typeof ScrollView>>(null);
   const hoverRef = useRef<TamaguiElement>(null);
+
   const scrollbar = useHoverScrollbar({
     scrollRef,
     hoverRef,
     orientation: "vertical",
     enabled: isWeb && isWide,
   });
+
   const [detailsWidth, setDetailsWidth] = useState<number>();
   const nameWidth = detailsWidth === undefined || detailsWidth <= 0 ? undefined : detailsWidth - 48;
   const showsBusinessCta = item.plan === "trades" || item.plan === "commerce";
+
+  const ctaLabel =
+    item.plan === "trades" || item.category === "trades"
+      ? dictionary.viewServices
+      : dictionary.viewBusiness;
+
   const displayedNameFontSize = isWide
     ? fitNameFontSize(item.name, nameWidth, nameFontSize)
     : nameFontSize;
+
   const nameLineHeight = Math.round(displayedNameFontSize * 1.2);
   const ctaLabelWidth = getViewBusinessLabelWidth(detailsWidth, isWide);
 
@@ -262,7 +271,7 @@ function AdsCarouselDetails({
           )}
           {showsBusinessCta ? (
             <ViewBusinessCta
-              label={dictionary.viewBusiness}
+              label={ctaLabel}
               isWide
               fontSize={ctaFontSize}
               availableWidth={ctaLabelWidth}
@@ -273,7 +282,7 @@ function AdsCarouselDetails({
         </>
       ) : (
         <ViewBusinessCta
-          label={dictionary.viewBusiness}
+          label={ctaLabel}
           isWide={false}
           fontSize={ctaFontSize}
           availableWidth={ctaLabelWidth}

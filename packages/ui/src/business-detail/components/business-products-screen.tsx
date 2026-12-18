@@ -1,31 +1,11 @@
+import {
+  BusinessCatalogLoading,
+  BusinessCatalogScreen,
+  BusinessCatalogSkeleton,
+} from "@aqui-suena/ui/business-detail/components/business-catalog-screen";
 import { ProductRow } from "@aqui-suena/ui/business-detail/components/business-detail-view";
-import {
-  type BusinessDetailLoader,
-  useBusinessDetail,
-} from "@aqui-suena/ui/business-detail/hooks/use-business-detail";
+import type { BusinessDetailLoader } from "@aqui-suena/ui/business-detail/hooks/use-business-detail";
 import { productPhoto } from "@aqui-suena/ui/business-detail/utils/format";
-import { useLocale } from "@aqui-suena/ui/i18n";
-import { PersistentPlayer } from "@aqui-suena/ui/player-landing/components/persistent-player";
-import { PlayerDockLayout } from "@aqui-suena/ui/player-landing/components/player-dock-layout";
-import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
-import { useViewportHeight } from "@aqui-suena/ui/shared/hooks/use-viewport-height";
-import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
-import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
-import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
-import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
-import { fitSkeletonCount } from "@aqui-suena/ui/shared/skeleton-fit";
-import { useRef } from "react";
-import {
-  Button,
-  type GetRef,
-  isWeb,
-  ScrollView,
-  type TamaguiElement,
-  Text,
-  useMedia,
-  XStack,
-  YStack,
-} from "tamagui";
 
 export type BusinessProductsScreenProps = {
   businessId: string;
@@ -34,69 +14,11 @@ export type BusinessProductsScreenProps = {
 };
 
 export function BusinessProductsSkeleton() {
-  const media = useMedia();
-  const viewportHeight = useViewportHeight();
-
-  const rowCount = fitSkeletonCount({
-    viewportHeight,
-    reservedHeight: (media.xl ? 258 : 250) + (isWeb ? 0 : 48),
-    itemHeight: 92,
-    min: 2,
-    max: 6,
-    fallback: 3,
-  });
-
-  return (
-    <YStack testID="business-products-loading" flex={1} minH={0} bg="bg" px={12} gap={12}>
-      <YStack
-        testID="business-products-skeleton-card"
-        flex={1}
-        minH={0}
-        bg="surface"
-        borderWidth={1}
-        borderColor="borderColor"
-        rounded={28}
-        overflow="hidden"
-      >
-        <XStack px={16} py={10} justify="space-between" items="center" gap={8} flexWrap="wrap">
-          <Skeleton width={90} height={16} />
-          <Skeleton width={80} height={12} />
-        </XStack>
-        <ScrollView flex={1} minH={0} showsVerticalScrollIndicator={false}>
-          <YStack px={12} pb={16}>
-            {Array.from({ length: rowCount }, (_, row) => (
-              <XStack
-                key={row}
-                p={8}
-                minH={92}
-                gap={12}
-                items="center"
-                borderBottomWidth={1}
-                borderColor="borderColor"
-              >
-                <Skeleton width={72} height={72} rounded={14} />
-                <YStack flex={1} minW={0} gap={6}>
-                  <Skeleton width="60%" height={14} />
-                  <Skeleton width="80%" height={11} />
-                </YStack>
-                <Skeleton width={48} height={14} />
-              </XStack>
-            ))}
-          </YStack>
-        </ScrollView>
-      </YStack>
-    </YStack>
-  );
+  return <BusinessCatalogSkeleton kind="products" />;
 }
 
 export function BusinessProductsLoading() {
-  return (
-    <YStack flex={1} minH={0} bg="bg" pb={16}>
-      <PlayerDockLayout contentTopPadding={8} player={<PersistentPlayer />}>
-        <BusinessProductsSkeleton />
-      </PlayerDockLayout>
-    </YStack>
-  );
+  return <BusinessCatalogLoading kind="products" />;
 }
 
 export function BusinessProductsScreen({
@@ -104,127 +26,21 @@ export function BusinessProductsScreen({
   onOpenProduct,
   load,
 }: BusinessProductsScreenProps) {
-  const { dictionary } = useLocale();
-  const query = useBusinessDetail(businessId, load);
-  const listScrollRef = useRef<GetRef<typeof ScrollView>>(null);
-  const listHoverRef = useRef<TamaguiElement>(null);
-  const listWebScrollbar = useHoverScrollbar({
-    scrollRef: listScrollRef,
-    hoverRef: listHoverRef,
-    orientation: "vertical",
-    enabled: isWeb,
-  });
-  const listNativeScrollbar = useNativeScrollbar({
-    enabled: !isWeb,
-  });
-  const listScrollbar = isWeb ? listWebScrollbar : listNativeScrollbar;
-
-  if (query.isPending) {
-    return <BusinessProductsLoading />;
-  }
-
-  if (query.isError || query.data === undefined) {
-    return (
-      <YStack flex={1} minH={0} bg="bg" pb={16}>
-        <PlayerDockLayout contentTopPadding={8} player={<PersistentPlayer />}>
-          <YStack flex={1} minH={0} items="center" justify="center" gap={12} p={24}>
-            <Text testID="business-products-error" role="alert" color="error" fontSize={14}>
-              {dictionary.detailError}
-            </Text>
-            <Button
-              testID="business-products-retry"
-              type="button"
-              bg="surface2"
-              borderWidth={1}
-              borderColor="borderColor"
-              rounded={999}
-              minH={40}
-              px={16}
-              onPress={() => void query.refetch()}
-            >
-              <Text color="text" fontWeight="700" fontSize={13}>
-                {dictionary.retry}
-              </Text>
-            </Button>
-          </YStack>
-        </PlayerDockLayout>
-      </YStack>
-    );
-  }
-
-  const products = query.data.products.items;
-  const photos = query.data.photos.items;
-
   return (
-    <YStack testID="business-products" flex={1} minH={0} bg="bg" pb={16}>
-      <PlayerDockLayout contentTopPadding={8} player={<PersistentPlayer />}>
-        <YStack flex={1} minH={0} px={12} gap={12}>
-          <YStack
-            flex={1}
-            minH={0}
-            bg="surface"
-            borderWidth={1}
-            borderColor="borderColor"
-            rounded={28}
-            overflow="hidden"
-          >
-            <XStack px={16} py={10} justify="space-between" items="center" gap={8}>
-              <XStack flex={1} minW={0}>
-                <FittedText
-                  text={dictionary.productsCount(products.length)}
-                  maxFontSize={16}
-                  minFontSize={10}
-                  color="text"
-                  fontWeight="700"
-                />
-              </XStack>
-              <FittedText
-                text={dictionary.pricesInMxn}
-                maxFontSize={12}
-                minFontSize={8}
-                color="muted"
-                fill={false}
-              />
-            </XStack>
-            <YStack
-              ref={listHoverRef}
-              position="relative"
-              flex={1}
-              minH={0}
-              style={{ paddingRight: 8 }}
-            >
-              <ScrollView
-                ref={listScrollRef}
-                testID="business-products-scroll"
-                flex={1}
-                minH={0}
-                showsVerticalScrollIndicator={false}
-                {...(isWeb ? {} : listNativeScrollbar.handlers)}
-              >
-                <YStack px={12} pb={16}>
-                  {products.map((product) => (
-                    <ProductRow
-                      key={product.id}
-                      product={product}
-                      photo={productPhoto(photos, product.id)}
-                      showDescription
-                      onPress={() => onOpenProduct(product.id)}
-                    />
-                  ))}
-                </YStack>
-              </ScrollView>
-              <ScrollbarThumb
-                testID="business-products-scroll-thumb"
-                orientation="vertical"
-                geometry={listScrollbar.geometry}
-                visible={listScrollbar.visible}
-                dragging={listScrollbar.dragging}
-                thumbRef={listScrollbar.thumbRef}
-              />
-            </YStack>
-          </YStack>
-        </YStack>
-      </PlayerDockLayout>
-    </YStack>
+    <BusinessCatalogScreen
+      kind="products"
+      businessId={businessId}
+      load={load}
+      selectItems={(data) => data.products.items}
+      getKey={(product) => product.id}
+      renderItem={(product, data) => (
+        <ProductRow
+          product={product}
+          photo={productPhoto(data.photos.items, product.id)}
+          showDescription
+          onPress={() => onOpenProduct(product.id)}
+        />
+      )}
+    />
   );
 }

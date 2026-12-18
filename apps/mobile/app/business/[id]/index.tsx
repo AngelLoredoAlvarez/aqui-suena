@@ -45,6 +45,7 @@ export default function BusinessScreen() {
         onBack={() => router.back()}
         onOpenProduct={(productId) => router.push(`/product/${encodeURIComponent(productId)}`)}
         onOpenProducts={() => router.push(`/business/${encodeURIComponent(businessId)}/products`)}
+        onOpenServices={() => router.push(`/business/${encodeURIComponent(businessId)}/services`)}
         onReport={() =>
           router.push(reportContentRoute({ targetType: "business", targetId: businessId }))
         }

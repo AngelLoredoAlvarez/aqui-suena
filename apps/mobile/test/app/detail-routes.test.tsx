@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import BusinessProductsRoute from "@aqui-suena/mobile/app/business/[id]/products";
+import BusinessServicesRoute from "@aqui-suena/mobile/app/business/[id]/services";
 import ProductScreen from "@aqui-suena/mobile/app/product/[id]";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
@@ -39,6 +40,11 @@ vi.mock("@aqui-suena/ui", () => ({
         "products-product",
       ),
     ),
+  BusinessServicesScreen: ({ businessId }: { businessId?: string }) =>
+    React.createElement("div", {
+      "data-testid": "business-services",
+      "data-business": businessId,
+    }),
   ProductDetailScreen: ({
     productId,
     variant,
@@ -116,6 +122,49 @@ describe("BusinessProductsRoute", () => {
     navigation.params = { id: "b3" };
 
     render(<BusinessProductsRoute />);
+
+    expect(router.replace).toHaveBeenCalledWith("/business/b3");
+  });
+});
+
+describe("BusinessServicesRoute", () => {
+  it("renders the services list", () => {
+    navigation.params = { id: ["b1"] };
+
+    render(<BusinessServicesRoute />);
+
+    expect(screen.getByTestId("business-services").dataset.business).toBe("b1");
+  });
+
+  it("accepts a single id param", () => {
+    navigation.params = { id: "b2" };
+
+    render(<BusinessServicesRoute />);
+
+    expect(screen.getByTestId("business-services").dataset.business).toBe("b2");
+  });
+
+  it("treats empty and absent id params as missing", () => {
+    navigation.params = { id: [] };
+    render(<BusinessServicesRoute />);
+    expect(screen.getByTestId("business-services").dataset.business).toBe("");
+    cleanup();
+
+    navigation.params = {};
+    render(<BusinessServicesRoute />);
+    expect(screen.getByTestId("business-services").dataset.business).toBe("");
+  });
+
+  it("redirects to the business detail on tablets", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    navigation.params = { id: "b3" };
+
+    render(<BusinessServicesRoute />);
 
     expect(router.replace).toHaveBeenCalledWith("/business/b3");
   });

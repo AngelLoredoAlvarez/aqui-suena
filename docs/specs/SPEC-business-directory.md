@@ -1,6 +1,6 @@
 # Spec: business-directory — Aquí Suena (by 17Labs)
 
-> **Status: partial (2026-12-15).** Backend complete: directory routers, D1 repositories, ownership guards, visibility/hidden-parent filtering, plan entitlement quotas, pagination and `search.businesses` ship in `packages/api`. The landing shell renders a read-only sponsored business list and contact panel from `ads.carousel` (see `SPEC-landing.md`). The public detail route ships on web (`/business?id=<id>`, phone layout below 768 px and the wide two-column layout from 768 px) and mobile (`/business/[id]`), opened from the carousel CTA, the sidebar directory, search and the assistant; sidebar and mobile search include paid-first ranking, filters, recent searches, the shared header and the persistent player dock at every breakpoint. The owner UI remains unbuilt.
+> **Status: partial (2026-12-15).** Backend complete: directory routers, D1 repositories, ownership guards, visibility/hidden-parent filtering, plan entitlement quotas, pagination and `search.businesses` ship in `packages/api`. The landing shell renders a read-only sponsored business list and contact panel from `ads.carousel` (see `SPEC-landing.md`). The public detail route ships on web (`/business?id=<id>`, phone layout below 768 px and the wide two-column layout from 768 px) and mobile (`/business/[id]`), opened from the carousel CTA, the sidebar directory, search and the assistant; sidebar and mobile search include paid-first ranking, filters, recent searches, the shared header and the persistent player dock at every breakpoint. Contractor services render on a dedicated list screen mirrored from products (`/business/services?id=<id>` on web phone, `/business/[id]/services` on native), reached from the detail CTA; the wide detail keeps its services catalog panel. The owner UI remains unbuilt.
 
 ## Objective
 
@@ -41,14 +41,16 @@ database; delete the local file to reset it.
 ```
 apps/web/app/business/page.tsx               → listing route (web: phone and wide layouts)
 apps/web/app/business/products/page.tsx      → products route (web phone; wide redirects to the detail)
+apps/web/app/business/services/page.tsx      → services route (web phone; wide redirects to the detail)
 apps/mobile/app/business/[id]/index.tsx      → listing route (mobile)
 apps/mobile/app/business/[id]/products.tsx   → products route (mobile)
+apps/mobile/app/business/[id]/services.tsx   → services route (mobile)
 packages/db/src/schema/directory.ts          → businesses, services, products, work_entries, hours
 packages/db/src/schema/media.ts              → photos, flyers
 packages/api/src/server/routers/directory/   → directory CRUD routers (public child lists scoped per business, offset paginated)
 packages/api/src/domain/directory/*.ts       → Business, Service, Product, Photo, WorkEntry, Flyer, Hour entities + InMemory repos + authorization/visibility guards
 packages/api/src/infrastructure/directory/d1-*-repository.ts → D1 adapters for all 7 entities (full CRUD, deterministic created_at/id ordering)
-packages/ui/src/business-detail/             → shared detail, products and responsive views
+packages/ui/src/business-detail/             → shared detail, products/services lists and responsive views
 packages/ui/src/player-landing/components/sidebar/business-card.tsx → shared list card
 ```
 
@@ -119,11 +121,11 @@ Conventions: valibot schemas shared between API and forms; hours stored as weekl
 - `business.get` returns full listing in <500ms p95 with correct `open` for current time.
 - The business and product detail routes keep the persistent player dock visible on mobile, tablet, web and desktop, with the design's inline margins and a 12 px gap above the viewport bottom on tablet/web; when the dock is moved above, it keeps a 12 px gap below the header and a single 12 px gap to the detail card on every breakpoint, and opening a listing never pauses or hides playback.
 - The business detail, products and product routes render skeletons while their data loads, including the web viewport-resolution pass; the skeletons fill the same footprint as the component they replace, keep the persistent player dock in place, and no "Cargando…" text is shown. Skeleton boxes cap their width to the container, wide business detail skeletons mirror the compact hero/card sizing below 840 px viewport height, and detail rows/actions stay inside their cards with clipped internal scroll areas; product list skeletons render only the rows that fit the viewport height.
-- Listing sheet shows name, products + prices, registered services with base prices or `Precio a cotizar` / `Quote required`, photos, phones, address, hours, open/closed, delivery flag. `fetchBusinessDetail` loads products and services; the wide detail renders both sections in the catalog panel, while the mobile detail renders services inline in the contact scroll. The detail uses the wide catalog layout when either products or services exist.
+- Listing sheet shows name, products + prices, registered services with base prices or `Precio a cotizar` / `Quote required`, photos, phones, address, hours, open/closed, delivery flag. `fetchBusinessDetail` loads products and services; the wide detail renders both sections in the catalog panel, while the mobile detail shows a "Ver servicios" CTA that opens the dedicated services list screen instead of rendering services inline below the contact card. The services list mirrors the products screen (loading skeleton, header count/prices, scrollable `ServiceRow` list, persistent player dock) and the web/native routes redirect wide viewports to the detail panel. The detail uses the wide catalog layout when either products or services exist.
 - Delivery flag shown only when applicable: true means owner offers own transport or accepts a user-arranged courier coordinated via the listed contact; no in-app tracking, fees, zones, or dispatch in V1.
 - Delivery flag display is conditional (rendered only when delivery is true, absent when false with no negative badge) via i18n dictionary: ES "Servicio a domicilio" / EN "Home delivery", no hardcoded UI copy.
 - Open-status badge is always visible on card + sheet as exactly one of Abierto/Cerrado via i18n dictionary (ES "Abierto" / "Cerrado" + EN "Open" / "Closed"), server-derived from hours + now in the business timezone, same visibility tier as the delivery flag, no hardcoded UI copy.
-- Opening a listing from web or native never pauses audio.
+- Opening a listing from web or native never pauses audio. The carousel CTA labels contractor cards (`trades` plan or `trades` category) "Ver servicios" / "View services"; the other cards keep "Ver negocio" / "View business".
 - The `/search` and `/report` routes keep the shared header and persistent player dock visible on mobile, tablet, web and desktop, with the shared 12 px header/dock/content spacing when the dock is above, 12 px dock-to-content spacing and each shell's bottom padding (plus the native safe-area inset) when the dock is below, and no duplicate back control on compact search.
 - No plan-tier badge is rendered in the public card or sheet; carousel priority is resolved server-side in ranking (see SPEC-memberships). The only plan badge is "Recomendado"/"Recommended" on the billing screen.
 - Comunidad listings render direct contact details, one basic flyer, open/closed status, and map location with enforced limits (see SPEC-memberships).

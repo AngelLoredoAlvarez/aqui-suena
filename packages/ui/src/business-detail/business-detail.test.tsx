@@ -7,6 +7,7 @@ import {
 } from "@aqui-suena/ui/business-detail/components/business-detail-screen";
 import { BusinessDetailView } from "@aqui-suena/ui/business-detail/components/business-detail-view";
 import { BusinessProductsScreen } from "@aqui-suena/ui/business-detail/components/business-products-screen";
+import { BusinessServicesScreen } from "@aqui-suena/ui/business-detail/components/business-services-screen";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -140,7 +141,9 @@ describe("BusinessDetailView", () => {
     expect(screen.getByTestId("business-detail-products-scroll-thumb")).toBeTruthy();
   });
 
-  it("renders services inline on the mobile business detail", () => {
+  it("opens the services list from the mobile business detail instead of rendering services inline", () => {
+    const onOpenServices = vi.fn();
+
     renderWithProviders(
       <BusinessDetailView
         variant="mobile"
@@ -150,13 +153,18 @@ describe("BusinessDetailView", () => {
         services={[SERVICE]}
         photos={DATA.photos.items}
         onOpenProduct={() => {}}
+        onOpenServices={onOpenServices}
       />,
       { locale: "es" },
     );
 
-    expect(screen.getByTestId("business-detail-services")).toBeTruthy();
+    expect(screen.queryByText("Reparación de fugas")).toBeNull();
+    expect(screen.getByText("Ver servicios")).toBeTruthy();
     expect(screen.getByText("1 servicio")).toBeTruthy();
-    expect(screen.getByText("Reparación de fugas")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("business-detail-services"));
+
+    expect(onOpenServices).toHaveBeenCalledTimes(1);
   });
 
   it("renders the mobile WhatsApp and directions actions without the call action on web", () => {
@@ -324,6 +332,29 @@ describe("BusinessDetailScreen", () => {
 
     expect(onOpenProducts).toHaveBeenCalledTimes(1);
   });
+
+  it("opens the services screen from the mobile business detail", async () => {
+    const onOpenServices = vi.fn();
+
+    renderWithProviders(
+      <BusinessDetailScreen
+        businessId="biz-1"
+        variant="mobile"
+        onOpenProduct={() => {}}
+        onOpenServices={onOpenServices}
+        load={async () => ({
+          ...DATA,
+          products: { items: [], limit: 20, offset: 0, nextOffset: null },
+          services: { items: [SERVICE], limit: 20, offset: 0, nextOffset: null },
+        })}
+      />,
+      { locale: "es" },
+    );
+
+    fireEvent.click(await screen.findByTestId("business-detail-services"));
+
+    expect(onOpenServices).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("BusinessProductsScreen", () => {
@@ -364,5 +395,44 @@ describe("BusinessProductsScreen", () => {
     fireEvent.click(screen.getByTestId("business-detail-product-prod-1"));
 
     expect(onOpenProduct).toHaveBeenCalledWith("prod-1");
+  });
+});
+
+describe("BusinessServicesScreen", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("shows the loading skeleton", () => {
+    renderWithProviders(
+      <BusinessServicesScreen businessId="biz-1" load={() => new Promise(() => {})} />,
+      { locale: "es" },
+    );
+
+    expect(screen.getByTestId("business-services-loading")).toBeTruthy();
+    expect(screen.getByTestId("business-services-skeleton-card")).toBeTruthy();
+  });
+
+  it("lists the services with prices and quote labels", async () => {
+    renderWithProviders(
+      <BusinessServicesScreen
+        businessId="biz-1"
+        load={async () => ({
+          ...DATA,
+          products: { items: [], limit: 20, offset: 0, nextOffset: null },
+          services: { items: [SERVICE, QUOTE_SERVICE], limit: 20, offset: 0, nextOffset: null },
+        })}
+      />,
+      { locale: "es" },
+    );
+
+    expect(await screen.findByText("Reparación de fugas")).toBeTruthy();
+    expect(screen.getByText("Instalación de calentador")).toBeTruthy();
+    expect(screen.getByText("$400.00")).toBeTruthy();
+    expect(screen.getByText("Precio a cotizar")).toBeTruthy();
+    expect(screen.getByText("2 servicios")).toBeTruthy();
+    expect(screen.getByTestId("business-services")).toBeTruthy();
+    expect(screen.getByTestId("business-services-scroll-thumb")).toBeTruthy();
   });
 });

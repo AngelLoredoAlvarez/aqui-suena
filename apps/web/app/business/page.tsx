@@ -73,6 +73,9 @@ function BusinessPageContent() {
           onOpenProducts={() =>
             router.push(`/business/products?id=${encodeURIComponent(businessId)}`)
           }
+          onOpenServices={() =>
+            router.push(`/business/services?id=${encodeURIComponent(businessId)}`)
+          }
           onReport={() =>
             router.push(reportContentRoute({ targetType: "business", targetId: businessId }))
           }

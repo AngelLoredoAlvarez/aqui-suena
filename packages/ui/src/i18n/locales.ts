@@ -36,6 +36,7 @@ export type Dictionary = {
   readonly category: (value: string) => string;
   readonly opensAt: (time: string) => string;
   readonly viewBusiness: string;
+  readonly viewServices: string;
   readonly noSponsoredBusinesses: string;
   readonly noSponsoredBusinessesHint: string;
   readonly adGroupLabel: (index: number, count: number) => string;
@@ -323,6 +324,7 @@ export const es: Dictionary = {
   category: (value: string) => categoryLabelsEs[value] ?? value,
   opensAt: (time: string) => `Abre ${time}`,
   viewBusiness: "Ver negocio",
+  viewServices: "Ver servicios",
   noSponsoredBusinesses: "Aún no hay negocios patrocinados",
   noSponsoredBusinessesHint: "Vuelve pronto: aquí verás los negocios cerca de ti.",
   adGroupLabel: (index: number, count: number) => `Anuncio ${index} de ${count}`,
@@ -535,6 +537,7 @@ export const en: Dictionary = {
   category: (value: string) => categoryLabelsEn[value] ?? value,
   opensAt: (time: string) => `Opens ${time}`,
   viewBusiness: "View business",
+  viewServices: "View services",
   noSponsoredBusinesses: "No sponsored businesses yet",
   noSponsoredBusinessesHint: "Check back soon — you'll see businesses near you here.",
   adGroupLabel: (index: number, count: number) => `Ad ${index} of ${count}`,

@@ -20,7 +20,16 @@ const PRODUCT = {
   price: 4000,
 };
 
+const SERVICE = {
+  id: "svc-1",
+  businessId: "biz-casa",
+  name: "Reparación de fugas",
+  description: "Detección y reparación en tubería",
+  basePrice: 40000,
+};
+
 const PAGE_OF_PRODUCTS = { items: [PRODUCT], limit: 20, offset: 0, nextOffset: null };
+const PAGE_OF_SERVICES = { items: [SERVICE], limit: 20, offset: 0, nextOffset: null };
 const PAGE_OF_PHOTOS = { items: [], limit: 20, offset: 0, nextOffset: null };
 
 const ADS = [
@@ -80,7 +89,7 @@ async function fulfillTrpc(page: Page): Promise<void> {
     } else if (url.includes("products.listByBusiness")) {
       data = PAGE_OF_PRODUCTS;
     } else if (url.includes("services.listByBusiness")) {
-      data = PAGE_OF_PHOTOS;
+      data = PAGE_OF_SERVICES;
     } else if (url.includes("products.getById")) {
       data = PRODUCT;
     } else if (url.includes("photos.listByBusiness")) {
@@ -179,6 +188,24 @@ test.describe("mobile web business navigation", () => {
     }
   });
 
+  test("labels contractor carousel cards as Ver servicios", async ({ page }) => {
+    await page.route(/\/trpc\/ads\.carousel/, async (route) => {
+      await route.fulfill({
+        json: {
+          result: {
+            data: [{ ...ADS[0], category: "trades", plan: "trades" }],
+          },
+        },
+      });
+    });
+
+    await page.goto("/");
+
+    await expect(page.getByTestId("ads-carousel-view-business")).toContainText(
+      /Ver servicios|View services/,
+    );
+  });
+
   test("opens the business and its products from the landing CTA", async ({ page }) => {
     await page.goto("/");
 
@@ -202,6 +229,22 @@ test.describe("mobile web business navigation", () => {
     const productsHeader = await page.getByTestId("landing-header").boundingBox();
 
     expect(productsHeader?.y).toBe(8);
+
+    await page.goBack();
+    await expect(page.getByTestId("business-detail")).toBeVisible();
+    await expect(page.getByTestId("business-detail-service-svc-1")).toHaveCount(0);
+    await page.getByTestId("business-detail-services").click();
+    await page.waitForURL("**/business/services?id=biz-casa");
+    await expect(page.getByTestId("business-services")).toBeVisible();
+    await expect(page.getByTestId("business-services-scroll-thumb")).toHaveCount(1);
+    const serviceRow = page.getByTestId("business-detail-service-svc-1");
+    await expect(serviceRow).toBeVisible();
+    await expect(serviceRow).toContainText("Reparación de fugas");
+    await page.goBack();
+    await expect(page.getByTestId("business-detail")).toBeVisible();
+    await page.getByTestId("business-detail-products").click();
+    await page.waitForURL("**/business/products?id=biz-casa");
+    await expect(page.getByTestId("business-products")).toBeVisible();
 
     await page.getByTestId("business-detail-product-prod-1").click();
     await page.waitForURL("**/product?id=prod-1");
@@ -390,6 +433,14 @@ test.describe("wide web business navigation", () => {
     await page.waitForURL("**/business?id=biz-casa");
     await expect(page.getByTestId("business-detail")).toBeVisible();
     await expect(page.getByTestId("business-detail-product-prod-1")).toBeVisible();
+  });
+
+  test("sends the services route to the web business detail", async ({ page }) => {
+    await page.goto("/business/services?id=biz-casa");
+
+    await page.waitForURL("**/business?id=biz-casa");
+    await expect(page.getByTestId("business-detail")).toBeVisible();
+    await expect(page.getByTestId("business-detail-service-svc-1")).toBeVisible();
   });
 
   test("keeps the player on the wide product detail", async ({ page }) => {

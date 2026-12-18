@@ -73,10 +73,22 @@ describe("AdsCarousel wide details", () => {
     open.mockRestore();
   });
 
-  it.each(["trades", "commerce"] as const)("shows the Ver negocio CTA for the %s plan", (plan) => {
+  it.each([
+    { plan: "trades", label: "Ver servicios" },
+    { plan: "commerce", label: "Ver negocio" },
+  ] as const)("shows the $label CTA for the $plan plan", ({ plan, label }) => {
     renderWithProviders(<AdsCarousel items={[{ ...ITEM, plan }]} />, { locale: "es" });
 
-    expect(screen.getByText("Ver negocio")).toBeTruthy();
+    expect(screen.getByText(label)).toBeTruthy();
+  });
+
+  it("shows Ver servicios for a contractor category card", () => {
+    renderWithProviders(
+      <AdsCarousel items={[{ ...ITEM, category: "trades", plan: "commerce" }]} />,
+      { locale: "es" },
+    );
+
+    expect(screen.getByText("Ver servicios")).toBeTruthy();
   });
 
   it("sizes the Ver negocio label for the web breakpoint", () => {

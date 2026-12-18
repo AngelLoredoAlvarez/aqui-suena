@@ -15,4 +15,10 @@ export {
   type BusinessProductsScreenProps,
   BusinessProductsSkeleton,
 } from "@aqui-suena/ui/business-detail/components/business-products-screen";
+export {
+  BusinessServicesLoading,
+  BusinessServicesScreen,
+  type BusinessServicesScreenProps,
+  BusinessServicesSkeleton,
+} from "@aqui-suena/ui/business-detail/components/business-services-screen";
 export { useBusinessDetail } from "@aqui-suena/ui/business-detail/hooks/use-business-detail";
