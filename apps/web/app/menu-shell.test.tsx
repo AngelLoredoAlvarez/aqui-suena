@@ -266,4 +266,22 @@ describe("web menu shell session wiring", () => {
     expect(shell.signOut).toHaveBeenCalledOnce();
     expect(shell.router.push).toHaveBeenCalledWith("/");
   });
+
+  it("keeps the shared header on compact search", () => {
+    shell.pathname = "/search";
+    shell.responsive = { isWide: false, isDesktop: false, variant: "mobile" };
+
+    renderComponent(createElement(AppChrome, null, createElement("div")));
+
+    expect(container?.querySelector('[data-testid="landing-header"]')).not.toBeNull();
+  });
+
+  it("keeps the shared header on compact report", () => {
+    shell.pathname = "/report";
+    shell.responsive = { isWide: false, isDesktop: false, variant: "mobile" };
+
+    renderComponent(createElement(AppChrome, null, createElement("div")));
+
+    expect(container?.querySelector('[data-testid="landing-header"]')).not.toBeNull();
+  });
 });

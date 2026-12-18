@@ -32,13 +32,17 @@ test.describe("tablet landing header", () => {
 test.describe("mobile search header", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("hides the shared header on the search route", async ({ page }) => {
+  test("keeps the shared header on the search route", async ({ page }) => {
     await page.goto("/search");
 
     await expect(page.getByTestId("mobile-search")).toBeVisible();
-    await expect(page.getByTestId("landing-theme")).toHaveCount(0);
-    await page.waitForTimeout(500);
-    await expect(page.getByTestId("landing-header")).toHaveCount(0);
+    await expect(page.getByTestId("landing-header")).toHaveCount(1);
+    await expect(page.getByTestId("landing-theme")).toHaveCount(1);
+    await expect(page.getByTestId("landing-back")).toHaveCount(1);
+    await expect(page.getByTestId("mobile-search-back")).toHaveCount(0);
+    const header = await page.getByTestId("landing-header").boundingBox();
+
+    expect(header?.y).toBe(8);
   });
 });
 

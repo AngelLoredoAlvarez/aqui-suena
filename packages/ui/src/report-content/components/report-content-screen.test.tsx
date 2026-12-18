@@ -6,6 +6,10 @@ import { renderWithProviders } from "@aqui-suena/ui/test-utils";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@aqui-suena/ui/player-landing/components/persistent-player", () => ({
+  PersistentPlayer: () => <div data-testid="persistent-player" />,
+}));
+
 const TARGET = { targetType: "business" as const, targetId: "biz-1" };
 
 function render(overrides: Partial<Parameters<typeof ReportContentScreen>[0]> = {}) {
@@ -31,6 +35,12 @@ function render(overrides: Partial<Parameters<typeof ReportContentScreen>[0]> = 
 afterEach(cleanup);
 
 describe("ReportContentScreen", () => {
+  it("renders the persistent player dock", () => {
+    render();
+
+    expect(screen.getByTestId("persistent-player")).toBeTruthy();
+  });
+
   it("renders the five designed reasons with the first one selected", () => {
     render();
 

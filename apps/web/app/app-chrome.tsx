@@ -36,7 +36,6 @@ export function AppChrome({ children }: { children: ReactNode }) {
   }
 
   const sharedHeaderVisible = atLeastTablet;
-  const hideHeader = !sharedHeaderVisible && pathname === "/search";
   const hideThemeToggle = !sharedHeaderVisible && pathname === "/assistant";
 
   const compactMenuHeader = !sharedHeaderVisible && pathname === "/menu";
@@ -54,31 +53,29 @@ export function AppChrome({ children }: { children: ReactNode }) {
 
   return (
     <YStack flex={1} minH="100vh" bg="bg">
-      {hideHeader ? null : (
-        <YStack
-          className="app-shell-width"
-          width="100%"
-          mx="auto"
-          bg="bg"
-          pt={headerTopPadding}
-          pb={compactMenuHeader ? 12 : undefined}
-        >
-          {mounted ? (
-            <LandingHeader
-              variant={variant}
-              onOpenSearch={() => router.push("/search")}
-              onOpenAssistant={() => router.push("/assistant")}
-              onOpenMenu={menu.toggle}
-              onBack={goBack}
-              onOpenHome={() => router.push("/")}
-              showSearch={variant === "mobile" || pathname !== "/assistant"}
-              showThemeToggle={!hideThemeToggle}
-            />
-          ) : (
-            <LandingHeaderSkeleton />
-          )}
-        </YStack>
-      )}
+      <YStack
+        className="app-shell-width"
+        width="100%"
+        mx="auto"
+        bg="bg"
+        pt={headerTopPadding}
+        pb={compactMenuHeader ? 12 : undefined}
+      >
+        {mounted ? (
+          <LandingHeader
+            variant={variant}
+            onOpenSearch={() => router.push("/search")}
+            onOpenAssistant={() => router.push("/assistant")}
+            onOpenMenu={menu.toggle}
+            onBack={goBack}
+            onOpenHome={() => router.push("/")}
+            showSearch={variant === "mobile" || pathname !== "/assistant"}
+            showThemeToggle={!hideThemeToggle}
+          />
+        ) : (
+          <LandingHeaderSkeleton />
+        )}
+      </YStack>
       <main style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
         {children}
       </main>

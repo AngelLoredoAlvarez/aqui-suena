@@ -8,7 +8,6 @@ export default function SearchScreen() {
   return (
     <MobileSearchScreen
       recentSearchStore={AsyncStorage}
-      onBack={() => router.back()}
       onSelectBusiness={(item) => router.push(`/business/${encodeURIComponent(item.id)}`)}
     />
   );

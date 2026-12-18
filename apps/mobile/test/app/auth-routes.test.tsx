@@ -640,6 +640,7 @@ describe("mobile auth routes", () => {
     authState.status = "loading";
     render(<AuthCallbackRoute />);
     expect(router.replace).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("player-dock-layout")).toBeNull();
     cleanup();
 
     authState.status = "unauthenticated";
