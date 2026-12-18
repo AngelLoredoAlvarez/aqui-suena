@@ -1,0 +1,30 @@
+import { useResponsive } from "@aqui-suena/mobile/lib/use-responsive";
+import { BusinessServicesScreen } from "@aqui-suena/ui";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { YStack } from "tamagui";
+
+function first(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
+}
+
+export default function BusinessServicesRoute() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { isWide } = useResponsive();
+  const params = useLocalSearchParams<{ id: string | string[] }>();
+  const businessId = first(params.id);
+
+  useEffect(() => {
+    if (isWide && businessId.length > 0) {
+      router.replace(`/business/${encodeURIComponent(businessId)}`);
+    }
+  }, [businessId, isWide, router]);
+
+  return (
+    <YStack flex={1} bg="bg" pb={insets.bottom}>
+      <BusinessServicesScreen businessId={businessId} />
+    </YStack>
+  );
+}

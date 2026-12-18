@@ -213,7 +213,8 @@ Every string below is quoted verbatim from the designs; do not reword UI copy.
   `gap:6`): business **name** (`fs:22`, weight 700), **meta** line (`fs:14`,
   muted — e.g. `"Comida · Abre 8:00 AM"`; delivery is conveyed by the flyer chip,
   not the meta line), and CTA
-  **"Ver negocio"** (primary pill, `margin-top:8`); the label follows the business's primary public content, not only its account plan: use "Ver catálogo"/"View catalog" when the business has catalog products, "Ver servicios"/"View services" when it has offered services, and "Ver contacto"/"View contact" when it has neither. Comunidad businesses always use "Ver contacto".
+  **"Ver servicios"** for contractor cards (`trades` plan or `trades` category)
+  and **"Ver negocio"** for the other cards (primary pill, `margin-top:8`).
 - Header row (48px): search field (`role=search`, placeholder `"Buscar"`) +
   assistant icon + language `ES` + menu icon. Player dock sits below (dark
   theme) or above (light theme).
@@ -237,8 +238,10 @@ Every string below is quoted verbatim from the designs; do not reword UI copy.
   on web and desktop, where the browser cannot place a call; WhatsApp carries
   the primary accent there while Get directions stays a pill. Native keeps
   Call primary, WhatsApp and Get directions as pills.
-- The "Ver negocio" CTA is rendered only for the `trades` and `commerce` plans;
-  community items show the contact rows and the action chips without it.
+- The CTA is rendered only for the `trades` and `commerce` plans on wide
+  layouts; contractor items show "Ver servicios" and the other paid items show
+  "Ver negocio". Community items show the contact rows and the action chips
+  without it.
 - On web, the contact-list scrollbar stays invisible until the pointer enters
   the list, and hides as soon as the pointer leaves; the gutter is reserved so
   the panel does not shift on hover. The business directory on the left uses
@@ -271,8 +274,9 @@ category enum rendered through the i18n `category` labels ("Comida"/"Food",
 "Servicios"/"Services", …), `delivery` is a boolean that drives the conditional
 flyer chip via the i18n `deliveryBadge` label ("A domicilio" / "Delivery").
 `plan` is the resolved plan id (`community`,
-`trades`, `commerce`); the wide "Ver negocio" CTA is rendered only for `trades`
-and `commerce`. `opensAt` is the next opening time in `H:MM`
+`trades`, `commerce`); the wide CTA is rendered only for `trades` and
+`commerce`, and contractor cards (`trades` plan or `trades` category) label it
+"Ver servicios". `opensAt` is the next opening time in `H:MM`
 format for a closed business, rendered via the i18n `opensAt` formatter
 ("Abre 8:00 AM" / "Opens 8:00 AM"). The mobile meta line composes category +
 `opensAt`; the wide meta line composes category only, in one shared function
@@ -299,10 +303,8 @@ Otros/Other, unknown values fall back to the raw value), `opensAt(time)`
 ("WhatsApp"), `address` ("Dirección"/"Address"), `schedule`
 ("Horario"/"Hours"), `call` ("Llamar"/"Call"), `directions`
 ("Cómo llegar"/"Get directions"), `weekdays` (Dom–Sáb / Sun–Sat),
-`viewBusiness` ("Ver negocio"/"View business") by plan: Comunidad
-`viewContact` ("Ver contacto"/"View contact"),
-Oficios `viewServices` ("Ver servicios"/"View services"), Comercios `viewCatalog`
-("Ver catálogo"/"View catalog"), `noSponsoredBusinesses` ("No sponsored businesses yet"/"No
+`viewBusiness` ("Ver negocio"/"View business"), `viewServices` ("Ver servicios"/
+"View services") for contractor cards, `noSponsoredBusinesses` ("No sponsored businesses yet"/"No
 sponsored businesses yet"), `noSponsoredBusinessesHint` ("Check back soon: you will see businesses near you."/"Check back soon — you'll see businesses near
 you here."), `adGroupLabel(index, count)` ("Ad N of M"/"Ad N of M").
 
@@ -336,7 +338,8 @@ specified in `SPEC-business-directory.md` and implemented there, not here.
   open-status badge: no sponsorship/disclosure badge. Add a
   "Patrocinado"/"Sponsored" disclosure only if compliance or the business later
   requires it.
-- The wide "Ver negocio" CTA is limited to the `trades` and `commerce` plans
-  because those sheets expose more business information. Community items keep
-  the contact rows and the WhatsApp/Get directions actions (Call stays
-  native-only); the mobile CTA is unchanged.
+- The wide CTA is limited to the `trades` and `commerce` plans because those
+  sheets expose more business information. Contractor cards use "Ver servicios";
+  other paid cards use "Ver negocio". Community items keep the contact rows and
+  the WhatsApp/Get directions actions (Call stays native-only); the mobile CTA
+  uses the same "Ver servicios"/"Ver negocio" label.

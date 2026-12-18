@@ -93,6 +93,8 @@ describe("i18n contract", () => {
     expect(en.deliveryBadge).toBe("Delivery");
     expect(es.viewBusiness).toBe("Ver negocio");
     expect(en.viewBusiness).toBe("View business");
+    expect(es.viewServices).toBe("Ver servicios");
+    expect(en.viewServices).toBe("View services");
     expect(es.noSponsoredBusinesses).toBe("Aún no hay negocios patrocinados");
     expect(en.noSponsoredBusinesses).toBe("No sponsored businesses yet");
     expect(es.adGroupLabel(1, 4)).toBe("Anuncio 1 de 4");

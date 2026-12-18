@@ -19,6 +19,7 @@ export type BusinessDetailScreenProps = {
   onBack?: () => void;
   onOpenProduct: (productId: string) => void;
   onOpenProducts?: () => void;
+  onOpenServices?: () => void;
   onReport?: () => void;
   load?: BusinessDetailLoader;
 };
@@ -199,6 +200,7 @@ export function BusinessDetailScreen({
   onBack,
   onOpenProduct,
   onOpenProducts,
+  onOpenServices,
   onReport,
   load,
 }: BusinessDetailScreenProps) {
@@ -262,6 +264,7 @@ export function BusinessDetailScreen({
             onBack={onBack}
             onOpenProduct={onOpenProduct}
             onOpenProducts={onOpenProducts}
+            onOpenServices={onOpenServices}
             onReport={onReport}
           />
         </YStack>

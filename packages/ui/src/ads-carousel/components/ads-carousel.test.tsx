@@ -108,6 +108,11 @@ describe("AdsCarousel", () => {
     expect(screen.getByText("Ver negocio")).toBeTruthy();
   });
 
+  it("renders the view-services CTA for contractor cards", () => {
+    renderWithProviders(<AdsCarousel items={ITEMS.slice(1)} />, { locale: "es" });
+    expect(screen.getByText("Ver servicios")).toBeTruthy();
+  });
+
   it("sizes the Ver negocio label for the mobile breakpoint", () => {
     renderWithProviders(<AdsCarousel items={ITEMS} />, { locale: "es" });
 

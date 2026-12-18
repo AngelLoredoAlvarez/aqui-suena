@@ -54,12 +54,14 @@ vi.mock("@aqui-suena/ui", () => ({
     onBack,
     onOpenProduct,
     onOpenProducts,
+    onOpenServices,
     onReport,
   }: {
     variant?: string;
     onBack?: () => void;
     onOpenProduct?: (id: string) => void;
     onOpenProducts?: () => void;
+    onOpenServices?: () => void;
     onReport?: () => void;
   }) =>
     React.createElement(
@@ -72,6 +74,7 @@ vi.mock("@aqui-suena/ui", () => ({
         "product",
       ),
       React.createElement("button", { type: "button", onClick: onOpenProducts }, "products"),
+      React.createElement("button", { type: "button", onClick: onOpenServices }, "services"),
       React.createElement("button", { type: "button", onClick: onReport }, "report"),
     ),
   FlyerLightbox: ({ item, onClose }: { item: unknown; onClose?: () => void }) =>
@@ -125,6 +128,9 @@ describe("BusinessScreen", () => {
 
     fireEvent.click(screen.getByText("products"));
     expect(router.push).toHaveBeenCalledWith("/business/abc/products");
+
+    fireEvent.click(screen.getByText("services"));
+    expect(router.push).toHaveBeenCalledWith("/business/abc/services");
 
     fireEvent.click(screen.getByTestId("flyer"));
     expect(router.replace).toHaveBeenCalledWith("/business/abc");
