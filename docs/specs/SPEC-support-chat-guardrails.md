@@ -289,17 +289,10 @@ export interface SupportScopeGate {
 }
 
 export type ModerationCategory =
-  | "sexual"
-  | "sexual_minors"
-  | "hate"
-  | "harassment"
-  | "self_harm"
-  | "violence_graphic"
-  | "illicit";
+  "sexual" | "sexual_minors" | "hate" | "harassment" | "self_harm" | "violence_graphic" | "illicit";
 
 export type ModerationDecision =
-  | { allowed: true }
-  | { allowed: false; categories: ModerationCategory[] };
+  { allowed: true } | { allowed: false; categories: ModerationCategory[] };
 
 export interface TextModeration {
   check(text: string): Promise<ModerationDecision>;

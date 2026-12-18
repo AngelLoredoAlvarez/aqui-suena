@@ -5,9 +5,7 @@ import { match, P } from "ts-pattern";
 // branch on {status} exhaustively instead of ad-hoc data/error checks. This
 // is the ts-pattern data-fetching-state pattern from the T4 stack.
 export type ListenerStatusState =
-  | { status: "pending" }
-  | { status: "error" }
-  | { status: "success"; data: ListenerStatus };
+  { status: "pending" } | { status: "error" } | { status: "success"; data: ListenerStatus };
 
 export function selectListenerStatus(query: {
   status: "pending" | "error" | "success";

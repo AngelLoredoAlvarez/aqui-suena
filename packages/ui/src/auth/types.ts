@@ -11,11 +11,7 @@ export type AuthOAuthProvider = "google" | "facebook";
 export type AuthOAuthError = "cancelled" | "too-many-attempts" | "unknown";
 
 export type AuthSignUpError =
-  | "email-in-use"
-  | "invalid-email"
-  | "weak-password"
-  | "too-many-attempts"
-  | "unknown";
+  "email-in-use" | "invalid-email" | "weak-password" | "too-many-attempts" | "unknown";
 
 export type AuthVerifyOtpError = "invalid-code" | "expired";
 

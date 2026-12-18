@@ -4,8 +4,7 @@ import * as Sharing from "expo-sharing";
 import { Linking, Platform } from "react-native";
 
 export type FlyerSaveResult =
-  | { readonly status: "saved" }
-  | { readonly status: "denied"; readonly canAskAgain: boolean };
+  { readonly status: "saved" } | { readonly status: "denied"; readonly canAskAgain: boolean };
 
 function needsPhotoPermission(): boolean {
   if (Platform.OS === "ios") {
