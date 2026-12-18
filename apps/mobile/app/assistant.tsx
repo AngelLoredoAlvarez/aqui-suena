@@ -20,7 +20,6 @@ import {
   useSupportChat,
 } from "@aqui-suena/ui";
 import { useAdsCarousel } from "@aqui-suena/ui/ads-carousel";
-import { mobileScreenTopPadding } from "@aqui-suena/ui/shared/utils/mobile-screen-top-padding";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { KeyboardAvoidingView, Platform } from "react-native";
@@ -67,19 +66,14 @@ export default function AssistantScreen() {
       style={{ flex: 1 }}
       testID="assistant-keyboard-avoiding"
     >
-      <YStack
-        flex={1}
-        minH={0}
-        bg="bg"
-        pt={mobileScreenTopPadding(insets.top, false)}
-        pb={keyboardVisible ? 0 : insets.bottom + 16}
-      >
+      <YStack flex={1} minH={0} bg="bg" pb={keyboardVisible ? 0 : insets.bottom + 16}>
         {isCompact ? (
           <SupportChatScreen
             onClose={() => router.back()}
             onOpenLink={openLink}
             pickImage={pickSupportImage}
             chat={chat}
+            contentTopPadding={8}
             onSelectBusiness={selectBusiness}
           />
         ) : (
@@ -112,8 +106,8 @@ function TabletAssistant({
   const ads = useAdsCarousel();
 
   return (
-    <PlayerDockLayout player={<PersistentPlayer />}>
-      <YStack width="100%" maxW={CANVAS_WIDE} flex={1} minH={0} mx="auto" px={16} pt={8}>
+    <PlayerDockLayout contentTopPadding={8} player={<PersistentPlayer />}>
+      <YStack width="100%" maxW={CANVAS_WIDE} flex={1} minH={0} mx="auto" px={16}>
         <XStack flex={1} minH={0} gap={16}>
           <LandingSidebar
             items={ads.data ?? []}

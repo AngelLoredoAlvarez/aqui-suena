@@ -23,6 +23,25 @@ export type BusinessDetailScreenProps = {
   load?: BusinessDetailLoader;
 };
 
+export function businessDetailContentTopPadding({
+  variant,
+  isXl,
+  viewportHeight,
+}: {
+  variant: BusinessDetailVariant;
+  isXl: boolean;
+  viewportHeight: number;
+}): number {
+  if (variant === "mobile") {
+    return 8;
+  }
+
+  const compact = isXl && viewportHeight > 0 && viewportHeight < 840;
+  const spacious = isXl && !compact;
+
+  return spacious ? 20 : 12;
+}
+
 export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVariant }) {
   const media = useMedia();
   const viewportHeight = useViewportHeight();
@@ -34,7 +53,6 @@ export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVar
   const contentGap = spacious ? 10 : 8;
   const layoutGap = spacious ? 20 : 12;
   const layoutPaddingX = spacious ? 24 : 12;
-  const layoutPaddingTop = spacious ? 20 : 12;
 
   if (variant === "web") {
     return (
@@ -45,7 +63,6 @@ export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVar
         bg="bg"
         gap={layoutGap}
         px={layoutPaddingX}
-        pt={layoutPaddingTop}
       >
         <XStack flex={1} minH={0} gap={layoutGap}>
           <YStack
@@ -158,15 +175,18 @@ export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVar
 }
 
 export function BusinessDetailLoading({ variant }: { variant: BusinessDetailVariant }) {
+  const media = useMedia();
+  const viewportHeight = useViewportHeight();
+
+  const contentTopPadding = businessDetailContentTopPadding({
+    variant,
+    isXl: media.xl,
+    viewportHeight,
+  });
+
   return (
-    <YStack
-      flex={1}
-      minH={0}
-      bg="bg"
-      pt={variant === "web" ? 0 : 8}
-      pb={variant === "web" ? 12 : 16}
-    >
-      <PlayerDockLayout player={<PersistentPlayer />}>
+    <YStack flex={1} minH={0} bg="bg" pb={variant === "web" ? 12 : 16}>
+      <PlayerDockLayout contentTopPadding={contentTopPadding} player={<PersistentPlayer />}>
         <BusinessDetailSkeleton variant={variant} />
       </PlayerDockLayout>
     </YStack>
@@ -183,8 +203,16 @@ export function BusinessDetailScreen({
   load,
 }: BusinessDetailScreenProps) {
   const { dictionary } = useLocale();
+  const media = useMedia();
+  const viewportHeight = useViewportHeight();
   const query = useBusinessDetail(businessId, load);
   const isWideVariant = variant === "web";
+
+  const contentTopPadding = businessDetailContentTopPadding({
+    variant,
+    isXl: media.xl,
+    viewportHeight,
+  });
   const player = <PersistentPlayer />;
 
   if (query.isPending) {
@@ -194,7 +222,7 @@ export function BusinessDetailScreen({
   if (query.isError || query.data === undefined) {
     return (
       <YStack flex={1} minH={0} bg="bg" pb={isWideVariant ? 12 : 16}>
-        <PlayerDockLayout player={player}>
+        <PlayerDockLayout contentTopPadding={contentTopPadding} player={player}>
           <YStack flex={1} minH={0} items="center" justify="center" gap={12} p={24}>
             <Text testID="business-detail-error" role="alert" color="error" fontSize={14}>
               {dictionary.detailError}
@@ -221,8 +249,8 @@ export function BusinessDetailScreen({
   }
 
   return (
-    <YStack flex={1} minH={0} bg="bg" pt={isWideVariant ? 0 : 8} pb={isWideVariant ? 12 : 16}>
-      <PlayerDockLayout player={player}>
+    <YStack flex={1} minH={0} bg="bg" pb={isWideVariant ? 12 : 16}>
+      <PlayerDockLayout contentTopPadding={contentTopPadding} player={player}>
         <YStack flex={1} minH={0}>
           <BusinessDetailView
             variant={variant}

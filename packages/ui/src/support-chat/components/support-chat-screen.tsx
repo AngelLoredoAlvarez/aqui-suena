@@ -27,6 +27,7 @@ export type SupportChatScreenProps = Pick<
   "onClose" | "onOpenLink" | "send" | "pickImage" | "chat" | "credentials" | "loadHistory"
 > & {
   onSelectBusiness?: (businessId: string) => void;
+  contentTopPadding?: number;
 };
 
 export function SupportChatScreen({
@@ -38,6 +39,7 @@ export function SupportChatScreen({
   credentials,
   loadHistory,
   onSelectBusiness,
+  contentTopPadding,
 }: SupportChatScreenProps) {
   const { dictionary } = useLocale();
   const viewportHeight = useViewportHeight();
@@ -90,7 +92,7 @@ export function SupportChatScreen({
       : null;
 
   return (
-    <PlayerDockLayout player={<PersistentPlayer />}>
+    <PlayerDockLayout contentTopPadding={contentTopPadding} player={<PersistentPlayer />}>
       <YStack flex={1} minH={0} gap={10} px={12}>
         <SearchField value={query} onChange={setQuery} onClear={() => setQuery("")} />
 

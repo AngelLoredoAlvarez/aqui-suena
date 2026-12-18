@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 
 import type { BusinessDetailData } from "@aqui-suena/api/client";
-import { BusinessDetailScreen } from "@aqui-suena/ui/business-detail/components/business-detail-screen";
+import {
+  BusinessDetailScreen,
+  businessDetailContentTopPadding,
+} from "@aqui-suena/ui/business-detail/components/business-detail-screen";
 import { BusinessDetailView } from "@aqui-suena/ui/business-detail/components/business-detail-view";
 import { BusinessProductsScreen } from "@aqui-suena/ui/business-detail/components/business-products-screen";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
@@ -227,6 +230,32 @@ describe("BusinessDetailView", () => {
   });
 });
 
+describe("businessDetailContentTopPadding", () => {
+  it("uses 8 px on the mobile variant", () => {
+    expect(
+      businessDetailContentTopPadding({ variant: "mobile", isXl: false, viewportHeight: 844 }),
+    ).toBe(8);
+  });
+
+  it("uses 12 px on tablet and compact wide viewports", () => {
+    expect(
+      businessDetailContentTopPadding({ variant: "web", isXl: false, viewportHeight: 768 }),
+    ).toBe(12);
+    expect(
+      businessDetailContentTopPadding({ variant: "web", isXl: true, viewportHeight: 707 }),
+    ).toBe(12);
+    expect(businessDetailContentTopPadding({ variant: "web", isXl: true, viewportHeight: 0 })).toBe(
+      20,
+    );
+  });
+
+  it("uses 20 px on spacious wide viewports", () => {
+    expect(
+      businessDetailContentTopPadding({ variant: "web", isXl: true, viewportHeight: 900 }),
+    ).toBe(20);
+  });
+});
+
 describe("BusinessDetailScreen", () => {
   afterEach(() => {
     cleanup();
@@ -329,7 +358,8 @@ describe("BusinessProductsScreen", () => {
     );
 
     expect(await screen.findByText("Hot cakes (3 pz)")).toBeTruthy();
-    expect(getComputedStyle(screen.getByTestId("business-products")).paddingTop).toBe("8px");
+    const products = screen.getByTestId("business-products");
+    expect(getComputedStyle(products.firstElementChild as Element).paddingTop).toBe("8px");
     expect(screen.getByTestId("business-products-scroll-thumb")).toBeTruthy();
     fireEvent.click(screen.getByTestId("business-detail-product-prod-1"));
 
