@@ -163,16 +163,7 @@ export function ProductDetailView({
   }
 
   return (
-    <YStack
-      testID="product-detail"
-      flex={1}
-      minH={0}
-      bg="bg"
-      gap={10}
-      px={isWide ? 24 : 12}
-      pt={isWide ? 12 : 8}
-      pb={isWide ? 12 : 16}
-    >
+    <YStack testID="product-detail" flex={1} minH={0} bg="bg" gap={10} px={isWide ? 24 : 12}>
       <XStack shrink={0} height={isWide ? undefined : 48} gap={10} items="center">
         {header}
       </XStack>

@@ -206,6 +206,15 @@ the directory/carousel is used, and no station screen is introduced.
   so a direct `/search` load never autoplays without player controls.
 - Moving the dock changes the layout order without remounting the player, so
   playback never restarts as a second audio element.
+- On every non-landing screen that renders the persistent dock, the shared
+  dock layout owns the vertical spacing: with the dock above, it leaves a 12 px
+  gap below the shared header and a single 12 px gap before the content; with
+  the dock below, the designed content top padding (8 px on compact phone
+  views, 12/20 px on wide views) applies above the content and 12 px separates
+  content and dock. Bottom margins stay 12 px on wide screens and 16 px on
+  tablet/mobile plus the native safe-area inset, and the phone menu keeps its
+  12 px header-bottom spacing, so no screen duplicates or drops the dock
+  margins.
 
 ## Performance (web landing)
 

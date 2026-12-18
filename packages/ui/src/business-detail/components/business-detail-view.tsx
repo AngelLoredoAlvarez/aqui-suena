@@ -294,7 +294,6 @@ export function BusinessDetailView({
   const contentGap = spacious ? 10 : 8;
   const layoutGap = spacious ? 20 : 12;
   const layoutPaddingX = spacious ? 24 : 12;
-  const layoutPaddingTop = spacious ? 20 : 12;
 
   const contactScroll = useDetailScrollbar();
   const productsScroll = useDetailScrollbar();
@@ -681,7 +680,6 @@ export function BusinessDetailView({
       bg="bg"
       gap={layoutGap}
       px={layoutPaddingX}
-      pt={layoutPaddingTop}
       pb={0}
     >
       <XStack flex={1} minH={0} gap={layoutGap} justify={hasCatalog ? "flex-start" : "center"}>

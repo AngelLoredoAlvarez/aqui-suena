@@ -19,6 +19,16 @@ export type ProductDetailScreenProps = {
   load?: ProductDetailLoader;
 };
 
+export function productDetailContentTopPadding({
+  variant,
+  isXl,
+}: {
+  variant: ProductDetailVariant;
+  isXl: boolean;
+}): number {
+  return variant === "web" && isXl ? 12 : 8;
+}
+
 export function ProductDetailSkeleton({ variant }: { variant: ProductDetailVariant }) {
   const isWide = useMedia().xl;
 
@@ -31,8 +41,6 @@ export function ProductDetailSkeleton({ variant }: { variant: ProductDetailVaria
         bg="bg"
         gap={10}
         px={isWide ? 24 : 12}
-        pt={isWide ? 12 : 8}
-        pb={isWide ? 12 : 16}
       >
         <XStack shrink={0} height={isWide ? undefined : 48} gap={10} items="center">
           <Skeleton width={32} height={24} rounded={8} />
@@ -106,15 +114,12 @@ export function ProductDetailSkeleton({ variant }: { variant: ProductDetailVaria
 }
 
 export function ProductDetailLoading({ variant }: { variant: ProductDetailVariant }) {
+  const isXl = useMedia().xl;
+  const contentTopPadding = productDetailContentTopPadding({ variant, isXl });
+
   return (
-    <YStack
-      flex={1}
-      minH={0}
-      bg="bg"
-      pt={variant === "mobile" ? 8 : 0}
-      pb={variant === "mobile" ? 16 : 12}
-    >
-      <PlayerDockLayout player={<PersistentPlayer />}>
+    <YStack flex={1} minH={0} bg="bg" pb={variant === "mobile" ? 16 : 12}>
+      <PlayerDockLayout contentTopPadding={contentTopPadding} player={<PersistentPlayer />}>
         <ProductDetailSkeleton variant={variant} />
       </PlayerDockLayout>
     </YStack>
@@ -128,7 +133,9 @@ export function ProductDetailScreen({
   load,
 }: ProductDetailScreenProps) {
   const { dictionary } = useLocale();
+  const isXl = useMedia().xl;
   const query = useProductDetail(productId, load);
+  const contentTopPadding = productDetailContentTopPadding({ variant, isXl });
   const player = <PersistentPlayer />;
 
   if (query.isPending) {
@@ -138,7 +145,7 @@ export function ProductDetailScreen({
   if (query.isError || query.data === undefined) {
     return (
       <YStack flex={1} minH={0} bg="bg" pb={variant === "mobile" ? 16 : 12}>
-        <PlayerDockLayout player={player}>
+        <PlayerDockLayout contentTopPadding={contentTopPadding} player={player}>
           <YStack flex={1} minH={0} items="center" justify="center" gap={12} p={24}>
             <Text testID="product-detail-error" role="alert" color="error" fontSize={14}>
               {dictionary.detailError}
@@ -165,14 +172,8 @@ export function ProductDetailScreen({
   }
 
   return (
-    <YStack
-      flex={1}
-      minH={0}
-      bg="bg"
-      pt={variant === "mobile" ? 8 : 0}
-      pb={variant === "mobile" ? 16 : 12}
-    >
-      <PlayerDockLayout player={player}>
+    <YStack flex={1} minH={0} bg="bg" pb={variant === "mobile" ? 16 : 12}>
+      <PlayerDockLayout contentTopPadding={contentTopPadding} player={player}>
         <ProductDetailView
           variant={variant}
           product={query.data.product}

@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 
 import type { ProductDetailData } from "@aqui-suena/api/client";
-import { ProductDetailScreen } from "@aqui-suena/ui/product-detail/components/product-detail-screen";
+import {
+  ProductDetailScreen,
+  productDetailContentTopPadding,
+} from "@aqui-suena/ui/product-detail/components/product-detail-screen";
 import { ProductDetailView } from "@aqui-suena/ui/product-detail/components/product-detail-view";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
@@ -93,6 +96,17 @@ describe("ProductDetailView", () => {
     fireEvent.click(screen.getByTestId("product-detail-back"));
 
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("productDetailContentTopPadding", () => {
+  it("uses 8 px on mobile and tablet viewports", () => {
+    expect(productDetailContentTopPadding({ variant: "mobile", isXl: false })).toBe(8);
+    expect(productDetailContentTopPadding({ variant: "web", isXl: false })).toBe(8);
+  });
+
+  it("uses 12 px on the desktop web viewport", () => {
+    expect(productDetailContentTopPadding({ variant: "web", isXl: true })).toBe(12);
   });
 });
 

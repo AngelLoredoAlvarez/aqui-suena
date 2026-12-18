@@ -5,17 +5,18 @@ import { useMenuScale } from "@aqui-suena/ui/menu/use-menu-scale";
 import { PersistentPlayer } from "@aqui-suena/ui/player-landing/components/persistent-player";
 import { PlayerDockLayout } from "@aqui-suena/ui/player-landing/components/player-dock-layout";
 import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
-import { XStack, YStack } from "tamagui";
+import { useMedia, XStack, YStack } from "tamagui";
 
 export type MenuScreenProps = MenuContentProps;
 
 export function MenuScreen(props: MenuScreenProps) {
   const { dictionary } = useLocale();
+  const media = useMedia();
   const scale = useMenuScale();
 
   return (
     <YStack flex={1} minH={0} bg="bg" pb={16}>
-      <PlayerDockLayout player={<PersistentPlayer />}>
+      <PlayerDockLayout headerGap={media.md ? 12 : 0} player={<PersistentPlayer />}>
         <YStack flex={1} minH={0} px={12} items="center" justify="center" gap={10}>
           <LabsInfoCard />
           <YStack

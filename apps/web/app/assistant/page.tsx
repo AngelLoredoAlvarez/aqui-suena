@@ -92,12 +92,13 @@ export default function AssistantPage() {
   return (
     <YStack flex={1} width="100%" minH={0} bg="bg">
       {isCompact ? (
-        <YStack flex={1} width="100%" maxW={CANVAS_PHONE} minH={0} mx="auto" pt={8} pb={16}>
+        <YStack flex={1} width="100%" maxW={CANVAS_PHONE} minH={0} mx="auto" pb={16}>
           <SupportChatScreen
             onClose={() => router.push("/")}
             onOpenLink={openLink}
             pickImage={pickImage}
             chat={chat}
+            contentTopPadding={8}
             onSelectBusiness={(businessId) =>
               router.push(`/business?id=${encodeURIComponent(businessId)}`)
             }
@@ -105,7 +106,7 @@ export default function AssistantPage() {
         </YStack>
       ) : (
         <YStack flex={1} minH={0} bg="bg" pb={isDesktop ? 12 : 16}>
-          <PlayerDockLayout player={<PersistentPlayer />}>
+          <PlayerDockLayout contentTopPadding={isDesktop ? 20 : 8} player={<PersistentPlayer />}>
             <YStack
               width="100%"
               maxW={CANVAS_WIDE}
@@ -113,7 +114,6 @@ export default function AssistantPage() {
               minH={0}
               mx="auto"
               px={isDesktop ? 24 : 12}
-              pt={isDesktop ? 20 : 8}
             >
               <XStack flex={1} minH={0} gap={isDesktop ? 20 : 16}>
                 <LandingSidebar
