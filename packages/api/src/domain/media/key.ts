@@ -20,8 +20,7 @@ const EXTENSIONS: Record<string, string> = {
 };
 
 export type MediaScope =
-  | { readonly type: "account" }
-  | { readonly type: "business"; readonly businessId: string };
+  { readonly type: "account" } | { readonly type: "business"; readonly businessId: string };
 
 export type ParsedMediaKey = {
   readonly accountId: string;

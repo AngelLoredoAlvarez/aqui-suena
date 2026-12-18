@@ -15,8 +15,7 @@ export function hiddenBusinessIds(
 }
 
 export type VisibleSelectionResult =
-  | { allowed: true }
-  | { allowed: false; code: "UPGRADE_REQUIRED"; hint: string };
+  { allowed: true } | { allowed: false; code: "UPGRADE_REQUIRED"; hint: string };
 
 export function canChooseVisibleCount(cap: number, visibleCount: number): VisibleSelectionResult {
   if (visibleCount <= cap) {

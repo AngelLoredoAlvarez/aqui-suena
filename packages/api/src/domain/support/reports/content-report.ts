@@ -3,11 +3,7 @@ import type { OffsetPage } from "@aqui-suena/api/shared/pagination/page";
 export type ReportTargetType = "business" | "media" | "spot";
 
 export type ReportReason =
-  | "illegal"
-  | "unauthorized"
-  | "sexual_violence"
-  | "impersonation"
-  | "other";
+  "illegal" | "unauthorized" | "sexual_violence" | "impersonation" | "other";
 
 export type ReportStatus = "pending" | "actioned" | "dismissed";
 

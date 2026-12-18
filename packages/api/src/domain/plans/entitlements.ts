@@ -87,8 +87,7 @@ export function parsePlanId(value: unknown): PlanId {
 }
 
 export type ProductCreateResult =
-  | { allowed: true }
-  | { allowed: false; code: "UPGRADE_REQUIRED"; hint: string };
+  { allowed: true } | { allowed: false; code: "UPGRADE_REQUIRED"; hint: string };
 
 export function getEntitlements(plan: PlanId): Entitlements {
   return ENTITLEMENTS[plan];
@@ -113,8 +112,7 @@ export function isWithinProductQuota(plan: PlanId, used: number): boolean {
 }
 
 export type BusinessCreateResult =
-  | { allowed: true }
-  | { allowed: false; code: "UPGRADE_REQUIRED"; hint: string };
+  { allowed: true } | { allowed: false; code: "UPGRADE_REQUIRED"; hint: string };
 
 export function canCreateBusiness(plan: PlanId, currentCount: number): BusinessCreateResult {
   if (currentCount < ENTITLEMENTS[plan].maxBusinesses) {
@@ -145,8 +143,7 @@ export function isWithinProductPhotoQuota(plan: PlanId, used: number): boolean {
 }
 
 export type PlanLimitResult =
-  | { allowed: true }
-  | { allowed: false; code: "UPGRADE_REQUIRED"; hint: string };
+  { allowed: true } | { allowed: false; code: "UPGRADE_REQUIRED"; hint: string };
 
 function limitResult(allowed: boolean, hint: string): PlanLimitResult {
   return allowed ? { allowed: true } : { allowed: false, code: "UPGRADE_REQUIRED", hint };

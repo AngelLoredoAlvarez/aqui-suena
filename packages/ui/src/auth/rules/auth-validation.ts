@@ -4,11 +4,7 @@ const OTP_LENGTH = 6;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type AuthFieldError =
-  | "required"
-  | "invalid-email"
-  | "password-too-short"
-  | "password-mismatch"
-  | "code-invalid";
+  "required" | "invalid-email" | "password-too-short" | "password-mismatch" | "code-invalid";
 
 export type AuthFieldErrors = {
   email?: AuthFieldError;
