@@ -129,6 +129,56 @@ test.describe("mobile web business navigation", () => {
     expect(header?.y).toBe(8);
   });
 
+  test("places the brand right of back and search left of assistant, and returns home from the brand", async ({
+    page,
+  }) => {
+    await page.goto("/business?id=biz-casa");
+
+    await expect(page.getByTestId("business-detail")).toBeVisible();
+    await expect(page.getByTestId("landing-brand")).toBeVisible();
+
+    const back = await page.getByTestId("landing-back").boundingBox();
+    const brand = await page.getByTestId("landing-brand").boundingBox();
+    const search = await page.getByTestId("landing-search").boundingBox();
+    const assistant = await page.getByTestId("landing-assistant").boundingBox();
+    const menu = await page.getByTestId("landing-menu").boundingBox();
+    const header = await page.getByTestId("landing-header").boundingBox();
+
+    expect(back).not.toBeNull();
+    expect(brand).not.toBeNull();
+    expect(search).not.toBeNull();
+    expect(assistant).not.toBeNull();
+    expect(menu).not.toBeNull();
+    expect(header).not.toBeNull();
+    if (
+      back !== null &&
+      brand !== null &&
+      search !== null &&
+      assistant !== null &&
+      menu !== null &&
+      header !== null
+    ) {
+      expect(brand.x).toBeGreaterThanOrEqual(back.x + back.width - 1);
+      expect(search.x).toBeGreaterThanOrEqual(brand.x + brand.width - 1);
+      expect(assistant.x).toBeGreaterThanOrEqual(search.x + search.width - 1);
+      expect(menu.x + menu.width).toBeLessThanOrEqual(header.x + header.width + 1);
+    }
+
+    await page.getByTestId("landing-brand").click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId("landing-root")).toBeVisible();
+    await expect(page.getByTestId("landing-brand")).toHaveCount(0);
+
+    const landingSearch = await page.getByTestId("landing-search").boundingBox();
+    const landingAssistant = await page.getByTestId("landing-assistant").boundingBox();
+
+    expect(landingSearch).not.toBeNull();
+    expect(landingAssistant).not.toBeNull();
+    if (landingSearch !== null && landingAssistant !== null) {
+      expect(landingSearch.x + landingSearch.width).toBeLessThanOrEqual(landingAssistant.x + 1);
+    }
+  });
+
   test("opens the business and its products from the landing CTA", async ({ page }) => {
     await page.goto("/");
 

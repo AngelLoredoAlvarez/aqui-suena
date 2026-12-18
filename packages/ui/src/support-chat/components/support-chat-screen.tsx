@@ -9,10 +9,12 @@ import { useBusinessSearch } from "@aqui-suena/ui/search/hooks/use-business-sear
 import { useDebouncedValue } from "@aqui-suena/ui/search/hooks/use-debounced-value";
 import { buildSearchStatus } from "@aqui-suena/ui/search/search-status";
 import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
+import { useViewportHeight } from "@aqui-suena/ui/shared/hooks/use-viewport-height";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
 import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
+import { fitSkeletonCount } from "@aqui-suena/ui/shared/skeleton-fit";
 import {
   SupportChatConversation,
   type SupportChatConversationProps,
@@ -38,6 +40,18 @@ export function SupportChatScreen({
   onSelectBusiness,
 }: SupportChatScreenProps) {
   const { dictionary } = useLocale();
+  const viewportHeight = useViewportHeight();
+
+  const skeletonCards = fitSkeletonCount({
+    viewportHeight,
+    reservedHeight: isWeb ? 360 : 420,
+    itemHeight: 70,
+    itemGap: 10,
+    min: 2,
+    max: 8,
+    fallback: 3,
+  });
+
   const [query, setQuery] = useState("");
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
   const trimmed = query.trim();
@@ -47,6 +61,7 @@ export function SupportChatScreen({
   const search = useBusinessSearch({ q: debounced }, { enabled: searching });
   const resultsScrollRef = useRef<GetRef<typeof ScrollView>>(null);
   const resultsHoverRef = useRef<TamaguiElement>(null);
+
   const resultsWebScrollbar = useHoverScrollbar({
     scrollRef: resultsScrollRef,
     hoverRef: resultsHoverRef,
@@ -54,13 +69,16 @@ export function SupportChatScreen({
     enabled: isWeb,
     refreshKey: searching,
   });
+
   const resultsNativeScrollbar = useNativeScrollbar({
     enabled: !isWeb,
   });
+
   const resultsScrollbar = isWeb ? resultsWebScrollbar : resultsNativeScrollbar;
   const results = search.data ?? [];
   const selectedId = selectedBusinessId;
   const loading = searching && (waiting || search.isPending);
+
   const status =
     searching && !loading
       ? buildSearchStatus({
@@ -123,7 +141,9 @@ export function SupportChatScreen({
               >
                 <YStack gap={10} pb={16}>
                   {loading
-                    ? Array.from({ length: 8 }, (_, index) => <BusinessCardSkeleton key={index} />)
+                    ? Array.from({ length: skeletonCards }, (_, index) => (
+                        <BusinessCardSkeleton key={index} />
+                      ))
                     : results.map((item) => (
                         <BusinessCard
                           key={item.id}

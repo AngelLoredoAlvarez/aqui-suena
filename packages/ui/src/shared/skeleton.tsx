@@ -26,6 +26,7 @@ export function Skeleton({
   return (
     <YStack
       testID={testID}
+      maxW="100%"
       style={{ width, height, borderRadius: rounded }}
       bg="surface2"
       opacity={bright ? 0.9 : 0.55}

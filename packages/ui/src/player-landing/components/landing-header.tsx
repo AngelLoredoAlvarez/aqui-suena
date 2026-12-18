@@ -34,6 +34,30 @@ export function LandingHeader({
   const { dictionary } = useLocale();
 
   if (variant === "mobile") {
+    const brandMark = <BrandMark size={26} testID="landing-brand-mark" />;
+
+    const mobileActions = (gap: number, compactLanguage: boolean) => (
+      <XStack gap={gap} items="center">
+        {showSearch ? (
+          <IconButton
+            testID="landing-search"
+            label={dictionary.searchBusinessesAria}
+            icon="search"
+            onPress={onOpenSearch}
+          />
+        ) : null}
+        {assistantEnabled ? <AssistantButton compact onPress={onOpenAssistant} /> : null}
+        <LanguageButton compact={compactLanguage} />
+        {showThemeToggle ? <ThemeToggleButton /> : null}
+        <IconButton
+          testID="landing-menu"
+          label={dictionary.openMenu}
+          icon="menu"
+          onPress={onOpenMenu}
+        />
+      </XStack>
+    );
+
     if (onBack !== undefined) {
       return (
         <XStack testID="landing-header" width="100%" height={48} px={12} gap={6} items="center">
@@ -44,26 +68,30 @@ export function LandingHeader({
               icon="chevron-left"
               onPress={onBack}
             />
-            {showSearch ? (
-              <IconButton
-                testID="landing-search"
-                label={dictionary.searchBusinessesAria}
-                icon="search"
-                onPress={onOpenSearch}
-              />
-            ) : null}
+            {onOpenHome === undefined ? (
+              <XStack width={44} height={44} items="center" justify="center">
+                {brandMark}
+              </XStack>
+            ) : (
+              <Button
+                testID="landing-brand"
+                type="button"
+                aria-label={dictionary.goHome}
+                onPress={onOpenHome}
+                width={44}
+                height={44}
+                p={0}
+                bg="transparent"
+                borderWidth={0}
+                rounded={22}
+                items="center"
+                justify="center"
+              >
+                {brandMark}
+              </Button>
+            )}
           </XStack>
-          <XStack gap={6} items="center">
-            {assistantEnabled ? <AssistantButton compact onPress={onOpenAssistant} /> : null}
-            <LanguageButton compact />
-            {showThemeToggle ? <ThemeToggleButton /> : null}
-            <IconButton
-              testID="landing-menu"
-              label={dictionary.openMenu}
-              icon="menu"
-              onPress={onOpenMenu}
-            />
-          </XStack>
+          {mobileActions(6, true)}
         </XStack>
       );
     }
@@ -74,29 +102,10 @@ export function LandingHeader({
         width="100%"
         height={48}
         px={12}
-        gap={8}
         items="center"
-        justify="space-between"
+        justify="flex-end"
       >
-        {showSearch ? (
-          <IconButton
-            testID="landing-search"
-            label={dictionary.searchBusinessesAria}
-            icon="search"
-            onPress={onOpenSearch}
-          />
-        ) : null}
-        <XStack gap={8} items="center">
-          {assistantEnabled ? <AssistantButton compact onPress={onOpenAssistant} /> : null}
-          <LanguageButton />
-          {showThemeToggle ? <ThemeToggleButton /> : null}
-          <IconButton
-            testID="landing-menu"
-            label={dictionary.openMenu}
-            icon="menu"
-            onPress={onOpenMenu}
-          />
-        </XStack>
+        {mobileActions(8, false)}
       </XStack>
     );
   }
@@ -170,11 +179,11 @@ export function LandingHeader({
 export function LandingHeaderSkeleton() {
   const content = (
     <>
-      <XStack items="center" gap={8}>
-        <YStack width={26} height={26} rounded={8} bg="surface2" />
-        <YStack width={118} height={18} rounded={8} bg="surface2" />
+      <XStack flex={1} minW={0} items="center" gap={8}>
+        <YStack width={26} height={26} shrink={0} rounded={8} bg="surface2" />
+        <YStack width="100%" maxW={118} height={18} rounded={8} bg="surface2" />
       </XStack>
-      <XStack items="center" gap={8}>
+      <XStack items="center" gap={8} shrink={0}>
         <YStack width={44} height={44} rounded={999} bg="surface2" />
         <YStack width={76} height={44} rounded={999} bg="surface2" />
       </XStack>

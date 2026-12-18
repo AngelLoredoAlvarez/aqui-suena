@@ -8,10 +8,12 @@ import { useLocale } from "@aqui-suena/ui/i18n";
 import { PersistentPlayer } from "@aqui-suena/ui/player-landing/components/persistent-player";
 import { PlayerDockLayout } from "@aqui-suena/ui/player-landing/components/player-dock-layout";
 import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
+import { useViewportHeight } from "@aqui-suena/ui/shared/hooks/use-viewport-height";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
 import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
+import { fitSkeletonCount } from "@aqui-suena/ui/shared/skeleton-fit";
 import { useRef } from "react";
 import {
   Button,
@@ -20,6 +22,7 @@ import {
   ScrollView,
   type TamaguiElement,
   Text,
+  useMedia,
   XStack,
   YStack,
 } from "tamagui";
@@ -31,9 +34,22 @@ export type BusinessProductsScreenProps = {
 };
 
 export function BusinessProductsSkeleton() {
+  const media = useMedia();
+  const viewportHeight = useViewportHeight();
+
+  const rowCount = fitSkeletonCount({
+    viewportHeight,
+    reservedHeight: (media.xl ? 258 : 250) + (isWeb ? 0 : 48),
+    itemHeight: 92,
+    min: 2,
+    max: 6,
+    fallback: 3,
+  });
+
   return (
     <YStack testID="business-products-loading" flex={1} minH={0} bg="bg" px={12} gap={12}>
       <YStack
+        testID="business-products-skeleton-card"
         flex={1}
         minH={0}
         bg="surface"
@@ -42,13 +58,13 @@ export function BusinessProductsSkeleton() {
         rounded={28}
         overflow="hidden"
       >
-        <XStack px={16} py={10} justify="space-between" items="center" gap={8}>
+        <XStack px={16} py={10} justify="space-between" items="center" gap={8} flexWrap="wrap">
           <Skeleton width={90} height={16} />
           <Skeleton width={80} height={12} />
         </XStack>
         <ScrollView flex={1} minH={0} showsVerticalScrollIndicator={false}>
           <YStack px={12} pb={16}>
-            {Array.from({ length: 6 }, (_, row) => (
+            {Array.from({ length: rowCount }, (_, row) => (
               <XStack
                 key={row}
                 p={8}
@@ -59,7 +75,7 @@ export function BusinessProductsSkeleton() {
                 borderColor="borderColor"
               >
                 <Skeleton width={72} height={72} rounded={14} />
-                <YStack flex={1} gap={6}>
+                <YStack flex={1} minW={0} gap={6}>
                   <Skeleton width="60%" height={14} />
                   <Skeleton width="80%" height={11} />
                 </YStack>

@@ -9,6 +9,7 @@ import {
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { PersistentPlayer } from "@aqui-suena/ui/player-landing/components/persistent-player";
 import { PlayerDockLayout } from "@aqui-suena/ui/player-landing/components/player-dock-layout";
+import { useViewportHeight } from "@aqui-suena/ui/shared/hooks/use-viewport-height";
 import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
 import { Button, Text, useMedia, XStack, YStack } from "tamagui";
 
@@ -23,7 +24,17 @@ export type BusinessDetailScreenProps = {
 };
 
 export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVariant }) {
-  const isWide = useMedia().xl;
+  const media = useMedia();
+  const viewportHeight = useViewportHeight();
+  const isXl = media.xl;
+  const compact = variant === "web" && isXl && viewportHeight > 0 && viewportHeight < 840;
+  const spacious = isXl && !compact;
+  const heroHeight = spacious ? 220 : 100;
+  const cardPadding = spacious ? 20 : 16;
+  const contentGap = spacious ? 10 : 8;
+  const layoutGap = spacious ? 20 : 12;
+  const layoutPaddingX = spacious ? 24 : 12;
+  const layoutPaddingTop = spacious ? 20 : 12;
 
   if (variant === "web") {
     return (
@@ -32,36 +43,39 @@ export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVar
         flex={1}
         minH={0}
         bg="bg"
-        gap={isWide ? 20 : 12}
-        px={isWide ? 24 : 12}
-        pt={isWide ? 20 : 12}
+        gap={layoutGap}
+        px={layoutPaddingX}
+        pt={layoutPaddingTop}
       >
-        <XStack flex={1} minH={0} gap={isWide ? 20 : 12}>
+        <XStack flex={1} minH={0} gap={layoutGap}>
           <YStack
-            width={isWide ? 480 : 380}
+            testID="business-detail-skeleton-card"
+            width={isXl ? 480 : 380}
             shrink={0}
             self="stretch"
-            gap={10}
-            p={isWide ? 20 : 16}
+            gap={contentGap}
+            p={cardPadding}
             bg="surface"
             borderWidth={1}
             borderColor="borderColor"
             rounded={28}
+            overflow="hidden"
           >
-            <Skeleton height={isWide ? 220 : 100} rounded={18} />
+            <Skeleton height={heroHeight} rounded={18} />
             <Skeleton width="55%" height={22} />
-            <XStack gap={6}>
+            <XStack gap={6} flexWrap="wrap">
               <Skeleton width={70} height={24} rounded={999} />
               <Skeleton width={110} height={24} rounded={999} />
             </XStack>
-            {[0, 1, 2].map((row) => (
-              <YStack key={row} gap={6} py={8}>
-                <Skeleton width={64} height={10} />
-                <Skeleton width="80%" height={14} />
-              </YStack>
-            ))}
-            <YStack flex={1} minH={0} />
-            <XStack gap={8}>
+            <YStack flex={1} minH={0} gap={contentGap} overflow="hidden">
+              {[0, 1, 2].map((row) => (
+                <YStack key={row} gap={6} py={8}>
+                  <Skeleton width={64} height={10} />
+                  <Skeleton width="80%" height={14} />
+                </YStack>
+              ))}
+            </YStack>
+            <XStack gap={8} shrink={0}>
               {[0, 1, 2].map((action) => (
                 <YStack key={action} flex={1}>
                   <Skeleton height={56} rounded={18} />
@@ -72,23 +86,26 @@ export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVar
           <YStack
             flex={1}
             minW={0}
-            p={isWide ? 20 : 16}
+            p={cardPadding}
             bg="surface"
             borderWidth={1}
             borderColor="borderColor"
             rounded={28}
             gap={12}
+            overflow="hidden"
           >
             <Skeleton width={90} height={16} />
-            {[0, 1, 2, 3].map((row) => (
-              <XStack key={row} gap={12} items="center">
-                <Skeleton width={56} height={56} rounded={14} />
-                <YStack flex={1} gap={6}>
-                  <Skeleton width="60%" height={13} />
-                  <Skeleton width="30%" height={11} />
-                </YStack>
-              </XStack>
-            ))}
+            <YStack flex={1} minH={0} gap={12} overflow="hidden">
+              {[0, 1, 2, 3].map((row) => (
+                <XStack key={row} gap={12} items="center">
+                  <Skeleton width={56} height={56} rounded={14} />
+                  <YStack flex={1} minW={0} gap={6}>
+                    <Skeleton width="60%" height={13} />
+                    <Skeleton width="30%" height={11} />
+                  </YStack>
+                </XStack>
+              ))}
+            </YStack>
           </YStack>
         </XStack>
       </YStack>
@@ -98,6 +115,7 @@ export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVar
   return (
     <YStack testID="business-detail-loading" flex={1} minH={0} bg="bg" px={12}>
       <YStack
+        testID="business-detail-skeleton-card"
         flex={1}
         minH={0}
         gap={10}
@@ -115,11 +133,11 @@ export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVar
         </YStack>
         <Skeleton height={100} rounded={18} />
         <Skeleton width="60%" height={22} />
-        <XStack gap={6}>
+        <XStack gap={6} flexWrap="wrap">
           <Skeleton width={70} height={24} rounded={999} />
           <Skeleton width={110} height={24} rounded={999} />
         </XStack>
-        <YStack flex={1} minH={0}>
+        <YStack flex={1} minH={0} overflow="hidden">
           {[0, 1, 2].map((row) => (
             <YStack key={row} gap={6} py={8}>
               <Skeleton width={64} height={10} />
@@ -127,7 +145,7 @@ export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVar
             </YStack>
           ))}
         </YStack>
-        <XStack gap={8}>
+        <XStack gap={8} shrink={0}>
           {[0, 1, 2].map((action) => (
             <YStack key={action} flex={1}>
               <Skeleton height={56} rounded={18} />

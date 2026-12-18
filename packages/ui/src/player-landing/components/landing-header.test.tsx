@@ -10,7 +10,7 @@ describe("LandingHeader", () => {
     cleanup();
   });
 
-  it("renders the compact mobile variant with search and theme icon buttons", () => {
+  it("renders the compact mobile variant with search left of the assistant", () => {
     renderWithProviders(<LandingHeader variant="mobile" />, { locale: "en" });
 
     expect(screen.getByTestId("landing-header")).toBeTruthy();
@@ -21,10 +21,18 @@ describe("LandingHeader", () => {
     expect(screen.getByTestId("landing-menu")).toBeTruthy();
     expect(screen.queryByText("Aquí Suena")).toBeNull();
     expect(screen.queryByTestId("landing-brand-mark")).toBeNull();
+
+    const search = screen.getByTestId("landing-search");
+    const assistant = screen.getByTestId("landing-assistant");
+
+    expect(
+      search.compareDocumentPosition(assistant) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
-  it("renders the screen mobile header with back, search and assistant", () => {
+  it("renders the screen mobile header with back, brand, search left of assistant", () => {
     const onBack = vi.fn();
+    const onOpenHome = vi.fn();
     const onOpenSearch = vi.fn();
     const onOpenAssistant = vi.fn();
 
@@ -32,6 +40,7 @@ describe("LandingHeader", () => {
       <LandingHeader
         variant="mobile"
         onBack={onBack}
+        onOpenHome={onOpenHome}
         onOpenSearch={onOpenSearch}
         onOpenAssistant={onOpenAssistant}
       />,
@@ -41,6 +50,8 @@ describe("LandingHeader", () => {
     expect(screen.getByTestId("landing-header")).toBeTruthy();
     expect(screen.queryByText("Aquí Suena")).toBeNull();
     expect(screen.getByTestId("landing-back")).toBeTruthy();
+    expect(screen.getByTestId("landing-brand")).toBeTruthy();
+    expect(screen.getByTestId("landing-brand-mark")).toBeTruthy();
     expect(screen.getByTestId("landing-search")).toBeTruthy();
     expect(screen.getByTestId("landing-assistant")).toBeTruthy();
     expect(screen.getByTestId("landing-language")).toBeTruthy();
@@ -48,20 +59,28 @@ describe("LandingHeader", () => {
     expect(screen.getByTestId("landing-menu")).toBeTruthy();
 
     const back = screen.getByTestId("landing-back");
+    const brand = screen.getByTestId("landing-brand");
     const search = screen.getByTestId("landing-search");
     const assistant = screen.getByTestId("landing-assistant");
     const language = screen.getByTestId("landing-language");
 
-    expect(back.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(brand.getAttribute("aria-label")).toBe("Go home");
+    expect(back.compareDocumentPosition(brand) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(brand.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      search.compareDocumentPosition(assistant) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(
       assistant.compareDocumentPosition(language) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
     fireEvent.click(back);
+    fireEvent.click(brand);
     fireEvent.click(search);
     fireEvent.click(assistant);
 
     expect(onBack).toHaveBeenCalledTimes(1);
+    expect(onOpenHome).toHaveBeenCalledTimes(1);
     expect(onOpenSearch).toHaveBeenCalledTimes(1);
     expect(onOpenAssistant).toHaveBeenCalledTimes(1);
   });

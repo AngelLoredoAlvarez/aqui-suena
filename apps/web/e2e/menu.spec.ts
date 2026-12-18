@@ -142,6 +142,38 @@ async function expectLabsCardAboveActions(page: Page): Promise<void> {
   expect(card.y + card.height).toBeLessThanOrEqual(action.y);
 }
 
+async function expectLegalLinksCentered(page: Page): Promise<void> {
+  const metrics = await page.evaluate(() => {
+    const container = document.querySelector('[data-testid="menu-legal-links"]');
+
+    const links = ["menu-privacy", "menu-terms", "menu-report"].map((id) =>
+      document.querySelector(`[data-testid="${id}"]`),
+    );
+
+    if (container === null || links.some((link) => link === null)) {
+      return null;
+    }
+
+    const box = container.getBoundingClientRect();
+    const rects = links.map((link) => link?.getBoundingClientRect());
+    const left = Math.min(...rects.map((rect) => rect?.left ?? 0));
+    const right = Math.max(...rects.map((rect) => rect?.right ?? 0));
+
+    return {
+      containerCenter: box.left + box.width / 2,
+      groupCenter: left + (right - left) / 2,
+    };
+  });
+
+  expect(metrics).not.toBeNull();
+
+  if (metrics === null) {
+    return;
+  }
+
+  expect(Math.abs(metrics.groupCenter - metrics.containerCenter)).toBeLessThanOrEqual(1);
+}
+
 test.beforeEach(async ({ page }) => {
   await fulfillTrpc(page);
 });
@@ -177,6 +209,7 @@ test.describe("mobile menu", () => {
     await expect(page.getByText(copy.report)).toBeVisible();
     await expectLabsCardAboveActions(page);
     await expectPlayerMatchesLabsWidth(page);
+    await expectLegalLinksCentered(page);
 
     const menuCard = page.getByTestId("menu-screen");
 
@@ -270,6 +303,7 @@ test.describe("tablet menu", () => {
     await expect(page.getByText(copy.business)).toBeVisible();
     await expectLabsCardAboveActions(page);
     await expectMenuPanelMargins(page);
+    await expectLegalLinksCentered(page);
 
     await page.getByTestId("menu-dialog-close").click();
     await expect(page.getByTestId("menu-dialog")).toHaveCount(0);

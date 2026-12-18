@@ -38,6 +38,10 @@
       "default": "./src/shared/labs-mark.tsx"
     },
     "./shared/labs-mark-palette": "./src/shared/labs-mark-palette.ts",
+    "./shared/hooks/use-viewport-height": {
+      "react-native": "./src/shared/hooks/use-viewport-height.native.ts",
+      "default": "./src/shared/hooks/use-viewport-height.ts"
+    },
     "./shared/utils/mobile-screen-top-padding": "./src/shared/utils/mobile-screen-top-padding.ts",
     "./optimized-image": "./src/optimized-image/index.ts"
   },

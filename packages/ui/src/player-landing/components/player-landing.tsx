@@ -17,8 +17,10 @@ import {
   landingTopPadding,
 } from "@aqui-suena/ui/player-landing/utils/player-spacing";
 import { selectListenerStatus } from "@aqui-suena/ui/player-landing/utils/select-listener-status";
+import { sidebarSkeletonCardCount } from "@aqui-suena/ui/player-landing/utils/skeleton-layout";
 import { channelById } from "@aqui-suena/ui/player-landing/utils/test-channels";
 import type { RecentSearchStore } from "@aqui-suena/ui/search/recent-searches";
+import { useViewportHeight } from "@aqui-suena/ui/shared/hooks/use-viewport-height";
 import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
 import type { PlayerCardPosition } from "@aqui-suena/ui/state";
 import { playerCardPositionAtom, selectedStationIdAtom } from "@aqui-suena/ui/state";
@@ -67,6 +69,15 @@ export function PlayerLanding({
   const insets = usePlayerInsets();
   const maxW = pageCanvasWidth(isWide);
   const items = adsQuery.data ?? [];
+  const viewportHeight = useViewportHeight();
+
+  const sidebarSkeletonCards = sidebarSkeletonCardCount({
+    viewportHeight,
+    desktop: isDesktopLayout,
+    compact: isCompact,
+    insetsTop: insets.top,
+    insetsBottom: insets.bottom,
+  });
 
   const listenerState = selectListenerStatus(listenerQuery);
   const channel = channelById(selectedStationId);
@@ -133,7 +144,7 @@ export function PlayerLanding({
                 </XStack>
                 <Skeleton width={90} height={18} />
                 <YStack flex={1} minH={0} gap={10} overflow="hidden">
-                  {[0, 1, 2, 3, 4, 5].map((index) => (
+                  {Array.from({ length: sidebarSkeletonCards }, (_, index) => (
                     <BusinessCardSkeleton key={index} />
                   ))}
                 </YStack>

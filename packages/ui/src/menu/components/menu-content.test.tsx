@@ -48,6 +48,15 @@ describe("MenuContent", () => {
     expect(onSignOut).toHaveBeenCalledTimes(1);
   });
 
+  it("centers the legal links", () => {
+    renderWithProviders(<MenuContent onReport={() => {}} />, { locale: "es" });
+
+    const links = screen.getByTestId("menu-legal-links");
+
+    expect(getComputedStyle(links).justifyContent).toBe("center");
+    expect(getComputedStyle(links).flexWrap).toBe("wrap");
+  });
+
   it("calls the provided handlers from every action", () => {
     const onCreateAccount = vi.fn();
     const onLogin = vi.fn();
