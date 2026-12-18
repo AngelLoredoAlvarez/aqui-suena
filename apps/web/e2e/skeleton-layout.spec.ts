@@ -68,6 +68,184 @@ test.describe("skeleton layout", () => {
     expect(metrics.skeletonRight).toBeLessThanOrEqual(metrics.cardRight + 1);
   });
 
+  test("mirrors the real flyer layout in the carousel skeleton on a phone viewport", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    const card = page.getByTestId("ads-carousel-loading");
+    await expect(card).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("landing-root")).toBeVisible();
+
+    const metrics = await card.evaluate((element) => {
+      const flyer = element.children[0];
+      const details = element.children[1];
+
+      if (flyer === undefined || details === undefined) {
+        return null;
+      }
+
+      const rect = (node: Element) => {
+        const box = node.getBoundingClientRect();
+
+        return {
+          x: box.x,
+          y: box.y,
+          right: box.right,
+          bottom: box.bottom,
+          width: box.width,
+          height: box.height,
+        };
+      };
+
+      const cardRect = rect(element);
+      const flyerRect = rect(flyer);
+      const detailsRect = rect(details);
+      const flyerSkeleton = flyer.querySelector('[data-testid="skeleton"]');
+      const skeletons = Array.from(element.querySelectorAll('[data-testid="skeleton"]')).map(rect);
+      const detailsStyle = getComputedStyle(details);
+
+      return {
+        card: cardRect,
+        flyer: flyerRect,
+        details: detailsRect,
+        flyerSkeleton: flyerSkeleton === null ? null : rect(flyerSkeleton),
+        detailsPaddingLeft: Number.parseFloat(detailsStyle.paddingLeft),
+        detailsPaddingBottom: Number.parseFloat(detailsStyle.paddingBottom),
+        skeletons,
+      };
+    });
+
+    expect(metrics).not.toBeNull();
+    if (metrics === null) {
+      return;
+    }
+
+    expect(metrics.card.height).toBeGreaterThan(0);
+    expect(metrics.flyer.height).toBeGreaterThan(metrics.details.height);
+    expect(metrics.detailsPaddingLeft).toBe(16);
+    expect(metrics.detailsPaddingBottom).toBe(16);
+
+    expect(metrics.flyerSkeleton).not.toBeNull();
+    if (metrics.flyerSkeleton === null) {
+      return;
+    }
+
+    expect(metrics.flyerSkeleton.x).toBeCloseTo(metrics.flyer.x, 0);
+    expect(metrics.flyerSkeleton.y).toBeCloseTo(metrics.flyer.y, 0);
+    expect(metrics.flyerSkeleton.width).toBeCloseTo(metrics.flyer.width, 0);
+    expect(metrics.flyerSkeleton.height).toBeCloseTo(metrics.flyer.height, 0);
+
+    for (const skeleton of metrics.skeletons) {
+      expect(skeleton.x).toBeGreaterThanOrEqual(metrics.card.x);
+      expect(skeleton.right).toBeLessThanOrEqual(metrics.card.right + 0.5);
+      expect(skeleton.bottom).toBeLessThanOrEqual(metrics.card.bottom + 0.5);
+    }
+
+    for (const skeleton of metrics.skeletons.slice(1)) {
+      expect(skeleton.x).toBeGreaterThanOrEqual(metrics.details.x + 16);
+      expect(skeleton.right).toBeLessThanOrEqual(metrics.details.right - 16 + 0.5);
+      expect(skeleton.bottom).toBeLessThanOrEqual(metrics.details.bottom - 16 + 0.5);
+    }
+  });
+
+  for (const scenario of [
+    { width: 768, height: 600, flyerWidth: 330 },
+    { width: 1024, height: 768, flyerWidth: 330 },
+    { width: 1440, height: 900, flyerWidth: 480 },
+  ]) {
+    test(`mirrors the real flyer width and detail spacing in the carousel skeleton at ${scenario.width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: scenario.width, height: scenario.height });
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+
+      const card = page.getByTestId("ads-carousel-loading");
+      await expect(card).toBeVisible({ timeout: 15000 });
+      await expect(page.getByTestId("landing-root")).toBeVisible();
+
+      const metrics = await card.evaluate((element) => {
+        const flyer = element.children[0];
+        const details = element.children[1];
+
+        if (flyer === undefined || details === undefined) {
+          return null;
+        }
+
+        const rect = (node: Element) => {
+          const box = node.getBoundingClientRect();
+
+          return {
+            x: box.x,
+            y: box.y,
+            right: box.right,
+            bottom: box.bottom,
+            width: box.width,
+            height: box.height,
+          };
+        };
+
+        const cardRect = rect(element);
+        const flyerRect = rect(flyer);
+        const detailsRect = rect(details);
+        const flyerSkeleton = flyer.querySelector('[data-testid="skeleton"]');
+
+        const skeletons = Array.from(element.querySelectorAll('[data-testid="skeleton"]')).map(
+          rect,
+        );
+
+        const detailsStyle = getComputedStyle(details);
+
+        return {
+          card: cardRect,
+          flyer: flyerRect,
+          details: detailsRect,
+          flyerSkeleton: flyerSkeleton === null ? null : rect(flyerSkeleton),
+          flexDirection: getComputedStyle(element).flexDirection,
+          detailsPaddingLeft: Number.parseFloat(detailsStyle.paddingLeft),
+          detailsPaddingRight: Number.parseFloat(detailsStyle.paddingRight),
+          detailsPaddingBottom: Number.parseFloat(detailsStyle.paddingBottom),
+          skeletons,
+        };
+      });
+
+      expect(metrics).not.toBeNull();
+      if (metrics === null) {
+        return;
+      }
+
+      expect(metrics.flexDirection).toBe("row");
+      expect(metrics.flyer.width).toBeCloseTo(scenario.flyerWidth, 0);
+      expect(metrics.details.x).toBeCloseTo(metrics.flyer.right, 0);
+      expect(metrics.detailsPaddingLeft).toBe(24);
+      expect(metrics.detailsPaddingRight).toBe(24);
+      expect(metrics.detailsPaddingBottom).toBe(24);
+
+      expect(metrics.flyerSkeleton).not.toBeNull();
+      if (metrics.flyerSkeleton === null) {
+        return;
+      }
+
+      expect(metrics.flyerSkeleton.x).toBeCloseTo(metrics.flyer.x, 0);
+      expect(metrics.flyerSkeleton.y).toBeCloseTo(metrics.flyer.y, 0);
+      expect(metrics.flyerSkeleton.width).toBeCloseTo(metrics.flyer.width, 0);
+      expect(metrics.flyerSkeleton.height).toBeCloseTo(metrics.flyer.height, 0);
+
+      for (const skeleton of metrics.skeletons) {
+        expect(skeleton.x).toBeGreaterThanOrEqual(metrics.card.x);
+        expect(skeleton.right).toBeLessThanOrEqual(metrics.card.right + 0.5);
+        expect(skeleton.bottom).toBeLessThanOrEqual(metrics.card.bottom + 0.5);
+      }
+
+      for (const skeleton of metrics.skeletons.slice(1)) {
+        expect(skeleton.x).toBeGreaterThanOrEqual(metrics.details.x + 24 - 0.5);
+        expect(skeleton.right).toBeLessThanOrEqual(metrics.details.right - 24 + 0.5);
+        expect(skeleton.bottom).toBeLessThanOrEqual(metrics.details.bottom - 24 + 0.5);
+      }
+    });
+  }
+
   test("fits the landing sidebar skeleton cards inside the list on a short tablet viewport", async ({
     page,
   }) => {

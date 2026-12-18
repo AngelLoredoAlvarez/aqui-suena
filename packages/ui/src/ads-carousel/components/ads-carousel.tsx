@@ -11,6 +11,7 @@ import { useCarouselDrag } from "@aqui-suena/ui/ads-carousel/hooks/use-carousel-
 import { composeMeta } from "@aqui-suena/ui/ads-carousel/utils/compose-meta";
 import { formatSchedule } from "@aqui-suena/ui/ads-carousel/utils/format-schedule";
 import {
+  getNameFontSize,
   getResponsiveCarouselMaxW,
   getResponsiveFlyerWidth,
   getViewBusinessFontSize,
@@ -52,30 +53,64 @@ export type AdsCarouselProps = {
 
 const DEFAULT_AUTO_ADVANCE_MS = 5000;
 
-function AdsCarouselSkeleton() {
+function AdsCarouselSkeleton({
+  maxW,
+  flyerWidth,
+}: {
+  maxW: number | undefined;
+  flyerWidth: number | undefined;
+}) {
+  const media = useMedia();
+  const isWide = flyerWidth !== undefined;
+  const nameHeight = Math.round(getNameFontSize(media) * 1.2) + 16;
+
   return (
     <YStack
       testID="ads-carousel-loading"
       width="100%"
+      maxW={maxW}
       flex={1}
-      className="ads-carousel-skeleton"
+      flexDirection={isWide ? "row" : "column"}
       bg="surface"
       borderWidth={1}
       borderColor="borderColor"
       rounded={28}
       overflow="hidden"
     >
-      <YStack className="ads-carousel-skeleton-media" flex={1} minH={0} overflow="hidden">
+      <YStack
+        testID="ads-carousel-loading-flyer"
+        width={isWide ? flyerWidth : undefined}
+        shrink={isWide ? 0 : undefined}
+        flex={isWide ? undefined : 1}
+        minH={0}
+        overflow="hidden"
+      >
         <Skeleton height="100%" rounded={0} />
       </YStack>
-      <YStack className="ads-carousel-skeleton-details" flex={1} minW={0} minH={0} gap={10}>
-        <YStack flex={1} minH={0} gap={10} overflow="hidden">
-          <Skeleton width="60%" height={20} />
-          <Skeleton width="40%" height={12} />
-          <Skeleton width="80%" height={12} />
-          <Skeleton width="50%" height={12} />
+      <YStack
+        testID="ads-carousel-loading-details"
+        flex={isWide ? 1 : undefined}
+        minW={0}
+        minH={isWide ? 0 : undefined}
+        p={isWide ? 24 : 16}
+        gap={6}
+      >
+        <YStack height={nameHeight} justify="center">
+          <Skeleton width="60%" height={22} />
         </YStack>
-        <Skeleton width={140} height={48} rounded={999} />
+        <YStack height={22} justify="center">
+          <Skeleton width="40%" height={12} />
+        </YStack>
+        {isWide ? (
+          <YStack flex={1} minH={0} gap={10} mt={8} overflow="hidden">
+            <Skeleton width="80%" height={12} />
+            <Skeleton width="50%" height={12} />
+            <Skeleton width="70%" height={12} />
+          </YStack>
+        ) : null}
+        <XStack mt={8} shrink={0}>
+          <Skeleton width={140} height={isWide ? 48 : 52} rounded={999} />
+        </XStack>
       </YStack>
     </YStack>
   );
@@ -316,7 +351,11 @@ export function AdsCarousel({
   }, [hasItems, isPaused, autoAdvanceMs, advance, safeIndex]);
 
   if (!hasItems) {
-    return loading ? <AdsCarouselSkeleton /> : <AdsCarouselPlaceholder maxW={maxW} />;
+    return loading ? (
+      <AdsCarouselSkeleton maxW={maxW} flyerWidth={flyerWidth} />
+    ) : (
+      <AdsCarouselPlaceholder maxW={maxW} />
+    );
   }
 
   const current = items[safeIndex];
@@ -342,13 +381,7 @@ export function AdsCarousel({
 
   const schedule = current.hours ? formatSchedule(current.hours, dictionary.weekdays) : "";
 
-  let nameFontSize = 22;
-
-  if (media.xl) {
-    nameFontSize = 26;
-  } else if (isWide) {
-    nameFontSize = 24;
-  }
+  const nameFontSize = getNameFontSize(media);
 
   const ctaFontSize = getViewBusinessFontSize(media);
 
