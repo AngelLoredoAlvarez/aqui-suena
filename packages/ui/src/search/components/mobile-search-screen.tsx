@@ -19,11 +19,13 @@ import { resolveSearchQuery } from "@aqui-suena/ui/search/resolve-search-query";
 import { buildSearchStatus } from "@aqui-suena/ui/search/search-status";
 import { Icon } from "@aqui-suena/ui/shared";
 import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
+import { useViewportHeight } from "@aqui-suena/ui/shared/hooks/use-viewport-height";
 import { HorizontalDragScroll } from "@aqui-suena/ui/shared/scrollbar/horizontal-drag-scroll";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
 import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
+import { fitSkeletonCount } from "@aqui-suena/ui/shared/skeleton-fit";
 import { deviceFontScale } from "@aqui-suena/ui/shared/utils/device-font-scale";
 import { fitNameFontSize } from "@aqui-suena/ui/shared/utils/fit-name-font-size";
 import { mobileScreenTopPadding } from "@aqui-suena/ui/shared/utils/mobile-screen-top-padding";
@@ -111,6 +113,25 @@ export function MobileSearchScreen({
   const insets = usePlayerInsets();
   const media = useMedia();
   const isCompact = !media.md;
+  const viewportHeight = useViewportHeight();
+  let headerReserve = 0;
+
+  if (media.xl) {
+    headerReserve = 64;
+  } else if (media.md) {
+    headerReserve = 56;
+  }
+
+  const skeletonCards = fitSkeletonCount({
+    viewportHeight,
+    reservedHeight: 180 + headerReserve + (isWeb ? 0 : insets.top + insets.bottom),
+    itemHeight: 70,
+    itemGap: 10,
+    min: 2,
+    max: 8,
+    fallback: 4,
+  });
+
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
@@ -126,6 +147,7 @@ export function MobileSearchScreen({
     openNow: filter === "open" ? true : undefined,
     delivery: filter === "delivery" ? true : undefined,
   });
+
   const resultsScrollRef = useRef<GetRef<typeof ScrollView>>(null);
   const resultsHoverRef = useRef<TamaguiElement>(null);
 
@@ -290,7 +312,7 @@ export function MobileSearchScreen({
             <YStack flex={1} minH={0} position="relative" style={{ paddingRight: 8 }}>
               <ScrollView flex={1} minH={0} showsVerticalScrollIndicator={false}>
                 <YStack gap={10} pb={16} testID="mobile-search-skeletons">
-                  {Array.from({ length: 8 }, (_, index) => (
+                  {Array.from({ length: skeletonCards }, (_, index) => (
                     <BusinessCardSkeleton key={index} />
                   ))}
                 </YStack>

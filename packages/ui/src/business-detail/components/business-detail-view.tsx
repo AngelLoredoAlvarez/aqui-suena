@@ -5,7 +5,6 @@ import type {
   ProductView,
   ServiceView,
 } from "@aqui-suena/api/client";
-import { useViewportHeight } from "@aqui-suena/ui/business-detail/hooks/use-viewport-height";
 import {
   businessPhoto,
   formatMoney,
@@ -17,6 +16,7 @@ import { OptimizedImage } from "@aqui-suena/ui/optimized-image";
 import { Icon } from "@aqui-suena/ui/shared";
 import { BackButton } from "@aqui-suena/ui/shared/back-button";
 import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
+import { useViewportHeight } from "@aqui-suena/ui/shared/hooks/use-viewport-height";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";

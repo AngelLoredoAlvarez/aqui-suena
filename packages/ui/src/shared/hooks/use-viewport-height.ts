@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 
 export function useViewportHeight(): number {
-  const [height, setHeight] = useState(() =>
-    typeof window === "undefined" ? 0 : window.innerHeight,
-  );
+  const [height, setHeight] = useState(0);
 
   useEffect(() => {
     const update = (): void => setHeight(window.innerHeight);

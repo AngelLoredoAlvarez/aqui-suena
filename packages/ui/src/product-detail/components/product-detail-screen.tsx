@@ -36,7 +36,7 @@ export function ProductDetailSkeleton({ variant }: { variant: ProductDetailVaria
       >
         <XStack shrink={0} height={isWide ? undefined : 48} gap={10} items="center">
           <Skeleton width={32} height={24} rounded={8} />
-          <YStack flex={1} gap={6}>
+          <YStack flex={1} minW={0} gap={6}>
             <Skeleton width={180} height={16} />
             <Skeleton width={80} height={11} />
           </YStack>
@@ -60,14 +60,16 @@ export function ProductDetailSkeleton({ variant }: { variant: ProductDetailVaria
             borderColor="borderColor"
             rounded={28}
             gap={12}
+            overflow="hidden"
           >
-            <XStack justify="space-between" items="center">
-              <Skeleton width="45%" height={24} />
-              <Skeleton width={80} height={24} />
-            </XStack>
-            <Skeleton width="80%" height={14} />
-            <Skeleton width="60%" height={14} />
-            <YStack flex={1} />
+            <YStack flex={1} minH={0} gap={12} overflow="hidden">
+              <XStack justify="space-between" items="center" gap={8}>
+                <Skeleton width="45%" height={24} />
+                <Skeleton width={80} height={24} />
+              </XStack>
+              <Skeleton width="80%" height={14} />
+              <Skeleton width="60%" height={14} />
+            </YStack>
             <Skeleton height={52} rounded={999} />
           </YStack>
         </XStack>
@@ -88,15 +90,14 @@ export function ProductDetailSkeleton({ variant }: { variant: ProductDetailVaria
       >
         <Skeleton height={200} rounded={0} />
         <YStack flex={1} minH={0} gap={10} p={16}>
-          <YStack gap={10}>
-            <XStack justify="space-between" items="center">
+          <YStack flex={1} minH={0} gap={10} overflow="hidden">
+            <XStack justify="space-between" items="center" gap={8}>
               <Skeleton width="55%" height={20} />
               <Skeleton width={70} height={20} />
             </XStack>
             <Skeleton width="80%" height={13} />
             <Skeleton width="60%" height={12} />
           </YStack>
-          <YStack flex={1} />
           <Skeleton height={48} rounded={999} />
         </YStack>
       </YStack>

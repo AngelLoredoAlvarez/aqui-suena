@@ -11,6 +11,8 @@ import {
   FilterChip,
 } from "@aqui-suena/ui/player-landing/components/sidebar/filter-chip";
 import { SearchField } from "@aqui-suena/ui/player-landing/components/sidebar/search-field";
+import { usePlayerInsets } from "@aqui-suena/ui/player-landing/player-insets";
+import { sidebarSkeletonCardCount } from "@aqui-suena/ui/player-landing/utils/skeleton-layout";
 import { RecentSearchList } from "@aqui-suena/ui/search/components/recent-search-list";
 import { SEARCH_DEBOUNCE_MS } from "@aqui-suena/ui/search/constants";
 import { useBusinessSearch } from "@aqui-suena/ui/search/hooks/use-business-search";
@@ -19,6 +21,7 @@ import { useRecentSearches } from "@aqui-suena/ui/search/hooks/use-recent-search
 import { type RecentSearchStore, recentSearchKind } from "@aqui-suena/ui/search/recent-searches";
 import { buildSearchStatus } from "@aqui-suena/ui/search/search-status";
 import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
+import { useViewportHeight } from "@aqui-suena/ui/shared/hooks/use-viewport-height";
 import { HorizontalDragScroll } from "@aqui-suena/ui/shared/scrollbar/horizontal-drag-scroll";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useDragScroll } from "@aqui-suena/ui/shared/scrollbar/use-drag-scroll";
@@ -32,6 +35,7 @@ import {
   ScrollView,
   type TamaguiElement,
   Text,
+  useMedia,
   XStack,
   YStack,
 } from "tamagui";
@@ -57,6 +61,17 @@ export function LandingSidebar({
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
   const [searchFocused, setSearchFocused] = useState(false);
   const { recent, remember } = useRecentSearches(recentSearchStore);
+  const media = useMedia();
+  const viewportHeight = useViewportHeight();
+  const insets = usePlayerInsets();
+
+  const skeletonCards = sidebarSkeletonCardCount({
+    viewportHeight,
+    desktop: media.xl,
+    compact: !media.md,
+    insetsTop: insets.top,
+    insetsBottom: insets.bottom,
+  });
   const trimmedQuery = query.trim();
   const searching = trimmedQuery.length > 0;
   const debouncedQuery = useDebouncedValue(trimmedQuery, SEARCH_DEBOUNCE_MS);
@@ -254,7 +269,7 @@ export function LandingSidebar({
   if (loadingResults) {
     listContent = (
       <YStack gap={10} pr={2} testID="landing-search-skeletons">
-        {Array.from({ length: 8 }, (_, index) => (
+        {Array.from({ length: skeletonCards }, (_, index) => (
           <BusinessCardSkeleton key={index} />
         ))}
       </YStack>
@@ -262,7 +277,7 @@ export function LandingSidebar({
   } else if (loadingList) {
     listContent = (
       <YStack gap={10} pr={2} testID="landing-list-skeletons">
-        {Array.from({ length: 8 }, (_, index) => (
+        {Array.from({ length: skeletonCards }, (_, index) => (
           <BusinessCardSkeleton key={index} />
         ))}
       </YStack>

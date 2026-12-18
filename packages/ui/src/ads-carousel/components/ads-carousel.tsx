@@ -69,11 +69,12 @@ function AdsCarouselSkeleton() {
         <Skeleton height="100%" rounded={0} />
       </YStack>
       <YStack className="ads-carousel-skeleton-details" flex={1} minW={0} minH={0} gap={10}>
-        <Skeleton width="60%" height={20} />
-        <Skeleton width="40%" height={12} />
-        <Skeleton width="80%" height={12} />
-        <Skeleton width="50%" height={12} />
-        <YStack flex={1} />
+        <YStack flex={1} minH={0} gap={10} overflow="hidden">
+          <Skeleton width="60%" height={20} />
+          <Skeleton width="40%" height={12} />
+          <Skeleton width="80%" height={12} />
+          <Skeleton width="50%" height={12} />
+        </YStack>
         <Skeleton width={140} height={48} rounded={999} />
       </YStack>
     </YStack>
