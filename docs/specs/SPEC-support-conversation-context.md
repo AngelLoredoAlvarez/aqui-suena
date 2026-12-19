@@ -94,6 +94,12 @@ text only. The current image-moderation and no-storage rules are unchanged.
   Standalone questions that begin with a definite article (`el`, `la`, `los`,
   `las`) are not follow-ups; only explicitly referential phrasing (`el primero`,
   `el de …`, `la que …`, demonstratives) inherits the previous turn.
+- A short answer to the deterministic directory clarification (`¿Negocios de
+  qué tipo? …`) is also combined with the previous user turn using the last
+  assistant message from persisted history. This resolves category filters
+  (`comida`, `plomería`, `ferretería`), delivery-only answers and short
+  `de <subject>` fragments through the deterministic directory path, including
+  paid-first ordering and clickable business cards for every listed business.
 - Prior links remain visible in the UI, but new links are generated only from
   the current evidence set.
 

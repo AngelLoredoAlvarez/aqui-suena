@@ -274,7 +274,11 @@ a request. `support.history` restores the recent text turns. Conversations and
 sanitized text turns live in `support_conversations` and `support_messages`;
 listener images are never stored. The model receives at most the last 12 messages and 4,000 characters as
 role messages, and short follow-ups inherit the previous user turn for the scope
-gate and retrieval.
+gate and retrieval. Short answers to the deterministic directory clarification
+(`de comida`, `plomería`, `ferretería`, `a domicilio`, `de tacos`, and similar)
+also combine with the previous user turn from the stored assistant message and
+resolve through the deterministic directory path, which orders paid businesses
+first and renders every business as a clickable card.
 
 The `supportConversations` flag (Flagship, with
 `SUPPORT_CONVERSATIONS_ENABLED` as the fallback) gates persistence and is off by

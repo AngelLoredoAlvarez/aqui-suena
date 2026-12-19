@@ -545,6 +545,19 @@ or "dame la lista de plomeros") still return the filtered directory, and
 concrete product, category, classification and profile questions keep their
 existing filters.
 
+When the previous assistant turn is the directory clarification and persisted
+conversation history is available, a short clarification answer is combined
+with the previous user turn instead of being treated as a standalone query.
+Answers such as `de comida`, `comida`, `plomería`, `ferretería`,
+`a domicilio`, `de comida a domicilio` or `de tacos` resolve through the
+deterministic directory path: category answers map to category-level
+classifications (`negocios de comida`, `negocios de ferretería`) and existing
+classification/product filters, while delivery-only answers keep the delivery
+filter without asking the clarification again. The resulting directory reply
+lists open businesses with paid plans first and renders every entry, paid or
+non-paying, as a `‣` business card with its redirect link instead of model
+prose.
+
 Delivery wording (`a domicilio`, `delivery`, English `deliver` forms) marks a
 delivery filter on the directory intent. `BuildDirectoryEvidence` keeps only
 businesses with `delivery = true` and echoes the filter in the evidence, and the
