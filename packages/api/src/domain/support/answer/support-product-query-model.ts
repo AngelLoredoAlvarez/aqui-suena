@@ -11,6 +11,7 @@ export type ProductQuerySegment = {
   readonly terms: readonly string[];
   readonly categories: readonly ProductQueryCategory[];
   readonly displayTerms?: readonly string[];
+  readonly displayPhrase?: string;
 };
 
 export type ProductQuery = ProductQuerySegment & {

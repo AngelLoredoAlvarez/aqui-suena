@@ -160,6 +160,25 @@ function categoryLabel(
     .join(", ");
 }
 
+const PHRASE_COMPLEMENT_MARKERS = new Set([
+  "a",
+  "al",
+  "con",
+  "de",
+  "del",
+  "en",
+  "for",
+  "from",
+  "in",
+  "of",
+  "para",
+  "por",
+  "sin",
+  "to",
+  "with",
+  "without",
+]);
+
 export function productQueryLabel(
   query: ProductQuery | null | undefined,
   locale: SupportLocale,
@@ -169,6 +188,10 @@ export function productQueryLabel(
   }
 
   if (query.terms.length > 0) {
+    if (query.displayPhrase !== undefined && query.displayPhrase.length > 0) {
+      return query.displayPhrase;
+    }
+
     if (query.displayTerms !== undefined && query.displayTerms.length > 0) {
       return query.displayTerms.join(" ");
     }
@@ -192,15 +215,31 @@ function pluralizeSpanish(term: string): string {
 function pluralizeSpanishPhrase(phrase: string): string {
   const terms = phrase.split(" ").filter((term) => term.length > 0);
 
-  if (terms.length === 0 || terms.some((term) => term.endsWith("s"))) {
+  if (terms.length === 0) {
+    return "";
+  }
+
+  const markerIndex = terms.findIndex((term) => PHRASE_COMPLEMENT_MARKERS.has(term));
+  const headLength = markerIndex === -1 ? terms.length : markerIndex;
+  const headTerms = terms.slice(0, headLength);
+
+  if (headTerms.length === 0) {
     return terms.join(" ");
   }
 
-  return terms.map(pluralizeSpanish).join(" ");
+  if (headTerms.some((term) => term.endsWith("s"))) {
+    return terms.join(" ");
+  }
+
+  return [...headTerms.map(pluralizeSpanish), ...terms.slice(headLength)].join(" ");
 }
 
 function segmentDisplayLabel(segment: ProductQuerySegment, locale: SupportLocale): string | null {
   if (segment.terms.length > 0) {
+    if (segment.displayPhrase !== undefined && segment.displayPhrase.length > 0) {
+      return segment.displayPhrase;
+    }
+
     if (segment.displayTerms !== undefined && segment.displayTerms.length > 0) {
       return segment.displayTerms.join(" ");
     }
@@ -220,12 +259,13 @@ function segmentPluralDisplayLabel(
   locale: SupportLocale,
 ): string | null {
   if (segment.terms.length > 0) {
-    const terms =
-      segment.displayTerms !== undefined && segment.displayTerms.length > 0
-        ? segment.displayTerms
-        : segment.terms;
-
-    const phrase = terms.join(" ");
+    const phrase =
+      segment.displayPhrase !== undefined && segment.displayPhrase.length > 0
+        ? segment.displayPhrase
+        : (segment.displayTerms !== undefined && segment.displayTerms.length > 0
+            ? segment.displayTerms
+            : segment.terms
+          ).join(" ");
 
     return locale === "es" ? pluralizeSpanishPhrase(phrase) : phrase;
   }
@@ -268,6 +308,10 @@ export function productQueryDisplayLabel(
   }
 
   if (query.terms.length > 0) {
+    if (query.displayPhrase !== undefined && query.displayPhrase.length > 0) {
+      return query.displayPhrase;
+    }
+
     if (query.displayTerms !== undefined && query.displayTerms.length > 0) {
       return query.displayTerms.join(" ");
     }
