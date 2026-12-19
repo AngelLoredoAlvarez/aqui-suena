@@ -661,6 +661,73 @@ describe("AnswerSupportQuestion", () => {
     expect(describe.calls).toHaveLength(1);
   });
 
+  it("excludes paid businesses whose OCR mentions the product as a local amenity", async () => {
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [
+      visibleProduct({
+        businessId: "biz-clima",
+        businessName: "Clima Norte",
+        businessCategory: "trades",
+        productId: "prod-ac",
+        productName: "Aire acondicionado minisplit",
+        productDescription: "Equipo inverter",
+      }),
+    ];
+
+    const sazonMatch = {
+      ...match("med-sazon", "biz-sazon", "commerce", 0.9),
+      document: "E Sazón de Ale | comida casera",
+      ocrText: "Salón con aire acondicionado",
+    };
+
+    const directory = new FakeDirectory();
+    directory.evidence = {
+      entries: [
+        directoryEntry({
+          businessId: "biz-clima",
+          businessName: "Clima Norte",
+          businessCategory: "trades",
+        }),
+      ],
+      totalOpen: 1,
+      listing: true,
+    };
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [sazonMatch] },
+      evidence: new FakeEvidence(
+        new Map([
+          [
+            "med-sazon",
+            entry("med-sazon", "biz-sazon", "commerce", {
+              businessName: "E Sazón de Ale",
+              businessCategory: "food",
+              flyerId: "flyer-sazon",
+              ocrText: "Salón con aire acondicionado",
+              document: "E Sazón de Ale | comida casera",
+            }),
+          ],
+        ]),
+      ),
+      productCatalog,
+      directory,
+      answer: new FakeAnswer(),
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "Necesito un aire acondicionado",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Estos negocios venden aires acondicionados");
+    expect(result.reply).toContain("Clima Norte");
+    expect(result.reply).not.toContain("E Sazón de Ale");
+    expect(result.reply).not.toContain("Otras opciones destacadas");
+  });
+
   it("limits the highlighted block to businesses that sell the queried category", async () => {
     const productCatalog = new FakeProductCatalog();
     productCatalog.results = [

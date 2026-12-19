@@ -51,6 +51,26 @@ describe("D1ProductCatalogSearch", () => {
     expect(await search.searchVisible(productQuery("pastel de chocolate"))).toHaveLength(1);
   });
 
+  it("distinguishes a product from another product that only uses it as a complement", async () => {
+    const fake = new FakeD1Database(() => ({
+      all: [
+        { ...sampleRow, id: "prod-apples", name: "Manzanas", description: "Manzana roja" },
+        { ...sampleRow, id: "prod-pie", name: "Pay de manzana", description: "Postre casero" },
+      ],
+    }));
+
+    const search = new D1ProductCatalogSearch(fake.db);
+
+    expect(
+      (await search.searchVisible(productQuery("manzanas"))).map((product) => product.productId),
+    ).toEqual(["prod-apples"]);
+    expect(
+      (await search.searchVisible(productQuery("pay de manzana"))).map(
+        (product) => product.productId,
+      ),
+    ).toEqual(["prod-pie"]);
+  });
+
   it("matches product spelling errors against the visible catalog", async () => {
     const fake = new FakeD1Database(() => ({
       all: [

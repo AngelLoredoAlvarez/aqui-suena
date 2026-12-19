@@ -228,10 +228,6 @@ function productQueryFromHint(
   return hintedIntent.productSearchQuery;
 }
 
-function matchText(match: MediaInsightRetrievalMatch): string {
-  return [match.document, match.ocrText ?? "", match.caption ?? ""].join(" ");
-}
-
 function withoutBusinessName(message: string, businessName: string | undefined): string {
   if (businessName === undefined) {
     return message;
@@ -498,7 +494,7 @@ export class AnswerSupportQuestion {
                   entry.caption ?? "",
                   entry.productName ?? "",
                   entry.workTitle ?? "",
-                ].join(" "),
+                ].join("\n"),
                 directoryProductQuery,
               ),
             )
@@ -1710,11 +1706,6 @@ export class AnswerSupportQuestion {
     reply: string,
     productFilter: ProductFilter | null = null,
   ): Promise<SupportEvidencePack> {
-    const categories = new Set([
-      ...evidence.entries.map((entry) => entry.businessCategory),
-      ...(evidence.businessProfiles?.entries ?? []).map((entry) => entry.businessCategory),
-      ...(evidence.productMatches?.entries ?? []).map((entry) => entry.businessCategory),
-    ]);
     const citedBusinessIds = new Set([
       ...evidence.entries
         .filter((entry) => reply.includes(entry.businessName))
@@ -1736,23 +1727,57 @@ export class AnswerSupportQuestion {
       return { entries: [] };
     }
 
-    const eligibleBusinessIds =
-      productFilter === null
-        ? undefined
-        : new Set([
-            ...productFilter.businessIds,
-            ...matches
-              .filter((match) => matchesProductQuery(matchText(match), productFilter.query))
-              .map((match) => match.businessId),
-          ]);
+    if (productFilter === null) {
+      const categories = new Set([
+        ...evidence.entries.map((entry) => entry.businessCategory),
+        ...(evidence.businessProfiles?.entries ?? []).map((entry) => entry.businessCategory),
+        ...(evidence.productMatches?.entries ?? []).map((entry) => entry.businessCategory),
+      ]);
 
+      const selected = selectHighlightedMatches(matches, { categories, citedBusinessIds });
+
+      return this.buildEvidence(selected, HIGHLIGHTED_EVIDENCE_LIMIT);
+    }
+
+    const candidateEvidence = await this.buildEvidence(matches, matches.length);
+
+    const entryByMediaId = new Map(
+      candidateEvidence.entries.map((entry) => [entry.mediaId, entry] as const),
+    );
+
+    const eligibleBusinessIds = new Set(productFilter.businessIds);
+
+    for (const match of matches) {
+      if (eligibleBusinessIds.has(match.businessId)) {
+        continue;
+      }
+
+      const entry = entryByMediaId.get(match.mediaId);
+      const structuredLabel = entry?.productName ?? entry?.workTitle ?? null;
+
+      if (structuredLabel !== null && matchesProductQuery(structuredLabel, productFilter.query)) {
+        eligibleBusinessIds.add(match.businessId);
+      }
+    }
+
+    const categories = new Set([
+      ...(evidence.productMatches?.entries ?? []).map((entry) => entry.businessCategory),
+      ...matches
+        .filter((match) => eligibleBusinessIds.has(match.businessId))
+        .map((match) => entryByMediaId.get(match.mediaId)?.businessCategory ?? match.category),
+    ]);
     const selected = selectHighlightedMatches(matches, {
       categories,
       citedBusinessIds,
-      ...(eligibleBusinessIds === undefined ? {} : { eligibleBusinessIds }),
+      eligibleBusinessIds,
     });
 
-    return this.buildEvidence(selected, HIGHLIGHTED_EVIDENCE_LIMIT);
+    return {
+      entries: selected
+        .map((match) => entryByMediaId.get(match.mediaId))
+        .filter((entry): entry is SupportEvidenceEntry => entry !== undefined)
+        .slice(0, HIGHLIGHTED_EVIDENCE_LIMIT),
+    };
   }
 
   private async highlightedDescriptions(

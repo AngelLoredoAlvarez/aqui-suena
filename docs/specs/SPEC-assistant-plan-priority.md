@@ -32,7 +32,8 @@ Confirmed parameters:
 - **Matching**: only a business whose own evidence supports the same product or
   category, above the relevance threshold, excluding the business already cited.
   For a specific product question, the block is limited to paid businesses whose
-  visible product catalog or media evidence matches the product terms; generic
+  visible product catalog or structured media product/work evidence matches the
+  product terms; free-text OCR/caption mentions alone never qualify. Generic
   category questions keep the category rule. If there is no relevant paid
   alternative, or the answer cites no evidence business at all (for example, a
   plan-only answer), the block is omitted.
@@ -54,10 +55,25 @@ Implementation note (2026-12-06): `support-product-query` extracts accent-folded
 product terms and `D1ProductCatalogSearch` reads visible products from the
 `products` table. For a product-specific question, the highlighted selector
 filters candidates to business ids returned by that catalog search plus media
-evidence whose text contains every product term. Product-category groups, such
-as "postres", match any dessert alternative in the catalog or media text while
-specific products keep all-term matching. Generic category questions and
-named-business profile answers keep the category behavior.
+evidence whose structured product/work label matches every product term; raw
+OCR, caption or document text alone does not qualify. Product-category groups,
+such as "postres", match any dessert alternative in the catalog or structured
+media evidence while specific products keep all-term matching. Generic category
+questions and named-business profile answers keep the category behavior.
+
+Implementation note (2026-12-19): product-filtered highlighted selection
+requires a structured relation to the queried product or service: the business
+id comes from the visible product-catalog search, or its media evidence exposes
+a structured `productName`/`workTitle` that matches the query. Free-text
+`document`, `ocrText` and `caption` matches no longer make a business eligible,
+so a paid flyer that only mentions the query as a local amenity (for example a
+restaurant advertising "aire acondicionado") cannot appear as `Destacado` in a
+product reply. Category gating for the filtered selection is computed from the
+product matches and eligible media entries instead of every media candidate.
+Structured catalog and media labels use the same primary-phrase matcher as
+product search, so a complement mention cannot satisfy the queried product head:
+"manzanas" matches "Manzanas" but not "Pay de manzana", while "pay de manzana"
+matches the pie.
 
 Implementation note (2026-12-08): broad product recommendation answers render a
 single deterministic list. Matching paid businesses (highlighted media entries

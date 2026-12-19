@@ -20,9 +20,10 @@ bounded business profile with its products, services, hours and contact data.
 Product questions that do not name a business receive bounded product-search
 evidence from the visible catalog, including category queries such as
 "postres", and a product-specific query limits the highlighted paid block to
-businesses that sell the same product or category. Directory and hours
-questions that name a weekday return that day's schedule instead of the
-current-open state.
+businesses with a structured catalog or product/work media match for the same
+product or category; a free-text OCR/caption mention in a flyer is not enough.
+Directory and hours questions that name a weekday return that day's schedule
+instead of the current-open state.
 The router and the web/mobile assistant UI are live for unauthenticated
 listeners. Native tablets render the wide layout with the sidebar search and
 business list plus the chat panel; phones keep the full-width screen under the
@@ -218,12 +219,19 @@ businesses, requires every specific product term in the product name or
 description, and returns a bounded deterministic list. Product terms fold
 accents and case, remove stopwords, dining wording (`desayunar`, `desayuno`,
 `almorzar`, `almuerzo`, `comer`, `cenar`, `cena`, `vamos`) and generic category
-words, and normalize simple plurals. Compound product requests split on
-connectors (`con`, `y`, `e`, `and`, `with`) and punctuation into segments: a
-compound query requires each segment to match at least one product, and a
-single business must cover every segment, so "comida corrida con agua fresca"
-matches a business that sells both "Comida corrida" and "Agua fresca del día"
-while "torta de milanesa" still requires both terms in one product. A generic
+words, and normalize simple plurals. A query also requires at least one of its
+terms or joined multiword forms (or a category alternative) to match a phrase
+head before complement markers such as `de`, `del`, `con` or `sin`: "manzanas"
+matches "Manzanas" but not "Pay de manzana", while "pay de manzana" matches the
+pie through its head "pay" and still requires the complement term "manzana".
+Product names and descriptions are tokenized as separate phrases on newlines,
+so description-only matches remain valid and a complement in one field does not
+hide another field's head. Compound product requests split on connectors
+(`con`, `y`, `e`, `and`, `with`) and punctuation into segments: a compound
+query requires each segment to match at least one product, and a single
+business must cover every segment, so "comida corrida con agua fresca" matches a
+business that sells both "Comida corrida" and "Agua fresca del día" while
+"torta de milanesa" still requires both terms in one product. A generic
 category word is dropped when it stands alone ("¿Dónde hay comida?") but kept
 as a term and label word when it is adjacent to a specific term inside a
 product phrase such as "comida corrida".
@@ -350,7 +358,9 @@ they are not filtered by current open state. Product links are business links
 only; the UI renders the business-list items as cards with the business details.
 A product search failure or zero matches returns the deterministic no-results
 sentence. The same product query still limits the plan-priority highlighted
-block to paid businesses that sell the queried product or category.
+block to paid businesses that sell the queried product or category through a
+structured catalog entry or product/work media label; mentions found only in
+raw OCR, caption or document text are excluded.
 
 ### Low-confidence suggestions (implemented)
 
