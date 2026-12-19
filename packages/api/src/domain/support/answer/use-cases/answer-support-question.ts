@@ -368,6 +368,21 @@ export class AnswerSupportQuestion {
 
     const intent = resolveSupportIntent(intentText, capabilities, productGroups);
 
+    if (
+      intent.wantsDirectory &&
+      !intent.profile &&
+      !intent.directoryClassificationUnresolved &&
+      intent.directoryClassification === null &&
+      intent.directoryProductQuery === null &&
+      intent.productSearchQuery === null
+    ) {
+      return {
+        reply: SUPPORT_FALLBACKS.directoryClarification[input.locale],
+        fallback: false,
+        links: [],
+      };
+    }
+
     const now = this.now();
 
     const plansPromise =

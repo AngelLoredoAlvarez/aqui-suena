@@ -1180,7 +1180,7 @@ describe("AnswerSupportQuestion", () => {
       flags: { isEnabled: async () => true },
     });
 
-    const result = await useCase.execute({ message: "¿qué negocios hay?", locale: "es" });
+    const result = await useCase.execute({ message: "dame la lista de plomeros", locale: "es" });
 
     expect(directory.calls[0]).toMatchObject({ listing: true });
     expect(answer.calls).toHaveLength(0);
@@ -1248,7 +1248,7 @@ describe("AnswerSupportQuestion", () => {
     "Busca negocios a domicilio",
     "Buscá negocios a domicilio",
     "Busca negocios que hagan envíos a domicilio",
-  ])("routes %s to the delivery directory without a product query", async (message) => {
+  ])("routes %s to a clarification request without a product query", async (message) => {
     const directory = new FakeDirectory();
     directory.evidence = { entries: [directoryEntry()], totalOpen: 1, delivery: true };
 
@@ -1258,13 +1258,11 @@ describe("AnswerSupportQuestion", () => {
     const result = await useCase.execute({ message, locale: "es" });
 
     expect(productCatalog.calls).toEqual([]);
-    expect(directory.calls[0]).toEqual({ delivery: true });
+    expect(directory.calls).toEqual([]);
     expect(answer.calls).toHaveLength(0);
     expect(result.fallback).toBe(false);
-    expect(result.reply).toContain(
-      "Estos negocios están abiertos ahora y tienen servicio a domicilio:",
-    );
-    expect(result.reply).not.toContain("busca");
+    expect(result.reply).toBe(SUPPORT_FALLBACKS.directoryClarification.es);
+    expect(result.reply).not.toContain("que vendan busca");
   });
 
   it.each([
@@ -1430,7 +1428,7 @@ describe("AnswerSupportQuestion", () => {
       flags: { isEnabled: async () => true },
     });
 
-    const result = await useCase.execute({ message: "¿qué negocios existen?", locale: "es" });
+    const result = await useCase.execute({ message: "dame la lista de plomeros", locale: "es" });
 
     expect(result.reply).toBe("No encontré negocios en el directorio.");
     expect(result.fallback).toBe(true);
@@ -1470,7 +1468,7 @@ describe("AnswerSupportQuestion", () => {
     });
 
     const result = await useCase.execute({
-      message: "¿qué negocios abren el 24 de diciembre?",
+      message: "¿qué plomeros abren el 24 de diciembre?",
       locale: "es",
     });
 
@@ -1530,7 +1528,7 @@ describe("AnswerSupportQuestion", () => {
     const { useCase } = fixture({ directory });
 
     const result = await useCase.execute({
-      message: "¿qué negocios abren los domingos?",
+      message: "¿qué plomeros abren los domingos?",
       locale: "es",
     });
 
@@ -1592,7 +1590,7 @@ describe("AnswerSupportQuestion", () => {
     const { useCase } = fixture({ directory });
 
     const result = await useCase.execute({
-      message: "¿qué negocios abren ahora?",
+      message: "¿qué plomeros abren ahora?",
       locale: "es",
     });
 
@@ -1601,7 +1599,11 @@ describe("AnswerSupportQuestion", () => {
       fallback: true,
       links: [],
     });
-    expect(directory.calls).toEqual([{}]);
+    expect(directory.calls).toHaveLength(1);
+    expect(directory.calls[0]?.classification).toMatchObject({
+      category: "trades",
+      subcategory: "plumber",
+    });
   });
 
   it("keeps media product matches when the product search fails", async () => {
@@ -2285,7 +2287,7 @@ describe("AnswerSupportQuestion", () => {
     });
 
     const result = await useCase.execute({
-      message: "¿qué negocios están abiertos ahora?",
+      message: "¿qué plomeros están abiertos ahora?",
       locale: "es",
     });
 
@@ -2304,6 +2306,37 @@ describe("AnswerSupportQuestion", () => {
     expect(answer.calls).toHaveLength(0);
     expect(metrics.events).toEqual([]);
   });
+
+  it.each([
+    ["Busca negocios abiertos ahora", "es"],
+    ["¿qué negocios están abiertos ahora?", "es"],
+    ["¿qué negocios existen?", "es"],
+    ["lista de negocios", "es"],
+    ["Find businesses open now", "en"],
+    ["list of businesses", "en"],
+  ] as const)(
+    "asks for clarification for the ambiguous directory request %s",
+    async (message, locale) => {
+      const directory = new FakeDirectory();
+      directory.evidence = { entries: [directoryEntry()], totalOpen: 1 };
+
+      const productCatalog = new FakeProductCatalog();
+      const { useCase, answer } = fixture({ directory, productCatalog });
+
+      const result = await useCase.execute({ message, locale });
+
+      expect(productCatalog.calls).toEqual([]);
+      expect(directory.calls).toEqual([]);
+      expect(answer.calls).toHaveLength(0);
+      expect(result.fallback).toBe(false);
+      expect(result.reply).toBe(
+        locale === "es"
+          ? "¿Negocios de qué tipo? Dime qué buscas: comida, plomería, ferretería o algo a domicilio."
+          : "What kind of business? Tell me what you're looking for: food, plumbing, hardware, or delivery.",
+      );
+      expect(result.links).toEqual([]);
+    },
+  );
 
   it("answers a product question from the named business profile", async () => {
     const answer = new FakeAnswer();
@@ -2874,7 +2907,7 @@ describe("AnswerSupportQuestion", () => {
     });
 
     const result = await useCase.execute({
-      message: "que negocios estan abiertos ahora",
+      message: "que plomeros estan abiertos ahora",
       locale: "es",
     });
 
@@ -2905,7 +2938,7 @@ describe("AnswerSupportQuestion", () => {
     });
 
     const result = await useCase.execute({
-      message: "which businesses are open now?",
+      message: "which plumbers are open now?",
       locale: "en",
     });
 
