@@ -51,8 +51,30 @@ const DATA: BusinessDetailData = {
         id: "photo-1",
         businessId: "biz-1",
         kind: "product",
+        workEntryId: null,
         productId: "prod-1",
         url: "https://img.example.com/photo.png",
+      },
+      {
+        id: "photo-work-1",
+        businessId: "biz-1",
+        kind: "work",
+        workEntryId: "work-1",
+        productId: null,
+        url: "https://img.example.com/work.png",
+      },
+    ],
+    limit: 20,
+    offset: 0,
+    nextOffset: null,
+  },
+  workEntries: {
+    items: [
+      {
+        id: "work-1",
+        businessId: "biz-1",
+        title: "Reparación de fugas",
+        description: "Detección de fuga y cambio de conexiones dañadas.",
       },
     ],
     limit: 20,
@@ -92,7 +114,9 @@ describe("BusinessDetailView", () => {
         hours={DATA.hours}
         products={DATA.products.items}
         photos={DATA.photos.items}
+        workEntries={DATA.workEntries.items}
         onOpenProduct={() => {}}
+        onOpenService={() => {}}
       />,
       { locale: "es" },
     );
@@ -127,7 +151,9 @@ describe("BusinessDetailView", () => {
         products={[]}
         services={[SERVICE, QUOTE_SERVICE]}
         photos={DATA.photos.items}
+        workEntries={DATA.workEntries.items}
         onOpenProduct={() => {}}
+        onOpenService={() => {}}
       />,
       { locale: "es" },
     );
@@ -138,6 +164,11 @@ describe("BusinessDetailView", () => {
     expect(screen.getByText("Instalación de calentador")).toBeTruthy();
     expect(screen.getByText("Precio a cotizar")).toBeTruthy();
     expect(screen.getByTestId("business-detail-service-svc-1")).toBeTruthy();
+    expect(
+      screen
+        .getByTestId("business-detail-service-svc-1")
+        .querySelector('[data-testid="optimized-image"]'),
+    ).toBeTruthy();
     expect(screen.getByTestId("business-detail-products-scroll-thumb")).toBeTruthy();
   });
 
@@ -152,7 +183,9 @@ describe("BusinessDetailView", () => {
         products={[]}
         services={[SERVICE]}
         photos={DATA.photos.items}
+        workEntries={DATA.workEntries.items}
         onOpenProduct={() => {}}
+        onOpenService={() => {}}
         onOpenServices={onOpenServices}
       />,
       { locale: "es" },
@@ -175,7 +208,9 @@ describe("BusinessDetailView", () => {
         hours={DATA.hours}
         products={DATA.products.items}
         photos={DATA.photos.items}
+        workEntries={DATA.workEntries.items}
         onOpenProduct={() => {}}
+        onOpenService={() => {}}
       />,
       { locale: "es" },
     );
@@ -199,8 +234,10 @@ describe("BusinessDetailView", () => {
         hours={DATA.hours}
         products={DATA.products.items}
         photos={DATA.photos.items}
+        workEntries={DATA.workEntries.items}
         onBack={onBack}
         onOpenProduct={() => {}}
+        onOpenService={() => {}}
       />,
       { locale: "es" },
     );
@@ -221,8 +258,10 @@ describe("BusinessDetailView", () => {
         hours={DATA.hours}
         products={DATA.products.items}
         photos={DATA.photos.items}
+        workEntries={DATA.workEntries.items}
         onBack={onBack}
         onOpenProduct={onOpenProduct}
+        onOpenService={() => {}}
         onReport={onReport}
       />,
       { locale: "es" },
@@ -235,6 +274,29 @@ describe("BusinessDetailView", () => {
     expect(onOpenProduct).toHaveBeenCalledWith("prod-1");
     expect(onReport).toHaveBeenCalledTimes(1);
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("navigates to a service from the wide catalog panel", () => {
+    const onOpenService = vi.fn();
+
+    renderWithProviders(
+      <BusinessDetailView
+        variant="web"
+        business={DATA.business}
+        hours={DATA.hours}
+        products={[]}
+        services={[SERVICE]}
+        photos={DATA.photos.items}
+        workEntries={DATA.workEntries.items}
+        onOpenProduct={() => {}}
+        onOpenService={onOpenService}
+      />,
+      { locale: "es" },
+    );
+
+    fireEvent.click(screen.getByTestId("business-detail-service-svc-1"));
+
+    expect(onOpenService).toHaveBeenCalledWith("svc-1");
   });
 });
 
@@ -275,6 +337,7 @@ describe("BusinessDetailScreen", () => {
         businessId="biz-1"
         variant="web"
         onOpenProduct={() => {}}
+        onOpenService={() => {}}
         load={() => new Promise(() => {})}
       />,
       { locale: "es" },
@@ -289,6 +352,7 @@ describe("BusinessDetailScreen", () => {
         businessId="biz-1"
         variant="web"
         onOpenProduct={() => {}}
+        onOpenService={() => {}}
         load={async () => {
           throw new Error("network");
         }}
@@ -305,6 +369,7 @@ describe("BusinessDetailScreen", () => {
         businessId="biz-1"
         variant="mobile"
         onOpenProduct={() => {}}
+        onOpenService={() => {}}
         load={async () => DATA}
       />,
       { locale: "es" },
@@ -322,6 +387,7 @@ describe("BusinessDetailScreen", () => {
         businessId="biz-1"
         variant="mobile"
         onOpenProduct={() => {}}
+        onOpenService={() => {}}
         onOpenProducts={onOpenProducts}
         load={async () => DATA}
       />,
@@ -341,6 +407,7 @@ describe("BusinessDetailScreen", () => {
         businessId="biz-1"
         variant="mobile"
         onOpenProduct={() => {}}
+        onOpenService={() => {}}
         onOpenServices={onOpenServices}
         load={async () => ({
           ...DATA,
@@ -406,7 +473,11 @@ describe("BusinessServicesScreen", () => {
 
   it("shows the loading skeleton", () => {
     renderWithProviders(
-      <BusinessServicesScreen businessId="biz-1" load={() => new Promise(() => {})} />,
+      <BusinessServicesScreen
+        businessId="biz-1"
+        onOpenService={() => {}}
+        load={() => new Promise(() => {})}
+      />,
       { locale: "es" },
     );
 
@@ -415,9 +486,12 @@ describe("BusinessServicesScreen", () => {
   });
 
   it("lists the services with prices and quote labels", async () => {
+    const onOpenService = vi.fn();
+
     renderWithProviders(
       <BusinessServicesScreen
         businessId="biz-1"
+        onOpenService={onOpenService}
         load={async () => ({
           ...DATA,
           products: { items: [], limit: 20, offset: 0, nextOffset: null },
@@ -434,5 +508,14 @@ describe("BusinessServicesScreen", () => {
     expect(screen.getByText("2 servicios")).toBeTruthy();
     expect(screen.getByTestId("business-services")).toBeTruthy();
     expect(screen.getByTestId("business-services-scroll-thumb")).toBeTruthy();
+    expect(
+      screen
+        .getByTestId("business-detail-service-svc-1")
+        .querySelector('[data-testid="optimized-image"]'),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("business-detail-service-svc-1"));
+
+    expect(onOpenService).toHaveBeenCalledWith("svc-1");
   });
 });

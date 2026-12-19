@@ -1,7 +1,8 @@
 # Deploying the web app to Cloudflare Pages
 
 The web app is a multi-route static export (`/`, `/search`, `/assistant`,
-`/business`, `/business/products`, `/product`, `/menu`, `/report`, `/login`,
+`/business`, `/business/products`, `/business/services`, `/product`, `/service`,
+`/menu`, `/report`, `/login`,
 `/register`, `/verify-email`, `/forgot-password`, `/recovery-sent`,
 `/reset-password`, `/password-updated`): it has no
 server routes and does its data work in the browser. It is built as a static

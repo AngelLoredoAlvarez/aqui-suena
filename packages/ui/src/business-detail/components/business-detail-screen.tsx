@@ -18,6 +18,7 @@ export type BusinessDetailScreenProps = {
   variant: BusinessDetailVariant;
   onBack?: () => void;
   onOpenProduct: (productId: string) => void;
+  onOpenService: (serviceId: string) => void;
   onOpenProducts?: () => void;
   onOpenServices?: () => void;
   onReport?: () => void;
@@ -199,6 +200,7 @@ export function BusinessDetailScreen({
   variant,
   onBack,
   onOpenProduct,
+  onOpenService,
   onOpenProducts,
   onOpenServices,
   onReport,
@@ -261,8 +263,10 @@ export function BusinessDetailScreen({
             products={query.data.products.items}
             services={query.data.services.items}
             photos={query.data.photos.items}
+            workEntries={query.data.workEntries.items}
             onBack={onBack}
             onOpenProduct={onOpenProduct}
+            onOpenService={onOpenService}
             onOpenProducts={onOpenProducts}
             onOpenServices={onOpenServices}
             onReport={onReport}

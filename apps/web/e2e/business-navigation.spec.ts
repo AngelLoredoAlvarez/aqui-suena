@@ -28,9 +28,26 @@ const SERVICE = {
   basePrice: 40000,
 };
 
+const WORK_ENTRY = {
+  id: "work-svc-1",
+  businessId: "biz-casa",
+  title: "Reparación de fugas",
+  description: null,
+};
+
+const WORK_PHOTO = {
+  id: "photo-work-1",
+  businessId: "biz-casa",
+  kind: "work",
+  workEntryId: "work-svc-1",
+  productId: null,
+  url: "/icon.png",
+};
+
 const PAGE_OF_PRODUCTS = { items: [PRODUCT], limit: 20, offset: 0, nextOffset: null };
 const PAGE_OF_SERVICES = { items: [SERVICE], limit: 20, offset: 0, nextOffset: null };
-const PAGE_OF_PHOTOS = { items: [], limit: 20, offset: 0, nextOffset: null };
+const PAGE_OF_WORK_ENTRIES = { items: [WORK_ENTRY], limit: 20, offset: 0, nextOffset: null };
+const PAGE_OF_PHOTOS = { items: [WORK_PHOTO], limit: 20, offset: 0, nextOffset: null };
 
 const ADS = [
   {
@@ -92,6 +109,10 @@ async function fulfillTrpc(page: Page): Promise<void> {
       data = PAGE_OF_SERVICES;
     } else if (url.includes("products.getById")) {
       data = PRODUCT;
+    } else if (url.includes("services.getById")) {
+      data = SERVICE;
+    } else if (url.includes("workEntries.listByBusiness")) {
+      data = PAGE_OF_WORK_ENTRIES;
     } else if (url.includes("photos.listByBusiness")) {
       data = PAGE_OF_PHOTOS;
     }
@@ -269,6 +290,24 @@ test.describe("mobile web business navigation", () => {
     if (cta !== null && dock !== null) {
       expect(dock.y - (cta.y + cta.height)).toBeLessThan(40);
     }
+  });
+
+  test("opens a service detail from the services list", async ({ page }) => {
+    await page.goto("/business/services?id=biz-casa");
+
+    await expect(page.getByTestId("business-services")).toBeVisible();
+    await expect(
+      page.getByTestId("business-detail-service-svc-1").getByTestId("optimized-image"),
+    ).toBeVisible();
+    await page.getByTestId("business-detail-service-svc-1").click();
+    await page.waitForURL("**/service?id=svc-1");
+
+    await expect(page.getByTestId("service-detail")).toBeVisible();
+    await expect(page.getByText("Reparación de fugas")).toBeVisible();
+    await expect(
+      page.getByTestId("service-detail-visual").getByTestId("optimized-image"),
+    ).toBeVisible();
+    await expect(page.getByTestId("service-detail-whatsapp")).toBeInViewport();
   });
 
   test("opens the business from the search results", async ({ page }) => {
@@ -451,5 +490,18 @@ test.describe("wide web business navigation", () => {
     await expect(page.getByTestId("landing-search")).toBeVisible();
     await expect(page.getByTestId("player-dock")).toBeVisible();
     await expectPlayerBottomGap(page, 12);
+  });
+
+  test("opens a service detail from the wide business detail", async ({ page }) => {
+    await page.goto("/business?id=biz-casa");
+
+    await expect(page.getByTestId("business-detail")).toBeVisible();
+    await page.getByTestId("business-detail-service-svc-1").click();
+    await page.waitForURL("**/service?id=svc-1");
+
+    await expect(page.getByTestId("service-detail")).toBeVisible();
+    await expect(page.getByText("Reparación de fugas")).toBeVisible();
+    await expect(page.getByTestId("service-detail-whatsapp")).toBeVisible();
+    await expect(page.getByTestId("player-dock")).toBeVisible();
   });
 });

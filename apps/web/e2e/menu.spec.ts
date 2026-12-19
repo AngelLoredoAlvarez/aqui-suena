@@ -38,6 +38,7 @@ const PRODUCT = {
 
 const PAGE_OF_PRODUCTS = { items: [PRODUCT], limit: 20, offset: 0, nextOffset: null };
 const PAGE_OF_PHOTOS = { items: [], limit: 20, offset: 0, nextOffset: null };
+const PAGE_OF_WORK_ENTRIES = { items: [], limit: 20, offset: 0, nextOffset: null };
 
 async function fulfillTrpc(page: Page): Promise<void> {
   await page.route(/\/trpc\//, async (route) => {
@@ -63,6 +64,8 @@ async function fulfillTrpc(page: Page): Promise<void> {
       data = PAGE_OF_PRODUCTS;
     } else if (url.includes("services.listByBusiness")) {
       data = PAGE_OF_PHOTOS;
+    } else if (url.includes("workEntries.listByBusiness")) {
+      data = PAGE_OF_WORK_ENTRIES;
     } else if (url.includes("photos.listByBusiness")) {
       data = PAGE_OF_PHOTOS;
     }

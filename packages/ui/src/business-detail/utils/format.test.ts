@@ -1,4 +1,4 @@
-import { hourLines } from "@aqui-suena/ui/business-detail/utils/format";
+import { hourLines, servicePhoto } from "@aqui-suena/ui/business-detail/utils/format";
 import { es } from "@aqui-suena/ui/i18n/locales";
 import { describe, expect, it } from "vitest";
 
@@ -49,5 +49,49 @@ describe("hourLines", () => {
     const lines = hourLines([hour(0, 480, 600), hour(1, 600, 720), hour(2, 600, 720)], es.weekdays);
 
     expect(lines).toEqual(["Lun - Mar 10:00 AM – 12:00 PM", "Dom 8:00 AM – 10:00 AM"]);
+  });
+});
+
+describe("servicePhoto", () => {
+  const workEntries = [
+    { id: "work-fugas", businessId: "biz-1", title: "  Reparación de fugas ", description: null },
+    { id: "work-drenaje", businessId: "biz-1", title: "Destape de drenaje", description: null },
+  ];
+
+  const photo = (id: string, workEntryId: string | null, kind: "work" | "product" | "logo") => ({
+    id,
+    businessId: "biz-1",
+    kind,
+    workEntryId,
+    productId: null,
+    url: `https://img.example.com/${id}.png`,
+  });
+
+  it("picks the photo attached to the work entry matching the service name", () => {
+    const photos = [
+      photo("product", null, "product"),
+      photo("drenaje", "work-drenaje", "work"),
+      photo("fugas", "work-fugas", "work"),
+    ];
+
+    expect(servicePhoto(photos, workEntries, { name: "reparación de fugas" })?.id).toBe("fugas");
+  });
+
+  it("falls back to the first work photo when no work entry matches", () => {
+    const photos = [
+      photo("product", null, "product"),
+      photo("drenaje", "work-drenaje", "work"),
+      photo("fugas", "work-fugas", "work"),
+    ];
+
+    expect(servicePhoto(photos, workEntries, { name: "Instalación de calentador" })?.id).toBe(
+      "drenaje",
+    );
+  });
+
+  it("returns null when there are no work photos with a URL", () => {
+    expect(
+      servicePhoto([photo("product", null, "product")], workEntries, { name: "x" }),
+    ).toBeNull();
   });
 });

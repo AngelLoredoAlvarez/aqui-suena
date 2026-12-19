@@ -371,8 +371,25 @@ const PHOTO = {
   id: "photo-1",
   businessId: "biz-1",
   kind: "product",
+  workEntryId: null,
   productId: "prod-1",
   url: "https://img.example.com/photo.png",
+};
+
+const WORK_ENTRY = {
+  id: "work-1",
+  businessId: "biz-1",
+  title: "Reparación de fugas",
+  description: "Detección y reparación",
+};
+
+const WORK_PHOTO = {
+  id: "photo-work-1",
+  businessId: "biz-1",
+  kind: "work",
+  workEntryId: "work-1",
+  productId: null,
+  url: "https://img.example.com/work.png",
 };
 
 const SERVICE = {
@@ -407,13 +424,14 @@ describe("fetchBusinessDetail", () => {
     globalThis.fetch = originalFetch;
   });
 
-  it("loads the business, hours, products, services and photos", async () => {
+  it("loads the business, hours, products, services, photos and work entries", async () => {
     mockByPath({
       "/trpc/businesses.getById": BUSINESS,
       "/trpc/hours.listByBusiness": HOURS,
       "/trpc/products.listByBusiness": page([PRODUCT]),
       "/trpc/services.listByBusiness": page([SERVICE]),
       "/trpc/photos.listByBusiness": page([PHOTO]),
+      "/trpc/workEntries.listByBusiness": page([WORK_ENTRY]),
     });
 
     const { fetchBusinessDetail } = await import("@aqui-suena/api/client");
@@ -424,6 +442,7 @@ describe("fetchBusinessDetail", () => {
     expect(result.products.items).toEqual([PRODUCT]);
     expect(result.services.items).toEqual([SERVICE]);
     expect(result.photos.items[0]?.url).toBe("https://img.example.com/photo.png");
+    expect(result.workEntries.items).toEqual([WORK_ENTRY]);
   });
 
   it("rejects a malformed business payload", async () => {
@@ -433,6 +452,7 @@ describe("fetchBusinessDetail", () => {
       "/trpc/products.listByBusiness": page([]),
       "/trpc/services.listByBusiness": page([]),
       "/trpc/photos.listByBusiness": page([]),
+      "/trpc/workEntries.listByBusiness": page([]),
     });
 
     const { fetchBusinessDetail } = await import("@aqui-suena/api/client");
@@ -461,6 +481,32 @@ describe("fetchProductDetail", () => {
     expect(result.product.id).toBe("prod-1");
     expect(result.business.id).toBe("biz-1");
     expect(result.photos).toEqual([PHOTO]);
+  });
+});
+
+describe("fetchServiceDetail", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("loads the service, its business, photos and work entries", async () => {
+    mockByPath({
+      "/trpc/services.getById": SERVICE,
+      "/trpc/businesses.getById": BUSINESS,
+      "/trpc/photos.listByBusiness": page([WORK_PHOTO]),
+      "/trpc/workEntries.listByBusiness": page([WORK_ENTRY]),
+    });
+
+    const { fetchServiceDetail } = await import("@aqui-suena/api/client");
+    const result = await fetchServiceDetail("svc-1", "https://api.example.com");
+
+    expect(result.service.id).toBe("svc-1");
+    expect(result.service.basePrice).toBe(40000);
+    expect(result.business.id).toBe("biz-1");
+    expect(result.photos).toEqual([WORK_PHOTO]);
+    expect(result.workEntries).toEqual([WORK_ENTRY]);
   });
 });
 

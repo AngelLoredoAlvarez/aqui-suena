@@ -4,12 +4,14 @@ import type {
   PhotoView,
   ProductView,
   ServiceView,
+  WorkEntryView,
 } from "@aqui-suena/api/client";
 import {
   businessPhoto,
   formatMoney,
   hourLines,
   productPhoto,
+  servicePhoto,
 } from "@aqui-suena/ui/business-detail/utils/format";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { OptimizedImage } from "@aqui-suena/ui/optimized-image";
@@ -43,8 +45,10 @@ export type BusinessDetailViewProps = {
   products: readonly ProductView[];
   services?: readonly ServiceView[];
   photos: readonly PhotoView[];
+  workEntries: readonly WorkEntryView[];
   onBack?: () => void;
   onOpenProduct: (productId: string) => void;
+  onOpenService: (serviceId: string) => void;
   onOpenProducts?: () => void;
   onOpenServices?: () => void;
   onReport?: () => void;
@@ -204,38 +208,64 @@ export function ProductRow({
   );
 }
 
-export function ServiceRow({ service }: { service: ServiceView }) {
+export function ServiceRow({
+  service,
+  photo,
+  onPress,
+}: {
+  service: ServiceView;
+  photo: PhotoView | null;
+  onPress: () => void;
+}) {
   const { dictionary } = useLocale();
   const media = useMedia();
 
   return (
-    <YStack
+    <Button
       testID={`business-detail-service-${service.id}`}
+      type="button"
+      minH={media.xl ? 76 : 68}
       p={8}
-      gap={4}
+      gap={12}
+      items="center"
+      justify="flex-start"
+      bg="transparent"
+      borderWidth={0}
       borderBottomWidth={1}
       borderColor="borderColor"
+      rounded={0}
+      onPress={onPress}
     >
-      <XStack width="100%" minW={0} gap={8} items="center">
-        <YStack flex={1} minW={0}>
-          <FittedText
-            text={service.name}
-            maxFontSize={media.xl ? 15 : 14}
-            minFontSize={10}
-            color="text"
-            fontWeight="700"
-          />
-        </YStack>
-        <Text color="text" fontWeight="700" fontSize={media.xl ? 15 : 14} shrink={0}>
-          {service.basePrice !== null ? formatMoney(service.basePrice) : dictionary.serviceQuote}
-        </Text>
-      </XStack>
-      {service.description !== null && service.description.length > 0 ? (
-        <Text color="muted" fontSize={13} lineHeight={1.35} style={{ textAlign: "left" }}>
-          {service.description}
-        </Text>
-      ) : null}
-    </YStack>
+      <YStack width={56} height={56} shrink={0} rounded={14} overflow="hidden">
+        {photo?.url ? (
+          <OptimizedImage src={photo.url} alt={service.name} fill objectFit="cover" rounded={14} />
+        ) : (
+          <Placeholder height={56} rounded={14} />
+        )}
+      </YStack>
+      <YStack flex={1} minW={0} gap={2} items="flex-start">
+        <XStack width="100%" minW={0} gap={8} items="center">
+          <YStack flex={1} minW={0}>
+            <FittedText
+              text={service.name}
+              maxFontSize={media.xl ? 15 : 14}
+              minFontSize={10}
+              color="text"
+              fontWeight="700"
+            />
+          </YStack>
+          <Text color="text" fontWeight="700" fontSize={media.xl ? 15 : 14} shrink={0}>
+            {service.basePrice !== null ? formatMoney(service.basePrice) : dictionary.serviceQuote}
+          </Text>
+          <Icon name="chevron-right" size={18} tone="muted" />
+        </XStack>
+        {service.description !== null && service.description.length > 0 ? (
+          <Text color="muted" fontSize={13} lineHeight={1.35} style={{ textAlign: "left" }}>
+            {service.description}
+          </Text>
+        ) : null}
+      </YStack>
+    </Button>
   );
 }
 
@@ -269,8 +299,10 @@ export function BusinessDetailView({
   products,
   services = [],
   photos,
+  workEntries,
   onBack,
   onOpenProduct,
+  onOpenService,
   onOpenProducts,
   onOpenServices,
   onReport,
@@ -820,7 +852,12 @@ export function BusinessDetailView({
                         />
                       </XStack>
                       {services.map((service) => (
-                        <ServiceRow key={service.id} service={service} />
+                        <ServiceRow
+                          key={service.id}
+                          service={service}
+                          photo={servicePhoto(photos, workEntries, service)}
+                          onPress={() => onOpenService(service.id)}
+                        />
                       ))}
                     </YStack>
                   ) : null}

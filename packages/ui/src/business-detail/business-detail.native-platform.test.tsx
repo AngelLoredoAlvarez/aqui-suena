@@ -28,6 +28,7 @@ const DATA: BusinessDetailData = {
   products: { items: [], limit: 20, offset: 0, nextOffset: null },
   services: { items: [], limit: 20, offset: 0, nextOffset: null },
   photos: { items: [], limit: 20, offset: 0, nextOffset: null },
+  workEntries: { items: [], limit: 20, offset: 0, nextOffset: null },
 };
 
 describe("BusinessDetailView on native", () => {
@@ -46,7 +47,9 @@ describe("BusinessDetailView on native", () => {
         hours={DATA.hours}
         products={DATA.products.items}
         photos={DATA.photos.items}
+        workEntries={DATA.workEntries.items}
         onOpenProduct={() => {}}
+        onOpenService={() => {}}
       />,
       { locale: "es" },
     );
@@ -66,7 +69,9 @@ describe("BusinessDetailView on native", () => {
         hours={DATA.hours}
         products={DATA.products.items}
         photos={DATA.photos.items}
+        workEntries={DATA.workEntries.items}
         onOpenProduct={() => {}}
+        onOpenService={() => {}}
       />,
       { locale: "es" },
     );
