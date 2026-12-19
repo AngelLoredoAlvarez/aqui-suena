@@ -23,14 +23,21 @@ describe("support language resources", () => {
     expect(SUPPORT_LANGUAGE_RESOURCES.en.chatVariants).toEqual({});
     expect(SUPPORT_LANGUAGE_RESOURCES.es.stopwords).toContain("ahorita");
     expect(SUPPORT_LANGUAGE_RESOURCES.es.stopwords).toContain("mandan");
+    expect(SUPPORT_LANGUAGE_RESOURCES.es.stopwords).toContain("busca");
+    expect(SUPPORT_LANGUAGE_RESOURCES.es.stopwords).toContain("busquen");
+    expect(SUPPORT_LANGUAGE_RESOURCES.es.stopwords).toContain("quiere");
     expect(SUPPORT_LANGUAGE_RESOURCES.en.stopwords).toContain("delivery");
+    expect(SUPPORT_LANGUAGE_RESOURCES.en.stopwords).toContain("search");
+    expect(SUPPORT_LANGUAGE_RESOURCES.en.stopwords).toContain("need");
   });
 
   it("stores locale intent patterns as data", () => {
     const { es, en } = SUPPORT_LANGUAGE_RESOURCES;
 
     expect(matches(es.intent.product, "quiero tacos")).toBe(true);
+    expect(matches(es.intent.product, "busca tacos")).toBe(true);
     expect(matches(en.intent.product, "which businesses sell tacos")).toBe(true);
+    expect(matches(en.intent.product, "search for tacos")).toBe(true);
     expect(matches(es.intent.product, "which businesses sell tacos")).toBe(false);
     expect(matches(en.intent.product, "quiero tacos")).toBe(false);
 

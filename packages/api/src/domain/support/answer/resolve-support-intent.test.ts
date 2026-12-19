@@ -65,6 +65,35 @@ describe("resolveSupportIntent", () => {
     expect(intent.productSearchQuery?.terms).toEqual(["taco"]);
   });
 
+  it.each([
+    "Busca negocios a domicilio",
+    "Buscá negocios a domicilio",
+    "Encuentra negocios con envíos a domicilio",
+    "Quiere negocios a domicilio",
+    "Busca negocios que hagan envíos a domicilio",
+  ])("routes %s to a delivery directory request without a product query", (message) => {
+    const intent = resolveSupportIntent(message, {
+      profile: true,
+      directory: true,
+    });
+
+    expect(intent.wantsDirectory).toBe(true);
+    expect(intent.directoryDelivery).toBe(true);
+    expect(intent.product).toBe(false);
+    expect(intent.directoryProductQuery).toBeNull();
+    expect(intent.productSearchQuery).toBeNull();
+  });
+
+  it("keeps search verbs as product intent when there is product content", () => {
+    const intent = resolveSupportIntent("Busca una bicicleta", {
+      profile: true,
+      directory: false,
+    });
+
+    expect(intent.product).toBe(true);
+    expect(intent.productSearchQuery?.terms).toEqual(["bicicleta"]);
+  });
+
   it("resolves to no queries for a message with no intent", () => {
     const intent = resolveSupportIntent("hola", { profile: true, directory: true });
 
