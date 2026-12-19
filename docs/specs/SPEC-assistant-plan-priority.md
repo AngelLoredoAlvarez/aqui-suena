@@ -109,6 +109,16 @@ no-results message instead of listing unrelated open businesses. The product
 display label keeps the natural plural ("hotcakes") instead of the canonical
 match stem.
 
+Implementation note (2026-12-19, directory clarification follow-ups): when a
+short answer to the deterministic directory clarification (for example `de
+comida` after `¿qué negocios están abiertos ahora?`) is resolved from persisted
+conversation history, the answer uses the deterministic directory renderer.
+Category-level classifications (`food`, `hardware`) and delivery/product filters
+keep the directory evidence ordering paid first by active plan, then
+non-paying, and all entries render as `‣` business cards whose deterministic
+links open the business detail. Model prose and the trailing `Otras opciones
+destacadas` block are not used for this path.
+
 Implementation note (2026-12-09, price ranking): an explicit cheap or affordable
 query is a stronger relevance signal than plan priority. Product and directory
 replies order paid businesses first, cheapest within the paid group, then

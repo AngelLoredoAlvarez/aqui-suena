@@ -35,6 +35,10 @@ import {
   normalizeSupportText,
 } from "@aqui-suena/api/domain/support/answer/support-chat-text";
 import {
+  directoryClarificationFollowUpQuery,
+  isDirectoryClarificationMessage,
+} from "@aqui-suena/api/domain/support/answer/support-directory-clarification-follow-up";
+import {
   resolveSupportDirectoryClassification,
   type SupportDirectoryClassification,
 } from "@aqui-suena/api/domain/support/answer/support-directory-classification";
@@ -326,11 +330,18 @@ export class AnswerSupportQuestion {
     const normalizedMessage = normalizeSupportText(input.message);
 
     const previousUserMessage = this.previousUserMessage(input.history);
+    const normalizedPreviousUserMessage =
+      previousUserMessage === undefined ? undefined : normalizeSupportText(previousUserMessage);
 
-    const retrievalText = contextualQuery(
-      normalizedMessage,
-      previousUserMessage === undefined ? undefined : normalizeSupportText(previousUserMessage),
-    );
+    const lastAssistantMessage = this.lastAssistantMessage(input.history);
+
+    const clarificationFollowUp =
+      lastAssistantMessage !== undefined && isDirectoryClarificationMessage(lastAssistantMessage)
+        ? directoryClarificationFollowUpQuery(normalizedMessage, normalizedPreviousUserMessage)
+        : null;
+
+    const retrievalText =
+      clarificationFollowUp ?? contextualQuery(normalizedMessage, normalizedPreviousUserMessage);
 
     const scope = await this.classifyScope(retrievalText);
 
@@ -367,10 +378,13 @@ export class AnswerSupportQuestion {
     const productGroups = await this.loadProductGroups();
 
     const intent = resolveSupportIntent(intentText, capabilities, productGroups);
+    const deliveryClarificationFollowUp =
+      clarificationFollowUp !== null && intent.directoryDelivery;
 
     if (
       intent.wantsDirectory &&
       !intent.profile &&
+      !deliveryClarificationFollowUp &&
       !intent.directoryClassificationUnresolved &&
       intent.directoryClassification === null &&
       intent.directoryProductQuery === null &&
@@ -1394,6 +1408,26 @@ export class AnswerSupportQuestion {
       const message = history[index];
 
       if (message !== undefined && message.role === "user" && message.content.trim().length > 0) {
+        return message.content;
+      }
+    }
+
+    return undefined;
+  }
+
+  private lastAssistantMessage(history: AnswerSupportQuestionInput["history"]): string | undefined {
+    if (history === undefined) {
+      return undefined;
+    }
+
+    for (let index = history.length - 1; index >= 0; index -= 1) {
+      const message = history[index];
+
+      if (
+        message !== undefined &&
+        message.role === "assistant" &&
+        message.content.trim().length > 0
+      ) {
         return message.content;
       }
     }

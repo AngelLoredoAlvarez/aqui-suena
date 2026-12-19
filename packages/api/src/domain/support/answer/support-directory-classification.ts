@@ -84,6 +84,40 @@ function findExactClassification(normalized: string): SupportDirectoryClassifica
   return null;
 }
 
+const CATEGORY_CLASSIFICATIONS: readonly {
+  readonly classification: SupportDirectoryClassification;
+  readonly pattern: RegExp;
+}[] = [
+  {
+    classification: {
+      category: "food",
+      subcategory: null,
+      labelEs: "negocios de comida",
+      labelEn: "food businesses",
+    },
+    pattern: /\b(?:negocios?|comercios?)\s+de\s+comida\b/u,
+  },
+  {
+    classification: {
+      category: "hardware",
+      subcategory: null,
+      labelEs: "negocios de ferretería",
+      labelEn: "hardware stores",
+    },
+    pattern: /\b(?:negocios?|comercios?)\s+de\s+ferreteria\b/u,
+  },
+];
+
+function findCategoryClassification(normalized: string): SupportDirectoryClassification | null {
+  for (const entry of CATEGORY_CLASSIFICATIONS) {
+    if (entry.pattern.test(normalized)) {
+      return { ...entry.classification };
+    }
+  }
+
+  return null;
+}
+
 function samePhoneticLetters(left: string, right: string): boolean {
   if (left.length !== right.length) {
     return false;
@@ -145,6 +179,12 @@ export function resolveSupportDirectoryClassification(
 
   if (exact !== null) {
     return { classification: exact, correctedText: normalized, unresolved: false };
+  }
+
+  const category = findCategoryClassification(normalized);
+
+  if (category !== null) {
+    return { classification: category, correctedText: normalized, unresolved: false };
   }
 
   const tokens = normalized.split(" ").filter((token) => token.length > 0);

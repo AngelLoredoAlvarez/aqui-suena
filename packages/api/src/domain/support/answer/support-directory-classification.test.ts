@@ -22,6 +22,34 @@ describe("findSupportDirectoryClassification", () => {
   );
 
   it.each([
+    ["negocios de comida abiertos ahora", "food", null, "negocios de comida", "food businesses"],
+    [
+      "lista de negocios de ferreteria",
+      "hardware",
+      null,
+      "negocios de ferretería",
+      "hardware stores",
+    ],
+  ])(
+    "maps %s to its category classification",
+    (message, category, subcategory, labelEs, labelEn) => {
+      const classification = findSupportDirectoryClassification(message);
+
+      expect(classification).toMatchObject({ category, subcategory, labelEs, labelEn });
+    },
+  );
+
+  it("does not treat product phrases as category classifications", () => {
+    expect(
+      findSupportDirectoryClassification(
+        "el viernes quiero desayunar comida corrida con agua fresca",
+      ),
+    ).toBeNull();
+    expect(findSupportDirectoryClassification("¿dónde hay comida?")).toBeNull();
+    expect(findSupportDirectoryClassification("productos de la ferretería")).toBeNull();
+  });
+
+  it.each([
     ["dame la lista de ploremos de rioverde", "trades", "plumber", "plomeros", "plumbers"],
     ["plomerps abiertos", "trades", "plumber", "plomeros", "plumbers"],
     ["plomros en rioverde", "trades", "plumber", "plomeros", "plumbers"],

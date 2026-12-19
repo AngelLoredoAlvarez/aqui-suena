@@ -3328,6 +3328,152 @@ describe("AnswerSupportQuestion conversation context", () => {
     expect(mediaQueries).toEqual(["que tacos abren los domingos"]);
   });
 
+  it("answers a category answer to the directory clarification with paid businesses first as cards", async () => {
+    const communityMatch = match("med-community", "biz-community", "community", 0.95);
+    const paidMatch = match("med-paid", "biz-paid", "commerce", 0.8);
+    const answer = new FakeAnswer();
+    const directory = new FakeDirectory();
+
+    directory.evidence = {
+      entries: [
+        directoryEntry({
+          businessId: "biz-community",
+          businessName: "Comida Casera Riquísima",
+        }),
+        directoryEntry({
+          businessId: "biz-paid",
+          businessName: "Comida Casera con Sabor a Perú",
+        }),
+      ],
+      totalOpen: 2,
+      classification: {
+        category: "food",
+        subcategory: null,
+        labelEs: "negocios de comida",
+        labelEn: "food businesses",
+      },
+    };
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [communityMatch, paidMatch] },
+      evidence: new FakeEvidence(
+        new Map([
+          [
+            "med-community",
+            entry("med-community", "biz-community", "community", {
+              businessName: "Comida Casera Riquísima",
+              document: "Comida Casera Riquísima | comida",
+            }),
+          ],
+          [
+            "med-paid",
+            entry("med-paid", "biz-paid", "commerce", {
+              businessName: "Comida Casera con Sabor a Perú",
+              document: "Comida Casera con Sabor a Perú | comida",
+            }),
+          ],
+        ]),
+      ),
+      directory,
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "de comida",
+      locale: "es",
+      history: [
+        { role: "user", content: "que negocios estan abiertos ahora" },
+        { role: "assistant", content: SUPPORT_FALLBACKS.directoryClarification.es },
+      ],
+    });
+
+    expect(answer.calls).toHaveLength(0);
+    expect(directory.calls[0]).toMatchObject({
+      classification: { category: "food", subcategory: null },
+    });
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Estos negocios de comida están abiertos ahora:");
+    expect(result.reply).toContain("‣ Comida Casera con Sabor a Perú");
+    expect(result.reply).toContain("‣ Comida Casera Riquísima");
+    expect(result.reply.indexOf("Comida Casera con Sabor a Perú")).toBeLessThan(
+      result.reply.indexOf("Comida Casera Riquísima"),
+    );
+    expect(result.reply).not.toContain("Otras opciones destacadas");
+    expect(result.links).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: "business",
+          businessId: "biz-paid",
+          channel: "organic",
+        }),
+        expect.objectContaining({
+          kind: "business",
+          businessId: "biz-community",
+          channel: "organic",
+        }),
+      ]),
+    );
+  });
+
+  it("answers a delivery answer to the directory clarification without asking again", async () => {
+    const answer = new FakeAnswer();
+    const directory = new FakeDirectory();
+
+    directory.evidence = {
+      entries: [directoryEntry()],
+      totalOpen: 1,
+      delivery: true,
+    };
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory,
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({
+      message: "a domicilio",
+      locale: "es",
+      history: [
+        { role: "user", content: "que negocios estan abiertos ahora" },
+        { role: "assistant", content: SUPPORT_FALLBACKS.directoryClarification.es },
+      ],
+    });
+
+    expect(answer.calls).toHaveLength(0);
+    expect(directory.calls[0]).toMatchObject({ delivery: true });
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain(
+      "Estos negocios están abiertos ahora y tienen servicio a domicilio:",
+    );
+    expect(result.reply).toContain("‣ Tacos El Profe");
+  });
+
+  it("does not resolve a short fragment without the clarification history", async () => {
+    const answer = new FakeAnswer();
+    const directory = new FakeDirectory();
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [] },
+      evidence: new FakeEvidence(new Map()),
+      directory,
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({ message: "de comida", locale: "es" });
+
+    expect(answer.calls).toHaveLength(1);
+    expect(directory.calls).toHaveLength(0);
+    expect(result.fallback).toBe(false);
+  });
+
   it("keeps a standalone dated question independent from the previous turn", async () => {
     const scopeCalls: string[] = [];
     const mediaQueries: string[] = [];

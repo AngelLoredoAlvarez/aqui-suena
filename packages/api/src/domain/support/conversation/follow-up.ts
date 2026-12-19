@@ -30,6 +30,14 @@ export function isFollowUpMessage(message: string): boolean {
   return FOLLOW_UP_PATTERNS.some((pattern) => pattern.test(text));
 }
 
+export function combineContextualQuery(previousUserMessage: string, current: string): string {
+  const combined = `${previousUserMessage.trim()} ${current.trim()}`;
+
+  return combined.length > MAX_CONTEXTUAL_QUERY_CHARACTERS
+    ? combined.slice(-MAX_CONTEXTUAL_QUERY_CHARACTERS)
+    : combined;
+}
+
 export function contextualQuery(current: string, previousUserMessage?: string): string {
   const currentText = current.trim();
 
@@ -37,9 +45,5 @@ export function contextualQuery(current: string, previousUserMessage?: string): 
     return currentText;
   }
 
-  const combined = `${previousUserMessage.trim()} ${currentText}`;
-
-  return combined.length > MAX_CONTEXTUAL_QUERY_CHARACTERS
-    ? combined.slice(-MAX_CONTEXTUAL_QUERY_CHARACTERS)
-    : combined;
+  return combineContextualQuery(previousUserMessage, currentText);
 }
