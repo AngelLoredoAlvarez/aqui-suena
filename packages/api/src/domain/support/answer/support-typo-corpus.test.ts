@@ -43,7 +43,7 @@ const vocabulary: SupportVocabulary = buildSupportVocabulary({
 });
 
 function productSearchText(item: (typeof supportTypoCatalog)[number]): string {
-  return `${item.productName} ${item.productDescription}`;
+  return `${item.productName}\n${item.productDescription}`;
 }
 
 function matchingProductIds(message: string): string[] {

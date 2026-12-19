@@ -325,6 +325,13 @@ describe("matchesProductQuery", () => {
     expect(matchesProductQuery("Taco de pastor", productQuery("tacos de bistek"))).toBe(false);
   });
 
+  it("distinguishes the main product noun from complement mentions", () => {
+    expect(matchesProductQuery("Manzanas", productQuery("manzanas"))).toBe(true);
+    expect(matchesProductQuery("Pay de manzana", productQuery("manzanas"))).toBe(false);
+    expect(matchesProductQuery("Pay de manzana", productQuery("pay de manzana"))).toBe(true);
+    expect(matchesProductQuery("Manzanas", productQuery("pay de manzana"))).toBe(false);
+  });
+
   it("matches singular queries against plural catalog names", () => {
     expect(matchesProductQuery("Tacos dorados", productQuery("taco"))).toBe(true);
     expect(matchesProductQuery("Galletas de nuez", productQuery("galleta de nuez"))).toBe(true);

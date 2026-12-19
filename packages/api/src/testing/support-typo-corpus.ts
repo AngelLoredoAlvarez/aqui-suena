@@ -140,7 +140,7 @@ export const supportTypoCases: readonly SupportTypoCorpusCase[] = [
     id: "es-substituted-bistec",
     locale: "es",
     category: "substituted-letter",
-    message: "bistek",
+    message: "tacos de bistek",
     expectedProductId: "tacos-bistec",
   },
   {

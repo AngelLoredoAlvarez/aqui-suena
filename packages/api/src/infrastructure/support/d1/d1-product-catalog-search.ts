@@ -140,7 +140,7 @@ export class D1ProductCatalogSearch implements ProductCatalogSearch, SupportVoca
 
       return {
         businessId: product.businessId,
-        text: `${product.productName} ${product.productDescription ?? ""}`,
+        text: `${product.productName}\n${product.productDescription ?? ""}`,
         value: product,
       };
     });

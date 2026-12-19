@@ -494,7 +494,7 @@ export class AnswerSupportQuestion {
                   entry.caption ?? "",
                   entry.productName ?? "",
                   entry.workTitle ?? "",
-                ].join(" "),
+                ].join("\n"),
                 directoryProductQuery,
               ),
             )

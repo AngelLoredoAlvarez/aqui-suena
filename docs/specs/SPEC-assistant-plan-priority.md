@@ -70,6 +70,10 @@ so a paid flyer that only mentions the query as a local amenity (for example a
 restaurant advertising "aire acondicionado") cannot appear as `Destacado` in a
 product reply. Category gating for the filtered selection is computed from the
 product matches and eligible media entries instead of every media candidate.
+Structured catalog and media labels use the same primary-phrase matcher as
+product search, so a complement mention cannot satisfy the queried product head:
+"manzanas" matches "Manzanas" but not "Pay de manzana", while "pay de manzana"
+matches the pie.
 
 Implementation note (2026-12-08): broad product recommendation answers render a
 single deterministic list. Matching paid businesses (highlighted media entries
