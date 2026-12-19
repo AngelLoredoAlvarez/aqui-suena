@@ -209,11 +209,13 @@ contract and feature flags are unchanged.
 
 Product questions that do not name a business (for example, "dame la lista de
 negocios que vendan tacos" or "¿dónde hay pastel de chocolate?") are detected
-from sell/search wording, desire or recommendation wording ("quiero",
-"quisiera", "se me antoja", "me gustaría", "recomiéndame", "prefiero") and
-product terms. Account and billing wording (invoice, receipt, payment, refund,
-account, cancellation) never counts as a product request, so those questions
-keep their billing answer path. A `ProductCatalogSearch` port reads
+from sell/search wording, search/request verbs and their conjugations (`busca`,
+`buscá`, `busco`, `buscas`, `buscamos`, `buscan`, `busquen`, `encuentra`,
+`necesito`, `necesita`, `requiere`, `solicita`), desire or recommendation
+wording ("quiero", "quisiera", "se me antoja", "me gustaría", "recomiéndame",
+"prefiero") and product terms. Account and billing wording (invoice, receipt,
+payment, refund, account, cancellation) never counts as a product request, so
+those questions keep their billing answer path. A `ProductCatalogSearch` port reads
 visible products from D1 with a join to `businesses`, excludes hidden
 businesses, requires every specific product term in the product name or
 description, and returns a bounded deterministic list. Product terms fold
@@ -538,6 +540,14 @@ state. Mexican Spanish filter variants such as `ahorita`/`orita` and delivery
 verbs (`mandan`, `envían`, `entrega`, `delivery`) are stopwords so a combined
 question like "que tacos estan abiertos ahorita y mandan a domicilio" keeps the
 `taco` product query while applying the open-now and delivery filters.
+Search/request verb conjugations (`busca`, `buscá`, `busco`, `busquen`,
+`encuentra`, `necesita`, `quiere`, `requiere`, `solicita`) and common framing
+verbs (`hagan`, `hacer`, `etc.`) are also stopwords, so malformed delivery
+questions such as "Busca negocios a domicilio" or "Busca negocios que hagan
+envíos a domicilio" route directly to the delivery directory with no product
+filter instead of treating `busca` as a product and returning a
+product-not-found reply; "Busca una bicicleta" still detects the product intent
+and searches for `bicicleta`.
 
 City and municipality filtering extracts a location phrase such as
 `en rioverde`, `de rioverde`, `de rio verde`, `en el municipio de rioverde`,

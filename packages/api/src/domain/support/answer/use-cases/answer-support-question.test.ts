@@ -1245,6 +1245,29 @@ describe("AnswerSupportQuestion", () => {
   });
 
   it.each([
+    "Busca negocios a domicilio",
+    "Buscá negocios a domicilio",
+    "Busca negocios que hagan envíos a domicilio",
+  ])("routes %s to the delivery directory without a product query", async (message) => {
+    const directory = new FakeDirectory();
+    directory.evidence = { entries: [directoryEntry()], totalOpen: 1, delivery: true };
+
+    const productCatalog = new FakeProductCatalog();
+    const { useCase, answer } = fixture({ directory, productCatalog });
+
+    const result = await useCase.execute({ message, locale: "es" });
+
+    expect(productCatalog.calls).toEqual([]);
+    expect(directory.calls[0]).toEqual({ delivery: true });
+    expect(answer.calls).toHaveLength(0);
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain(
+      "Estos negocios están abiertos ahora y tienen servicio a domicilio:",
+    );
+    expect(result.reply).not.toContain("busca");
+  });
+
+  it.each([
     "que tacos estan abiertos ahorita en rioverde",
     "que tacos estan abiertos ahorita en el municipio de rioverde",
     "que tacos estan abiertos ahorita en la ciudad de rioverde",
