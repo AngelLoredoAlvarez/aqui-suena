@@ -230,12 +230,18 @@ product phrase such as "comida corrida".
 
 Matching terms and visible labels are separate: `productQuery` keeps canonical
 stems in `terms` for matching and retains the folded surface words in
-`displayTerms`. Product and directory replies render the display label, so a
-query such as "hoy quiero cenar hot cakes" renders "Estos negocios venden hot
-cakes…" and an English reply to a `hotcakes` query renders the complete word
-instead of a truncated canonical stem; compound query labels join their
-display segments with the locale conjunction ("comida corrida y agua fresca");
-queries constructed without display terms keep the previous label fallback.
+`displayTerms`. Product and directory replies render a reply-only plural label:
+in Spanish each content term of a segment is pluralized unless the phrase is
+already plural or the token has no vowels or contains digits, so "Necesito un
+aire acondicionado" renders "Estos negocios venden aires acondicionados…" in
+result, no-results and product-filter-miss sentences, while "hoy quiero cenar
+hot cakes" keeps "Estos negocios venden hot cakes…" unchanged. Compound reply
+labels pluralize each segment and join them with the locale conjunction
+("comidas corridas y aguas frescas"); English replies keep the surface label.
+Query and suggestion labels continue to render the display label, so an English
+reply to a `hotcakes` query renders the complete word instead of a truncated
+canonical stem, and queries constructed without display terms keep the previous
+label fallback.
 
 Product categories are modeled separately from specific terms. "Postre" and
 "postres" map to a dessert category that matches any of pastel, tarta, flan,

@@ -3,7 +3,7 @@ import { planPriority } from "@aqui-suena/api/domain/support/answer/plan-priorit
 import {
   businessDetails,
   formatSupportPrice,
-  productQueryDisplayLabel,
+  productQueryPluralDisplayLabel,
   SUPPORT_PRODUCT_LABELS,
 } from "@aqui-suena/api/domain/support/answer/support-business-format";
 import type {
@@ -61,7 +61,7 @@ function productSearchLabel(
     return "productos";
   }
 
-  return productQueryDisplayLabel(query, locale) ?? "productos";
+  return productQueryPluralDisplayLabel(query, locale) ?? "productos";
 }
 
 function intro(

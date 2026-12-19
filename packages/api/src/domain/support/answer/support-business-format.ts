@@ -180,13 +180,23 @@ export function productQueryLabel(
 }
 
 function pluralizeSpanish(term: string): string {
-  if (term.endsWith("s")) return term;
+  if (term.endsWith("s") || /\d/u.test(term) || !/[aeiou]/u.test(term)) return term;
 
   if (term.endsWith("z")) return `${term.slice(0, -1)}ces`;
 
   if (/[aeiou]$/u.test(term)) return `${term}s`;
 
   return `${term}es`;
+}
+
+function pluralizeSpanishPhrase(phrase: string): string {
+  const terms = phrase.split(" ").filter((term) => term.length > 0);
+
+  if (terms.length === 0 || terms.some((term) => term.endsWith("s"))) {
+    return terms.join(" ");
+  }
+
+  return terms.map(pluralizeSpanish).join(" ");
 }
 
 function segmentDisplayLabel(segment: ProductQuerySegment, locale: SupportLocale): string | null {
@@ -200,6 +210,24 @@ function segmentDisplayLabel(segment: ProductQuerySegment, locale: SupportLocale
     const label = locale === "es" ? pluralizeSpanish(first) : first;
 
     return [label, ...rest].filter((term) => term.length > 0).join(" ");
+  }
+
+  return categoryLabel(segment.categories, locale);
+}
+
+function segmentPluralDisplayLabel(
+  segment: ProductQuerySegment,
+  locale: SupportLocale,
+): string | null {
+  if (segment.terms.length > 0) {
+    const terms =
+      segment.displayTerms !== undefined && segment.displayTerms.length > 0
+        ? segment.displayTerms
+        : segment.terms;
+
+    const phrase = terms.join(" ");
+
+    return locale === "es" ? pluralizeSpanishPhrase(phrase) : phrase;
   }
 
   return categoryLabel(segment.categories, locale);
@@ -248,6 +276,37 @@ export function productQueryDisplayLabel(
     const label = locale === "es" ? pluralizeSpanish(first) : first;
 
     return [label, ...rest].filter((term) => term.length > 0).join(" ");
+  }
+
+  if (query.categories.length === 0) {
+    return null;
+  }
+
+  return productQueryLabel(query, locale);
+}
+
+export function productQueryPluralDisplayLabel(
+  query: ProductQuery | null | undefined,
+  locale: SupportLocale,
+): string | null {
+  if (query === null || query === undefined) {
+    return null;
+  }
+
+  const segments = productQuerySegments(query);
+
+  if (segments.length > 1) {
+    const labels = segments
+      .map((segment) => segmentPluralDisplayLabel(segment, locale))
+      .filter((label): label is string => label !== null && label.length > 0);
+
+    if (labels.length > 0) {
+      return joinDisplayLabels(labels, locale);
+    }
+  }
+
+  if (query.terms.length > 0) {
+    return segmentPluralDisplayLabel(query, locale);
   }
 
   if (query.categories.length === 0) {

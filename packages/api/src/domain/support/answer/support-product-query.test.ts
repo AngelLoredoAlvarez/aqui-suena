@@ -1,4 +1,7 @@
-import { productQueryDisplayLabel } from "@aqui-suena/api/domain/support/answer/support-business-format";
+import {
+  productQueryDisplayLabel,
+  productQueryPluralDisplayLabel,
+} from "@aqui-suena/api/domain/support/answer/support-business-format";
 import {
   DEFAULT_PRODUCT_CATEGORY_GROUPS,
   type SupportProductCategoryGroup,
@@ -151,6 +154,22 @@ describe("productQuery", () => {
     );
 
     expect(single).toMatchObject({ terms: ["hamburguesa"], displayTerms: ["hamburguesas"] });
+  });
+
+  it("pluralizes Spanish reply labels without changing query labels", () => {
+    const query = productQuery("Necesito un aire acondicionado");
+
+    expect(productQueryDisplayLabel(query, "es")).toBe("aire acondicionado");
+    expect(productQueryPluralDisplayLabel(query, "es")).toBe("aires acondicionados");
+    expect(productQueryPluralDisplayLabel(query, "en")).toBe("aire acondicionado");
+
+    const compound = productQuery("quiero comida corrida con agua fresca");
+
+    expect(productQueryPluralDisplayLabel(compound, "es")).toBe("comidas corridas y aguas frescas");
+
+    const plural = productQuery("hoy quiero cenar hot cakes");
+
+    expect(productQueryPluralDisplayLabel(plural, "es")).toBe("hot cakes");
   });
 
   it("ignores messages without product content", () => {
