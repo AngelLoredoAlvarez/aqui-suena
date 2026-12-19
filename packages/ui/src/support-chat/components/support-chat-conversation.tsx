@@ -1,7 +1,6 @@
 import { fetchSupportHistory, sendSupportChat } from "@aqui-suena/api/client";
 import { type Dictionary, type SupportedLocale, useLocale } from "@aqui-suena/ui/i18n";
 import { Icon, type IconName } from "@aqui-suena/ui/shared";
-import { BackButton } from "@aqui-suena/ui/shared/back-button";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
@@ -506,9 +505,6 @@ export function SupportChatConversation({
       overflow="hidden"
     >
       <XStack shrink={0} gap={12} items="center">
-        {variant === "screen" ? (
-          <BackButton testID="support-chat-back" label={dictionary.back} onPress={onClose} />
-        ) : null}
         <YStack
           width={40}
           height={40}

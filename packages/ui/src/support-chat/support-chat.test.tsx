@@ -635,12 +635,10 @@ describe("SupportChatScreen", () => {
     expect(screen.getAllByTestId("support-chat-business-card-biz-uno")).toHaveLength(1);
   });
 
-  it("calls onClose from the back button", () => {
-    const send = vi.fn();
-    const { onClose } = renderChat(send);
+  it("does not render a back button in the conversation header", () => {
+    renderChat(vi.fn());
 
-    fireEvent.click(screen.getByTestId("support-chat-back"));
-
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("support-chat-back")).toBeNull();
+    expect(screen.getByText("Asistente")).toBeTruthy();
   });
 });

@@ -22,8 +22,8 @@
 > through `PlayerDockLayout` + `PersistentPlayer`. Every route that renders
 > the shared header keeps the same designed 8 px top margin at phone and tablet widths,
 > including `/report` and `/search`; the web wide header uses 0 to match the landing. The compact
-> assistant header omits the theme toggle, and the assistant conversation keeps its own
-> back + title row below it. Compact search keeps the shared header including its theme toggle. On `/assistant` the search icon renders only in the mobile variant
+> assistant header omits the theme toggle, and the assistant conversation renders only its
+> title row below it because the shared header owns the back action. Compact search keeps the shared header including its theme toggle. On `/assistant` the search icon renders only in the mobile variant
 > (mobile web and native phones); tablet and desktop keep the shared header without the search
 > icon. On other non-landing routes tablet and desktop keep the search icon left of the
 > assistant. The tablet/web
@@ -118,8 +118,8 @@ the directory/carousel is used, and no station screen is introduced.
 - Assistant screen (`/assistant`): the shared header renders above the chat with
   back, the brand-mark button, search left of assistant, language and menu
   controls, without the theme toggle,
-  and keeps the designed 8 px top margin; the conversation keeps its own back +
-  title row and no longer renders a theme toggle.
+  and keeps the designed 8 px top margin; the conversation renders only its
+  title row without a duplicate back control and no longer renders a theme toggle.
 - Content: one ads card (flyer, open badge, navigation arrows, name, localized meta, CTA),
   starting 12 px below the header.
 - Player dock: circular play/pause, status/listener line, station selector,
