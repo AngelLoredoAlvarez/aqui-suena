@@ -20,7 +20,24 @@ const PRODUCT = {
   price: 4000,
 };
 
+const SERVICE = {
+  id: "svc-1",
+  businessId: "biz-casa",
+  name: "Reparación de fugas",
+  description: "Detección y reparación en tubería",
+  basePrice: 40000,
+};
+
+const WORK_ENTRY = {
+  id: "work-svc-1",
+  businessId: "biz-casa",
+  title: "Reparación de fugas",
+  description: null,
+};
+
 const PAGE_OF_PRODUCTS = { items: [PRODUCT], limit: 20, offset: 0, nextOffset: null };
+const PAGE_OF_SERVICES = { items: [SERVICE], limit: 20, offset: 0, nextOffset: null };
+const PAGE_OF_WORK_ENTRIES = { items: [WORK_ENTRY], limit: 20, offset: 0, nextOffset: null };
 const PAGE_OF_PHOTOS = { items: [], limit: 20, offset: 0, nextOffset: null };
 
 const ADS = [
@@ -64,9 +81,13 @@ async function fulfillTrpc(page: Page): Promise<void> {
     } else if (url.includes("products.listByBusiness")) {
       data = PAGE_OF_PRODUCTS;
     } else if (url.includes("services.listByBusiness")) {
-      data = PAGE_OF_PHOTOS;
+      data = PAGE_OF_SERVICES;
     } else if (url.includes("products.getById")) {
       data = PRODUCT;
+    } else if (url.includes("services.getById")) {
+      data = SERVICE;
+    } else if (url.includes("workEntries.listByBusiness")) {
+      data = PAGE_OF_WORK_ENTRIES;
     } else if (url.includes("photos.listByBusiness")) {
       data = PAGE_OF_PHOTOS;
     }
@@ -108,6 +129,12 @@ async function readSpacing(page: Page, target: string): Promise<Spacing> {
       contentBottom = contentTop;
     } else if (kind === "product") {
       const root = document.querySelector('[data-testid="product-detail"]');
+
+      contentTop = root?.firstElementChild ?? null;
+      contentBottom = root?.lastElementChild ?? null;
+    } else if (kind === "service") {
+      const root = document.querySelector('[data-testid="service-detail"]');
+
       contentTop = root?.firstElementChild ?? null;
       contentBottom = root?.lastElementChild ?? null;
     } else if (kind === "assistant") {
@@ -292,6 +319,20 @@ test.describe("player dock top spacing on desktop", () => {
     expect(auth.contentTop).toBe(auth.dockBottom);
     expect(auth.contentBottom).toBe(900 - 12);
   });
+});
+
+test("keeps the wide service detail bottom dock gap single", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await page.goto("/business?id=biz-casa");
+  await expect(page.getByTestId("business-detail")).toBeVisible();
+  await page.getByTestId("business-detail-service-svc-1").click();
+  await expect(page).toHaveURL(/\/service\?id=svc-1/);
+  await expect(page.getByTestId("service-detail")).toBeVisible();
+
+  const spacing = await readSpacing(page, "service");
+  expect(spacing.dockTop - (spacing.contentBottom ?? 0)).toBe(12);
+  expect(spacing.viewportHeight - spacing.dockBottom).toBe(12);
 });
 
 test("keeps the wide product detail bottom dock gap single", async ({ page }) => {

@@ -47,7 +47,10 @@ function BusinessServicesPageContent() {
   return (
     <YStack flex={1} minH={0} bg="bg">
       <YStack width="100%" maxW={CANVAS_PHONE} flex={1} mx="auto">
-        <BusinessServicesScreen businessId={businessId} />
+        <BusinessServicesScreen
+          businessId={businessId}
+          onOpenService={(serviceId) => router.push(`/service?id=${encodeURIComponent(serviceId)}`)}
+        />
       </YStack>
     </YStack>
   );

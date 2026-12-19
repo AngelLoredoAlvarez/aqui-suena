@@ -104,6 +104,14 @@ export {
 } from "@aqui-suena/ui/report-content";
 export { MobileSearchScreen } from "@aqui-suena/ui/search/components/mobile-search-screen";
 export {
+  ServiceDetailLoading,
+  ServiceDetailScreen,
+  type ServiceDetailScreenProps,
+  ServiceDetailSkeleton,
+  type ServiceDetailVariant,
+  ServiceDetailView,
+} from "@aqui-suena/ui/service-detail";
+export {
   Icon,
   type IconName,
   type IconTone,

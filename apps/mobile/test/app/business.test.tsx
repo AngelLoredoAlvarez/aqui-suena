@@ -55,6 +55,7 @@ vi.mock("@aqui-suena/ui", () => ({
     onOpenProduct,
     onOpenProducts,
     onOpenServices,
+    onOpenService,
     onReport,
   }: {
     variant?: string;
@@ -62,6 +63,7 @@ vi.mock("@aqui-suena/ui", () => ({
     onOpenProduct?: (id: string) => void;
     onOpenProducts?: () => void;
     onOpenServices?: () => void;
+    onOpenService?: (id: string) => void;
     onReport?: () => void;
   }) =>
     React.createElement(
@@ -72,6 +74,11 @@ vi.mock("@aqui-suena/ui", () => ({
         "button",
         { type: "button", onClick: () => onOpenProduct?.("p1") },
         "product",
+      ),
+      React.createElement(
+        "button",
+        { type: "button", onClick: () => onOpenService?.("s1") },
+        "service",
       ),
       React.createElement("button", { type: "button", onClick: onOpenProducts }, "products"),
       React.createElement("button", { type: "button", onClick: onOpenServices }, "services"),
@@ -125,6 +132,9 @@ describe("BusinessScreen", () => {
 
     fireEvent.click(screen.getByText("product"));
     expect(router.push).toHaveBeenCalledWith("/product/p1");
+
+    fireEvent.click(screen.getByText("service"));
+    expect(router.push).toHaveBeenCalledWith("/service/s1");
 
     fireEvent.click(screen.getByText("products"));
     expect(router.push).toHaveBeenCalledWith("/business/abc/products");

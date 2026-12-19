@@ -3,6 +3,8 @@ import {
   formatTime12h,
   type HourView,
   type PhotoView,
+  type ServiceView,
+  type WorkEntryView,
 } from "@aqui-suena/api/client";
 import { groupWeeklyHours } from "@aqui-suena/ui/shared/utils/weekly-hours";
 
@@ -38,6 +40,30 @@ export function productPhoto(photos: readonly PhotoView[], productId: string): P
     photos[0] ??
     null
   );
+}
+
+function normalizedTitle(value: string): string {
+  return value.trim().toLocaleLowerCase("es-MX");
+}
+
+export function servicePhoto(
+  photos: readonly PhotoView[],
+  workEntries: readonly WorkEntryView[],
+  service: Pick<ServiceView, "name">,
+): PhotoView | null {
+  const name = normalizedTitle(service.name);
+  const workEntry = workEntries.find((entry) => normalizedTitle(entry.title) === name);
+  const workPhotos = photos.filter((photo) => photo.kind === "work" && photo.url !== null);
+
+  if (workEntry !== undefined) {
+    const matched = workPhotos.find((photo) => photo.workEntryId === workEntry.id);
+
+    if (matched !== undefined) {
+      return matched;
+    }
+  }
+
+  return workPhotos[0] ?? null;
 }
 
 export function whatsappActionLabel(

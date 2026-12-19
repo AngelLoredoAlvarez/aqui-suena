@@ -31,12 +31,11 @@ export type BusinessCatalogKind = "products" | "services";
 export function BusinessCatalogSkeleton({ kind }: { kind: BusinessCatalogKind }) {
   const media = useMedia();
   const viewportHeight = useViewportHeight();
-  const showsPhotos = kind === "products";
 
   const rowCount = fitSkeletonCount({
     viewportHeight,
     reservedHeight: (media.xl ? 258 : 250) + (isWeb ? 0 : 48),
-    itemHeight: showsPhotos ? 92 : 76,
+    itemHeight: kind === "products" ? 92 : 76,
     min: 2,
     max: 6,
     fallback: 3,
@@ -61,7 +60,7 @@ export function BusinessCatalogSkeleton({ kind }: { kind: BusinessCatalogKind })
         <ScrollView flex={1} minH={0} showsVerticalScrollIndicator={false}>
           <YStack px={12} pb={16}>
             {Array.from({ length: rowCount }, (_, row) =>
-              showsPhotos ? (
+              kind === "products" ? (
                 <XStack
                   key={row}
                   p={8}
@@ -79,20 +78,24 @@ export function BusinessCatalogSkeleton({ kind }: { kind: BusinessCatalogKind })
                   <Skeleton width={48} height={14} />
                 </XStack>
               ) : (
-                <YStack
+                <XStack
                   key={row}
                   p={8}
                   minH={76}
-                  gap={6}
+                  gap={12}
+                  items="center"
                   borderBottomWidth={1}
                   borderColor="borderColor"
                 >
-                  <XStack justify="space-between" items="center" gap={8}>
-                    <Skeleton width="55%" height={14} />
-                    <Skeleton width={52} height={14} />
-                  </XStack>
-                  <Skeleton width="80%" height={11} />
-                </YStack>
+                  <Skeleton width={56} height={56} rounded={14} />
+                  <YStack flex={1} minW={0} gap={6}>
+                    <XStack justify="space-between" items="center" gap={8}>
+                      <Skeleton width="55%" height={14} />
+                      <Skeleton width={52} height={14} />
+                    </XStack>
+                    <Skeleton width="80%" height={11} />
+                  </YStack>
+                </XStack>
               ),
             )}
           </YStack>

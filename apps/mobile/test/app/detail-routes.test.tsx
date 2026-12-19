@@ -3,6 +3,7 @@
 import BusinessProductsRoute from "@aqui-suena/mobile/app/business/[id]/products";
 import BusinessServicesRoute from "@aqui-suena/mobile/app/business/[id]/services";
 import ProductScreen from "@aqui-suena/mobile/app/product/[id]";
+import ServiceScreen from "@aqui-suena/mobile/app/service/[id]";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { useWindowDimensions } from "react-native";
@@ -40,11 +41,22 @@ vi.mock("@aqui-suena/ui", () => ({
         "products-product",
       ),
     ),
-  BusinessServicesScreen: ({ businessId }: { businessId?: string }) =>
-    React.createElement("div", {
-      "data-testid": "business-services",
-      "data-business": businessId,
-    }),
+  BusinessServicesScreen: ({
+    businessId,
+    onOpenService,
+  }: {
+    businessId?: string;
+    onOpenService?: (id: string) => void;
+  }) =>
+    React.createElement(
+      "div",
+      { "data-testid": "business-services", "data-business": businessId },
+      React.createElement(
+        "button",
+        { type: "button", onClick: () => onOpenService?.("s1") },
+        "services-service",
+      ),
+    ),
   ProductDetailScreen: ({
     productId,
     variant,
@@ -58,6 +70,20 @@ vi.mock("@aqui-suena/ui", () => ({
       "div",
       { "data-testid": "product-detail", "data-product": productId, "data-variant": variant },
       React.createElement("button", { type: "button", onClick: onBack }, "product-back"),
+    ),
+  ServiceDetailScreen: ({
+    serviceId,
+    variant,
+    onBack,
+  }: {
+    serviceId?: string;
+    variant?: string;
+    onBack?: () => void;
+  }) =>
+    React.createElement(
+      "div",
+      { "data-testid": "service-detail", "data-service": serviceId, "data-variant": variant },
+      React.createElement("button", { type: "button", onClick: onBack }, "service-back"),
     ),
 }));
 
@@ -128,12 +154,15 @@ describe("BusinessProductsRoute", () => {
 });
 
 describe("BusinessServicesRoute", () => {
-  it("renders the services list", () => {
+  it("renders the services list and opens a service", () => {
     navigation.params = { id: ["b1"] };
 
     render(<BusinessServicesRoute />);
 
     expect(screen.getByTestId("business-services").dataset.business).toBe("b1");
+
+    fireEvent.click(screen.getByText("services-service"));
+    expect(router.push).toHaveBeenCalledWith("/service/s1");
   });
 
   it("accepts a single id param", () => {
@@ -167,6 +196,57 @@ describe("BusinessServicesRoute", () => {
     render(<BusinessServicesRoute />);
 
     expect(router.replace).toHaveBeenCalledWith("/business/b3");
+  });
+});
+
+describe("ServiceScreen", () => {
+  it("renders the service detail and goes back", () => {
+    navigation.params = { id: ["s1"] };
+
+    render(<ServiceScreen />);
+
+    expect(screen.getByTestId("service-detail").dataset.service).toBe("s1");
+
+    fireEvent.click(screen.getByText("service-back"));
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it("accepts a single id param", () => {
+    navigation.params = { id: "s2" };
+
+    render(<ServiceScreen />);
+
+    expect(screen.getByTestId("service-detail").dataset.service).toBe("s2");
+  });
+
+  it("uses the web variant on tablets", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 1,
+      fontScale: 1,
+    });
+    navigation.params = { id: "s3" };
+
+    render(<ServiceScreen />);
+
+    expect(screen.getByTestId("service-detail").dataset.variant).toBe("web");
+  });
+
+  it("treats an empty id array as missing", () => {
+    navigation.params = { id: [] };
+
+    render(<ServiceScreen />);
+
+    expect(screen.getByTestId("service-detail").dataset.service).toBe("");
+  });
+
+  it("treats an absent id as missing", () => {
+    navigation.params = {};
+
+    render(<ServiceScreen />);
+
+    expect(screen.getByTestId("service-detail").dataset.service).toBe("");
   });
 });
 

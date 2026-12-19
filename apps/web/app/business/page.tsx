@@ -70,6 +70,7 @@ function BusinessPageContent() {
           variant={isWide ? "web" : "mobile"}
           onBack={() => router.back()}
           onOpenProduct={(productId) => router.push(`/product?id=${encodeURIComponent(productId)}`)}
+          onOpenService={(serviceId) => router.push(`/service?id=${encodeURIComponent(serviceId)}`)}
           onOpenProducts={() =>
             router.push(`/business/products?id=${encodeURIComponent(businessId)}`)
           }

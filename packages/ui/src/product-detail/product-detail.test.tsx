@@ -34,6 +34,7 @@ const DATA: ProductDetailData = {
       id: "photo-1",
       businessId: "biz-1",
       kind: "product",
+      workEntryId: null,
       productId: "prod-1",
       url: "https://img.example.com/photo.png",
     },

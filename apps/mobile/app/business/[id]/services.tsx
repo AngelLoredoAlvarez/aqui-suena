@@ -24,7 +24,10 @@ export default function BusinessServicesRoute() {
 
   return (
     <YStack flex={1} bg="bg" pb={insets.bottom}>
-      <BusinessServicesScreen businessId={businessId} />
+      <BusinessServicesScreen
+        businessId={businessId}
+        onOpenService={(serviceId) => router.push(`/service/${encodeURIComponent(serviceId)}`)}
+      />
     </YStack>
   );
 }

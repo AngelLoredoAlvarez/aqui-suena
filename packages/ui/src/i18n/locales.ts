@@ -140,12 +140,16 @@ export type Dictionary = {
   readonly businessNotFound: string;
   readonly productNotFound: string;
   readonly productLabel: string;
+  readonly serviceNotFound: string;
+  readonly serviceLabel: string;
   readonly productsCount: (count: number) => string;
   readonly productsFrom: (price: string) => string;
   readonly viewProducts: string;
   readonly viewProductsAvailable: (count: number) => string;
   readonly backToProducts: string;
   readonly productDisclaimer: string;
+  readonly backToServices: string;
+  readonly serviceDisclaimer: string;
   readonly orderWhatsApp: string;
   readonly askWhatsApp: string;
   readonly bookWhatsApp: string;
@@ -430,12 +434,16 @@ export const es: Dictionary = {
   businessNotFound: "No encontramos este negocio.",
   productNotFound: "No encontramos este producto.",
   productLabel: "Producto",
+  serviceNotFound: "No encontramos este servicio.",
+  serviceLabel: "Servicio",
   productsCount: (count) => `${count} ${count === 1 ? "producto" : "productos"}`,
   productsFrom: (price) => `desde ${price}`,
   viewProducts: "Ver productos",
   viewProductsAvailable: (count) => `Ver productos, ${count} disponibles`,
   backToProducts: "Volver a productos",
   productDisclaimer: "Información proporcionada por el negocio.",
+  backToServices: "Volver a servicios",
+  serviceDisclaimer: "Información proporcionada por el negocio.",
   orderWhatsApp: "Pedir por WhatsApp",
   askWhatsApp: "Preguntar por WhatsApp",
   bookWhatsApp: "Agendar por WhatsApp",
@@ -642,12 +650,16 @@ export const en: Dictionary = {
   businessNotFound: "We couldn't find this business.",
   productNotFound: "We couldn't find this product.",
   productLabel: "Product",
+  serviceNotFound: "We couldn't find this service.",
+  serviceLabel: "Service",
   productsCount: (count) => `${count} ${count === 1 ? "product" : "products"}`,
   productsFrom: (price) => `from ${price}`,
   viewProducts: "View products",
   viewProductsAvailable: (count) => `View products, ${count} available`,
   backToProducts: "Back to products",
   productDisclaimer: "Information provided by the business.",
+  backToServices: "Back to services",
+  serviceDisclaimer: "Information provided by the business.",
   orderWhatsApp: "Order on WhatsApp",
   askWhatsApp: "Ask on WhatsApp",
   bookWhatsApp: "Book on WhatsApp",

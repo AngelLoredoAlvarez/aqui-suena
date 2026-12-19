@@ -12,10 +12,10 @@
 > icon, assistant, a compact language pill, theme and menu controls grouped on the
 > right and the search icon immediately left of the assistant; the mobile landing
 > header groups the same controls on the right with search left of assistant,
-> while the landing keeps its own. The business products list
-> and the product detail use the shared header directly; their old title rows and
+> while the landing keeps its own. The business products and services lists
+> and the product and service details use the shared header directly; their old title rows and
 > header contact actions are removed. On web mobile and native phones the shared header is
-> shown on the business products list, the product detail, `/assistant`, `/search`
+> shown on the business products and services lists, the product and service details, `/assistant`, `/search`
 > and `/report`. The search screen drops its old back control and keeps only the
 > shared search field below the shared header, so compact phones do not duplicate
 > navigation controls; `/search` and `/report` render the persistent player dock
@@ -49,7 +49,9 @@
 > chat panel on the right, while phones keep the full-width assistant screen
 > with the search above the chat. On web the business detail renders its wide
 > two-column layout from 768 px and
-> the product detail its photo/info split from the same breakpoint. The web
+> the product detail its photo/info split from the same breakpoint; the service
+> detail reuses that split with its work photo, or a store-icon placeholder when
+> no work photo exists. The web
 > shell is verified at 390×844, 1024×768 and 1440×900; the Android tablet build
 > is verified headed on the Pixel Tablet emulator (landing, `/search`, assistant
 > sidebar layout, business and product detail), and the phone shares the same
@@ -249,8 +251,8 @@ the directory/carousel is used, and no station screen is introduced.
 - The first flyer is marked with `fetchpriority="high"`; the carousel no longer
   issues an explicit full-size prefetch for its neighbors.
 - The web shell imports shared UI modules through their package subpaths, so
-  route-specific panels (assistant, search, support chat, business and product
-  detail) stay out of the landing's first-load graph.
+  route-specific panels (assistant, search, support chat, business, product and
+  service detail) stay out of the landing's first-load graph.
 - The shell exposes one `<main>` landmark on every route. The language button
   keeps its visible `ES`/`EN` label and names it in the accessible label
   (`Idioma: ES. Cambiar idioma` / `Language: EN. Change language`).
