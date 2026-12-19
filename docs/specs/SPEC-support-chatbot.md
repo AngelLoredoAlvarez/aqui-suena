@@ -20,9 +20,10 @@ bounded business profile with its products, services, hours and contact data.
 Product questions that do not name a business receive bounded product-search
 evidence from the visible catalog, including category queries such as
 "postres", and a product-specific query limits the highlighted paid block to
-businesses that sell the same product or category. Directory and hours
-questions that name a weekday return that day's schedule instead of the
-current-open state.
+businesses with a structured catalog or product/work media match for the same
+product or category; a free-text OCR/caption mention in a flyer is not enough.
+Directory and hours questions that name a weekday return that day's schedule
+instead of the current-open state.
 The router and the web/mobile assistant UI are live for unauthenticated
 listeners. Native tablets render the wide layout with the sidebar search and
 business list plus the chat panel; phones keep the full-width screen under the
@@ -350,7 +351,9 @@ they are not filtered by current open state. Product links are business links
 only; the UI renders the business-list items as cards with the business details.
 A product search failure or zero matches returns the deterministic no-results
 sentence. The same product query still limits the plan-priority highlighted
-block to paid businesses that sell the queried product or category.
+block to paid businesses that sell the queried product or category through a
+structured catalog entry or product/work media label; mentions found only in
+raw OCR, caption or document text are excluded.
 
 ### Low-confidence suggestions (implemented)
 
