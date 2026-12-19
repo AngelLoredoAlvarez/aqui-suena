@@ -266,6 +266,16 @@ describe("renderProductReply", () => {
     expect(reply).toContain("Estos negocios venden hot cakes:");
   });
 
+  it("preserves connector prepositions in plural product labels", () => {
+    const reply = renderProductReply({
+      locale: "es",
+      evidence: { entries: [product()], totalBusinesses: 1 },
+      productQuery: productQuery("Que negocios venden agua de horchata"),
+    });
+
+    expect(reply).toContain("Estos negocios venden aguas de horchata:");
+  });
+
   it("pluralizes singular multiword product labels in the intro and no-results sentence", () => {
     const query = productQuery("Necesito un aire acondicionado");
 

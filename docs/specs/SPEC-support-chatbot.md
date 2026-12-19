@@ -237,19 +237,23 @@ as a term and label word when it is adjacent to a specific term inside a
 product phrase such as "comida corrida".
 
 Matching terms and visible labels are separate: `productQuery` keeps canonical
-stems in `terms` for matching and retains the folded surface words in
-`displayTerms`. Product and directory replies render a reply-only plural label:
-in Spanish each content term of a segment is pluralized unless the phrase is
-already plural or the token has no vowels or contains digits, so "Necesito un
-aire acondicionado" renders "Estos negocios venden aires acondicionados…" in
-result, no-results and product-filter-miss sentences, while "hoy quiero cenar
-hot cakes" keeps "Estos negocios venden hot cakes…" unchanged. Compound reply
-labels pluralize each segment and join them with the locale conjunction
-("comidas corridas y aguas frescas"); English replies keep the surface label.
-Query and suggestion labels continue to render the display label, so an English
-reply to a `hotcakes` query renders the complete word instead of a truncated
-canonical stem, and queries constructed without display terms keep the previous
-label fallback.
+stems in `terms` for matching, retains folded content tokens in `displayTerms`,
+and stores a visible `displayPhrase` per segment that preserves connector words
+between content tokens (`de`, `del`, `al`, articles) without turning them into
+matching terms. "Que negocios venden agua de horchata" therefore matches with
+`agua` and `horchata` while rendering "agua de horchata", and "quiero una torta
+de milanesa" renders "torta de milanesa". Product and directory replies render
+a reply-only plural label: in Spanish only tokens before the first complement
+marker (`de`, `del`, `con`, `sin`, …) are pluralized unless one is already
+plural or has no vowels or digits, so "Necesito un aire acondicionado" renders
+"Estos negocios venden aires acondicionados…", "agua de horchata" renders
+"aguas de horchata" and "hoy quiero cenar hot cakes" keeps "Estos negocios
+venden hot cakes…" unchanged. Compound reply labels pluralize each segment and
+join them with the locale conjunction ("comidas corridas y aguas frescas");
+English replies keep the surface phrase. Query and suggestion labels continue
+to render the display phrase, so an English reply to a `hotcakes` query renders
+the complete word instead of a truncated canonical stem, and queries
+constructed without display data keep the previous label fallback.
 
 Product categories are modeled separately from specific terms. "Postre" and
 "postres" map to a dessert category that matches any of pastel, tarta, flan,

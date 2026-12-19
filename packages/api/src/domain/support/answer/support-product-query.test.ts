@@ -156,6 +156,21 @@ describe("productQuery", () => {
     expect(single).toMatchObject({ terms: ["hamburguesa"], displayTerms: ["hamburguesas"] });
   });
 
+  it("keeps connector words in the visible phrase while matching content terms", () => {
+    const query = productQuery("Que negocios venden agua de horchata");
+
+    expect(query.terms).toEqual(["agua", "horchata"]);
+    expect(query.displayTerms).toEqual(["agua", "horchata"]);
+    expect(query.displayPhrase).toBe("agua de horchata");
+    expect(productQueryDisplayLabel(query, "es")).toBe("agua de horchata");
+    expect(productQueryPluralDisplayLabel(query, "es")).toBe("aguas de horchata");
+
+    const torta = productQuery("quiero una torta de milanesa");
+
+    expect(productQueryDisplayLabel(torta, "es")).toBe("torta de milanesa");
+    expect(productQueryPluralDisplayLabel(torta, "es")).toBe("tortas de milanesa");
+  });
+
   it("pluralizes Spanish reply labels without changing query labels", () => {
     const query = productQuery("Necesito un aire acondicionado");
 

@@ -31,6 +31,36 @@ const GENERIC_PRODUCT_TERMS = new Set([
 
 const SEGMENT_CONNECTORS = new Set(["con", "y", "e", "and", "with"]);
 
+const DISPLAY_CONNECTORS = new Set([
+  "a",
+  "al",
+  "an",
+  "and",
+  "de",
+  "del",
+  "el",
+  "en",
+  "for",
+  "from",
+  "in",
+  "la",
+  "las",
+  "los",
+  "of",
+  "or",
+  "para",
+  "por",
+  "sin",
+  "the",
+  "to",
+  "un",
+  "una",
+  "unas",
+  "unos",
+  "with",
+  "without",
+]);
+
 type IndexedToken = {
   readonly token: string;
   readonly index: number;
@@ -143,15 +173,55 @@ function indexedSegments(message: string): IndexedToken[][] {
   return segments;
 }
 
-function buildSegmentQuery(
+function buildDisplayPhrase(
   tokens: readonly string[],
+  keptEntries: readonly PendingTerm[],
+): string | undefined {
+  const first = keptEntries[0];
+  const last = keptEntries[keptEntries.length - 1];
+
+  if (first === undefined || last === undefined) {
+    return undefined;
+  }
+
+  const keptByPosition = new Map(
+    keptEntries.map((entry) => [entry.position, entry.token] as const),
+  );
+  const parts: string[] = [];
+
+  for (let position = first.position; position <= last.position; position += 1) {
+    const kept = keptByPosition.get(position);
+
+    if (kept !== undefined) {
+      parts.push(kept);
+      continue;
+    }
+
+    const token = tokens[position] ?? "";
+
+    if (DISPLAY_CONNECTORS.has(token)) {
+      parts.push(token);
+    }
+  }
+
+  return parts.length > 0 ? parts.join(" ") : undefined;
+}
+
+function buildSegmentQuery(
+  segmentTokens: readonly IndexedToken[],
+  allowed: ReadonlySet<number> | null,
   groups: readonly SupportProductCategoryGroup[],
   maxTerms: number,
 ): ProductQuerySegment | null {
   const categories: ProductQueryCategory[] = [];
   const pending: PendingTerm[] = [];
+  const tokens = segmentTokens.map((entry) => entry.token);
 
-  for (const [position, token] of tokens.entries()) {
+  for (const [position, indexed] of segmentTokens.entries()) {
+    if (allowed !== null && !allowed.has(indexed.index)) continue;
+
+    const token = indexed.token;
+
     if (/^\d+$/u.test(token)) continue;
 
     const category = categoryForToken(token, groups);
@@ -192,17 +262,32 @@ function buildSegmentQuery(
 
   const displayTerms: string[] = [];
 
+  const keptEntries: PendingTerm[] = [];
+
   for (const entry of entries) {
     if (terms.length >= maxTerms) break;
 
+    const before = terms.length;
+
     appendTerm(terms, displayTerms, entry.term, entry.token);
+
+    if (terms.length > before) {
+      keptEntries.push(entry);
+    }
   }
 
   if (terms.length === 0 && categories.length === 0) {
     return null;
   }
 
-  return { terms, categories, displayTerms };
+  const displayPhrase = buildDisplayPhrase(tokens, keptEntries);
+
+  return {
+    terms,
+    categories,
+    displayTerms,
+    ...(displayPhrase === undefined ? {} : { displayPhrase }),
+  };
 }
 
 export function parseProductQuery(
@@ -217,13 +302,9 @@ export function parseProductQuery(
   for (const segmentTokens of indexedSegments(message)) {
     if (remaining <= 0) break;
 
-    const tokens = segmentTokens
-      .filter((entry) => allowed === null || allowed.has(entry.index))
-      .map((entry) => entry.token);
+    if (segmentTokens.length === 0) continue;
 
-    if (tokens.length === 0) continue;
-
-    const segment = buildSegmentQuery(tokens, groups, remaining);
+    const segment = buildSegmentQuery(segmentTokens, allowed, groups, remaining);
 
     if (segment === null) continue;
 
@@ -234,6 +315,7 @@ export function parseProductQuery(
   const terms: string[] = [];
   const displayTerms: string[] = [];
   const categories: ProductQueryCategory[] = [];
+  const singleSegment = parsedSegments.length === 1 ? parsedSegments[0] : undefined;
 
   for (const segment of parsedSegments) {
     for (const category of segment.categories) {
@@ -249,6 +331,9 @@ export function parseProductQuery(
     terms,
     categories,
     displayTerms,
+    ...(singleSegment?.displayPhrase === undefined
+      ? {}
+      : { displayPhrase: singleSegment.displayPhrase }),
     ...(parsedSegments.length > 1 ? { segments: parsedSegments } : {}),
   };
 }
