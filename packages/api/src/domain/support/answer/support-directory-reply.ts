@@ -2,7 +2,7 @@ import {
   type BusinessDetailsMode,
   businessDetails,
   formatSupportPrice,
-  productQueryDisplayLabel,
+  productQueryPluralDisplayLabel,
   SUPPORT_PRODUCT_LABELS,
 } from "@aqui-suena/api/domain/support/answer/support-business-format";
 import { supportDirectoryClassificationLabel } from "@aqui-suena/api/domain/support/answer/support-directory-classification";
@@ -75,7 +75,7 @@ function intro(
       : supportDirectoryClassificationLabel(evidence.classification, locale);
 
   if (evidence.productFilterMiss === true) {
-    const label = productQueryDisplayLabel(productQuery, locale);
+    const label = productQueryPluralDisplayLabel(productQuery, locale);
 
     let miss: string;
 
@@ -126,7 +126,7 @@ function intro(
     return `${miss} ${alternatives}`;
   }
 
-  const productLabel = productQueryDisplayLabel(productQuery, locale);
+  const productLabel = productQueryPluralDisplayLabel(productQuery, locale);
 
   if (productLabel !== null) {
     if (day !== undefined) {
@@ -227,7 +227,7 @@ export function noOpenProductReply(
   locale: SupportLocale,
   productQuery: ProductQuery | null | undefined,
 ): string {
-  const label = productQueryDisplayLabel(productQuery, locale);
+  const label = productQueryPluralDisplayLabel(productQuery, locale);
 
   if (label === null) {
     return locale === "es"
@@ -245,7 +245,7 @@ export function noProductReply(
   productQuery: ProductQuery | null | undefined,
   day: number | undefined,
 ): string {
-  const label = productQueryDisplayLabel(productQuery, locale);
+  const label = productQueryPluralDisplayLabel(productQuery, locale);
 
   if (label === null) {
     if (day === undefined) {

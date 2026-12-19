@@ -3725,7 +3725,7 @@ describe("AnswerSupportQuestion typo tolerance", () => {
 
     expect(result.fallback).toBe(false);
     expect(result.reply).toContain(
-      "Estos negocios venden comida corrida y agua fresca y tienen horario el viernes:",
+      "Estos negocios venden comidas corridas y aguas frescas y tienen horario el viernes:",
     );
     expect(result.reply).toContain("Comida Casera Riquísima");
     expect(result.reply).not.toContain("aguafresca");

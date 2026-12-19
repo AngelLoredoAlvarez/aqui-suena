@@ -266,6 +266,26 @@ describe("renderProductReply", () => {
     expect(reply).toContain("Estos negocios venden hot cakes:");
   });
 
+  it("pluralizes singular multiword product labels in the intro and no-results sentence", () => {
+    const query = productQuery("Necesito un aire acondicionado");
+
+    const reply = renderProductReply({
+      locale: "es",
+      evidence: { entries: [product()], totalBusinesses: 1 },
+      productQuery: query,
+    });
+
+    expect(reply).toContain("Estos negocios venden aires acondicionados:");
+
+    const noResults = renderProductReply({
+      locale: "es",
+      evidence: { entries: [], totalBusinesses: 0 },
+      productQuery: query,
+    });
+
+    expect(noResults).toBe("No encontré negocios que vendan aires acondicionados.");
+  });
+
   it("renders a no-results sentence", () => {
     const reply = renderProductReply({
       locale: "es",

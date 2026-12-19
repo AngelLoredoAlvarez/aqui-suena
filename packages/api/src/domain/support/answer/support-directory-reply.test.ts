@@ -106,6 +106,29 @@ describe("renderDirectoryReply", () => {
     expect(english).toContain("These businesses sell tacos, are open now in Rioverde:");
   });
 
+  it("pluralizes singular multiword product labels in product replies", () => {
+    const query = productQuery("Necesito un aire acondicionado");
+
+    const intro = renderDirectoryReply({
+      locale: "es",
+      evidence: { entries: [entry()], totalOpen: 1 },
+      productQuery: query,
+    });
+
+    expect(intro).toContain("Estos negocios venden aires acondicionados, están abiertos ahora:");
+
+    const miss = renderDirectoryReply({
+      locale: "es",
+      evidence: { entries: [entry()], totalOpen: 1, productFilterMiss: true },
+      productQuery: query,
+    });
+
+    expect(miss).toContain('No encontré negocios que vendan "aires acondicionados".');
+    expect(noOpenProductReply("es", query)).toBe(
+      "No encontré negocios abiertos ahora que vendan aires acondicionados.",
+    );
+  });
+
   it("does not claim open now for product listings", () => {
     const reply = renderDirectoryReply({
       locale: "es",
