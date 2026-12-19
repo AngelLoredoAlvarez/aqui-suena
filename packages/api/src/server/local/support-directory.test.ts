@@ -104,7 +104,7 @@ afterEach(() => {
 });
 
 describe("support directory over local SQLite", () => {
-  it("answers open businesses from 13 directory rows with empty media insights", async () => {
+  it("answers open product businesses from 13 directory rows with empty media insights", async () => {
     const db = database();
 
     seedDirectory(db);
@@ -117,22 +117,40 @@ describe("support directory over local SQLite", () => {
       directory: new D1BusinessDirectoryReader(createNodeSqliteD1(db)),
       now: () => NOW,
     });
+    const productCatalog = {
+      async searchVisible() {
+        return OPEN_BUSINESSES.map(([id, name, category], index) => ({
+          accountId: "acc-1",
+          businessId: id,
+          businessName: name,
+          businessCategory: category,
+          businessAddress: "Calle Reforma 10",
+          businessPhone: "+525512345678",
+          productId: `prod-${index}`,
+          productName: "Taco",
+          productDescription: null,
+          productPrice: 2500,
+        }));
+      },
+    };
+
     const useCase = new AnswerSupportQuestion({
       plans: { retrieve: async () => [] },
       media: { retrieve: async () => [] },
       directory,
+      productCatalog,
       answer,
       flags: { isEnabled: async () => true },
     });
 
     const result = await useCase.execute({
-      message: "que negocios estan abiertos ahora",
+      message: "que tacos estan abiertos ahora",
       locale: "es",
     });
 
     expect(mediaInsights.total).toBe(0);
     expect(result.fallback).toBe(false);
-    expect(result.reply).toContain("Estos negocios están abiertos ahora:");
+    expect(result.reply).toContain("Estos negocios venden tacos, están abiertos ahora:");
     expect(result.reply).toContain("Tacos El Profe");
     expect(answer.calls).toHaveLength(0);
     expect(result.links).toHaveLength(OPEN_BUSINESSES.length);

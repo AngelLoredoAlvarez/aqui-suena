@@ -37,6 +37,10 @@ export const SUPPORT_FALLBACKS = {
     es: "Ninguno de los negocios que venden ese producto tiene horario ese día.",
     en: "None of the businesses selling that product has hours that day.",
   },
+  directoryClarification: {
+    es: "¿Negocios de qué tipo? Dime qué buscas: comida, plomería, ferretería o algo a domicilio.",
+    en: "What kind of business? Tell me what you're looking for: food, plumbing, hardware, or delivery.",
+  },
   outOfScope: {
     es: "Solo puedo ayudarte con negocios, productos, servicios, horarios, direcciones, planes y soporte de la app. ¿Qué negocio o producto buscas?",
     en: "I can only help with businesses, products, services, hours, addresses, plans, and app support. What business or product are you looking for?",

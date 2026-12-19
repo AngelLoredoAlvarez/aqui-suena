@@ -525,8 +525,25 @@ Open-now intent also includes Spanish dining wording (`desayunar`,
 `desayuno`, `almorzar`, `almuerzo`, `comer`, `cenar`, `cena`). A phrase such as
 "quiero cenar tacos" therefore selects the open-now directory path: the dining
 words are removed from the product query, the visible-product search filters to
-businesses that sell tacos, and the renderer lists only those open now. Without
-a product term, the same wording lists every open business.
+businesses that sell tacos, and the renderer lists only those open now.
+
+Generic directory questions without a concrete subject (no product, category or
+classification, and no named-business profile) return a deterministic
+clarification question instead of listing every business. This applies to
+open-now, day-specific, delivery, dining and search-verb phrasing, for example
+"Busca negocios abiertos ahora", "¿qué negocios están abiertos ahora?", "¿qué
+negocios abren los domingos?", "Busca negocios a domicilio" and "algo para
+cenar": the reply is "¿Negocios de qué tipo? Dime qué buscas: comida,
+plomería, ferretería o algo a domicilio." (English equivalent for `en`), with
+`fallback: false`, no links, and before product-catalog, directory, semantic
+catalog, media or model retrieval, which also avoids spending AI/embedding
+neurons on underspecified questions. Generic listing wording such as "lista de
+negocios", "directorio de negocios", "¿qué negocios existen?" or "¿qué negocios
+hay?" follows the same clarification rule; listings with a concrete product or
+classification filter (for example "dame la lista de negocios que vendan tacos"
+or "dame la lista de plomeros") still return the filtered directory, and
+concrete product, category, classification and profile questions keep their
+existing filters.
 
 Delivery wording (`a domicilio`, `delivery`, English `deliver` forms) marks a
 delivery filter on the directory intent. `BuildDirectoryEvidence` keeps only
@@ -544,10 +561,12 @@ Search/request verb conjugations (`busca`, `buscá`, `busco`, `busquen`,
 `encuentra`, `necesita`, `quiere`, `requiere`, `solicita`) and common framing
 verbs (`hagan`, `hacer`, `etc.`) are also stopwords, so malformed delivery
 questions such as "Busca negocios a domicilio" or "Busca negocios que hagan
-envíos a domicilio" route directly to the delivery directory with no product
-filter instead of treating `busca` as a product and returning a
-product-not-found reply; "Busca una bicicleta" still detects the product intent
-and searches for `bicicleta`.
+envíos a domicilio" never treat `busca` as a product; because those questions
+are generic delivery directory requests without a concrete subject, they return
+the clarification question above. "Busca negocios que vendan hamburguesas a
+domicilio" still keeps the `hamburguesa` product filter with delivery, and
+"Busca una bicicleta" still detects the product intent and searches for
+`bicicleta`.
 
 City and municipality filtering extracts a location phrase such as
 `en rioverde`, `de rioverde`, `de rio verde`, `en el municipio de rioverde`,

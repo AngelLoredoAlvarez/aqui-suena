@@ -274,7 +274,7 @@ describe("AnswerSupportQuestion semantic catalog", () => {
     expect(result.reply).toContain("Tacos El Profe");
   });
 
-  it("uses semantic business candidates to filter a dining directory question", async () => {
+  it("asks for clarification on a generic dining question before semantic retrieval", async () => {
     const directory = new FakeDirectory();
     directory.evidence = { entries: [directoryEntry()], totalOpen: 1 };
 
@@ -291,16 +291,14 @@ describe("AnswerSupportQuestion semantic catalog", () => {
 
     const result = await useCase.execute({ message: "algo para cenar", locale: "es" });
 
-    expect(catalog.queries).toEqual([{ text: "algo para cenar" }]);
-    expect(directory.calls[0]).toMatchObject({
-      businessIds: new Set(["biz-tacos"]),
-    });
+    expect(catalog.queries).toEqual([]);
+    expect(directory.calls).toEqual([]);
     expect(answer.calls).toHaveLength(0);
     expect(result.fallback).toBe(false);
-    expect(result.reply).toContain("Tacos El Profe");
+    expect(result.reply).toContain("¿Negocios de qué tipo?");
   });
 
-  it("does not filter a generic open-business question with semantic candidates", async () => {
+  it("asks for clarification on a generic open-business question before semantic retrieval", async () => {
     const directory = new FakeDirectory();
     directory.evidence = { entries: [directoryEntry()], totalOpen: 1 };
 
@@ -311,10 +309,11 @@ describe("AnswerSupportQuestion semantic catalog", () => {
 
     const { useCase } = fixture({ directory, catalog });
 
-    await useCase.execute({ message: "¿qué negocios abren ahora?", locale: "es" });
+    const result = await useCase.execute({ message: "¿qué negocios abren ahora?", locale: "es" });
 
     expect(catalog.queries).toEqual([]);
-    expect(directory.calls[0]).toEqual({});
+    expect(directory.calls).toEqual([]);
+    expect(result.reply).toContain("¿Negocios de qué tipo?");
   });
 
   it("does not run the semantic product fallback for a directory classification typo", async () => {
