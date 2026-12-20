@@ -84,9 +84,15 @@ function findExactClassification(normalized: string): SupportDirectoryClassifica
   return null;
 }
 
+const SEARCH_VERB_PATTERN =
+  "busca|busco|buscas|buscamos|buscan|buscando|buscar|busque|busquen|busquemos|buscame|encuentra|encuentrame|encuentras|encuentran|encuentre|encuentren|dame|muestrame|muestra|find|search|show|list";
+
+const TRAILING_DIRECTORY_QUALIFIER_PATTERN =
+  "abiert[oa]s?|abren|ahora|a domicilio|delivery|open now|open";
+
 const CATEGORY_CLASSIFICATIONS: readonly {
   readonly classification: SupportDirectoryClassification;
-  readonly pattern: RegExp;
+  readonly terms: readonly string[];
 }[] = [
   {
     classification: {
@@ -95,7 +101,7 @@ const CATEGORY_CLASSIFICATIONS: readonly {
       labelEs: "negocios de comida",
       labelEn: "food businesses",
     },
-    pattern: /\b(?:negocios?|comercios?)\s+de\s+comida\b/u,
+    terms: ["comida", "comidas", "food"],
   },
   {
     classification: {
@@ -104,13 +110,107 @@ const CATEGORY_CLASSIFICATIONS: readonly {
       labelEs: "negocios de ferretería",
       labelEn: "hardware stores",
     },
-    pattern: /\b(?:negocios?|comercios?)\s+de\s+ferreteria\b/u,
+    terms: ["ferreteria", "ferreterias", "hardware"],
+  },
+  {
+    classification: {
+      category: "auto-parts",
+      subcategory: null,
+      labelEs: "negocios de autopartes",
+      labelEn: "auto parts stores",
+    },
+    terms: ["autopartes", "autoparte", "refacciones", "auto parts", "auto part"],
+  },
+  {
+    classification: {
+      category: "computing",
+      subcategory: null,
+      labelEs: "negocios de cómputo",
+      labelEn: "computing businesses",
+    },
+    terms: ["computo", "computos", "computacion", "computing"],
+  },
+  {
+    classification: {
+      category: "beauty",
+      subcategory: null,
+      labelEs: "negocios de belleza",
+      labelEn: "beauty businesses",
+    },
+    terms: ["belleza", "beauty"],
+  },
+  {
+    classification: {
+      category: "health",
+      subcategory: null,
+      labelEs: "negocios de salud",
+      labelEn: "health businesses",
+    },
+    terms: ["salud", "health"],
+  },
+  {
+    classification: {
+      category: "trades",
+      subcategory: null,
+      labelEs: "negocios de oficios",
+      labelEn: "trade businesses",
+    },
+    terms: ["oficios", "oficio", "trade services", "trades", "trade"],
+  },
+  {
+    classification: {
+      category: "professional",
+      subcategory: null,
+      labelEs: "negocios de asesorías",
+      labelEn: "professional service businesses",
+    },
+    terms: [
+      "asesorias",
+      "asesoria",
+      "servicios profesionales",
+      "professional services",
+      "professional",
+    ],
   },
 ];
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+}
+
+function categoryTermPattern(terms: readonly string[]): string {
+  return [...terms]
+    .sort((left, right) => right.length - left.length)
+    .map(escapeRegExp)
+    .join("|");
+}
+
+const CATEGORY_CLASSIFICATION_PATTERNS = CATEGORY_CLASSIFICATIONS.map((entry) => {
+  const terms = categoryTermPattern(entry.terms);
+
+  return {
+    classification: entry.classification,
+    patterns: [
+      new RegExp(`\\b(?:negocios?|comercios?)\\s+de\\s+(?:${terms})\\b`, "u"),
+      new RegExp(
+        `^(?:${SEARCH_VERB_PATTERN})\\s+(?:${terms})(?:\\s+(?:${TRAILING_DIRECTORY_QUALIFIER_PATTERN}))*\\s*$`,
+        "u",
+      ),
+      new RegExp(
+        `^(?:que|cuales|quienes)\\s+(?:${terms})(?:\\s+y\\s+(?:servicios|productos))?\\s+(?:hay|existen|estan(?:\\s+registrados?)?)\\s*$`,
+        "u",
+      ),
+      new RegExp(
+        `^(?:what|which)\\s+(?:${terms})(?:\\s+(?:businesses|stores|services|shops|places))?\\s+(?:are there|exist|is there)\\s*$`,
+        "u",
+      ),
+    ],
+  };
+});
+
 function findCategoryClassification(normalized: string): SupportDirectoryClassification | null {
-  for (const entry of CATEGORY_CLASSIFICATIONS) {
-    if (entry.pattern.test(normalized)) {
+  for (const entry of CATEGORY_CLASSIFICATION_PATTERNS) {
+    if (entry.patterns.some((pattern) => pattern.test(normalized))) {
       return { ...entry.classification };
     }
   }

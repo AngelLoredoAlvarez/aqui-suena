@@ -278,7 +278,15 @@ gate and retrieval. Short answers to the deterministic directory clarification
 (`de comida`, `plomería`, `ferretería`, `a domicilio`, `de tacos`, and similar)
 also combine with the previous user turn from the stored assistant message and
 resolve through the deterministic directory path, which orders paid businesses
-first and renders every business as a clickable card.
+first and renders every business as a clickable card. Assistant category chips
+ask natural questions (`¿Qué negocios de comida hay?` and localized category
+equivalents); those category overview questions return a single deterministic
+guide paragraph that lists up to three real visible product or service names
+registered for the category (with `y más` / `and more` only when more exist) and
+invites more detail, instead of a business list or cards; categories without
+registered offering names use a generic sentence without invented examples. The
+`Todos` chip is removed. `Busca negocios` / `Find businesses` return the
+directory clarification.
 
 The `supportConversations` flag (Flagship, with
 `SUPPORT_CONVERSATIONS_ENABLED` as the fallback) gates persistence and is off by

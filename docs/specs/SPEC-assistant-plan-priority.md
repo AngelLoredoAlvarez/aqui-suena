@@ -109,6 +109,18 @@ no-results message instead of listing unrelated open businesses. The product
 display label keeps the natural plural ("hotcakes") instead of the canonical
 match stem.
 
+Implementation note (2026-12-19, category chip prompts): category chip
+questions such as `¿Qué negocios de comida hay?` and their localized category
+equivalents resolve as category-level directory classifications but return a
+single deterministic guide paragraph with no links or cards, inviting the user
+to specify what they need. The paragraph lists up to three real visible
+product or service names registered for that category and only appends `y más`
+when more exist; categories without registered offering names use a generic
+category sentence without inventing examples. The `Todos` chip is removed, and
+generic `Busca negocios` / `Find businesses` requests return the directory
+clarification. Specific list requests still use the deterministic directory
+renderer with paid-first ordering and clickable cards for every listed business.
+
 Implementation note (2026-12-19, directory clarification follow-ups): when a
 short answer to the deterministic directory clarification (for example `de
 comida` after `¿qué negocios están abiertos ahora?`) is resolved from persisted

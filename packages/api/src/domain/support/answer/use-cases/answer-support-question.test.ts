@@ -1,3 +1,4 @@
+import type { BusinessCategory } from "@aqui-suena/api/domain/directory/contracts/categories";
 import type { AccountPlanResolver } from "@aqui-suena/api/domain/plans/account-plan";
 import { ENTITLEMENTS } from "@aqui-suena/api/domain/plans/entitlements";
 import type { Plan } from "@aqui-suena/api/domain/plans/plans";
@@ -253,7 +254,12 @@ class FakeMetrics {
 class FakeProductCatalog {
   readonly calls: ProductQuery[] = [];
   readonly limits: (number | undefined)[] = [];
+  readonly categoryOfferingCalls: {
+    category: BusinessCategory;
+    limit: number | undefined;
+  }[] = [];
   results: VisibleProduct[] = [];
+  categoryOfferings: readonly string[] = [];
   error: Error | null = null;
 
   async searchVisible(query: ProductQuery, limit?: number): Promise<VisibleProduct[]> {
@@ -265,6 +271,19 @@ class FakeProductCatalog {
     }
 
     return this.results;
+  }
+
+  async listVisibleCategoryOfferings(
+    category: BusinessCategory,
+    limit?: number,
+  ): Promise<readonly string[]> {
+    this.categoryOfferingCalls.push({ category, limit });
+
+    if (this.error !== null) {
+      throw this.error;
+    }
+
+    return this.categoryOfferings;
   }
 }
 
@@ -2309,10 +2328,12 @@ describe("AnswerSupportQuestion", () => {
 
   it.each([
     ["Busca negocios abiertos ahora", "es"],
+    ["Busca negocios", "es"],
     ["¿qué negocios están abiertos ahora?", "es"],
     ["¿qué negocios existen?", "es"],
     ["lista de negocios", "es"],
     ["Find businesses open now", "en"],
+    ["Find businesses", "en"],
     ["list of businesses", "en"],
   ] as const)(
     "asks for clarification for the ambiguous directory request %s",
@@ -3326,6 +3347,301 @@ describe("AnswerSupportQuestion conversation context", () => {
 
     expect(scopeCalls).toEqual(["que tacos abren los domingos"]);
     expect(mediaQueries).toEqual(["que tacos abren los domingos"]);
+  });
+
+  it.each([
+    ["¿Qué negocios de comida hay?", "es", "food", null, "negocios de comida", "food businesses"],
+    [
+      "¿Qué negocios de ferretería hay?",
+      "es",
+      "hardware",
+      null,
+      "negocios de ferretería",
+      "hardware stores",
+    ],
+    [
+      "¿Qué negocios de autopartes hay?",
+      "es",
+      "auto-parts",
+      null,
+      "negocios de autopartes",
+      "auto parts stores",
+    ],
+    [
+      "¿Qué negocios de cómputo hay?",
+      "es",
+      "computing",
+      null,
+      "negocios de cómputo",
+      "computing businesses",
+    ],
+    ["¿Qué dentistas hay?", "es", "health", "dentist", "dentistas", "dentists"],
+    [
+      "¿Qué negocios de belleza hay?",
+      "es",
+      "beauty",
+      null,
+      "negocios de belleza",
+      "beauty businesses",
+    ],
+    ["¿Qué negocios de salud hay?", "es", "health", null, "negocios de salud", "health businesses"],
+    [
+      "¿Qué oficios y servicios hay?",
+      "es",
+      "trades",
+      null,
+      "negocios de oficios",
+      "trade businesses",
+    ],
+    [
+      "¿Qué servicios profesionales hay?",
+      "es",
+      "professional",
+      null,
+      "negocios de asesorías",
+      "professional service businesses",
+    ],
+    [
+      "What food businesses are there?",
+      "en",
+      "food",
+      null,
+      "negocios de comida",
+      "food businesses",
+    ],
+    [
+      "What hardware stores are there?",
+      "en",
+      "hardware",
+      null,
+      "negocios de ferretería",
+      "hardware stores",
+    ],
+    [
+      "What auto parts stores are there?",
+      "en",
+      "auto-parts",
+      null,
+      "negocios de autopartes",
+      "auto parts stores",
+    ],
+    [
+      "What computing businesses are there?",
+      "en",
+      "computing",
+      null,
+      "negocios de cómputo",
+      "computing businesses",
+    ],
+    ["What dentists are there?", "en", "health", "dentist", "dentistas", "dentists"],
+    [
+      "What beauty businesses are there?",
+      "en",
+      "beauty",
+      null,
+      "negocios de belleza",
+      "beauty businesses",
+    ],
+    [
+      "What health businesses are there?",
+      "en",
+      "health",
+      null,
+      "negocios de salud",
+      "health businesses",
+    ],
+    [
+      "What trade services are there?",
+      "en",
+      "trades",
+      null,
+      "negocios de oficios",
+      "trade businesses",
+    ],
+    [
+      "What professional services are there?",
+      "en",
+      "professional",
+      null,
+      "negocios de asesorías",
+      "professional service businesses",
+    ],
+  ] as const)(
+    "answers the category chip question %s with a simple guide response",
+    async (message, locale, category, subcategory, labelEs, labelEn) => {
+      const directory = new FakeDirectory();
+
+      directory.evidence = {
+        entries: [directoryEntry()],
+        totalOpen: 1,
+        listing: true,
+        classification: { category, subcategory, labelEs, labelEn },
+      };
+
+      const { useCase, answer } = fixture({ directory, withMedia: false });
+
+      const result = await useCase.execute({ message, locale });
+
+      expect(answer.calls).toHaveLength(0);
+      expect(directory.calls[0]).toMatchObject({
+        listing: true,
+        classification: { category, subcategory, labelEs, labelEn },
+      });
+      expect(result.fallback).toBe(false);
+      expect(result.reply).toContain(locale === "es" ? "Actualmente hay" : "There are currently");
+      expect(result.reply).toContain(
+        locale === "es" ? "información más específica" : "more specific information",
+      );
+      expect(result.reply).not.toContain("‣");
+      expect(result.links).toEqual([]);
+    },
+  );
+
+  it("answers the food category chip question with real registered offerings", async () => {
+    const directory = new FakeDirectory();
+    const productCatalog = new FakeProductCatalog();
+
+    directory.evidence = {
+      entries: [directoryEntry()],
+      totalOpen: 1,
+      listing: true,
+      classification: {
+        category: "food",
+        subcategory: null,
+        labelEs: "negocios de comida",
+        labelEn: "food businesses",
+      },
+    };
+    productCatalog.categoryOfferings = [
+      "Hamburguesas",
+      "Tacos dorados",
+      "Pastel de chocolate",
+      "Flan napolitano",
+    ];
+
+    const { useCase, answer } = fixture({ directory, productCatalog, withMedia: false });
+
+    const result = await useCase.execute({ message: "¿Qué negocios de comida hay?", locale: "es" });
+
+    expect(answer.calls).toHaveLength(0);
+    expect(productCatalog.categoryOfferingCalls).toEqual([{ category: "food", limit: 4 }]);
+    expect(result.reply).toBe(
+      "Actualmente hay registrados negocios que venden hamburguesas, tacos dorados, pastel de chocolate y más. Si me dices qué se te antoja, puedo darte información más específica.",
+    );
+    expect(result.reply).not.toContain("flan napolitano");
+    expect(result.links).toEqual([]);
+  });
+
+  it("does not mention unregistered food offerings when the catalog has no examples", async () => {
+    const directory = new FakeDirectory();
+
+    directory.evidence = {
+      entries: [directoryEntry()],
+      totalOpen: 1,
+      listing: true,
+      classification: {
+        category: "food",
+        subcategory: null,
+        labelEs: "negocios de comida",
+        labelEn: "food businesses",
+      },
+    };
+
+    const { useCase, answer } = fixture({ directory, withMedia: false });
+
+    const result = await useCase.execute({ message: "¿Qué negocios de comida hay?", locale: "es" });
+
+    expect(answer.calls).toHaveLength(0);
+    expect(result.reply).toBe(
+      "Actualmente hay negocios de comida registrados. Si me dices qué se te antoja, puedo darte información más específica.",
+    );
+    expect(result.reply).not.toContain("hamburguesas");
+    expect(result.reply).not.toContain("postres");
+    expect(result.links).toEqual([]);
+  });
+
+  it("renders the Busca comida chip prompt with paid businesses first as cards", async () => {
+    const communityMatch = match("med-community", "biz-community", "community", 0.95);
+    const paidMatch = match("med-paid", "biz-paid", "commerce", 0.8);
+    const answer = new FakeAnswer();
+    const directory = new FakeDirectory();
+
+    directory.evidence = {
+      entries: [
+        directoryEntry({
+          businessId: "biz-community",
+          businessName: "Comida Casera Riquísima",
+        }),
+        directoryEntry({
+          businessId: "biz-paid",
+          businessName: "Comida Casera con Sabor a Perú",
+        }),
+      ],
+      totalOpen: 2,
+      listing: true,
+      classification: {
+        category: "food",
+        subcategory: null,
+        labelEs: "negocios de comida",
+        labelEn: "food businesses",
+      },
+    };
+
+    const useCase = new AnswerSupportQuestion({
+      plans: { retrieve: async () => plans },
+      media: { retrieve: async () => [communityMatch, paidMatch] },
+      evidence: new FakeEvidence(
+        new Map([
+          [
+            "med-community",
+            entry("med-community", "biz-community", "community", {
+              businessName: "Comida Casera Riquísima",
+              document: "Comida Casera Riquísima | comida",
+            }),
+          ],
+          [
+            "med-paid",
+            entry("med-paid", "biz-paid", "commerce", {
+              businessName: "Comida Casera con Sabor a Perú",
+              document: "Comida Casera con Sabor a Perú | comida",
+            }),
+          ],
+        ]),
+      ),
+      directory,
+      answer,
+      flags: { isEnabled: async () => true },
+    });
+
+    const result = await useCase.execute({ message: "Busca comida", locale: "es" });
+
+    expect(answer.calls).toHaveLength(0);
+    expect(directory.calls[0]).toMatchObject({
+      listing: true,
+      classification: { category: "food", subcategory: null },
+    });
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Directorio de negocios de comida:");
+    expect(result.reply).toContain("‣ Comida Casera con Sabor a Perú");
+    expect(result.reply).toContain("‣ Comida Casera Riquísima");
+    expect(result.reply.indexOf("Comida Casera con Sabor a Perú")).toBeLessThan(
+      result.reply.indexOf("Comida Casera Riquísima"),
+    );
+    expect(result.reply).not.toContain("Otras opciones destacadas");
+    expect(result.links).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: "business",
+          businessId: "biz-paid",
+          channel: "organic",
+        }),
+        expect.objectContaining({
+          kind: "business",
+          businessId: "biz-community",
+          channel: "organic",
+        }),
+      ]),
+    );
   });
 
   it("answers a category answer to the directory clarification with paid businesses first as cards", async () => {

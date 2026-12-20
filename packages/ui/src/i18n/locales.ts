@@ -126,8 +126,7 @@ export type Dictionary = {
   readonly assistantThinking: string;
   readonly assistantError: string;
   readonly assistantClose: string;
-  readonly assistantPromptAll: string;
-  readonly assistantPromptCategory: (label: string) => string;
+  readonly assistantPromptCategory: (category: string) => string;
   readonly assistantPromptOpenNow: string;
   readonly assistantPromptDelivery: string;
   readonly assistantSuggestionsLabel: string;
@@ -420,10 +419,23 @@ export const es: Dictionary = {
   assistantThinking: "Pensando…",
   assistantError: "No se pudo conectar con el asistente. Intenta de nuevo.",
   assistantClose: "Cerrar asistente",
-  assistantPromptAll: "Busca negocios",
-  assistantPromptCategory: (label) => `Busca ${label.toLocaleLowerCase("es-MX")}`,
-  assistantPromptOpenNow: "Busca negocios abiertos ahora",
-  assistantPromptDelivery: "Busca negocios a domicilio",
+  assistantPromptCategory: (category) => {
+    const prompts: Readonly<Record<string, string>> = {
+      food: "¿Qué negocios de comida hay?",
+      hardware: "¿Qué negocios de ferretería hay?",
+      "auto-parts": "¿Qué negocios de autopartes hay?",
+      computing: "¿Qué negocios de cómputo hay?",
+      dentist: "¿Qué dentistas hay?",
+      beauty: "¿Qué negocios de belleza hay?",
+      health: "¿Qué negocios de salud hay?",
+      trades: "¿Qué oficios y servicios hay?",
+      professional: "¿Qué servicios profesionales hay?",
+    };
+
+    return prompts[category] ?? `¿Qué ${category} hay?`;
+  },
+  assistantPromptOpenNow: "¿Qué negocios están abiertos ahora?",
+  assistantPromptDelivery: "¿Qué negocios ofrecen servicio a domicilio?",
   assistantSuggestionsLabel: "Sugerencias",
   linkKindBusiness: "Negocio",
   linkKindProduct: "Producto",
@@ -636,10 +648,23 @@ export const en: Dictionary = {
   assistantThinking: "Thinking…",
   assistantError: "Could not reach the assistant. Try again.",
   assistantClose: "Close assistant",
-  assistantPromptAll: "Find businesses",
-  assistantPromptCategory: (label) => `Find ${label.toLocaleLowerCase("en-US")}`,
-  assistantPromptOpenNow: "Find businesses open now",
-  assistantPromptDelivery: "Find delivery businesses",
+  assistantPromptCategory: (category) => {
+    const prompts: Readonly<Record<string, string>> = {
+      food: "What food businesses are there?",
+      hardware: "What hardware stores are there?",
+      "auto-parts": "What auto parts stores are there?",
+      computing: "What computing businesses are there?",
+      dentist: "What dentists are there?",
+      beauty: "What beauty businesses are there?",
+      health: "What health businesses are there?",
+      trades: "What trade services are there?",
+      professional: "What professional services are there?",
+    };
+
+    return prompts[category] ?? `What ${category} businesses are there?`;
+  },
+  assistantPromptOpenNow: "What businesses are open now?",
+  assistantPromptDelivery: "What businesses offer delivery?",
   assistantSuggestionsLabel: "Suggestions",
   linkKindBusiness: "Business",
   linkKindProduct: "Product",

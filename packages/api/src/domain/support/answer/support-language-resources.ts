@@ -615,11 +615,17 @@ const SPANISH_GENERIC_PRODUCT_TERMS: readonly string[] = [
   "alimentos",
   "antojo",
   "antojos",
+  "asesoria",
+  "asesorias",
+  "autoparte",
+  "autopartes",
   "barberia",
   "bebida",
   "bebidas",
+  "belleza",
   "comida",
   "comidas",
+  "computacion",
   "computo",
   "dentista",
   "dentistas",
@@ -634,6 +640,8 @@ const SPANISH_GENERIC_PRODUCT_TERMS: readonly string[] = [
   "mecanicos",
   "medico",
   "medicos",
+  "oficio",
+  "oficios",
   "panaderia",
   "papeleria",
   "pizzeria",
@@ -650,7 +658,10 @@ const SPANISH_GENERIC_PRODUCT_TERMS: readonly string[] = [
 ];
 
 const ENGLISH_GENERIC_PRODUCT_TERMS: readonly string[] = [
+  "auto",
   "bakery",
+  "beauty",
+  "computing",
   "dentist",
   "doctor",
   "drink",
@@ -660,15 +671,21 @@ const ENGLISH_GENERIC_PRODUCT_TERMS: readonly string[] = [
   "food",
   "foods",
   "hardware",
+  "health",
   "laundry",
   "lawyer",
   "mechanic",
+  "part",
+  "parts",
   "plumber",
+  "professional",
   "restaurant",
+  "services",
   "snack",
   "snacks",
   "store",
   "stores",
+  "trades",
 ];
 
 const SPANISH_PRODUCT_INTENT_PATTERNS: readonly RegExp[] = [
@@ -746,6 +763,7 @@ const DINING_PATTERNS: readonly RegExp[] = [
 ];
 
 const SPANISH_LISTING_PATTERNS: readonly RegExp[] = [
+  /^(?:busca|busco|buscas|buscamos|buscan|buscar|busque|busquen|busquemos|encuentra|encuentrame|encuentras|encuentran|encuentre|encuentren)\s+(?:negocios|comercios)$/u,
   /\b(hay|existen|estan)\b.{0,20}\b(negocios|comercios|tiendas|locales|lugares)\b/u,
   /\b(negocios|comercios|tiendas|locales|lugares)\b.{0,20}\b(hay|existen)\b/u,
   /\b(cuales|que|quienes)\b.{0,20}\b(son|estan)\b.{0,20}\b(negocios|comercios|tiendas|locales|lugares)\b/u,
@@ -755,6 +773,7 @@ const SPANISH_LISTING_PATTERNS: readonly RegExp[] = [
 ];
 
 const ENGLISH_LISTING_PATTERNS: readonly RegExp[] = [
+  /^(?:find|search|show|list)\s+(?:businesses|shops|stores|places)$/u,
   /\b(what|which)\b.{0,20}\b(businesses|shops|stores|places)\b.{0,10}\b(are there|exist)\b/u,
   /\b(list|directory)\b.{0,20}\b(businesses|shops|stores)\b/u,
 ];
