@@ -558,6 +558,35 @@ lists open businesses with paid plans first and renders every entry, paid or
 non-paying, as a `‣` business card with its redirect link instead of model
 prose.
 
+Assistant category chips use natural localized questions (`¿Qué negocios de
+comida hay?`, `¿Qué negocios de ferretería hay?`, `¿Qué negocios de autopartes
+hay?`, `¿Qué negocios de cómputo hay?`, `¿Qué dentistas hay?`, `¿Qué negocios
+de belleza hay?`, `¿Qué negocios de salud hay?`, `¿Qué oficios y servicios
+hay?`, `¿Qué servicios profesionales hay?`; English `What … are there?`
+equivalents; plus `¿Qué negocios están abiertos ahora?` and `¿Qué negocios
+ofrecen servicio a domicilio?`). The `Todos` chip is removed. The phrasing
+matches the same category-level classifications and directory-listing filter,
+but category overview questions return a single deterministic guide paragraph
+instead of a business list or cards. The paragraph queries the visible product
+and service names registered for the category (hidden businesses excluded),
+formats up to three real examples with `y más` / `and more` when more exist, and
+keeps the localized category invitation; for example, when hamburgers, tacos and
+desserts are actually registered, food answers `Actualmente hay registrados
+negocios que venden hamburguesas, tacos, postres y más. Si me dices qué se te
+antoja, puedo darte información más específica.` Categories without registered
+offering names fall back to a generic category sentence without inventing
+examples (for example `Actualmente hay negocios de comida registrados. Si me
+dices qué se te antoja, puedo darte información más específica.`), with no
+links, and the existing no-business fallback when the category has no visible
+entries. Specific list requests such as `dame la lista de negocios de comida`
+keep the deterministic directory renderer with paid businesses first and every
+entry rendered as a `‣` card with its redirect link.
+Directory classification terms are generic product terms, so they do not leak
+into product search filters (for example `Busca comida corrida` remains a
+product query). Generic directory requests such as `Busca negocios` / `Find
+businesses` follow the clarification rule, while open-now and delivery
+questions keep their existing behavior.
+
 Delivery wording (`a domicilio`, `delivery`, English `deliver` forms) marks a
 delivery filter on the directory intent. `BuildDirectoryEvidence` keeps only
 businesses with `delivery = true` and echoes the filter in the evidence, and the

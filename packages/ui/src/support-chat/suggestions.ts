@@ -19,12 +19,10 @@ const CATEGORY_VALUES = [
 
 export function supportSuggestionChips(dictionary: Dictionary): SupportSuggestion[] {
   return [
-    { label: dictionary.allFilter, prompt: dictionary.assistantPromptAll },
-    ...CATEGORY_VALUES.map((value) => {
-      const label = dictionary.category(value);
-
-      return { label, prompt: dictionary.assistantPromptCategory(label) };
-    }),
+    ...CATEGORY_VALUES.map((value) => ({
+      label: dictionary.category(value),
+      prompt: dictionary.assistantPromptCategory(value),
+    })),
     { label: dictionary.openNowFilter, prompt: dictionary.assistantPromptOpenNow },
     { label: dictionary.deliveryFilter, prompt: dictionary.assistantPromptDelivery },
   ];

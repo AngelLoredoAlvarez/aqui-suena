@@ -213,4 +213,25 @@ describe("D1ProductCatalogSearch", () => {
     expect(await search.searchVisible(productQuery("hamburguesa"))).toHaveLength(20);
     expect(await search.searchVisible(productQuery("hamburguesa"), 100)).toHaveLength(25);
   });
+
+  it("lists visible category offerings from products and services", async () => {
+    const fake = new FakeD1Database(() => ({
+      all: [{ name: "Hamburguesa de res" }, { name: "Tacos dorados" }],
+    }));
+
+    const search = new D1ProductCatalogSearch(fake.db);
+
+    expect(await search.listVisibleCategoryOfferings("food", 4)).toEqual([
+      "Hamburguesa de res",
+      "Tacos dorados",
+    ]);
+
+    const sql = normalizeSql(fake.statements[0]?.sql);
+
+    expect(sql).toContain("JOIN businesses b ON b.id = p.business_id");
+    expect(sql).toContain("JOIN businesses b ON b.id = s.business_id");
+    expect(sql).toContain("b.hidden_at IS NULL");
+    expect(sql).toContain("b.category = ?");
+    expect(fake.statements[0]?.params).toEqual(["food", "food", 4]);
+  });
 });

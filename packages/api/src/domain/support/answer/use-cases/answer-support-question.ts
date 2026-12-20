@@ -31,6 +31,11 @@ import {
   businessLocationDetails,
 } from "@aqui-suena/api/domain/support/answer/support-business-format";
 import {
+  isSupportCategoryGuideQuestion,
+  SUPPORT_CATEGORY_GUIDE_OFFERING_LIMIT,
+  supportCategoryGuideReply,
+} from "@aqui-suena/api/domain/support/answer/support-category-guide";
+import {
   foldForMatch,
   normalizeSupportText,
 } from "@aqui-suena/api/domain/support/answer/support-chat-text";
@@ -182,7 +187,7 @@ export type AnswerSupportQuestionDeps = {
   readonly directory?: Pick<BuildDirectoryEvidence, "build">;
   readonly profile?: Pick<BuildBusinessProfileEvidence, "build">;
   readonly productCatalog?: Pick<ProductCatalogSearch, "searchVisible"> &
-    Partial<Pick<ProductCatalogSearch, "listVisibleByIds">>;
+    Partial<Pick<ProductCatalogSearch, "listVisibleByIds" | "listVisibleCategoryOfferings">>;
   readonly linkTargets?: Pick<SupportBusinessLinkTargetSource, "load">;
   readonly productGroups?: Pick<SupportProductCategoryGroupSource, "load">;
   readonly catalog?: Pick<SupportCatalogRetriever, "retrieve">;
@@ -718,14 +723,31 @@ export class AnswerSupportQuestion {
     let productReplyBase: string | null = null;
 
     if (directoryIntent && orderedDirectory !== null) {
-      reply = renderDirectoryReply({
-        locale: input.locale,
-        evidence: orderedDirectory,
-        productQuery: directoryProductQuery,
-        ...(productOffers === null ? {} : { productOffers }),
-        businessPriority: paidPriority,
-        pricePreference: activeIntent.cheapestProduct && directoryProductQuery !== null,
-      });
+      const categoryGuide =
+        listing &&
+        activeIntent.directoryClassification !== null &&
+        isSupportCategoryGuideQuestion(pipelineText);
+
+      const categoryOfferings =
+        categoryGuide && activeIntent.directoryClassification !== null
+          ? await this.categoryOfferings(activeIntent.directoryClassification.category)
+          : [];
+
+      reply =
+        categoryGuide && activeIntent.directoryClassification !== null
+          ? supportCategoryGuideReply({
+              classification: activeIntent.directoryClassification,
+              locale: input.locale,
+              offerings: categoryOfferings,
+            })
+          : renderDirectoryReply({
+              locale: input.locale,
+              evidence: orderedDirectory,
+              productQuery: directoryProductQuery,
+              ...(productOffers === null ? {} : { productOffers }),
+              businessPriority: paidPriority,
+              pricePreference: activeIntent.cheapestProduct && directoryProductQuery !== null,
+            });
     } else if (activeIntent.product && !hasProfile && productMatches !== null) {
       productReplyBase = renderProductReply({
         locale: input.locale,
@@ -1536,6 +1558,28 @@ export class AnswerSupportQuestion {
       await this.deps.scopeMetrics.record(reason);
     } catch (error) {
       this.report("support-answer: scope metrics failed", error);
+    }
+  }
+
+  private async categoryOfferings(
+    category: SupportDirectoryClassification["category"],
+  ): Promise<readonly string[]> {
+    const search = this.deps.productCatalog?.listVisibleCategoryOfferings;
+
+    if (search === undefined) {
+      return [];
+    }
+
+    try {
+      return await search.call(
+        this.deps.productCatalog,
+        category,
+        SUPPORT_CATEGORY_GUIDE_OFFERING_LIMIT,
+      );
+    } catch (error) {
+      this.report("support-answer: category offerings failed", error);
+
+      return [];
     }
   }
 

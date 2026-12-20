@@ -5,6 +5,7 @@ import type {
   VisibleProduct,
 } from "@aqui-suena/api/domain/support/answer/product-catalog";
 import {
+  PRODUCT_CATALOG_CATEGORY_OFFERINGS_LIMIT,
   PRODUCT_CATALOG_LOOKUP_LIMIT,
   PRODUCT_CATALOG_PRICE_SEARCH_LIMIT,
   PRODUCT_CATALOG_SCAN_LIMIT,
@@ -49,6 +50,20 @@ const LOOKUP_SQL = `SELECT p.id, p.business_id, b.account_id, p.name, p.descript
   WHERE b.hidden_at IS NULL AND p.id IN (%s)
   ORDER BY b.name COLLATE NOCASE, p.name COLLATE NOCASE, p.id`;
 
+const CATEGORY_OFFERINGS_SQL = `SELECT name FROM (
+  SELECT p.name AS name
+  FROM products p
+  JOIN businesses b ON b.id = p.business_id
+  WHERE b.hidden_at IS NULL AND b.category = ?
+  UNION
+  SELECT s.name AS name
+  FROM services s
+  JOIN businesses b ON b.id = s.business_id
+  WHERE b.hidden_at IS NULL AND b.category = ?
+)
+ORDER BY name COLLATE NOCASE
+LIMIT ?`;
+
 const LIVE_SERVICES_SQL = `SELECT s.name AS service_name, s.description AS service_description
   FROM services s
   JOIN businesses b ON b.id = s.business_id
@@ -74,6 +89,10 @@ type ProductRow = {
   category: string;
   address: string | null;
   phone: string | null;
+};
+
+type OfferingRow = {
+  name?: unknown;
 };
 
 type ServiceRow = {
@@ -163,6 +182,44 @@ export class D1ProductCatalogSearch implements ProductCatalogSearch, SupportVoca
       .all();
 
     return (result.results as ProductRow[]).map((row) => this.mapRow(row));
+  }
+
+  async listVisibleCategoryOfferings(
+    category: BusinessCategory,
+    limit: number = PRODUCT_CATALOG_CATEGORY_OFFERINGS_LIMIT,
+  ): Promise<readonly string[]> {
+    const requested = Number.isFinite(limit)
+      ? Math.trunc(limit)
+      : PRODUCT_CATALOG_CATEGORY_OFFERINGS_LIMIT;
+
+    const bounded = Math.max(1, Math.min(requested, PRODUCT_CATALOG_CATEGORY_OFFERINGS_LIMIT));
+
+    const result = await this.db
+      .prepare(CATEGORY_OFFERINGS_SQL)
+      .bind(category, category, bounded)
+      .all();
+
+    const names: string[] = [];
+    const seen = new Set<string>();
+
+    for (const row of result.results as OfferingRow[]) {
+      const name = typeof row.name === "string" ? row.name.trim() : "";
+
+      if (name.length === 0) {
+        continue;
+      }
+
+      const key = foldForMatch(name);
+
+      if (key.length === 0 || seen.has(key)) {
+        continue;
+      }
+
+      seen.add(key);
+      names.push(name);
+    }
+
+    return names;
   }
 
   async load(): Promise<SupportVocabulary> {
