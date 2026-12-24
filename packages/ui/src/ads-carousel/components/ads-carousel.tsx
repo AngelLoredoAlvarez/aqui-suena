@@ -64,6 +64,35 @@ function AdsCarouselSkeleton({
   const isWide = flyerWidth !== undefined;
   const nameHeight = Math.round(getNameFontSize(media) * 1.2) + 16;
 
+  if (isWeb) {
+    return (
+      <div data-testid="ads-carousel-loading" className="ads-carousel-skeleton">
+        <div data-testid="ads-carousel-loading-flyer" className="ads-carousel-skeleton-flyer">
+          <Skeleton height="100%" rounded={0} />
+        </div>
+        <div data-testid="ads-carousel-loading-details" className="ads-carousel-skeleton-details">
+          <div className="ads-carousel-skeleton-name">
+            <Skeleton width="60%" height={22} />
+          </div>
+          <div className="ads-carousel-skeleton-subtitle">
+            <Skeleton width="40%" height={12} />
+          </div>
+          <div
+            data-testid="ads-carousel-loading-wide-details"
+            className="ads-carousel-skeleton-wide"
+          >
+            <Skeleton width="80%" height={12} />
+            <Skeleton width="50%" height={12} />
+            <Skeleton width="70%" height={12} />
+          </div>
+          <div className="ads-carousel-skeleton-cta">
+            <Skeleton width={140} height="100%" rounded={999} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <YStack
       testID="ads-carousel-loading"

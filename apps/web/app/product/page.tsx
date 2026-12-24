@@ -1,7 +1,8 @@
 "use client";
 
 import { pageCanvasWidth } from "@aqui-suena/config/breakpoints";
-import { ProductDetailLoading, ProductDetailScreen, useLocale } from "@aqui-suena/ui";
+import { ProductDetailScreen, useLocale } from "@aqui-suena/ui";
+import { CatalogDetailRouteSkeleton } from "@aqui-suena/web/app/route-skeletons";
 import { useResponsive } from "@aqui-suena/web/app/use-responsive";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -25,15 +26,7 @@ function ProductPageContent() {
   }
 
   if (!ready) {
-    const loadingVariant = isWide ? "web" : "mobile";
-
-    return (
-      <YStack flex={1} minH={0} bg="bg">
-        <YStack width="100%" maxW={pageCanvasWidth(isWide)} flex={1} mx="auto">
-          <ProductDetailLoading variant={loadingVariant} />
-        </YStack>
-      </YStack>
-    );
+    return <CatalogDetailRouteSkeleton testIDPrefix="product-detail" />;
   }
 
   return (
@@ -51,7 +44,7 @@ function ProductPageContent() {
 
 export default function ProductPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<CatalogDetailRouteSkeleton testIDPrefix="product-detail" />}>
       <ProductPageContent />
     </Suspense>
   );

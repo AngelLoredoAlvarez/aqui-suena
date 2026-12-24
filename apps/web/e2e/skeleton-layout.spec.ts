@@ -41,6 +41,144 @@ test.describe("skeleton layout", () => {
     expect(metrics.skeletonRight).toBeLessThanOrEqual(metrics.cardRight + 1);
   });
 
+  test("shows the product detail skeleton while the detail loads", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto("/product?id=prod-1", { waitUntil: "domcontentloaded" });
+
+    const skeleton = page.getByTestId("product-detail-loading");
+    await expect(skeleton).toBeVisible({ timeout: 15000 });
+    await expect(skeleton.locator('[data-testid="skeleton"]').first()).toBeVisible();
+  });
+
+  test("shows the service detail skeleton while the detail loads", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto("/service?id=svc-1", { waitUntil: "domcontentloaded" });
+
+    const skeleton = page.getByTestId("service-detail-loading");
+    await expect(skeleton).toBeVisible({ timeout: 15000 });
+    await expect(skeleton.locator('[data-testid="skeleton"]').first()).toBeVisible();
+  });
+
+  test("shows the assistant sidebar skeleton while the sponsored list loads", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto("/assistant", { waitUntil: "domcontentloaded" });
+
+    await expect(page.getByTestId("landing-list-skeletons")).toBeVisible({ timeout: 15000 });
+  });
+
+  test("keeps skeleton layouts matched to the viewport before hydration", async ({ browser }) => {
+    const desktop = await browser.newContext({
+      viewport: { width: 1024, height: 768 },
+      javaScriptEnabled: false,
+    });
+    const desktopPage = await desktop.newPage();
+
+    await desktopPage.goto("/", { waitUntil: "domcontentloaded" });
+    const landing = await desktopPage.evaluate(() => {
+      const carousel = document.querySelector('[data-testid="ads-carousel-loading"]');
+      const flyer = document.querySelector('[data-testid="ads-carousel-loading-flyer"]');
+      if (carousel === null || flyer === null) return null;
+      return {
+        direction: getComputedStyle(carousel).flexDirection,
+        flyerWidth: flyer.getBoundingClientRect().width,
+      };
+    });
+    expect(landing?.direction).toBe("row");
+    expect(landing?.flyerWidth).toBeCloseTo(330, 0);
+
+    await desktopPage.goto("/business?id=abc", { waitUntil: "domcontentloaded" });
+    const business = await desktopPage.evaluate(() => {
+      const card = document.querySelector('[data-testid="business-detail-skeleton-card"]');
+      const catalog = document.querySelector(".skeleton-bd-catalog");
+      const handle = document.querySelector(".skeleton-bd-handle");
+      if (card === null || catalog === null || handle === null) return null;
+      return {
+        cardWidth: card.getBoundingClientRect().width,
+        catalogDisplay: getComputedStyle(catalog).display,
+        handleDisplay: getComputedStyle(handle).display,
+      };
+    });
+    expect(business?.cardWidth).toBeCloseTo(380, 0);
+    expect(business?.catalogDisplay).toBe("flex");
+    expect(business?.handleDisplay).toBe("none");
+
+    await desktopPage.goto("/product?id=abc", { waitUntil: "domcontentloaded" });
+    const product = await desktopPage.evaluate(() => {
+      const header = document.querySelector(".skeleton-cd-header");
+      const visual = document.querySelector(".skeleton-cd-visual");
+      if (header === null || visual === null) return null;
+      return {
+        headerDisplay: getComputedStyle(header).display,
+        visualWidth: visual.getBoundingClientRect().width,
+      };
+    });
+    expect(product?.headerDisplay).toBe("flex");
+    expect(product?.visualWidth).toBeCloseTo(400, 0);
+
+    await desktopPage.goto("/assistant", { waitUntil: "domcontentloaded" });
+    const assistant = await desktopPage.evaluate(() => {
+      const sidebar = document.querySelector(".skeleton-assistant-sidebar");
+      const search = document.querySelector(".skeleton-assistant-search");
+      if (sidebar === null || search === null) return null;
+      return {
+        sidebarDisplay: getComputedStyle(sidebar).display,
+        sidebarWidth: sidebar.getBoundingClientRect().width,
+        searchDisplay: getComputedStyle(search).display,
+      };
+    });
+    expect(assistant?.sidebarDisplay).toBe("flex");
+    expect(assistant?.sidebarWidth).toBeCloseTo(300, 0);
+    expect(assistant?.searchDisplay).toBe("none");
+    await desktop.close();
+
+    const mobile = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      javaScriptEnabled: false,
+    });
+    const mobilePage = await mobile.newPage();
+
+    await mobilePage.goto("/", { waitUntil: "domcontentloaded" });
+    const mobileLanding = await mobilePage.evaluate(() => {
+      const carousel = document.querySelector('[data-testid="ads-carousel-loading"]');
+      return carousel === null ? null : getComputedStyle(carousel).flexDirection;
+    });
+    expect(mobileLanding).toBe("column");
+
+    await mobilePage.goto("/business?id=abc", { waitUntil: "domcontentloaded" });
+    const mobileBusiness = await mobilePage.evaluate(() => {
+      const catalog = document.querySelector(".skeleton-bd-catalog");
+      const handle = document.querySelector(".skeleton-bd-handle");
+      if (catalog === null || handle === null) return null;
+      return {
+        catalogDisplay: getComputedStyle(catalog).display,
+        handleDisplay: getComputedStyle(handle).display,
+      };
+    });
+    expect(mobileBusiness?.catalogDisplay).toBe("none");
+    expect(mobileBusiness?.handleDisplay).toBe("flex");
+
+    await mobilePage.goto("/product?id=abc", { waitUntil: "domcontentloaded" });
+    const mobileProduct = await mobilePage.evaluate(() => {
+      const header = document.querySelector(".skeleton-cd-header");
+      return header === null ? null : getComputedStyle(header).display;
+    });
+    expect(mobileProduct).toBe("none");
+
+    await mobilePage.goto("/assistant", { waitUntil: "domcontentloaded" });
+    const mobileAssistant = await mobilePage.evaluate(() => {
+      const sidebar = document.querySelector(".skeleton-assistant-sidebar");
+      const search = document.querySelector(".skeleton-assistant-search");
+      if (sidebar === null || search === null) return null;
+      return {
+        sidebarDisplay: getComputedStyle(sidebar).display,
+        searchDisplay: getComputedStyle(search).display,
+      };
+    });
+    expect(mobileAssistant?.sidebarDisplay).toBe("none");
+    expect(mobileAssistant?.searchDisplay).toBe("flex");
+    await mobile.close();
+  });
+
   test("fits the product list skeleton rows inside the card on a short phone viewport", async ({
     page,
   }) => {
@@ -103,7 +241,9 @@ test.describe("skeleton layout", () => {
       const flyerRect = rect(flyer);
       const detailsRect = rect(details);
       const flyerSkeleton = flyer.querySelector('[data-testid="skeleton"]');
-      const skeletons = Array.from(element.querySelectorAll('[data-testid="skeleton"]')).map(rect);
+      const skeletons = Array.from(element.querySelectorAll('[data-testid="skeleton"]'))
+        .map(rect)
+        .filter((box) => box.width > 0 && box.height > 0);
       const detailsStyle = getComputedStyle(details);
 
       return {

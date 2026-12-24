@@ -108,6 +108,36 @@ describe("SupportChatConversation", () => {
     expect(screen.queryByTestId("landing-theme")).toBeNull();
   });
 
+  it("shows message skeletons while the stored history is restoring", () => {
+    renderWithProviders(
+      <SupportChatConversation
+        variant="screen"
+        onOpenLink={vi.fn()}
+        chat={controller([message({ id: "a1", text: "Historial" })], { restoring: true })}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.getByTestId("support-chat-messages-skeleton")).toBeTruthy();
+    expect(screen.queryByText("Historial")).toBeNull();
+  });
+
+  it("shows skeleton bars in the pending reply bubble", () => {
+    renderWithProviders(
+      <SupportChatConversation
+        variant="screen"
+        onOpenLink={vi.fn()}
+        chat={controller([], { pending: true })}
+      />,
+      { locale: "es" },
+    );
+
+    const pending = screen.getByTestId("support-chat-pending");
+
+    expect(pending.querySelectorAll('[data-testid="skeleton"]').length).toBeGreaterThan(0);
+    expect(screen.queryByText("Pensando…")).toBeNull();
+  });
+
   it.each(["es", "en"] as const)(
     "renders a localized date and time label below each message in %s",
     (locale) => {
