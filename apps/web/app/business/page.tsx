@@ -2,13 +2,8 @@
 
 import { fetchFlyer } from "@aqui-suena/api/client";
 import { pageCanvasWidth } from "@aqui-suena/config/breakpoints";
-import {
-  BusinessDetailLoading,
-  BusinessDetailScreen,
-  FlyerLightbox,
-  reportContentRoute,
-  useLocale,
-} from "@aqui-suena/ui";
+import { BusinessDetailScreen, FlyerLightbox, reportContentRoute, useLocale } from "@aqui-suena/ui";
+import { BusinessDetailRouteSkeleton } from "@aqui-suena/web/app/route-skeletons";
 import { useResponsive } from "@aqui-suena/web/app/use-responsive";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -41,15 +36,7 @@ function BusinessPageContent() {
   }
 
   if (!ready) {
-    const loadingVariant = isWide ? "web" : "mobile";
-
-    return (
-      <YStack flex={1} minH={0} bg="bg">
-        <YStack width="100%" maxW={pageCanvasWidth(isWide)} flex={1} mx="auto">
-          <BusinessDetailLoading variant={loadingVariant} />
-        </YStack>
-      </YStack>
-    );
+    return <BusinessDetailRouteSkeleton />;
   }
 
   const flyerItem =
@@ -92,7 +79,7 @@ function BusinessPageContent() {
 
 export default function BusinessPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<BusinessDetailRouteSkeleton />}>
       <BusinessPageContent />
     </Suspense>
   );

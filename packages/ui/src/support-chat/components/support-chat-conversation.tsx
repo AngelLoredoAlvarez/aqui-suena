@@ -4,8 +4,10 @@ import { Icon, type IconName } from "@aqui-suena/ui/shared";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
+import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
 import { ChipsScroller } from "@aqui-suena/ui/support-chat/components/chips-scroller";
 import { scrollChatToEnd } from "@aqui-suena/ui/support-chat/components/support-chat-scroll";
+import { SupportChatMessagesSkeleton } from "@aqui-suena/ui/support-chat/components/support-chat-skeleton";
 import { parseSupportMessageBlocks } from "@aqui-suena/ui/support-chat/components/support-message-blocks";
 import { SupportMessageText } from "@aqui-suena/ui/support-chat/components/support-message-text";
 import { SupportMoreCard } from "@aqui-suena/ui/support-chat/components/support-more-card";
@@ -419,7 +421,7 @@ export function SupportChatConversation({
     loadHistory,
   });
   const chat = injectedChat ?? ownChat;
-  const { messages, pending, error, sendMessage } = chat;
+  const { messages, pending, restoring, error, sendMessage } = chat;
   const [draft, setDraft] = useState("");
   const [pendingImage, setPendingImage] = useState<SupportChatImage | null>(null);
   const [imageError, setImageError] = useState(false);
@@ -566,47 +568,51 @@ export function SupportChatConversation({
           {...(isWeb ? {} : nativeScrollbar.handlers)}
         >
           <YStack gap={10} pb={8}>
-            {messages.map((message, index) => {
-              const suggestions =
-                index === messages.length - 1 && message.role === "assistant"
-                  ? (message.suggestions ?? [])
-                  : [];
+            {restoring ? (
+              <SupportChatMessagesSkeleton />
+            ) : (
+              messages.map((message, index) => {
+                const suggestions =
+                  index === messages.length - 1 && message.role === "assistant"
+                    ? (message.suggestions ?? [])
+                    : [];
 
-              return (
-                <Fragment key={message.id}>
-                  <SupportMessageBubble
-                    message={message}
-                    dictionary={dictionary}
-                    locale={locale}
-                    kindLabels={kindLabels}
-                    onOpenLink={onOpenLink}
-                  />
-                  {suggestions.length > 0 ? (
-                    <SupportReplySuggestions
-                      suggestions={suggestions}
-                      label={dictionary.assistantSuggestionsLabel}
-                      disabled={pending}
-                      onSelect={sendSuggestion}
+                return (
+                  <Fragment key={message.id}>
+                    <SupportMessageBubble
+                      message={message}
+                      dictionary={dictionary}
+                      locale={locale}
+                      kindLabels={kindLabels}
+                      onOpenLink={onOpenLink}
                     />
-                  ) : null}
-                </Fragment>
-              );
-            })}
+                    {suggestions.length > 0 ? (
+                      <SupportReplySuggestions
+                        suggestions={suggestions}
+                        label={dictionary.assistantSuggestionsLabel}
+                        disabled={pending}
+                        onSelect={sendSuggestion}
+                      />
+                    ) : null}
+                  </Fragment>
+                );
+              })
+            )}
             {pending ? (
-              <XStack
+              <YStack
                 testID="support-chat-pending"
+                aria-label={dictionary.assistantThinking}
                 self="flex-start"
-                gap={8}
-                items="center"
+                gap={6}
                 p={10}
                 bg="surface2"
                 rounded={16}
+                width="70%"
+                maxW={320}
               >
-                <Icon name="sparkles" size={16} tone="accent" />
-                <Text color="muted" fontSize={13}>
-                  {dictionary.assistantThinking}
-                </Text>
-              </XStack>
+                <Skeleton height={12} rounded={6} />
+                <Skeleton width="65%" height={12} rounded={6} />
+              </YStack>
             ) : null}
             {error ? (
               <Text testID="support-chat-error" role="alert" color="error" fontSize={13}>

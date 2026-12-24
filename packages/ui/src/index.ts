@@ -118,6 +118,7 @@ export {
   SharedButton,
   UiProvider,
 } from "@aqui-suena/ui/shared";
+export { Skeleton } from "@aqui-suena/ui/shared/skeleton";
 export {
   type ChatLink,
   type ChatSuggestion,
@@ -126,6 +127,7 @@ export {
   type SupportChatController,
   type SupportChatHistoryLoader,
   type SupportChatImage,
+  SupportChatMessagesSkeleton,
   SupportChatPanel,
   type SupportChatPanelProps,
   SupportChatScreen,

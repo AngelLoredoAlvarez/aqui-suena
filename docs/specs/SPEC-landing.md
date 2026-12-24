@@ -315,8 +315,14 @@ screens ship.
   native, the card contact rows as informational data, and WhatsApp/Get
   directions opening the system handlers on every platform (Call only on
   native). Search, sponsored-list and detail loads render skeletons that fill
-  the component footprint instead of loading labels; skeleton boxes cap width to
-  their container, the carousel skeleton mirrors the real flyer layout at every
+  the component footprint instead of loading labels; the assistant renders its
+  chat panel/screen and sidebar skeletons while the route shell resolves, while
+  restored history loads and while a reply is pending, and the `/assistant`,
+  `/business`, `/product`, `/service` and business list routes use those
+  skeletons as their static and Suspense route fallbacks; on web the landing
+  carousel card, detail routes and assistant frame size their skeletons with CSS
+  media queries so the first paint matches the current viewport before
+  hydration; skeleton boxes cap width to their container, the carousel skeleton mirrors the real flyer layout at every
   breakpoint from shared responsive props (a full-bleed flexible flyer over a
   padded natural-height details block on phones, and the 330/480 px flyer beside
   a flexible 24 px-padded details panel on tablet and wide layouts), and list

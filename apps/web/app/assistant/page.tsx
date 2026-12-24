@@ -19,6 +19,7 @@ import {
   useSupportChat,
 } from "@aqui-suena/ui";
 import { useAdsCarousel } from "@aqui-suena/ui/ads-carousel";
+import { AssistantRouteSkeleton } from "@aqui-suena/web/app/route-skeletons";
 import { prepareSupportImage } from "@aqui-suena/web/app/support-image";
 import { supportLinkPath } from "@aqui-suena/web/app/support-routes";
 import { useResponsive } from "@aqui-suena/web/app/use-responsive";
@@ -86,7 +87,7 @@ export default function AssistantPage() {
   };
 
   if (!ready) {
-    return <YStack flex={1} width="100%" minH={0} bg="bg" />;
+    return <AssistantRouteSkeleton />;
   }
 
   return (

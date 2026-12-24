@@ -7,6 +7,16 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { Text, YStack } from "tamagui";
 
+function BusinessServicesPageSkeleton() {
+  return (
+    <YStack flex={1} minH={0} bg="bg">
+      <YStack width="100%" maxW={CANVAS_PHONE} flex={1} mx="auto">
+        <BusinessServicesLoading />
+      </YStack>
+    </YStack>
+  );
+}
+
 function BusinessServicesPageContent() {
   const router = useRouter();
   const params = useSearchParams();
@@ -31,13 +41,7 @@ function BusinessServicesPageContent() {
   }
 
   if (!ready) {
-    return (
-      <YStack flex={1} minH={0} bg="bg">
-        <YStack width="100%" maxW={CANVAS_PHONE} flex={1} mx="auto">
-          <BusinessServicesLoading />
-        </YStack>
-      </YStack>
-    );
+    return <BusinessServicesPageSkeleton />;
   }
 
   if (isWide) {
@@ -58,7 +62,7 @@ function BusinessServicesPageContent() {
 
 export default function BusinessServicesPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<BusinessServicesPageSkeleton />}>
       <BusinessServicesPageContent />
     </Suspense>
   );

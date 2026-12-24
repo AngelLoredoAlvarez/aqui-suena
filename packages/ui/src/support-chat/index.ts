@@ -6,6 +6,7 @@ export {
   SupportChatScreen,
   type SupportChatScreenProps,
 } from "@aqui-suena/ui/support-chat/components/support-chat-screen";
+export { SupportChatMessagesSkeleton } from "@aqui-suena/ui/support-chat/components/support-chat-skeleton";
 export {
   createAsyncSupportCredentialStore,
   createSyncSupportCredentialStore,
