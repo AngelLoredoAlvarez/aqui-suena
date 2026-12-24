@@ -198,4 +198,58 @@ describe("resolveSupportIntent", () => {
 
     expect(plain.directoryDelivery).toBe(false);
   });
+
+  it("keeps a resolved classification keyword out of the product query", () => {
+    const intent = resolveSupportIntent("negocios de plomería que abren mañana", {
+      profile: true,
+      directory: true,
+    });
+
+    expect(intent.directoryClassification).toMatchObject({
+      category: "trades",
+      subcategory: "plumber",
+    });
+    expect(intent.directoryProductQuery).toBeNull();
+    expect(intent.productSearchQuery).toBeNull();
+  });
+
+  it("keeps a product-like classification keyword in the product query", () => {
+    const intent = resolveSupportIntent("Necesito un aire acondicionado", {
+      profile: true,
+      directory: true,
+    });
+
+    expect(intent.directoryClassification).toMatchObject({
+      category: "trades",
+      subcategory: "hvac",
+    });
+    expect(intent.directoryProductQuery?.terms).toEqual(["aire", "acondicionado"]);
+  });
+
+  it("extracts the after-time filter without polluting the product query", () => {
+    const intent = resolveSupportIntent("que negocios de tacos abren mañana despues de las 10 am", {
+      profile: true,
+      directory: true,
+    });
+
+    expect(intent.directoryAfterMinute).toBe(600);
+    expect(intent.directoryProductQuery).toMatchObject({
+      terms: ["taco"],
+      displayPhrase: "tacos",
+    });
+  });
+
+  it("strips both a resolved classification and the after-time phrase", () => {
+    const intent = resolveSupportIntent(
+      "que negocios de plomería abren mañana después de las 10 am",
+      { profile: true, directory: true },
+    );
+
+    expect(intent.directoryClassification).toMatchObject({
+      category: "trades",
+      subcategory: "plumber",
+    });
+    expect(intent.directoryAfterMinute).toBe(600);
+    expect(intent.directoryProductQuery).toBeNull();
+  });
 });

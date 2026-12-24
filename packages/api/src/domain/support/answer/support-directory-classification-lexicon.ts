@@ -10,6 +10,7 @@ export type SupportDirectoryClassificationDefinition = {
   readonly labelEs: string;
   readonly labelEn: string;
   readonly keywords: readonly string[];
+  readonly productQueryKeywords?: readonly string[];
 };
 
 export const SUPPORT_DIRECTORY_CLASSIFICATION_DEFINITIONS: readonly SupportDirectoryClassificationDefinition[] =
@@ -69,6 +70,7 @@ export const SUPPORT_DIRECTORY_CLASSIFICATION_DEFINITIONS: readonly SupportDirec
       labelEs: "clima y A/C",
       labelEn: "HVAC",
       keywords: ["hvac", "clima", "climas", "climatizacion", "aire acondicionado"],
+      productQueryKeywords: ["aire acondicionado"],
     },
     {
       category: "trades",

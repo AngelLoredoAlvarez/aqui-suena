@@ -1,5 +1,5 @@
 import { BUSINESS_CATEGORY_ORDER } from "@aqui-suena/api/domain/directory/contracts/categories";
-import { openingStateAt } from "@aqui-suena/api/domain/directory/contracts/listing";
+import { localTimeAt, openingStateAt } from "@aqui-suena/api/domain/directory/contracts/listing";
 import type { BusinessDirectoryReader } from "@aqui-suena/api/domain/directory/model/business-directory";
 import type { SupportDirectoryClassification } from "@aqui-suena/api/domain/support/answer/support-directory-classification";
 import type {
@@ -23,9 +23,23 @@ export type BuildDirectoryEvidenceInput = {
   readonly delivery?: boolean;
   readonly location?: string;
   readonly classification?: SupportDirectoryClassification;
+  readonly afterMinute?: number;
   readonly productFilterMiss?: boolean;
   readonly businessOrder?: readonly string[];
 };
+
+function reachesAfterMinute(
+  hours: readonly { readonly openMinute: number; readonly closeMinute: number }[],
+  afterMinute: number,
+): boolean {
+  return hours.some((hour) => {
+    if (hour.openMinute === hour.closeMinute) return false;
+
+    const closeMinute = hour.closeMinute > hour.openMinute ? hour.closeMinute : 1440;
+
+    return Math.max(hour.openMinute, afterMinute) < closeMinute;
+  });
+}
 
 function categoryRank(category: SupportDirectoryEntry["businessCategory"]): number {
   const rank = BUSINESS_CATEGORY_ORDER.indexOf(category);
@@ -79,6 +93,10 @@ export class BuildDirectoryEvidence {
 
         if (dayHours.length === 0) continue;
 
+        if (input.afterMinute !== undefined && !reachesAfterMinute(dayHours, input.afterMinute)) {
+          continue;
+        }
+
         entries.push({
           businessId: business.id,
           businessName: business.name,
@@ -98,6 +116,21 @@ export class BuildDirectoryEvidence {
       const state = openingStateAt(hours, business.timezone, now);
 
       if (input.listing !== true && state.status !== "open") continue;
+
+      if (input.afterMinute !== undefined) {
+        const local = localTimeAt(business.timezone, now);
+
+        if (local === null) continue;
+
+        if (
+          !reachesAfterMinute(
+            hours.filter((hour) => hour.day === local.day),
+            input.afterMinute,
+          )
+        ) {
+          continue;
+        }
+      }
 
       entries.push({
         businessId: business.id,
@@ -141,6 +174,7 @@ export class BuildDirectoryEvidence {
       ...(input.location === undefined ? {} : { location: input.location }),
       ...(locationLabel === undefined ? {} : { locationLabel }),
       ...(input.classification === undefined ? {} : { classification: input.classification }),
+      ...(input.afterMinute === undefined ? {} : { afterMinute: input.afterMinute }),
       ...(input.productFilterMiss === true ? { productFilterMiss: true } : {}),
     };
   }

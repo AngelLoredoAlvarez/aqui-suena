@@ -327,6 +327,7 @@ function fixture(
     directory?: FakeDirectory;
     linkTargets?: SupportBusinessLinkTargetSource;
     plan?: Pick<AccountPlanResolver, "resolve">;
+    now?: () => Date;
   } = {},
 ) {
   const communityMatch = match("med-community", "biz-community", "community", 0.95);
@@ -405,6 +406,7 @@ function fixture(
     directory: options.directory,
     linkTargets: options.linkTargets,
     plan: options.plan,
+    ...(options.now === undefined ? {} : { now: options.now }),
     metrics,
     onError: (message) => {
       errors.push(message);
@@ -1496,6 +1498,173 @@ describe("AnswerSupportQuestion", () => {
     expect(result.fallback).toBe(false);
     expect(result.reply).toContain("Horarios del jueves:");
     expect(result.reply).toContain("Horarios: 9:00 AM–3:00 PM");
+  });
+
+  it("answers a classified day question without treating the trade noun as a product", async () => {
+    const directory = new FakeDirectory();
+
+    const classification = {
+      category: "trades" as const,
+      subcategory: "plumber" as const,
+      labelEs: "plomeros",
+      labelEn: "plumbers",
+    };
+
+    directory.evidence = {
+      entries: [
+        directoryEntry({
+          businessId: "biz-plumber",
+          businessName: "Plomería El Buen Caño",
+          businessCategory: "trades",
+          hours: [
+            {
+              id: "hour-plumber-friday",
+              businessId: "biz-plumber",
+              day: 5,
+              openMinute: 540,
+              closeMinute: 900,
+            },
+          ],
+        }),
+      ],
+      totalOpen: 1,
+      requestedDay: 5,
+      classification,
+    };
+
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [visibleProduct()];
+
+    const { useCase } = fixture({
+      directory,
+      productCatalog,
+      now: () => new Date("2026-12-24T18:00:00Z"),
+    });
+
+    const result = await useCase.execute({
+      message: "¿Qué negocios de plomería abren mañana?",
+      locale: "es",
+    });
+
+    expect(productCatalog.calls).toHaveLength(0);
+    expect(directory.calls[0]).toMatchObject({ day: 5, classification });
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain("Horarios del viernes:");
+    expect(result.reply).toContain("Plomería El Buen Caño");
+    expect(result.reply).not.toContain("plomerias");
+  });
+
+  it("applies the after-time filter to a day-specific product directory answer", async () => {
+    const directory = new FakeDirectory();
+
+    directory.evidence = {
+      entries: [
+        directoryEntry({
+          businessId: "biz-tacos",
+          businessName: "Tacos El Profe",
+          hours: [
+            {
+              id: "hour-tacos-friday",
+              businessId: "biz-tacos",
+              day: 5,
+              openMinute: 10 * 60,
+              closeMinute: 15 * 60,
+            },
+          ],
+        }),
+      ],
+      totalOpen: 1,
+      requestedDay: 5,
+      afterMinute: 10 * 60,
+    };
+
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [visibleProduct()];
+
+    const { useCase } = fixture({
+      directory,
+      productCatalog,
+      now: () => new Date("2026-12-24T18:00:00Z"),
+    });
+
+    const result = await useCase.execute({
+      message: "que negocios de tacos abren mañana despues de las 10 am",
+      locale: "es",
+    });
+
+    expect(productCatalog.calls[0]).toMatchObject({
+      terms: ["taco"],
+      displayPhrase: "tacos",
+    });
+    expect(directory.calls[0]).toMatchObject({ day: 5, afterMinute: 600 });
+    expect(result.fallback).toBe(false);
+    expect(result.reply).toContain(
+      "Estos negocios venden tacos y tienen horario el viernes después de las 10:00 AM:",
+    );
+    expect(result.reply).toContain("Tacos El Profe");
+  });
+
+  it("mentions the after-time condition when no classified business has hours then", async () => {
+    const directory = new FakeDirectory();
+
+    const classification = {
+      category: "trades" as const,
+      subcategory: "plumber" as const,
+      labelEs: "plomeros",
+      labelEn: "plumbers",
+    };
+
+    directory.evidence = {
+      entries: [],
+      totalOpen: 0,
+      requestedDay: 5,
+      afterMinute: 600,
+      classification,
+    };
+
+    const { useCase } = fixture({
+      directory,
+      now: () => new Date("2026-12-24T18:00:00Z"),
+    });
+
+    const result = await useCase.execute({
+      message: "¿Qué negocios de plomería abren mañana después de las 10 am?",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(true);
+    expect(result.reply).toBe(
+      "No encontré negocios con horario el viernes después de las 10:00 AM.",
+    );
+  });
+
+  it("mentions the after-time condition when no tacos have hours then", async () => {
+    const directory = new FakeDirectory();
+    directory.evidence = {
+      entries: [],
+      totalOpen: 0,
+      requestedDay: 5,
+      afterMinute: 600,
+    };
+
+    const productCatalog = new FakeProductCatalog();
+    productCatalog.results = [visibleProduct()];
+
+    const { useCase } = fixture({
+      directory,
+      productCatalog,
+      now: () => new Date("2026-12-24T18:00:00Z"),
+    });
+
+    const result = await useCase.execute({
+      message: "que negocios de tacos abren mañana despues de las 10 am",
+      locale: "es",
+    });
+
+    expect(result.fallback).toBe(true);
+    expect(result.reply).toBe(
+      "No encontré negocios que vendan tacos con horario el viernes después de las 10:00 AM.",
+    );
   });
 
   it("answers a requested day with schedules instead of the current-open fallback", async () => {

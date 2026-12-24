@@ -1,8 +1,10 @@
 import {
   isDirectoryListingQuestion,
   isDirectoryOrHoursQuestion,
+  requestedDirectoryAfterMinute,
   requestedDirectoryDay,
   requestsDelivery,
+  stripRequestedDirectoryAfterMinute,
 } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
 import { describe, expect, it } from "vitest";
 
@@ -200,5 +202,41 @@ describe("requestedDirectoryDay", () => {
         4,
       );
     });
+  });
+});
+
+describe("requestedDirectoryAfterMinute", () => {
+  it.each([
+    ["que negocios de tacos abren mañana despues de las 10 am", 600],
+    ["¿qué tacos abren mañana después de las 10:30 AM?", 630],
+    ["¿qué tacos abren mañana después de las 3 pm?", 900],
+    ["negocios abiertos after 10 am", 600],
+    ["¿qué tacos abren mañana después de las 10 de la mañana?", 600],
+    ["¿qué tacos abren mañana después de las 22:00?", 1320],
+  ])("extracts the after time from %s", (message, minute) => {
+    expect(requestedDirectoryAfterMinute(message)).toBe(minute);
+  });
+
+  it.each([
+    "¿qué tacos abren mañana?",
+    "¿qué tacos abren mañana después de las 13 pm?",
+    "¿qué tacos abren mañana después de las 25:00?",
+    "¿qué tacos abren mañana después de las 10:75 am?",
+  ])("returns null when %s has no valid after time", (message) => {
+    expect(requestedDirectoryAfterMinute(message)).toBeNull();
+  });
+
+  it("removes the time phrase from the product query text", () => {
+    expect(
+      stripRequestedDirectoryAfterMinute("que negocios de tacos abren mañana despues de las 10 am"),
+    ).toBe("que negocios de tacos abren manana");
+  });
+
+  it("keeps tomorrow when the time phrase names the morning period", () => {
+    const sundayNoon = new Date("2026-12-06T18:00:00Z");
+
+    expect(
+      requestedDirectoryDay("¿qué tacos abren mañana después de las 10 de la mañana?", sundayNoon),
+    ).toBe(1);
   });
 });

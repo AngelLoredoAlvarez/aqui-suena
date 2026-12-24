@@ -53,6 +53,7 @@ import {
   requestedDirectoryDay,
 } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
 import {
+  noBusinessesAfterTimeReply,
   noOpenProductReply,
   noProductReply,
   renderDirectoryReply,
@@ -464,8 +465,12 @@ export class AnswerSupportQuestion {
       ? requestedDirectoryDay(pipelineText, now, this.timeZone)
       : null;
 
+    const directoryAfterMinute = directoryIntent ? activeIntent.directoryAfterMinute : null;
+
     const listing = directoryIntent && directoryDay === null && activeIntent.directoryListing;
+
     const directoryDelivery = directoryIntent && activeIntent.directoryDelivery;
+
     const directoryLocation = directoryIntent && location !== null ? location.location : undefined;
 
     const plannedMatches = await this.withAccountPlans(matches);
@@ -592,6 +597,7 @@ export class AnswerSupportQuestion {
       directoryDelivery,
       directoryLocation,
       activeIntent.directoryClassification,
+      directoryAfterMinute,
     );
 
     const orderedDirectory =
@@ -608,6 +614,11 @@ export class AnswerSupportQuestion {
 
     if (directoryIntent && orderedDirectory !== null) {
       if (directoryDay !== null && orderedDirectory.totalOpen === 0) {
+        const dayMissReply =
+          directoryAfterMinute === null
+            ? SUPPORT_FALLBACKS.noBusinessesOnDay[input.locale]
+            : noBusinessesAfterTimeReply(input.locale, directoryDay, directoryAfterMinute);
+
         if (directoryProductQuery !== null) {
           const suggestionFields = await this.lowConfidenceSuggestionFields({
             text: pipelineText,
@@ -616,7 +627,12 @@ export class AnswerSupportQuestion {
           });
 
           return {
-            reply: noProductReply(input.locale, directoryProductQuery, directoryDay),
+            reply: noProductReply(
+              input.locale,
+              directoryProductQuery,
+              directoryDay,
+              directoryAfterMinute ?? undefined,
+            ),
             fallback: true,
             links: [],
             ...suggestionFields,
@@ -631,7 +647,7 @@ export class AnswerSupportQuestion {
           });
 
           return {
-            reply: SUPPORT_FALLBACKS.noBusinessesOnDay[input.locale],
+            reply: dayMissReply,
             fallback: true,
             links: [],
             ...suggestionFields,
@@ -639,7 +655,7 @@ export class AnswerSupportQuestion {
         }
 
         return {
-          reply: SUPPORT_FALLBACKS.noBusinessesOnDay[input.locale],
+          reply: dayMissReply,
           fallback: true,
           links: [],
         };
@@ -655,8 +671,17 @@ export class AnswerSupportQuestion {
 
           return {
             reply: listing
-              ? noProductReply(input.locale, directoryProductQuery, undefined)
-              : noOpenProductReply(input.locale, directoryProductQuery),
+              ? noProductReply(
+                  input.locale,
+                  directoryProductQuery,
+                  undefined,
+                  directoryAfterMinute ?? undefined,
+                )
+              : noOpenProductReply(
+                  input.locale,
+                  directoryProductQuery,
+                  directoryAfterMinute ?? undefined,
+                ),
             fallback: true,
             links: [],
             ...suggestionFields,
@@ -1753,6 +1778,7 @@ export class AnswerSupportQuestion {
     delivery = false,
     location?: string,
     classification: SupportDirectoryClassification | null = null,
+    afterMinute: number | null = null,
   ): Promise<SupportDirectoryEvidence | null> {
     if (!enabled || this.deps.directory === undefined) {
       return null;
@@ -1767,6 +1793,7 @@ export class AnswerSupportQuestion {
         ...(delivery ? { delivery: true } : {}),
         ...(location === undefined ? {} : { location }),
         ...(classification === null ? {} : { classification }),
+        ...(afterMinute === null ? {} : { afterMinute }),
         ...(businessOrder === undefined ? {} : { businessOrder }),
       });
     } catch (error) {

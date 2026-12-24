@@ -49,6 +49,7 @@ export type SupportDirectoryEvidence = {
   readonly location?: string;
   readonly locationLabel?: string;
   readonly classification?: SupportDirectoryClassification;
+  readonly afterMinute?: number;
   readonly productFilterMiss?: boolean;
 };
 
