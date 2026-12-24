@@ -824,6 +824,24 @@ const DRINK_WORDS = [
 ];
 const DESSERT_WORDS = ["pastel", "flan", "galleta", "concha", "postre", "helado", "pay"];
 
+export const DETAIL_PHOTO_VARIANTS = 3;
+
+const PRODUCT_VARIANT_PROMPTS = {
+  1: "",
+  2: "Alternate angle, closer composition, different plating and background details.",
+  3: "Side angle, wider composition, varied props and garnish, same dish.",
+};
+
+const WORK_VARIANT_PROMPTS = {
+  1: "",
+  2: "Alternate angle, closer framing on the tools and finished detail.",
+  3: "Wider angle showing more of the workspace and the finished work.",
+};
+
+function variantImageId(baseId, variant) {
+  return variant === 1 ? baseId : `${baseId}-${variant}`;
+}
+
 export function seededUuid(seed) {
   const hex = createHash("sha256").update(seed).digest("hex");
 
@@ -851,16 +869,20 @@ function productStyle(name) {
   return "food";
 }
 
-function productPrompt(product) {
+function productPrompt(product, variant = 1) {
   const description = product.description === null ? "" : ` ${product.description}.`;
 
-  return `Product photo of "${product.name}".${description} ${PRODUCT_STYLES[productStyle(product.name)]}`;
+  const variantPrompt = PRODUCT_VARIANT_PROMPTS[variant] ?? "";
+
+  return `Product photo of "${product.name}".${description} ${PRODUCT_STYLES[productStyle(product.name)]}${variantPrompt.length > 0 ? ` ${variantPrompt}` : ""}`;
 }
 
-function workPrompt(trade, serviceName, description) {
+function workPrompt(trade, serviceName, description, variant = 1) {
   const label = TRADE_LABELS[trade] ?? trade;
 
-  return `Documentary photo of ${label} work: "${serviceName}". ${description} Close-up of hands, tools and materials, no identifiable faces, no text, natural light, realistic, landscape composition.`;
+  const variantPrompt = WORK_VARIANT_PROMPTS[variant] ?? "";
+
+  return `Documentary photo of ${label} work: "${serviceName}". ${description} Close-up of hands, tools and materials, no identifiable faces, no text, natural light, realistic, landscape composition.${variantPrompt.length > 0 ? ` ${variantPrompt}` : ""}`;
 }
 
 export function imageEntries() {
@@ -870,33 +892,50 @@ export function imageEntries() {
 
   for (const entry of SEED_CATALOG) {
     for (const product of entry.products) {
-      products.push({
-        kind: "product",
-        id: product.id,
-        businessName: entry.businessName,
-        name: product.name,
-        assetPath: productAssetPath(product.id),
-        prompt: productPrompt(product),
-        width: 1024,
-        height: 1024,
-      });
+      for (let variant = 1; variant <= DETAIL_PHOTO_VARIANTS; variant += 1) {
+        const id = variantImageId(product.id, variant);
+
+        products.push({
+          kind: "product",
+          id,
+          productId: product.id,
+          variant,
+          businessName: entry.businessName,
+          name: product.name,
+          assetPath: productAssetPath(id),
+          prompt: productPrompt(product, variant),
+          width: 1024,
+          height: 1024,
+        });
+      }
     }
   }
 
   for (const entry of TRADES_CATALOG) {
     for (const service of entry.services) {
-      work.push({
-        kind: "work",
-        id: service.workEntry.id,
-        businessId: entry.businessId,
-        businessName: entry.name,
-        trade: entry.subcategory,
-        serviceName: service.name,
-        assetPath: workAssetPath(service.workEntry.id),
-        prompt: workPrompt(entry.subcategory, service.name, service.workEntry.description),
-        width: 1024,
-        height: 768,
-      });
+      for (let variant = 1; variant <= DETAIL_PHOTO_VARIANTS; variant += 1) {
+        const id = variantImageId(service.workEntry.id, variant);
+
+        work.push({
+          kind: "work",
+          id,
+          workEntryId: service.workEntry.id,
+          variant,
+          businessId: entry.businessId,
+          businessName: entry.name,
+          trade: entry.subcategory,
+          serviceName: service.name,
+          assetPath: workAssetPath(id),
+          prompt: workPrompt(
+            entry.subcategory,
+            service.name,
+            service.workEntry.description,
+            variant,
+          ),
+          width: 1024,
+          height: 768,
+        });
+      }
     }
 
     const hero = entry.services[0];
@@ -925,17 +964,23 @@ export function imageEntries() {
   }
 
   for (const entry of LAUNDRY_WORK_ENTRIES) {
-    work.push({
-      kind: "work",
-      id: entry.id,
-      businessName: entry.businessName,
-      trade: "laundry",
-      serviceName: entry.serviceName,
-      assetPath: workAssetPath(entry.id),
-      prompt: workPrompt("laundry", entry.serviceName, entry.workDescription),
-      width: 1024,
-      height: 768,
-    });
+    for (let variant = 1; variant <= DETAIL_PHOTO_VARIANTS; variant += 1) {
+      const id = variantImageId(entry.id, variant);
+
+      work.push({
+        kind: "work",
+        id,
+        workEntryId: entry.id,
+        variant,
+        businessName: entry.businessName,
+        trade: "laundry",
+        serviceName: entry.serviceName,
+        assetPath: workAssetPath(id),
+        prompt: workPrompt("laundry", entry.serviceName, entry.workDescription, variant),
+        width: 1024,
+        height: 768,
+      });
+    }
   }
 
   return { products, work, flyers };
@@ -1085,15 +1130,41 @@ export function imageProblems(images = imageEntries()) {
     }
   }
 
-  if (images.products.length !== SEED_CATALOG.flatMap((entry) => entry.products).length) {
-    problems.push("every product needs one photo");
+  const productPhotoCounts = new Map(
+    SEED_CATALOG.flatMap((entry) => entry.products).map((product) => [product.id, 0]),
+  );
+
+  for (const image of images.products) {
+    const productId = image.productId ?? image.id;
+
+    productPhotoCounts.set(productId, (productPhotoCounts.get(productId) ?? 0) + 1);
   }
 
-  const expectedWork =
-    TRADES_CATALOG.flatMap((entry) => entry.services).length + LAUNDRY_WORK_ENTRIES.length;
+  for (const [productId, count] of productPhotoCounts) {
+    if (count !== DETAIL_PHOTO_VARIANTS) {
+      problems.push(`every product needs ${DETAIL_PHOTO_VARIANTS} photos: ${productId}`);
+    }
+  }
 
-  if (images.work.length !== expectedWork) {
-    problems.push("every service needs one work photo");
+  const workPhotoCounts = new Map(
+    [
+      ...TRADES_CATALOG.flatMap((entry) => entry.services.map((service) => service.workEntry.id)),
+      ...LAUNDRY_WORK_ENTRIES.map((entry) => entry.id),
+    ].map((workEntryId) => [workEntryId, 0]),
+  );
+
+  for (const image of images.work) {
+    const workEntryId = image.workEntryId ?? image.id;
+
+    workPhotoCounts.set(workEntryId, (workPhotoCounts.get(workEntryId) ?? 0) + 1);
+  }
+
+  for (const [workEntryId, count] of workPhotoCounts) {
+    if (count !== DETAIL_PHOTO_VARIANTS) {
+      problems.push(
+        `every service work entry needs ${DETAIL_PHOTO_VARIANTS} photos: ${workEntryId}`,
+      );
+    }
   }
 
   if (images.flyers.length !== TRADES_CATALOG.length) {

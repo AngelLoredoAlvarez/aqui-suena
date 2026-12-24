@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, it } from "node:test";
 import {
   SEED_CATALOG as DEMO_CATALOG,
+  DETAIL_PHOTO_VARIANTS,
   imageEntries,
   imageProblems,
   normalizationProblems,
@@ -401,16 +402,42 @@ describe("demo catalog data", () => {
     assert.deepEqual(catalogProblems(SEED_CATALOG), []);
   });
 
-  it("has normalized contacts, valid trades and one image per product and service", () => {
+  it("has normalized contacts, valid trades and three images per product and service", () => {
     assert.deepEqual(normalizationProblems(), []);
     assert.deepEqual(tradesProblems(), []);
     assert.deepEqual(imageProblems(), []);
 
     const images = imageEntries();
 
-    assert.equal(images.products.length, DEMO_CATALOG.flatMap((entry) => entry.products).length);
-    assert.equal(images.work.length, 21);
+    assert.equal(
+      images.products.length,
+      DEMO_CATALOG.flatMap((entry) => entry.products).length * DETAIL_PHOTO_VARIANTS,
+    );
+    assert.equal(images.work.length, 21 * DETAIL_PHOTO_VARIANTS);
     assert.equal(images.flyers.length, 6);
+  });
+
+  it("reports a product or work entry missing one of its carousel photos", () => {
+    const images = imageEntries();
+
+    const missingVariant = DETAIL_PHOTO_VARIANTS;
+
+    const problems = imageProblems({
+      ...images,
+      products: images.products.filter((image) => image.variant !== missingVariant),
+      work: images.work.filter((image) => image.variant !== missingVariant),
+    });
+
+    assert.ok(
+      problems.some((problem) =>
+        problem.includes(
+          "every product needs 3 photos: seed-comida-casera-riquisima-comida-corrida",
+        ),
+      ),
+    );
+    assert.ok(
+      problems.some((problem) => problem.includes("every service work entry needs 3 photos")),
+    );
   });
 });
 
@@ -624,6 +651,56 @@ describe("buildMediaEntries", () => {
     });
 
     assert.deepEqual(second, entries);
+  });
+
+  it("links variant photos to their base product and work entry with unique media keys", () => {
+    const variantImages = {
+      products: [
+        MINI_IMAGES.products[0],
+        {
+          ...MINI_IMAGES.products[0],
+          id: "seed-demo-food-taco-2",
+          productId: "seed-demo-food-taco",
+          variant: 2,
+          assetPath: ".dev/seed-assets/products/seed-demo-food-taco-2.jpg",
+        },
+      ],
+      work: [
+        MINI_IMAGES.work[0],
+        {
+          ...MINI_IMAGES.work[0],
+          id: "seed-work-demo-fixed-2",
+          workEntryId: "seed-work-demo-fixed",
+          variant: 2,
+          assetPath: ".dev/seed-assets/work/seed-work-demo-fixed-2.jpg",
+        },
+      ],
+      flyers: [],
+    };
+
+    const variantEntries = buildMediaEntries({
+      images: variantImages,
+      lookup,
+      trades: MINI_TRADES,
+      requireAssets: false,
+    });
+
+    const productPhotos = variantEntries.photos.filter((row) => row.kind === "product");
+
+    const workPhotos = variantEntries.photos.filter((row) => row.kind === "work");
+
+    assert.equal(productPhotos.length, 2);
+    assert.deepEqual(
+      productPhotos.map((row) => row.productId),
+      ["seed-demo-food-taco", "seed-demo-food-taco"],
+    );
+    assert.notEqual(productPhotos[0]?.mediaId, productPhotos[1]?.mediaId);
+    assert.deepEqual(
+      workPhotos.map((row) => row.workEntryId),
+      ["seed-work-demo-fixed", "seed-work-demo-fixed"],
+    );
+    assert.notEqual(workPhotos[0]?.mediaId, workPhotos[1]?.mediaId);
+    assert.equal(new Set(variantEntries.media.map((row) => row.r2Key)).size, 4);
   });
 });
 

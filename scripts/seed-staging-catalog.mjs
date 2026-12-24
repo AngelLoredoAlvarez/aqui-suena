@@ -581,7 +581,7 @@ export function buildMediaEntries({
       id: `seed-photo-${image.id}`,
       businessId: business.id,
       workEntryId: null,
-      productId: image.id,
+      productId: image.productId ?? image.id,
       kind: "product",
       mediaId,
       createdAt: SEED_EPOCH,
@@ -620,7 +620,7 @@ export function buildMediaEntries({
     photos.push({
       id: `seed-photo-${image.id}`,
       businessId: business.id,
-      workEntryId: image.id,
+      workEntryId: image.workEntryId ?? image.id,
       productId: null,
       kind: "work",
       mediaId,
@@ -918,20 +918,27 @@ function stagingCounts() {
     `SELECT 'accounts' AS table_name, COUNT(*) AS rows FROM accounts
      UNION ALL SELECT 'businesses', COUNT(*) FROM businesses
      UNION ALL SELECT 'products', COUNT(*) FROM products
-     UNION ALL SELECT 'services', COUNT(*) FROM services
-     UNION ALL SELECT 'hours', COUNT(*) FROM hours
+     UNION ALL SELECT 'services', COUNT(*) FROM services`,
+  );
+
+  const directory = query(
+    `SELECT 'hours' AS table_name, COUNT(*) AS rows FROM hours
      UNION ALL SELECT 'work_entries', COUNT(*) FROM work_entries`,
   );
+
   const media = query(
     `SELECT 'media' AS table_name, COUNT(*) AS rows FROM media
      UNION ALL SELECT 'flyers', COUNT(*) FROM flyers
      UNION ALL SELECT 'photos', COUNT(*) FROM photos
-     UNION ALL SELECT 'media_insights', COUNT(*) FROM media_insights
-     UNION ALL SELECT 'plans', COUNT(*) FROM plans
+     UNION ALL SELECT 'media_insights', COUNT(*) FROM media_insights`,
+  );
+
+  const billing = query(
+    `SELECT 'plans' AS table_name, COUNT(*) AS rows FROM plans
      UNION ALL SELECT 'subscriptions', COUNT(*) FROM subscriptions`,
   );
 
-  return countTables([...catalog, ...media]);
+  return countTables([...catalog, ...directory, ...media, ...billing]);
 }
 
 function applyStagingSql(sql) {

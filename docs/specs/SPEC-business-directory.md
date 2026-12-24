@@ -138,6 +138,7 @@ Conventions: valibot schemas shared between API and forms; hours stored as weekl
 - Comunidad listings render direct contact details, one basic flyer, open/closed status, and map location with enforced limits (see SPEC-memberships).
 - Oficios & Servicios listings can render specialties, coverage area, previous-work gallery, urgency badge, and base diagnostic rates.
 - Comercios & Catálogo products allow at most three photos each under the current media cap; adding a fourth is rejected with PRODUCT_PHOTO_QUOTA_EXCEEDED, without asking an already-top-tier owner to upgrade.
+- The demo catalog seed ships three photos per product and three per service work entry with deterministic `-2`/`-3` ids and asset paths (the existing first photo ids, R2 keys and rows stay unchanged), so product and service detail carousels render their full three-slide set in local and staging verification; `scripts/seed-staging-catalog.mjs` remains the single idempotent entry point.
 - Contact rows are informational: they do not dial or open links. The Call, WhatsApp and Get directions buttons own the handoff; all web and desktop actions omit Call, while native keeps Llamar and WhatsApp.
 - The mobile detail renders a full-height sheet: grabber, 100 px hero, business name, badges, a scrollable contact list with icon circles (and a clock on the hours row), the products CTA and pinned actions.
 - On phone widths the shared header keeps the design's 8 px top padding on the business detail route, on web mobile and native; tablet/web keep their existing top spacing.
