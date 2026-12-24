@@ -74,6 +74,7 @@ const SEARCH_RESULT = {
   opensAt: "9:00 AM",
   phone: null,
   address: null,
+  logoUrl: null,
   match: "name",
   product: null,
 };

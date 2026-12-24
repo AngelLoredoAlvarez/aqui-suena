@@ -29,8 +29,29 @@ export function hourLines(hours: readonly HourView[], weekdays: readonly string[
   });
 }
 
-export function businessPhoto(photos: readonly PhotoView[]): PhotoView | null {
-  return photos.find((photo) => photo.kind === "logo") ?? photos[0] ?? null;
+export function businessLogo(photos: readonly PhotoView[]): PhotoView | null {
+  return (
+    photos.find(
+      (photo) => photo.kind === "logo" && photo.url !== null && photo.url.trim().length > 0,
+    ) ?? null
+  );
+}
+
+export function businessInitials(name: string): string {
+  const words = name
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter((word) => word.length > 0);
+
+  const significant = words.filter((word) => !/^(de|del|la|las|los|el|y)$/iu.test(word));
+  const source = significant.length > 0 ? significant : words;
+
+  const initials = source
+    .slice(0, 2)
+    .map((word) => word[0]?.toLocaleUpperCase("es-MX") ?? "")
+    .join("");
+
+  return initials.length > 0 ? initials : "?";
 }
 
 export const DETAIL_PHOTO_LIMIT = 3;

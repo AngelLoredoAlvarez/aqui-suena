@@ -25,6 +25,7 @@ test.describe("skeleton layout", () => {
 
     const metrics = await card.evaluate((element) => {
       const cardRect = element.getBoundingClientRect();
+
       const skeletons = Array.from(element.querySelectorAll('[data-testid="skeleton"]')).map(
         (skeleton) => skeleton.getBoundingClientRect(),
       );
@@ -71,13 +72,17 @@ test.describe("skeleton layout", () => {
       viewport: { width: 1024, height: 768 },
       javaScriptEnabled: false,
     });
+
     const desktopPage = await desktop.newPage();
 
     await desktopPage.goto("/", { waitUntil: "domcontentloaded" });
+
     const landing = await desktopPage.evaluate(() => {
       const carousel = document.querySelector('[data-testid="ads-carousel-loading"]');
       const flyer = document.querySelector('[data-testid="ads-carousel-loading-flyer"]');
+
       if (carousel === null || flyer === null) return null;
+
       return {
         direction: getComputedStyle(carousel).flexDirection,
         flyerWidth: flyer.getBoundingClientRect().width,
@@ -87,26 +92,35 @@ test.describe("skeleton layout", () => {
     expect(landing?.flyerWidth).toBeCloseTo(330, 0);
 
     await desktopPage.goto("/business?id=abc", { waitUntil: "domcontentloaded" });
+
     const business = await desktopPage.evaluate(() => {
       const card = document.querySelector('[data-testid="business-detail-skeleton-card"]');
       const catalog = document.querySelector(".skeleton-bd-catalog");
       const handle = document.querySelector(".skeleton-bd-handle");
-      if (card === null || catalog === null || handle === null) return null;
+      const avatar = document.querySelector(".skeleton-bd-avatar");
+
+      if (card === null || catalog === null || handle === null || avatar === null) return null;
+
       return {
         cardWidth: card.getBoundingClientRect().width,
         catalogDisplay: getComputedStyle(catalog).display,
         handleDisplay: getComputedStyle(handle).display,
+        avatarWidth: avatar.getBoundingClientRect().width,
       };
     });
     expect(business?.cardWidth).toBeCloseTo(380, 0);
     expect(business?.catalogDisplay).toBe("flex");
     expect(business?.handleDisplay).toBe("none");
+    expect(business?.avatarWidth).toBeCloseTo(80, 0);
 
     await desktopPage.goto("/product?id=abc", { waitUntil: "domcontentloaded" });
+
     const product = await desktopPage.evaluate(() => {
       const header = document.querySelector(".skeleton-cd-header");
       const visual = document.querySelector(".skeleton-cd-visual");
+
       if (header === null || visual === null) return null;
+
       return {
         headerDisplay: getComputedStyle(header).display,
         visualWidth: visual.getBoundingClientRect().width,
@@ -119,7 +133,9 @@ test.describe("skeleton layout", () => {
     const assistant = await desktopPage.evaluate(() => {
       const sidebar = document.querySelector(".skeleton-assistant-sidebar");
       const search = document.querySelector(".skeleton-assistant-search");
+
       if (sidebar === null || search === null) return null;
+
       return {
         sidebarDisplay: getComputedStyle(sidebar).display,
         sidebarWidth: sidebar.getBoundingClientRect().width,
@@ -135,9 +151,11 @@ test.describe("skeleton layout", () => {
       viewport: { width: 390, height: 844 },
       javaScriptEnabled: false,
     });
+
     const mobilePage = await mobile.newPage();
 
     await mobilePage.goto("/", { waitUntil: "domcontentloaded" });
+
     const mobileLanding = await mobilePage.evaluate(() => {
       const carousel = document.querySelector('[data-testid="ads-carousel-loading"]');
       return carousel === null ? null : getComputedStyle(carousel).flexDirection;
@@ -145,19 +163,26 @@ test.describe("skeleton layout", () => {
     expect(mobileLanding).toBe("column");
 
     await mobilePage.goto("/business?id=abc", { waitUntil: "domcontentloaded" });
+
     const mobileBusiness = await mobilePage.evaluate(() => {
       const catalog = document.querySelector(".skeleton-bd-catalog");
       const handle = document.querySelector(".skeleton-bd-handle");
-      if (catalog === null || handle === null) return null;
+      const avatar = document.querySelector(".skeleton-bd-avatar");
+
+      if (catalog === null || handle === null || avatar === null) return null;
+
       return {
         catalogDisplay: getComputedStyle(catalog).display,
         handleDisplay: getComputedStyle(handle).display,
+        avatarWidth: avatar.getBoundingClientRect().width,
       };
     });
     expect(mobileBusiness?.catalogDisplay).toBe("none");
     expect(mobileBusiness?.handleDisplay).toBe("flex");
+    expect(mobileBusiness?.avatarWidth).toBeCloseTo(72, 0);
 
     await mobilePage.goto("/product?id=abc", { waitUntil: "domcontentloaded" });
+
     const mobileProduct = await mobilePage.evaluate(() => {
       const header = document.querySelector(".skeleton-cd-header");
       return header === null ? null : getComputedStyle(header).display;
@@ -165,10 +190,13 @@ test.describe("skeleton layout", () => {
     expect(mobileProduct).toBe("none");
 
     await mobilePage.goto("/assistant", { waitUntil: "domcontentloaded" });
+
     const mobileAssistant = await mobilePage.evaluate(() => {
       const sidebar = document.querySelector(".skeleton-assistant-sidebar");
       const search = document.querySelector(".skeleton-assistant-search");
+
       if (sidebar === null || search === null) return null;
+
       return {
         sidebarDisplay: getComputedStyle(sidebar).display,
         searchDisplay: getComputedStyle(search).display,
@@ -190,6 +218,7 @@ test.describe("skeleton layout", () => {
 
     const metrics = await card.evaluate((element) => {
       const cardRect = element.getBoundingClientRect();
+
       const skeletons = Array.from(element.querySelectorAll('[data-testid="skeleton"]')).map(
         (skeleton) => skeleton.getBoundingClientRect(),
       );
@@ -241,9 +270,11 @@ test.describe("skeleton layout", () => {
       const flyerRect = rect(flyer);
       const detailsRect = rect(details);
       const flyerSkeleton = flyer.querySelector('[data-testid="skeleton"]');
+
       const skeletons = Array.from(element.querySelectorAll('[data-testid="skeleton"]'))
         .map(rect)
         .filter((box) => box.width > 0 && box.height > 0);
+
       const detailsStyle = getComputedStyle(details);
 
       return {

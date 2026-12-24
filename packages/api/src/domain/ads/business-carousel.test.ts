@@ -6,10 +6,13 @@ import type { Subscription } from "@aqui-suena/api/domain/billing/subscriptions/
 import type { Business } from "@aqui-suena/api/domain/directory/model/business";
 import type { Flyer } from "@aqui-suena/api/domain/directory/model/flyer";
 import type { Hour } from "@aqui-suena/api/domain/directory/model/hour";
+import type { Photo } from "@aqui-suena/api/domain/directory/model/photo";
+import type { Media } from "@aqui-suena/api/domain/media/media";
 import { InMemorySubscriptionRepository } from "@aqui-suena/api/infrastructure/memory/billing/in-memory-subscription-repository";
 import { InMemoryBusinessRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-repository";
 import { InMemoryFlyerRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-flyer-repository";
 import { InMemoryHourRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-hour-repository";
+import { InMemoryPhotoRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-photo-repository";
 import { InMemoryMediaRepository } from "@aqui-suena/api/infrastructure/memory/media/in-memory-media-repository";
 import { InMemoryObjectStorage } from "@aqui-suena/api/infrastructure/memory/media/in-memory-object-storage";
 import { describe, expect, it } from "vitest";
@@ -78,14 +81,17 @@ function makeDeps(
   flyers: Flyer[] = [],
   hours: Hour[] = [],
   subs: Subscription[] = [],
+  photos: Photo[] = [],
+  logoMedia: Media[] = [],
 ): BusinessCarouselDeps {
   return {
     businessRepository: new InMemoryBusinessRepository(businesses),
     flyerRepository: new InMemoryFlyerRepository(flyers),
     hourRepository: new InMemoryHourRepository(hours),
+    photoRepository: new InMemoryPhotoRepository(photos),
     subscriptionRepository: new InMemorySubscriptionRepository(subs),
-    mediaRepository: new InMemoryMediaRepository(
-      flyers.map((flyer) => ({
+    mediaRepository: new InMemoryMediaRepository([
+      ...flyers.map((flyer) => ({
         id: `med-${flyer.businessId}`,
         ownerId: "acc-1",
         businessId: flyer.businessId,
@@ -95,7 +101,8 @@ function makeDeps(
         size: 1,
         createdAt: new Date(),
       })),
-    ),
+      ...logoMedia,
+    ]),
     storage: new InMemoryObjectStorage(),
   };
 }
@@ -109,6 +116,45 @@ describe("getBusinessCarousel", () => {
     const result = await getBusinessCarousel(deps, now, "https://api.test");
 
     expect(result).toEqual([]);
+  });
+
+  it("includes the business logo URL when a logo photo exists", async () => {
+    const business = makeBusiness({ id: "b-1" });
+    const logoMedia: Media = {
+      id: "med-logo",
+      ownerId: "acc-1",
+      businessId: "b-1",
+      kind: "avatar",
+      r2Key: "media/v1/acc/businesses/b-1/logo.jpg",
+      mime: "image/jpeg",
+      size: 1,
+      createdAt: new Date(),
+    };
+    const logoPhoto: Photo = {
+      id: "p-logo",
+      businessId: "b-1",
+      workEntryId: null,
+      productId: null,
+      kind: "logo",
+      mediaId: "med-logo",
+      url: null,
+      createdAt: new Date(),
+    };
+    const deps = makeDeps(
+      [business],
+      [makeFlyer("b-1")],
+      [makeHour("b-1")],
+      [],
+      [logoPhoto],
+      [logoMedia],
+    );
+
+    const result = await getBusinessCarousel(deps, now, "https://api.test");
+
+    expect(result).toHaveLength(1);
+    expect(result[0]?.logoUrl).toBe(
+      "https://fake.r2/media/v1/acc/businesses/b-1/logo.jpg?signed=1",
+    );
   });
 
   it("excludes hidden businesses even when they have a flyer", async () => {

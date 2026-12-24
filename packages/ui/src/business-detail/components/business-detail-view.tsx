@@ -7,7 +7,11 @@ import type {
   WorkEntryView,
 } from "@aqui-suena/api/client";
 import {
-  businessPhoto,
+  BusinessLogo,
+  businessLogoSize,
+} from "@aqui-suena/ui/business-detail/components/business-logo";
+import {
+  businessLogo,
   formatMoney,
   hourLines,
   productPhoto,
@@ -280,7 +284,7 @@ export function BusinessDetailView({
   const { dictionary } = useLocale();
   const media = useMedia();
   const height = useViewportHeight();
-  const hero = businessPhoto(photos);
+  const logo = businessLogo(photos);
   const isWideVariant = variant === "web";
   const isXl = media.xl;
   const compact = isWideVariant && isXl && height > 0 && height < 840;
@@ -293,7 +297,7 @@ export function BusinessDetailView({
 
   const spacious = isXl && !compact;
 
-  const heroHeight = spacious ? 220 : 100;
+  const logoSize = businessLogoSize({ variant, spacious });
   const cardPadding = spacious ? 20 : 16;
   const contentGap = spacious ? 10 : 8;
   const layoutGap = spacious ? 20 : 12;
@@ -483,21 +487,6 @@ export function BusinessDetailView({
     </XStack>
   );
 
-  const nameRow = (
-    <XStack shrink={0} gap={8} items="center">
-      {isWideVariant && onBack !== undefined ? (
-        <BackButton testID="business-detail-back" label={dictionary.back} onPress={onBack} />
-      ) : null}
-      <FittedText
-        text={business.name}
-        maxFontSize={22}
-        minFontSize={12}
-        color="text"
-        fontWeight="700"
-      />
-    </XStack>
-  );
-
   const badges = (
     <XStack gap={6} flexWrap="wrap">
       <Badge
@@ -511,41 +500,45 @@ export function BusinessDetailView({
     </XStack>
   );
 
-  const heroBlock = (
-    <YStack
-      testID="business-detail-hero"
-      position="relative"
-      height={heroHeight}
-      rounded={18}
-      overflow="hidden"
-    >
-      {hero?.url ? (
-        <OptimizedImage src={hero.url} alt={business.name} fill objectFit="cover" rounded={18} />
-      ) : (
-        <Placeholder height={heroHeight} rounded={18} />
-      )}
-      {onReport !== undefined ? (
-        <Button
-          testID="business-detail-report"
-          type="button"
-          aria-label={dictionary.reportContent}
-          position="absolute"
-          t={4}
-          r={4}
-          width={44}
-          height={44}
-          px={0}
-          bg="bg"
-          borderWidth={1}
-          borderColor="borderColor"
-          rounded={999}
-          opacity={0.9}
-          onPress={onReport}
-        >
-          <Icon name="flag" size={20} tone="text" />
-        </Button>
+  const header = (
+    <XStack shrink={0} gap={isWideVariant ? 10 : 12} items="center">
+      {isWideVariant && onBack !== undefined ? (
+        <BackButton testID="business-detail-back" label={dictionary.back} onPress={onBack} />
       ) : null}
-    </YStack>
+      <BusinessLogo name={business.name} logo={logo} size={logoSize} />
+      <YStack flex={1} minW={0} gap={6} items="flex-start">
+        <XStack width="100%" minW={0} gap={6} items="center">
+          <FittedText
+            text={business.name}
+            maxFontSize={22}
+            minFontSize={12}
+            color="text"
+            fontWeight="700"
+          />
+          {onReport !== undefined ? (
+            <Button
+              testID="business-detail-report"
+              type="button"
+              aria-label={dictionary.reportContent}
+              width={36}
+              height={36}
+              minH={0}
+              px={0}
+              bg="surface2"
+              borderWidth={1}
+              borderColor="borderColor"
+              rounded={999}
+              items="center"
+              justify="center"
+              onPress={onReport}
+            >
+              <Icon name="flag" size={18} tone="text" />
+            </Button>
+          ) : null}
+        </XStack>
+        {badges}
+      </YStack>
+    </XStack>
   );
 
   if (!isWideVariant) {
@@ -565,9 +558,7 @@ export function BusinessDetailView({
           overflow="hidden"
         >
           <YStack width={40} height={5} shrink={0} self="center" bg="borderColor" rounded={9} />
-          {heroBlock}
-          {nameRow}
-          {badges}
+          {header}
           <YStack
             ref={contactScroll.hoverRef}
             position="relative"
@@ -737,9 +728,7 @@ export function BusinessDetailView({
           rounded={28}
           overflow="hidden"
         >
-          {heroBlock}
-          {nameRow}
-          {badges}
+          {header}
           <YStack
             ref={contactScroll.hoverRef}
             position="relative"

@@ -78,6 +78,7 @@ const SEARCH_RESULT = {
   isOpen: true,
   phone: null,
   address: null,
+  logoUrl: null,
   match: "name",
   product: null,
 };
@@ -257,6 +258,7 @@ test.describe("mobile web business navigation", () => {
 
     await page.goBack();
     await expect(page.getByTestId("business-detail")).toBeVisible();
+    await expect(page.getByTestId("business-detail-logo")).toContainText("CR");
     await expect(page.getByTestId("business-detail-service-svc-1")).toHaveCount(0);
     await page.getByTestId("business-detail-services").click();
     await page.waitForURL("**/business/services?id=biz-casa");

@@ -2,6 +2,7 @@ import {
   type BusinessDetailVariant,
   BusinessDetailView,
 } from "@aqui-suena/ui/business-detail/components/business-detail-view";
+import { businessLogoSize } from "@aqui-suena/ui/business-detail/components/business-logo";
 import {
   type BusinessDetailLoader,
   useBusinessDetail,
@@ -50,7 +51,7 @@ export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVar
   const isXl = media.xl;
   const compact = variant === "web" && isXl && viewportHeight > 0 && viewportHeight < 840;
   const spacious = isXl && !compact;
-  const heroHeight = spacious ? 220 : 100;
+  const logoSize = businessLogoSize({ variant, spacious });
   const cardPadding = spacious ? 20 : 16;
   const contentGap = spacious ? 10 : 8;
   const layoutGap = spacious ? 20 : 12;
@@ -80,11 +81,15 @@ export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVar
             rounded={28}
             overflow="hidden"
           >
-            <Skeleton height={heroHeight} rounded={18} />
-            <Skeleton width="55%" height={22} />
-            <XStack gap={6} flexWrap="wrap">
-              <Skeleton width={70} height={24} rounded={999} />
-              <Skeleton width={110} height={24} rounded={999} />
+            <XStack gap={12} items="center">
+              <Skeleton width={logoSize} height={logoSize} rounded={logoSize >= 88 ? 24 : 20} />
+              <YStack flex={1} minW={0} gap={6}>
+                <Skeleton width="75%" height={22} />
+                <XStack gap={6} flexWrap="wrap">
+                  <Skeleton width={70} height={24} rounded={999} />
+                  <Skeleton width={110} height={24} rounded={999} />
+                </XStack>
+              </YStack>
             </XStack>
             <YStack flex={1} minH={0} gap={contentGap} overflow="hidden">
               {[0, 1, 2].map((row) => (
@@ -150,11 +155,15 @@ export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVar
         <YStack self="center">
           <Skeleton width={40} height={5} rounded={9} />
         </YStack>
-        <Skeleton height={100} rounded={18} />
-        <Skeleton width="60%" height={22} />
-        <XStack gap={6} flexWrap="wrap">
-          <Skeleton width={70} height={24} rounded={999} />
-          <Skeleton width={110} height={24} rounded={999} />
+        <XStack gap={12} items="center">
+          <Skeleton width={logoSize} height={logoSize} rounded={20} />
+          <YStack flex={1} minW={0} gap={6}>
+            <Skeleton width="75%" height={22} />
+            <XStack gap={6} flexWrap="wrap">
+              <Skeleton width={70} height={24} rounded={999} />
+              <Skeleton width={110} height={24} rounded={999} />
+            </XStack>
+          </YStack>
         </XStack>
         <YStack flex={1} minH={0} overflow="hidden">
           {[0, 1, 2].map((row) => (

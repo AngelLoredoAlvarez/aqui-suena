@@ -28,14 +28,18 @@ export function BusinessDetailRouteSkeleton() {
             <div className="skeleton-bd-handle">
               <Skeleton width={40} height={5} rounded={9} />
             </div>
-            <div className="skeleton-bd-hero">
-              <Skeleton height="100%" rounded={18} />
+            <div className="skeleton-bd-header">
+              <div className="skeleton-bd-avatar">
+                <Skeleton height="100%" rounded={0} />
+              </div>
+              <div className="skeleton-bd-title">
+                <Skeleton width="75%" height={22} />
+                <XStack gap={6} flexWrap="wrap">
+                  <Skeleton width={70} height={24} rounded={999} />
+                  <Skeleton width={110} height={24} rounded={999} />
+                </XStack>
+              </div>
             </div>
-            <Skeleton width="60%" height={22} />
-            <XStack gap={6} flexWrap="wrap">
-              <Skeleton width={70} height={24} rounded={999} />
-              <Skeleton width={110} height={24} rounded={999} />
-            </XStack>
             <div className="skeleton-bd-rows">
               {[0, 1, 2].map((row) => (
                 <YStack key={row} gap={6} py={8}>
