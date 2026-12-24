@@ -242,6 +242,9 @@ test.describe("mobile web business navigation", () => {
 
     await expect(page.getByTestId("business-products")).toBeVisible();
     await expect(page.getByTestId("business-detail-product-prod-1")).toBeVisible();
+    await expect(
+      page.getByTestId("business-detail-product-prod-1").getByText("Cuernito"),
+    ).toBeVisible();
     await expect(page.getByTestId("landing-header")).toBeVisible();
     await expect(page.getByTestId("landing-back")).toBeVisible();
     await expect(page.getByTestId("landing-assistant")).toBeVisible();
@@ -262,6 +265,7 @@ test.describe("mobile web business navigation", () => {
     const serviceRow = page.getByTestId("business-detail-service-svc-1");
     await expect(serviceRow).toBeVisible();
     await expect(serviceRow).toContainText("Reparación de fugas");
+    await expect(serviceRow.getByText("Reparación de fugas")).toBeVisible();
     await page.goBack();
     await expect(page.getByTestId("business-detail")).toBeVisible();
     await page.getByTestId("business-detail-products").click();
