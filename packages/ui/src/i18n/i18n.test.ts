@@ -103,6 +103,12 @@ describe("i18n contract", () => {
     expect(en.previousAd).toBe("Previous ad");
     expect(es.nextAd).toBe("Anuncio siguiente");
     expect(en.nextAd).toBe("Next ad");
+    expect(es.previousImage).toBe("Imagen anterior");
+    expect(en.previousImage).toBe("Previous image");
+    expect(es.nextImage).toBe("Imagen siguiente");
+    expect(en.nextImage).toBe("Next image");
+    expect(es.showImage(2, 3)).toBe("Ver imagen 2 de 3");
+    expect(en.showImage(2, 3)).toBe("Show image 2 of 3");
     expect(es.category("food")).toBe("Comida");
     expect(en.category("food")).toBe("Food");
     expect(es.category("auto-parts")).toBe("Autopartes");

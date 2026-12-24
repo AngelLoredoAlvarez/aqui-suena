@@ -49,9 +49,9 @@
 > chat panel on the right, while phones keep the full-width assistant screen
 > with the search above the chat. On web the business detail renders its wide
 > two-column layout from 768 px and
-> the product detail its photo/info split from the same breakpoint; the service
-> detail reuses that split with its work photo, or a store-icon placeholder when
-> no work photo exists. The web
+> the product detail its media-carousel/info split from the same breakpoint; the service
+> detail reuses that split with a carousel of its matching work-entry photos, falling
+> back to the business's first work photo or the store-icon placeholder when no work photo exists. The web
 > shell is verified at 390×844, 1024×768 and 1440×900; the Android tablet build
 > is verified headed on the Pixel Tablet emulator (landing, `/search`, assistant
 > sidebar layout, business and product detail), and the phone shares the same

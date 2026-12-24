@@ -223,9 +223,11 @@ service's work photo with the store-icon fallback. Clicking a service in the
 list or the wide catalog panel opens a dedicated service detail (`/service?id=<id>`
 on web and `/service/[id]` on native) mirroring the product detail with the
 service name, base price or quote label, description, disclaimer and WhatsApp
-CTA. The service detail visual shows the first work photo of the work entry
-matching the service name, falling back to the business's first work photo or
-the store-icon placeholder; work entries allow up to three photos each.
+CTA. Product and service detail visuals are media carousels: products show
+their own product photos (up to three), and services show the work-entry photos
+matching the service name (up to three per entry), falling back to the
+business's first work photo or the store-icon placeholder. Carousels expose
+previous/next buttons and dots, support swipe drag, and do not auto-advance.
 `/report` also renders the persistent player dock inside the shared spacing
 layout on web, desktop/Tauri and native, keeping its bottom shell padding and
 the native safe-area inset. `/auth/callback` remains a transient redirect with
@@ -447,6 +449,8 @@ Next, tracked in `odd/tasks/backlog.md` and the `free-test-stations` feature:
 - Assistant directory classification and time filter (2026-12-24): resolved directory classification keywords are excluded from the product query so `negocios de plomería que abren mañana` keeps the plumber filter without inventing `venden plomerías`, while product-capable HVAC wording such as `Necesito un aire acondicionado` still renders `aires acondicionados`. Day-specific directory questions parse an after-time filter (`después de las 10 am`, `después de las 10:30`, `de la mañana`/`de la tarde`, 24-hour times, `after 10 am`), strip it from the product query, keep schedules whose intervals reach past that minute, and echo the 12-hour time in intros and no-results replies; `mañana ... de la mañana` still means tomorrow. Covered by API tests; `SPEC-support-chatbot.md` updated.
 
 - Business detail status and delivery badges (2026-12-24): `businesses.getById` now returns `isOpen` derived server-side from the business hours and timezone, and the business detail card renders `Abierto`/`Cerrado` from that field (with ok/error treatment) instead of a fixed `Abierto` badge while keeping the `Servicio a domicilio` chip conditional on `business.delivery`. Covered by API router and client tests plus shared UI and native-platform tests; `SPEC-business-directory.md` updated.
+
+- Detail media carousel (2026-12-24): product and service detail visuals now render a swipeable media carousel in place of the single image. Products show only their own `kind: "product"` photos up to the three-photo quota with valid URLs; services show the matching work entry's photos up to three, falling back to the business's first work photo or the store-icon placeholder. Multi-image carousels add previous/next buttons and localized accessible dots, reuse the shared strip motion and drag hook, and keep the single-image layout when only one photo exists. Covered by detail UI and photo-selection tests; `SPEC-business-directory.md` and `SPEC-landing.md` updated.
 
 ### Next
 

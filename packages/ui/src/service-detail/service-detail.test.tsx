@@ -7,7 +7,7 @@ import {
 } from "@aqui-suena/ui/service-detail/components/service-detail-screen";
 import { ServiceDetailView } from "@aqui-suena/ui/service-detail/components/service-detail-view";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const DATA: ServiceDetailData = {
@@ -105,6 +105,52 @@ describe("ServiceDetailView", () => {
 
     expect(visual.querySelector('[data-testid="optimized-image"]')).toBeNull();
     expect(visual.querySelector("svg")).toBeTruthy();
+  });
+
+  it("shows a carousel with the matching work entry's photos", () => {
+    const photos = [
+      ...DATA.photos,
+      {
+        id: "photo-work-2",
+        businessId: "biz-1",
+        kind: "work",
+        workEntryId: "work-1",
+        productId: null,
+        url: "https://img.example.com/fugas-2.png",
+      },
+      {
+        id: "photo-other-work",
+        businessId: "biz-1",
+        kind: "work",
+        workEntryId: "work-2",
+        productId: null,
+        url: "https://img.example.com/other.png",
+      },
+    ];
+
+    renderWithProviders(
+      <ServiceDetailView
+        variant="web"
+        service={DATA.service}
+        business={DATA.business}
+        photos={photos}
+        workEntries={DATA.workEntries}
+      />,
+      { locale: "es" },
+    );
+
+    const visual = screen.getByTestId("service-detail-visual");
+
+    const current = () =>
+      within(within(visual).getByTestId("service-detail-visual-strip-slide-current")).getByAltText(
+        "Reparación de fugas",
+      );
+
+    expect(current().getAttribute("src")).toBe("https://img.example.com/fugas.png");
+    expect(within(visual).getByRole("button", { name: "Ver imagen 2 de 2" })).toBeTruthy();
+
+    fireEvent.click(within(visual).getByRole("button", { name: "Imagen siguiente" }));
+    expect(current().getAttribute("src")).toBe("https://img.example.com/fugas-2.png");
   });
 
   it("shows the quote label when the service has no base price", () => {

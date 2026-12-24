@@ -7,7 +7,7 @@ import {
 } from "@aqui-suena/ui/product-detail/components/product-detail-screen";
 import { ProductDetailView } from "@aqui-suena/ui/product-detail/components/product-detail-view";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const DATA: ProductDetailData = {
@@ -65,6 +65,92 @@ describe("ProductDetailView", () => {
     expect(screen.getByText("Información proporcionada por el negocio.")).toBeTruthy();
     expect(screen.getByText("Pedir por WhatsApp")).toBeTruthy();
     expect(screen.queryByTestId("landing-theme")).toBeNull();
+  });
+
+  it("shows a carousel with only the product's allowed photos", () => {
+    const photo = (
+      id: string,
+      kind: "product" | "work" | "logo",
+      productId: string | null,
+      url: string | null = `https://img.example.com/${id}.png`,
+    ) => ({
+      id,
+      businessId: "biz-1",
+      kind,
+      workEntryId: null,
+      productId,
+      url,
+    });
+
+    const photos = [
+      photo("logo", "logo", null),
+      photo("other-product", "product", "prod-2"),
+      photo("p1", "product", "prod-1"),
+      photo("p2", "product", "prod-1"),
+      photo("missing", "product", "prod-1", null),
+      photo("p3", "product", "prod-1"),
+      photo("p4", "product", "prod-1"),
+      photo("work", "work", null),
+    ];
+
+    renderWithProviders(
+      <ProductDetailView
+        variant="web"
+        product={DATA.product}
+        business={DATA.business}
+        photos={photos}
+      />,
+      { locale: "es" },
+    );
+
+    const visual = screen.getByTestId("product-detail-photo");
+
+    const current = () =>
+      within(within(visual).getByTestId("product-detail-photo-strip-slide-current")).getByAltText(
+        "Hot cakes (3 pz)",
+      );
+
+    expect(current().getAttribute("src")).toBe("https://img.example.com/p1.png");
+    expect(within(visual).getByRole("button", { name: "Ver imagen 3 de 3" })).toBeTruthy();
+    expect(within(visual).queryByRole("button", { name: "Ver imagen 4 de 4" })).toBeNull();
+
+    fireEvent.click(within(visual).getByRole("button", { name: "Imagen siguiente" }));
+    expect(current().getAttribute("src")).toBe("https://img.example.com/p2.png");
+  });
+
+  it("uses the image placeholder when the product has no own photos", () => {
+    renderWithProviders(
+      <ProductDetailView
+        variant="web"
+        product={DATA.product}
+        business={DATA.business}
+        photos={[
+          {
+            id: "logo",
+            businessId: "biz-1",
+            kind: "logo",
+            workEntryId: null,
+            productId: null,
+            url: "https://img.example.com/logo.png",
+          },
+          {
+            id: "other-product",
+            businessId: "biz-1",
+            kind: "product",
+            workEntryId: null,
+            productId: "prod-2",
+            url: "https://img.example.com/other.png",
+          },
+        ]}
+      />,
+      { locale: "es" },
+    );
+
+    const visual = screen.getByTestId("product-detail-photo");
+
+    expect(visual.querySelector('[data-testid="optimized-image"]')).toBeNull();
+    expect(visual.querySelector("svg")).toBeTruthy();
+    expect(within(visual).queryByRole("button", { name: "Ver imagen 1 de 1" })).toBeNull();
   });
 
   it("uses the service CTA for health businesses", () => {

@@ -42,6 +42,9 @@ export type Dictionary = {
   readonly adGroupLabel: (index: number, count: number) => string;
   readonly previousAd: string;
   readonly nextAd: string;
+  readonly previousImage: string;
+  readonly nextImage: string;
+  readonly showImage: (index: number, count: number) => string;
   readonly openFlyer: string;
   readonly closeFlyer: string;
   readonly fullscreenFlyer: string;
@@ -333,6 +336,9 @@ export const es: Dictionary = {
   adGroupLabel: (index: number, count: number) => `Anuncio ${index} de ${count}`,
   previousAd: "Anuncio anterior",
   nextAd: "Anuncio siguiente",
+  previousImage: "Imagen anterior",
+  nextImage: "Imagen siguiente",
+  showImage: (index: number, count: number) => `Ver imagen ${index} de ${count}`,
   openFlyer: "Ver flyer completo",
   closeFlyer: "Cerrar flyer",
   fullscreenFlyer: "Flyer a pantalla completa",
@@ -563,6 +569,9 @@ export const en: Dictionary = {
   adGroupLabel: (index: number, count: number) => `Ad ${index} of ${count}`,
   previousAd: "Previous ad",
   nextAd: "Next ad",
+  previousImage: "Previous image",
+  nextImage: "Next image",
+  showImage: (index: number, count: number) => `Show image ${index} of ${count}`,
   openFlyer: "View full flyer",
   closeFlyer: "Close flyer",
   fullscreenFlyer: "Fullscreen flyer",

@@ -5,7 +5,7 @@ import type {
 } from "@aqui-suena/api/client";
 import {
   formatMoney,
-  productPhoto,
+  productPhotos,
   whatsappActionLabel,
 } from "@aqui-suena/ui/business-detail/utils/format";
 import { CatalogDetailView } from "@aqui-suena/ui/catalog-detail/components/catalog-detail-view";
@@ -29,7 +29,9 @@ export function ProductDetailView({
   onBack,
 }: ProductDetailViewProps) {
   const { dictionary } = useLocale();
-  const photo = productPhoto(photos, product.id);
+
+  const media = productPhotos(photos, product.id);
+
   const cta = whatsappActionLabel(business.category, {
     order: dictionary.orderWhatsApp,
     ask: dictionary.askWhatsApp,
@@ -48,7 +50,7 @@ export function ProductDetailView({
       backLabel={dictionary.backToProducts}
       whatsappCta={cta}
       visual={{
-        photoUrl: photo?.url ?? null,
+        media,
         alt: product.name,
         placeholderIcon: "image",
       }}
