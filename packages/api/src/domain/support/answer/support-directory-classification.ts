@@ -387,3 +387,47 @@ export function supportDirectoryClassificationLabel(
 ): string {
   return locale === "es" ? classification.labelEs : classification.labelEn;
 }
+
+export function stripSupportDirectoryClassificationKeywords(
+  message: string,
+  classification: SupportDirectoryClassification,
+): string {
+  const definition = SUPPORT_DIRECTORY_CLASSIFICATION_DEFINITIONS.find(
+    (entry) =>
+      entry.category === classification.category &&
+      entry.subcategory === classification.subcategory,
+  );
+
+  if (definition === undefined) return message;
+
+  const productQueryKeywords = new Set(
+    (definition.productQueryKeywords ?? []).map((keyword) => foldForMatch(keyword)),
+  );
+
+  const removableKeywords = definition.keywords
+    .map((keyword) => foldForMatch(keyword))
+    .filter((keyword) => !productQueryKeywords.has(keyword))
+    .map((keyword) => keyword.split(" ").filter((token) => token.length > 0))
+    .filter((tokens) => tokens.length > 0)
+    .sort((left, right) => right.length - left.length);
+
+  const tokens = foldForMatch(message)
+    .split(" ")
+    .filter((token) => token.length > 0);
+
+  const removed = new Array<boolean>(tokens.length).fill(false);
+
+  for (const keywordTokens of removableKeywords) {
+    for (let start = 0; start + keywordTokens.length <= tokens.length; start += 1) {
+      if (!keywordTokens.every((token, offset) => tokens[start + offset] === token)) {
+        continue;
+      }
+
+      for (let offset = 0; offset < keywordTokens.length; offset += 1) {
+        removed[start + offset] = true;
+      }
+    }
+  }
+
+  return tokens.filter((_, index) => !removed[index]).join(" ");
+}

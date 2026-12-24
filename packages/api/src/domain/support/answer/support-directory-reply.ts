@@ -1,3 +1,4 @@
+import { formatTime12h } from "@aqui-suena/api/domain/directory/contracts/listing";
 import {
   type BusinessDetailsMode,
   businessDetails,
@@ -50,6 +51,18 @@ function businessGroup(
   return businessPriority(entry, priorities) > 0 ? 0 : 1;
 }
 
+function afterTimeSuffix(locale: SupportLocale, afterMinute: number | undefined): string {
+  if (afterMinute === undefined) return "";
+
+  return locale === "es"
+    ? ` después de las ${formatTime12h(afterMinute)}`
+    : ` after ${formatTime12h(afterMinute)}`;
+}
+
+function dayNames(locale: SupportLocale, day: number): string {
+  return DAY_NAMES_FULL[locale][day] ?? String(day);
+}
+
 function locationSuffix(locale: SupportLocale, evidence: SupportDirectoryEvidence): string {
   const label = evidence.locationLabel ?? evidence.location;
 
@@ -68,6 +81,8 @@ function intro(
   const delivery = evidence.delivery === true;
 
   const location = locationSuffix(locale, evidence);
+
+  const after = afterTimeSuffix(locale, evidence.afterMinute);
 
   const classification =
     evidence.classification === undefined
@@ -96,12 +111,12 @@ function intro(
     if (day !== undefined) {
       if (locale === "es") {
         alternatives = delivery
-          ? `Estos negocios tienen horario el ${DAY_NAMES_FULL[locale][day]} y servicio a domicilio${location}:`
-          : `Estos negocios tienen horario el ${DAY_NAMES_FULL[locale][day]}${location}:`;
+          ? `Estos negocios tienen horario el ${dayNames(locale, day)}${after} y servicio a domicilio${location}:`
+          : `Estos negocios tienen horario el ${dayNames(locale, day)}${after}${location}:`;
       } else {
         alternatives = delivery
-          ? `These businesses have hours on ${DAY_NAMES_FULL[locale][day]} and offer delivery${location}:`
-          : `These businesses have hours on ${DAY_NAMES_FULL[locale][day]}${location}:`;
+          ? `These businesses have hours on ${dayNames(locale, day)}${after} and offer delivery${location}:`
+          : `These businesses have hours on ${dayNames(locale, day)}${after}${location}:`;
       }
     } else if (evidence.listing === true) {
       if (locale === "es") {
@@ -132,61 +147,61 @@ function intro(
     if (day !== undefined) {
       if (locale === "es") {
         return delivery
-          ? `Estos negocios venden ${productLabel}, tienen horario el ${DAY_NAMES_FULL[locale][day]} y servicio a domicilio${location}:`
-          : `Estos negocios venden ${productLabel} y tienen horario el ${DAY_NAMES_FULL[locale][day]}${location}:`;
+          ? `Estos negocios venden ${productLabel}, tienen horario el ${dayNames(locale, day)}${after} y servicio a domicilio${location}:`
+          : `Estos negocios venden ${productLabel} y tienen horario el ${dayNames(locale, day)}${after}${location}:`;
       }
 
       return delivery
-        ? `These businesses sell ${productLabel}, have hours on ${DAY_NAMES_FULL[locale][day]} and offer delivery${location}:`
-        : `These businesses sell ${productLabel} and have hours on ${DAY_NAMES_FULL[locale][day]}${location}:`;
+        ? `These businesses sell ${productLabel}, have hours on ${dayNames(locale, day)}${after} and offer delivery${location}:`
+        : `These businesses sell ${productLabel} and have hours on ${dayNames(locale, day)}${after}${location}:`;
     }
 
     if (evidence.listing === true) {
       if (locale === "es") {
         return delivery
-          ? `Estos negocios venden ${productLabel} y tienen servicio a domicilio${location}:`
-          : `Estos negocios venden ${productLabel}${location}:`;
+          ? `Estos negocios venden ${productLabel}${after} y tienen servicio a domicilio${location}:`
+          : `Estos negocios venden ${productLabel}${after}${location}:`;
       }
 
       return delivery
-        ? `These businesses sell ${productLabel} and offer delivery${location}:`
-        : `These businesses sell ${productLabel}${location}:`;
+        ? `These businesses sell ${productLabel}${after} and offer delivery${location}:`
+        : `These businesses sell ${productLabel}${after}${location}:`;
     }
 
     if (locale === "es") {
       return delivery
-        ? `Estos negocios venden ${productLabel}, están abiertos ahora y tienen servicio a domicilio${location}:`
-        : `Estos negocios venden ${productLabel}, están abiertos ahora${location}:`;
+        ? `Estos negocios venden ${productLabel}, están abiertos ahora${after} y tienen servicio a domicilio${location}:`
+        : `Estos negocios venden ${productLabel}, están abiertos ahora${after}${location}:`;
     }
 
     return delivery
-      ? `These businesses sell ${productLabel}, are open now and offer delivery${location}:`
-      : `These businesses sell ${productLabel}, are open now${location}:`;
+      ? `These businesses sell ${productLabel}, are open now${after} and offer delivery${location}:`
+      : `These businesses sell ${productLabel}, are open now${after}${location}:`;
   }
 
   if (day !== undefined) {
     if (locale === "es") {
       return delivery
-        ? `Estos negocios tienen horario el ${DAY_NAMES_FULL[locale][day]} y servicio a domicilio${location}:`
-        : `Horarios del ${DAY_NAMES_FULL[locale][day]}${location}:`;
+        ? `Estos negocios tienen horario el ${dayNames(locale, day)}${after} y servicio a domicilio${location}:`
+        : `Horarios del ${dayNames(locale, day)}${after}${location}:`;
     }
 
     return delivery
-      ? `These businesses have hours on ${DAY_NAMES_FULL[locale][day]} and offer delivery${location}:`
-      : `Hours for ${DAY_NAMES_FULL[locale][day]}${location}:`;
+      ? `These businesses have hours on ${dayNames(locale, day)}${after} and offer delivery${location}:`
+      : `Hours for ${dayNames(locale, day)}${after}${location}:`;
   }
 
   if (evidence.listing === true) {
     if (classification !== null) {
       if (locale === "es") {
         return delivery
-          ? `Directorio de ${classification} con servicio a domicilio${location}:`
-          : `Directorio de ${classification}${location}:`;
+          ? `Directorio de ${classification}${after} con servicio a domicilio${location}:`
+          : `Directorio de ${classification}${after}${location}:`;
       }
 
       return delivery
-        ? `Directory of ${classification} with delivery${location}:`
-        : `Directory of ${classification}${location}:`;
+        ? `Directory of ${classification}${after} with delivery${location}:`
+        : `Directory of ${classification}${after}${location}:`;
     }
 
     if (locale === "es") {
@@ -203,13 +218,13 @@ function intro(
   if (classification !== null) {
     if (locale === "es") {
       return delivery
-        ? `Estos ${classification} están abiertos ahora y tienen servicio a domicilio${location}:`
-        : `Estos ${classification} están abiertos ahora${location}:`;
+        ? `Estos ${classification} están abiertos ahora${after} y tienen servicio a domicilio${location}:`
+        : `Estos ${classification} están abiertos ahora${after}${location}:`;
     }
 
     return delivery
-      ? `These ${classification} are open now and offer delivery${location}:`
-      : `These ${classification} are open now${location}:`;
+      ? `These ${classification} are open now${after} and offer delivery${location}:`
+      : `These ${classification} are open now${after}${location}:`;
   }
 
   if (locale === "es") {
@@ -226,48 +241,67 @@ function intro(
 export function noOpenProductReply(
   locale: SupportLocale,
   productQuery: ProductQuery | null | undefined,
+  afterMinute?: number,
 ): string {
   const label = productQueryPluralDisplayLabel(productQuery, locale);
+  const after = afterTimeSuffix(locale, afterMinute);
 
   if (label === null) {
     return locale === "es"
-      ? "No encontré negocios abiertos ahora que vendan ese producto."
-      : "I couldn't find any businesses open right now selling that product.";
+      ? `No encontré negocios abiertos ahora que vendan ese producto${after}.`
+      : `I couldn't find any businesses open right now selling that product${after}.`;
   }
 
   return locale === "es"
-    ? `No encontré negocios abiertos ahora que vendan ${label}.`
-    : `I couldn't find any businesses open right now selling ${label}.`;
+    ? `No encontré negocios abiertos ahora que vendan ${label}${after}.`
+    : `I couldn't find any businesses open right now selling ${label}${after}.`;
 }
 
 export function noProductReply(
   locale: SupportLocale,
   productQuery: ProductQuery | null | undefined,
   day: number | undefined,
+  afterMinute?: number,
 ): string {
   const label = productQueryPluralDisplayLabel(productQuery, locale);
+
+  const after = afterTimeSuffix(locale, afterMinute);
 
   if (label === null) {
     if (day === undefined) {
       return locale === "es"
-        ? "No encontré negocios que vendan ese producto."
-        : "I couldn't find businesses selling that product.";
+        ? `No encontré negocios que vendan ese producto${after}.`
+        : `I couldn't find businesses selling that product${after}.`;
     }
 
     return locale === "es"
-      ? `No encontré negocios que vendan ese producto con horario el ${DAY_NAMES_FULL[locale][day]}.`
-      : `I couldn't find businesses selling that product with hours on ${DAY_NAMES_FULL[locale][day]}.`;
+      ? `No encontré negocios que vendan ese producto con horario el ${dayNames(locale, day)}${after}.`
+      : `I couldn't find businesses selling that product with hours on ${dayNames(locale, day)}${after}.`;
   }
 
   if (day === undefined) {
     return locale === "es"
-      ? `No encontré negocios que vendan ${label}.`
-      : `I couldn't find businesses selling ${label}.`;
+      ? `No encontré negocios que vendan ${label}${after}.`
+      : `I couldn't find businesses selling ${label}${after}.`;
   }
 
   return locale === "es"
-    ? `No encontré negocios que vendan ${label} con horario el ${DAY_NAMES_FULL[locale][day]}.`
-    : `I couldn't find businesses selling ${label} with hours on ${DAY_NAMES_FULL[locale][day]}.`;
+    ? `No encontré negocios que vendan ${label} con horario el ${dayNames(locale, day)}${after}.`
+    : `I couldn't find businesses selling ${label} with hours on ${dayNames(locale, day)}${after}.`;
+}
+
+export function noBusinessesAfterTimeReply(
+  locale: SupportLocale,
+  day: number,
+  afterMinute: number,
+): string {
+  const after = afterTimeSuffix(locale, afterMinute);
+
+  const dayName = dayNames(locale, day);
+
+  return locale === "es"
+    ? `No encontré negocios con horario el ${dayName}${after}.`
+    : `I couldn't find any businesses with hours on ${dayName}${after}.`;
 }
 
 function entryLine(

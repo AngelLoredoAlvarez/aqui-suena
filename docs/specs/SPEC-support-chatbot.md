@@ -635,7 +635,13 @@ limits. Classification filters combine with location, delivery and open-now
 filters: listing mode includes closed businesses, while open-now wording keeps
 the current-open filter. The deterministic intro names the classification with
 locale labels (`Directorio de plomeros en Rioverde:` / `Directory of plumbers:`;
-open-now uses `Estos plomeros están abiertos ahora:`).
+open-now uses `Estos plomeros están abiertos ahora:`). When a classification
+resolves, its trade, profession and service keywords are removed from the
+directory product query instead of being rendered as products, so "negocios de
+plomería que abren mañana" keeps the plumber classification without turning
+`plomería` into `venden plomerías`. Product-capable classification keywords
+(for example `aire acondicionado` for HVAC) remain product terms, so "Necesito
+un aire acondicionado" still filters and renders `aires acondicionados`.
 
 Directory-classification resolution tolerates conservative typos in Spanish and
 English (`ploremos`, `plomerps`, `plomros`, `electricidtas`, `carpineteros`,
@@ -754,6 +760,19 @@ back to all day businesses, without the miss sentence. Product matches that
 exist but have no hours that day keep the product-specific fallback. A day with
 no matching hours returns "No encontré negocios con horario ese día." rather
 than the current-open fallback.
+
+A day-specific question may also specify an after-time filter (`después de las
+10 am`, `después de las 10:30 am`, `de la mañana`/`de la tarde`/`de la noche`,
+24-hour `después de las 22:00`, or English `after 10 am`). The phrase is removed
+from the product query (`tacos despues de las am` no longer becomes a product),
+the requested-day evidence keeps only schedules whose intervals reach past that
+minute (overnight ranges reach the end of the day), and the evidence echoes the
+minute. Day replies and no-results fallbacks include the local 12-hour time
+(`Estos negocios venden tacos y tienen horario el viernes después de las 10:00
+AM:`, `Horarios del viernes después de las 10:00 AM:` and `No encontré negocios
+que vendan tacos con horario el viernes después de las 10:00 AM.`); English
+uses `after 10:00 AM`. Relative-day resolution removes the clock phrase first,
+so `mañana ... de la mañana` still resolves to tomorrow rather than today.
 
 Common chat typos are normalized before scope, intent and retrieval: `q`, `k`
 and `ke` become `que`; `bende`/`benden`/`bendes`/`bendo` become the `vende`

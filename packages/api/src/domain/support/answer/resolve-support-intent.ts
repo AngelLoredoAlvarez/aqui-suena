@@ -2,11 +2,14 @@ import { isProductOrServiceQuestion } from "@aqui-suena/api/domain/support/answe
 import {
   resolveSupportDirectoryClassification,
   type SupportDirectoryClassification,
+  stripSupportDirectoryClassificationKeywords,
 } from "@aqui-suena/api/domain/support/answer/support-directory-classification";
 import {
   isDirectoryListingQuestion,
   isDirectoryOrHoursQuestion,
+  requestedDirectoryAfterMinute,
   requestsDelivery,
+  stripRequestedDirectoryAfterMinute,
 } from "@aqui-suena/api/domain/support/answer/support-directory-intent";
 import { isPlanCatalogQuestion } from "@aqui-suena/api/domain/support/answer/support-plan-catalog-intent";
 import {
@@ -32,6 +35,7 @@ export type SupportIntent = {
   readonly directoryDelivery: boolean;
   readonly directoryClassification: SupportDirectoryClassification | null;
   readonly directoryClassificationUnresolved: boolean;
+  readonly directoryAfterMinute: number | null;
   readonly product: boolean;
   readonly cheapestProduct: boolean;
   readonly directoryProductQuery: ProductQuery | null;
@@ -83,7 +87,22 @@ export function resolveSupportIntent(
 
   const cheapestProduct = requestsCheapestProduct(effectiveText);
 
-  const rawProductQuery = productQuery(effectiveText, groups);
+  const afterMinute = capabilities.directory ? requestedDirectoryAfterMinute(effectiveText) : null;
+
+  let productQueryText = effectiveText;
+
+  if (afterMinute !== null) {
+    productQueryText = stripRequestedDirectoryAfterMinute(productQueryText);
+  }
+
+  if (directoryClassification !== null) {
+    productQueryText = stripSupportDirectoryClassificationKeywords(
+      productQueryText,
+      directoryClassification,
+    );
+  }
+
+  const rawProductQuery = productQuery(productQueryText, groups);
 
   const directoryProductQuery =
     wantsDirectory && (rawProductQuery.terms.length > 0 || rawProductQuery.categories.length > 0)
@@ -99,6 +118,7 @@ export function resolveSupportIntent(
     directoryDelivery,
     directoryClassification,
     directoryClassificationUnresolved,
+    directoryAfterMinute: wantsDirectory ? afterMinute : null,
     product,
     cheapestProduct,
     directoryProductQuery,

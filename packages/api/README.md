@@ -448,6 +448,13 @@ Directory questions that name a weekday read that day's hours and do not use
 `openNow`; questions without a day keep the current-open behavior. Relative days
 (`hoy`, `mañana`, `pasado mañana`, `today`, `tomorrow`) resolve with an injected
 clock in `America/Mexico_City`; "en la mañana" refers to today, not tomorrow.
+Day questions also accept an after-time filter (`después de las 10 am`,
+`after 10 am`) that is removed from the product query and keeps only that day's
+schedules reaching past the requested minute, echoing the 12-hour time in the
+intro and fallback replies; classified trade nouns such as `plomería` are
+excluded from the product query when the classification resolves, while
+product-capable HVAC wording such as `aire acondicionado` remains a product
+filter.
 When a product filter succeeds with zero matches, the answer lists the
 businesses with hours that day and says no product matched. Common chat variants
 are normalized before scope and intent, and business names match token by token

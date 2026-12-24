@@ -1,5 +1,7 @@
 import {
+  noBusinessesAfterTimeReply,
   noOpenProductReply,
+  noProductReply,
   renderDirectoryReply,
 } from "@aqui-suena/api/domain/support/answer/support-directory-reply";
 import type { SupportDirectoryEntry } from "@aqui-suena/api/domain/support/answer/support-evidence";
@@ -551,6 +553,49 @@ describe("renderDirectoryReply", () => {
     });
 
     expect(open).toContain("Estos plomeros están abiertos ahora:");
+  });
+
+  it("mentions the after-time filter in day introductions and fallbacks", () => {
+    const query = productQuery("tacos");
+
+    const reply = renderDirectoryReply({
+      locale: "es",
+      evidence: {
+        entries: [entry({ hours: [hour(1, 600, 900)] })],
+        totalOpen: 1,
+        requestedDay: 1,
+        afterMinute: 600,
+      },
+      productQuery: query,
+    });
+
+    expect(reply).toContain(
+      "Estos negocios venden tacos y tienen horario el lunes después de las 10:00 AM:",
+    );
+
+    const noProduct = renderDirectoryReply({
+      locale: "es",
+      evidence: {
+        entries: [entry({ hours: [hour(1, 10 * 60, 15 * 60)] })],
+        totalOpen: 1,
+        requestedDay: 1,
+        afterMinute: 600,
+      },
+    });
+
+    expect(noProduct).toContain("Horarios del lunes después de las 10:00 AM:");
+    expect(noProductReply("es", query, 1, 600)).toBe(
+      "No encontré negocios que vendan tacos con horario el lunes después de las 10:00 AM.",
+    );
+    expect(noProductReply("en", productQuery("tacos"), 1, 600)).toBe(
+      "I couldn't find businesses selling tacos with hours on Monday after 10:00 AM.",
+    );
+    expect(noBusinessesAfterTimeReply("es", 1, 600)).toBe(
+      "No encontré negocios con horario el lunes después de las 10:00 AM.",
+    );
+    expect(noBusinessesAfterTimeReply("en", 1, 600)).toBe(
+      "I couldn't find any businesses with hours on Monday after 10:00 AM.",
+    );
   });
 
   it("discloses businesses omitted by the evidence limit", () => {

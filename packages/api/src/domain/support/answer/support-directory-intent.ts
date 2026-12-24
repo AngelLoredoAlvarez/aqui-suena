@@ -1,3 +1,4 @@
+import { foldForMatch } from "@aqui-suena/api/domain/support/answer/support-chat-text";
 import { SUPPORT_LANGUAGE_RESOURCES } from "@aqui-suena/api/domain/support/answer/support-language-resources";
 
 const DIRECTORY_OR_HOURS_PATTERNS: readonly RegExp[] = [
@@ -246,12 +247,81 @@ function fold(message: string): string {
     .toLowerCase();
 }
 
+const AFTER_TIME_PATTERN =
+  /\b(?:despues\s+de\s+las?|luego\s+de\s+las?|a\s+partir\s+de\s+las?|pasadas?\s+las?|after)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?:\s+(?:de\s+la\s+)?(manana|tarde|noche))?(?![a-z0-9])/u;
+
+function parseAfterMinute(match: RegExpExecArray): number | null {
+  const hourText = match[1];
+
+  if (hourText === undefined) return null;
+
+  const hour = Number(hourText);
+
+  const minute = match[2] === undefined ? 0 : Number(match[2]);
+
+  if (!Number.isInteger(hour) || !Number.isInteger(minute) || minute < 0 || minute > 59) {
+    return null;
+  }
+
+  const wordPeriod = match[4];
+
+  let period = match[3];
+
+  if (period === undefined && wordPeriod !== undefined) {
+    period = wordPeriod === "manana" ? "am" : "pm";
+  }
+
+  if (period !== undefined) {
+    if (hour < 1 || hour > 12) return null;
+
+    const normalizedHour = hour % 12;
+
+    return (normalizedHour + (period === "pm" ? 12 : 0)) * 60 + minute;
+  }
+
+  if (hour > 23) return null;
+
+  return hour * 60 + minute;
+}
+
+function findRequestedAfterMinute(message: string): {
+  readonly normalized: string;
+  readonly match: RegExpExecArray;
+  readonly minute: number;
+} | null {
+  const normalized = fold(message);
+
+  const match = AFTER_TIME_PATTERN.exec(normalized);
+
+  if (match === null) return null;
+
+  const minute = parseAfterMinute(match);
+
+  if (minute === null) return null;
+
+  return { normalized, match, minute };
+}
+
+export function requestedDirectoryAfterMinute(message: string): number | null {
+  return findRequestedAfterMinute(message)?.minute ?? null;
+}
+
+export function stripRequestedDirectoryAfterMinute(message: string): string {
+  const found = findRequestedAfterMinute(message);
+
+  if (found === null) return message;
+
+  return foldForMatch(
+    `${found.normalized.slice(0, found.match.index)} ${found.normalized.slice(found.match.index + found.match[0].length)}`,
+  );
+}
+
 export function requestedDirectoryDay(
   message: string,
   now: Date = new Date(),
   timeZone: string = DEFAULT_SUPPORT_TIME_ZONE,
 ): number | null {
-  const text = fold(message);
+  const text = stripRequestedDirectoryAfterMinute(fold(message));
   const calendarDay = requestedCalendarDay(text, now, timeZone);
 
   if (calendarDay !== null) return calendarDay;

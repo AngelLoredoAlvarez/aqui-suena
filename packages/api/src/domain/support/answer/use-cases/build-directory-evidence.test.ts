@@ -251,6 +251,34 @@ describe("BuildDirectoryEvidence", () => {
     expect(evidence.totalOpen).toBe(1);
   });
 
+  it("keeps requested-day entries whose hours reach past the after time", async () => {
+    const entries = [
+      entry(business("biz-early", "Tacos Temprano", "food"), [
+        hour("h1", "biz-early", 1, 8 * 60, 9 * 60 + 30),
+      ]),
+      entry(business("biz-day", "Tacos Todo El Dia", "food"), [
+        hour("h2", "biz-day", 1, 9 * 60, 15 * 60),
+      ]),
+      entry(business("biz-late", "Tacos Nocturnos", "food"), [
+        hour("h3", "biz-late", 1, 11 * 60, 18 * 60),
+      ]),
+      entry(business("biz-other-day", "Tacos Lunes", "food"), [
+        hour("h4", "biz-other-day", 2, 9 * 60, 15 * 60),
+      ]),
+    ];
+
+    const { builder } = fixture(entries);
+
+    const evidence = await builder.build({ day: 1, afterMinute: 10 * 60 });
+
+    expect(evidence.requestedDay).toBe(1);
+    expect(evidence.afterMinute).toBe(600);
+    expect(evidence.totalOpen).toBe(2);
+    expect(evidence.entries.map((item) => item.businessName).sort()).toEqual(
+      ["Tacos Nocturnos", "Tacos Todo El Dia"].sort(),
+    );
+  });
+
   it("returns an empty requested-day pack when no business has hours that day", async () => {
     const { builder } = fixture([
       entry(business("biz-monday", "Ferreteria Lopez", "hardware"), [
