@@ -10,8 +10,8 @@ builds Android and iOS in the cloud.
 | --------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------- |
 | Worker base for the shared API client and `/stream` proxy | `EXPO_PUBLIC_API_BASE_URL`      | `https://aqui-suena-api-staging.angel-loredo-alvarez.workers.dev` |
 | `/test-streams/*` fixtures used by the native player      | `EXPO_PUBLIC_STREAM_BASE_URL`   | `https://aqui-suena-web-staging.pages.dev`                        |
-| Supabase project URL for mobile auth                      | `EXPO_PUBLIC_SUPABASE_URL`      | from Infisical `staging`                                          |
-| Supabase publishable/anon key for mobile auth             | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | from Infisical `staging`                                          |
+| Supabase project URL for mobile auth                      | `EXPO_PUBLIC_SUPABASE_URL`      | from Infisical `staging` (local) or EAS `preview` (EAS)           |
+| Supabase publishable/anon key for mobile auth             | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | from Infisical `staging` (local) or EAS `preview` (EAS)           |
 
 Two bases are required because a native app has no same-origin server. The test
 fixtures live in `apps/web/public/test-streams` and are deployed to Cloudflare
@@ -25,8 +25,10 @@ The API and stream endpoints are defined once in `apps/mobile/eas.json` under
 APK and the EAS builds cannot drift apart. The Supabase public variables are
 client-safe and come from Infisical `staging` at build time; for a local release
 build run it through Infisical (`pnpm exec infisical run --env=staging -- pnpm
-build:mobile:staging`). For EAS cloud builds, configure the same two variables
-in the EAS environment/profile. Missing Supabase configuration leaves the app
+build:mobile:staging`). For EAS cloud builds, the `staging` profile sets
+`"environment": "preview"`, so EAS loads `EXPO_PUBLIC_SUPABASE_URL` and
+`EXPO_PUBLIC_SUPABASE_ANON_KEY` from the EAS `preview` environment while keeping
+the inline API and stream bases. Missing Supabase configuration leaves the app
 bootable with unauthenticated auth routes. Native requests send no `Origin`
 header, which the Worker allows.
 
@@ -140,9 +142,17 @@ Caveats:
 ## EAS Build (cloud)
 
 `apps/mobile/eas.json` defines a `staging` profile: internal distribution, an
-Android APK, remote versioning, and an automatically incremented `versionCode`.
-The same profile also builds an iOS `.ipa`; see
-[iOS build](#ios-build-eas) below.
+Android APK, remote versioning, an automatically incremented `versionCode`, and
+the EAS `preview` environment for the public Supabase variables. The profile
+keeps the API and stream bases inline under `build.staging.env`. The same
+profile also builds an iOS `.ipa`; see [iOS build](#ios-build-eas) below.
+
+Check that the EAS environment exposes both public Supabase variables before a
+cloud build:
+
+```bash
+node scripts/eas.mjs env:list --environment preview
+```
 
 EAS CLI is not installed globally. `scripts/eas.mjs` runs it through `pnpm dlx`
 with the two lifecycle scripts pnpm 12 blocks by default and pins the working
@@ -226,10 +236,10 @@ let EAS manage them. Those credentials are stored by EAS, never in this
 repository.
 
 The `staging` profile already sets `distribution: internal`, the staging
-endpoints, remote versioning, and `autoIncrement`, so EAS also manages the iOS
-`buildNumber`. When the build finishes, EAS prints an install link; open it on
-the registered iPhone. `eas build:run -p ios --latest` installs it too, but only
-on macOS.
+endpoints, remote versioning, `autoIncrement`, and the EAS `preview` environment
+for the public Supabase variables, so EAS also manages the iOS `buildNumber`.
+When the build finishes, EAS prints an install link; open it on the registered
+iPhone. `eas build:run -p ios --latest` installs it too, but only on macOS.
 
 ### iOS Simulator
 
