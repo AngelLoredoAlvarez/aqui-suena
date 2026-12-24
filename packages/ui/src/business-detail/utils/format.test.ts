@@ -1,4 +1,9 @@
-import { hourLines, servicePhoto } from "@aqui-suena/ui/business-detail/utils/format";
+import {
+  hourLines,
+  productPhotos,
+  servicePhoto,
+  servicePhotos,
+} from "@aqui-suena/ui/business-detail/utils/format";
 import { es } from "@aqui-suena/ui/i18n/locales";
 import { describe, expect, it } from "vitest";
 
@@ -52,6 +57,42 @@ describe("hourLines", () => {
   });
 });
 
+describe("productPhotos", () => {
+  const photo = (
+    id: string,
+    kind: "work" | "product" | "logo",
+    productId: string | null,
+    url: string | null = `https://img.example.com/${id}.png`,
+  ) => ({
+    id,
+    businessId: "biz-1",
+    kind,
+    workEntryId: null,
+    productId,
+    url,
+  });
+
+  it("keeps the product's own photos up to the allowed limit", () => {
+    const photos = [
+      photo("other", "product", "prod-2"),
+      photo("logo", "logo", null),
+      photo("p1", "product", "prod-1"),
+      photo("p2", "product", "prod-1"),
+      photo("missing", "product", "prod-1", null),
+      photo("p3", "product", "prod-1"),
+      photo("p4", "product", "prod-1"),
+    ];
+
+    expect(productPhotos(photos, "prod-1").map((item) => item.id)).toEqual(["p1", "p2", "p3"]);
+  });
+
+  it("returns no product photos when the product has none", () => {
+    expect(
+      productPhotos([photo("logo", "logo", null), photo("other", "product", "prod-2")], "prod-1"),
+    ).toEqual([]);
+  });
+});
+
 describe("servicePhoto", () => {
   const workEntries = [
     { id: "work-fugas", businessId: "biz-1", title: "  Reparación de fugas ", description: null },
@@ -93,5 +134,60 @@ describe("servicePhoto", () => {
     expect(
       servicePhoto([photo("product", null, "product")], workEntries, { name: "x" }),
     ).toBeNull();
+  });
+});
+
+describe("servicePhotos", () => {
+  const workEntries = [
+    { id: "work-fugas", businessId: "biz-1", title: "  Reparación de fugas ", description: null },
+    { id: "work-drenaje", businessId: "biz-1", title: "Destape de drenaje", description: null },
+  ];
+
+  const photo = (
+    id: string,
+    workEntryId: string | null,
+    kind: "work" | "product" | "logo",
+    url: string | null = `https://img.example.com/${id}.png`,
+  ) => ({
+    id,
+    businessId: "biz-1",
+    kind,
+    workEntryId,
+    productId: null,
+    url,
+  });
+
+  it("keeps the matching work entry's photos up to the allowed limit", () => {
+    const photos = [
+      photo("product", null, "product"),
+      photo("drenaje", "work-drenaje", "work"),
+      photo("fugas-1", "work-fugas", "work"),
+      photo("fugas-missing", "work-fugas", "work", null),
+      photo("fugas-2", "work-fugas", "work"),
+      photo("fugas-3", "work-fugas", "work"),
+      photo("fugas-4", "work-fugas", "work"),
+    ];
+
+    expect(
+      servicePhotos(photos, workEntries, { name: "reparación de fugas" }).map((p) => p.id),
+    ).toEqual(["fugas-1", "fugas-2", "fugas-3"]);
+  });
+
+  it("falls back to the first work photo when no matching entry has photos", () => {
+    const photos = [
+      photo("product", null, "product"),
+      photo("drenaje", "work-drenaje", "work"),
+      photo("fugas", "work-fugas", "work"),
+    ];
+
+    expect(
+      servicePhotos(photos, workEntries, { name: "Instalación de calentador" }).map((p) => p.id),
+    ).toEqual(["drenaje"]);
+  });
+
+  it("returns no service photos without valid work imagery", () => {
+    expect(servicePhotos([photo("product", null, "product")], workEntries, { name: "x" })).toEqual(
+      [],
+    );
   });
 });

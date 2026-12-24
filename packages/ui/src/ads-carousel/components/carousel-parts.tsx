@@ -159,16 +159,18 @@ export function FlyerNavButton({
   direction,
   label,
   onPress,
+  testID,
 }: {
   direction: "previous" | "next";
   label: string;
   onPress: () => void;
+  testID?: string;
 }) {
   const isPrevious = direction === "previous";
 
   return (
     <Button
-      testID={`ads-carousel-${direction}`}
+      testID={testID ?? `ads-carousel-${direction}`}
       type="button"
       aria-label={label}
       onPress={onPress}

@@ -33,6 +33,14 @@ export function businessPhoto(photos: readonly PhotoView[]): PhotoView | null {
   return photos.find((photo) => photo.kind === "logo") ?? photos[0] ?? null;
 }
 
+export const DETAIL_PHOTO_LIMIT = 3;
+
+export type DetailPhoto = PhotoView & { readonly url: string };
+
+function hasPhotoUrl(photo: PhotoView): photo is DetailPhoto {
+  return photo.url !== null && photo.url.trim().length > 0;
+}
+
 export function productPhoto(photos: readonly PhotoView[], productId: string): PhotoView | null {
   return (
     photos.find((photo) => photo.productId === productId) ??
@@ -42,8 +50,55 @@ export function productPhoto(photos: readonly PhotoView[], productId: string): P
   );
 }
 
+export function productPhotos(
+  photos: readonly PhotoView[],
+  productId: string,
+): readonly DetailPhoto[] {
+  const result: DetailPhoto[] = [];
+
+  for (const photo of photos) {
+    if (photo.kind !== "product" || photo.productId !== productId || !hasPhotoUrl(photo)) {
+      continue;
+    }
+
+    result.push(photo);
+
+    if (result.length === DETAIL_PHOTO_LIMIT) break;
+  }
+
+  return result;
+}
+
 function normalizedTitle(value: string): string {
   return value.trim().toLocaleLowerCase("es-MX");
+}
+
+export function servicePhotos(
+  photos: readonly PhotoView[],
+  workEntries: readonly WorkEntryView[],
+  service: Pick<ServiceView, "name">,
+): readonly DetailPhoto[] {
+  const name = normalizedTitle(service.name);
+
+  const workPhotos = photos.filter((photo): photo is DetailPhoto => {
+    return photo.kind === "work" && hasPhotoUrl(photo);
+  });
+
+  const workEntry = workEntries.find((entry) => normalizedTitle(entry.title) === name);
+
+  if (workEntry !== undefined) {
+    const matching = workPhotos
+      .filter((photo) => photo.workEntryId === workEntry.id)
+      .slice(0, DETAIL_PHOTO_LIMIT);
+
+    if (matching.length > 0) {
+      return matching;
+    }
+  }
+
+  const first = workPhotos[0];
+
+  return first === undefined ? [] : [first];
 }
 
 export function servicePhoto(
@@ -51,19 +106,7 @@ export function servicePhoto(
   workEntries: readonly WorkEntryView[],
   service: Pick<ServiceView, "name">,
 ): PhotoView | null {
-  const name = normalizedTitle(service.name);
-  const workEntry = workEntries.find((entry) => normalizedTitle(entry.title) === name);
-  const workPhotos = photos.filter((photo) => photo.kind === "work" && photo.url !== null);
-
-  if (workEntry !== undefined) {
-    const matched = workPhotos.find((photo) => photo.workEntryId === workEntry.id);
-
-    if (matched !== undefined) {
-      return matched;
-    }
-  }
-
-  return workPhotos[0] ?? null;
+  return servicePhotos(photos, workEntries, service)[0] ?? null;
 }
 
 export function whatsappActionLabel(

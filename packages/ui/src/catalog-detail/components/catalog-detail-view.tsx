@@ -1,5 +1,8 @@
 import type { BusinessDetailView as Business } from "@aqui-suena/api/client";
-import { OptimizedImage } from "@aqui-suena/ui/optimized-image";
+import {
+  DetailMediaCarousel,
+  type DetailMediaItem,
+} from "@aqui-suena/ui/catalog-detail/components/detail-media-carousel";
 import { Icon, type IconName } from "@aqui-suena/ui/shared";
 import { BackButton } from "@aqui-suena/ui/shared/back-button";
 import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
@@ -17,9 +20,9 @@ export type CatalogDetailTestIDs = {
 };
 
 export type CatalogDetailVisual = {
-  photoUrl: string | null;
-  alt: string;
-  placeholderIcon: IconName;
+  readonly media: readonly DetailMediaItem[];
+  readonly alt: string;
+  readonly placeholderIcon: IconName;
 };
 
 export type CatalogDetailViewProps = {
@@ -78,20 +81,15 @@ export function CatalogDetailView({
     </XStack>
   );
 
-  const visualContent = (rounded: number) =>
-    visual.photoUrl !== null ? (
-      <OptimizedImage
-        src={visual.photoUrl}
-        alt={visual.alt}
-        fill
-        objectFit="cover"
-        rounded={rounded}
-      />
-    ) : (
-      <YStack flex={1} bg="surface2" items="center" justify="center">
-        <Icon name={visual.placeholderIcon} size={40} tone="muted" />
-      </YStack>
-    );
+  const visualContent = (rounded: number) => (
+    <DetailMediaCarousel
+      items={visual.media}
+      alt={visual.alt}
+      placeholderIcon={visual.placeholderIcon}
+      rounded={rounded}
+      testIDPrefix={testIDs.visual}
+    />
+  );
 
   const summary = (
     <>
@@ -160,7 +158,7 @@ export function CatalogDetailView({
           rounded={28}
           overflow="hidden"
         >
-          <YStack testID={testIDs.visual} height={200} shrink={0}>
+          <YStack testID={testIDs.visual} position="relative" height={200} shrink={0}>
             {visualContent(0)}
           </YStack>
           <YStack flex={1} minH={0} gap={10} p={16}>
@@ -182,6 +180,7 @@ export function CatalogDetailView({
       <XStack flex={1} minH={0} gap={isWide ? 20 : 16}>
         <YStack
           testID={testIDs.visual}
+          position="relative"
           width={isWide ? 560 : 400}
           shrink={0}
           self="stretch"

@@ -1,5 +1,5 @@
-import type { AdsCarouselItem } from "@aqui-suena/api/client";
 import {
+  type CarouselStripSlide,
   type FlyerStripMotion,
   slidesFor,
 } from "@aqui-suena/ui/ads-carousel/components/flyer-strip-slots";
@@ -9,13 +9,15 @@ import { useEffect, useRef, useState } from "react";
 import { YStack } from "tamagui";
 
 export type FlyerStripProps = {
-  readonly items: readonly AdsCarouselItem[];
+  readonly items: readonly CarouselStripSlide[];
   readonly index: number;
   /** Panel width in px; 0 means unmeasured and only the current flyer renders. */
   readonly width: number;
   readonly dragging: boolean;
   readonly offset: number;
   readonly motion: FlyerStripMotion;
+  readonly testIDPrefix?: string;
+  readonly objectFit?: "cover" | "contain";
 };
 
 type MotionPhase = "drag" | "parked" | "settled";
@@ -49,7 +51,16 @@ function trackOffsetFor(
  * reframe with the new index), then settles to rest with the shared
  * quickLessBouncy timing; a rejected drag springs back the same way.
  */
-export function FlyerStrip({ items, index, width, dragging, offset, motion }: FlyerStripProps) {
+export function FlyerStrip({
+  items,
+  index,
+  width,
+  dragging,
+  offset,
+  motion,
+  testIDPrefix = "flyer-strip",
+  objectFit = "contain",
+}: FlyerStripProps) {
   const [phase, setPhase] = useState<MotionPhase>("settled");
   const [parkedFrom, setParkedFrom] = useState(0);
   const lastNonce = useRef(motion.nonce);
@@ -90,11 +101,11 @@ export function FlyerStrip({ items, index, width, dragging, offset, motion }: Fl
   const trackX = trackOffsetFor(phase, offset, width, parkedFrom);
 
   return (
-    <YStack testID="flyer-strip" position="absolute" inset={0}>
+    <YStack testID={testIDPrefix} position="absolute" inset={0}>
       {/* Raw DOM track: Tamagui filters web-shaped style transforms, and the
           strip needs a plain CSS transform it fully owns. */}
       <div
-        data-testid="flyer-strip-track"
+        data-testid={`${testIDPrefix}-track`}
         style={{
           position: "absolute",
           inset: 0,
@@ -102,7 +113,7 @@ export function FlyerStrip({ items, index, width, dragging, offset, motion }: Fl
           transition: phase === "settled" ? STRIP_TRANSITION : "none",
         }}
       >
-        {slidesFor(items, index, width).map(({ testID, slot, item }) => (
+        {slidesFor(items, index, width, testIDPrefix).map(({ testID, slot, item }) => (
           <YStack
             key={testID}
             testID={testID}
@@ -115,7 +126,7 @@ export function FlyerStrip({ items, index, width, dragging, offset, motion }: Fl
               src={item.imageUrl}
               alt={item.alt}
               fill
-              objectFit="contain"
+              objectFit={objectFit}
               rounded={0}
               priority={slot === 0}
               draggable={false}

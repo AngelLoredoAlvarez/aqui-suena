@@ -6,7 +6,7 @@ import type {
 } from "@aqui-suena/api/client";
 import {
   formatMoney,
-  servicePhoto,
+  servicePhotos,
   whatsappActionLabel,
 } from "@aqui-suena/ui/business-detail/utils/format";
 import { CatalogDetailView } from "@aqui-suena/ui/catalog-detail/components/catalog-detail-view";
@@ -42,7 +42,7 @@ export function ServiceDetailView({
   const priceLabel =
     service.basePrice !== null ? formatMoney(service.basePrice) : dictionary.serviceQuote;
 
-  const photo = servicePhoto(photos, workEntries, service);
+  const media = servicePhotos(photos, workEntries, service);
 
   return (
     <CatalogDetailView
@@ -56,7 +56,7 @@ export function ServiceDetailView({
       backLabel={dictionary.backToServices}
       whatsappCta={cta}
       visual={{
-        photoUrl: photo?.url ?? null,
+        media,
         alt: service.name,
         placeholderIcon: "store",
       }}

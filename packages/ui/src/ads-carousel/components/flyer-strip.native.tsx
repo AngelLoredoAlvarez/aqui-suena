@@ -1,5 +1,5 @@
-import type { AdsCarouselItem } from "@aqui-suena/api/client";
 import {
+  type CarouselStripSlide,
   type FlyerStripMotion,
   slidesFor,
 } from "@aqui-suena/ui/ads-carousel/components/flyer-strip-slots";
@@ -9,7 +9,7 @@ import { Animated, Easing } from "react-native";
 import { YStack } from "tamagui";
 
 export type FlyerStripProps = {
-  readonly items: readonly AdsCarouselItem[];
+  readonly items: readonly CarouselStripSlide[];
   readonly index: number;
   /** Panel width in px; 0 means unmeasured and only the current flyer renders. */
   readonly width: number;
@@ -17,6 +17,8 @@ export type FlyerStripProps = {
   /** The drag hook's shared driver: written on the UI thread while dragging. */
   readonly offset: Animated.Value;
   readonly motion: FlyerStripMotion;
+  readonly testIDPrefix?: string;
+  readonly objectFit?: "cover" | "contain";
 };
 
 type SettleAnimation = { start: () => void; stop: () => void };
@@ -30,7 +32,16 @@ type SettleAnimation = { start: () => void; stop: () => void };
  * rejected drag eases back from wherever the finger left it. A new drag
  * stops a running settle so the animation never fights the finger.
  */
-export function FlyerStrip({ items, index, width, dragging, offset, motion }: FlyerStripProps) {
+export function FlyerStrip({
+  items,
+  index,
+  width,
+  dragging,
+  offset,
+  motion,
+  testIDPrefix = "flyer-strip",
+  objectFit = "contain",
+}: FlyerStripProps) {
   const lastNonce = useRef(motion.nonce);
   const settle = useRef<SettleAnimation | null>(null);
 
@@ -69,9 +80,9 @@ export function FlyerStrip({ items, index, width, dragging, offset, motion }: Fl
   }, [motion.nonce, motion.from, offset]);
 
   return (
-    <YStack testID="flyer-strip" position="absolute" inset={0}>
+    <YStack testID={testIDPrefix} position="absolute" inset={0}>
       <Animated.View
-        testID="flyer-strip-track"
+        testID={`${testIDPrefix}-track`}
         style={{
           position: "absolute",
           top: 0,
@@ -81,7 +92,7 @@ export function FlyerStrip({ items, index, width, dragging, offset, motion }: Fl
           transform: [{ translateX: offset }],
         }}
       >
-        {slidesFor(items, index, width).map(({ testID, slot, item }) => (
+        {slidesFor(items, index, width, testIDPrefix).map(({ testID, slot, item }) => (
           <YStack
             key={testID}
             testID={testID}
@@ -94,7 +105,7 @@ export function FlyerStrip({ items, index, width, dragging, offset, motion }: Fl
               src={item.imageUrl}
               alt={item.alt}
               fill
-              objectFit="contain"
+              objectFit={objectFit}
               rounded={0}
               priority={slot === 0}
               draggable={false}
