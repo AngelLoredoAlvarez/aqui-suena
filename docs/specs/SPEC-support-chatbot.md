@@ -482,6 +482,12 @@ budgeted embedding adapter. `support_catalog_embeddings` in D1 stores one
 embedding model and content hash; hidden businesses cascade and deleted products
 are excluded by the candidate query join.
 
+> **Pending (2026-12-24):** the demo catalog product and service descriptions
+> were expanded in dev and staging. The stored `business` and `product` vectors
+> in `support_catalog_embeddings` still correspond to the previous descriptions;
+> refreshing them is deferred until the Workers AI daily neuron allocation
+> renews.
+
 `RetrieveSupportCatalog` uses a bounded candidate pool (default cap 200, ordered
 deterministically) filtered by the active embedding model and optional entry
 kind. It scores each candidate as `0.6 * max(0, cosine) + 0.4 * keyword
