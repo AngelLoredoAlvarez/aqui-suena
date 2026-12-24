@@ -202,6 +202,7 @@ describe("BusinessDetailView", () => {
     expect(screen.getByText("$400.00")).toBeTruthy();
     expect(screen.getByText("Instalación de calentador")).toBeTruthy();
     expect(screen.getByText("Precio a cotizar")).toBeTruthy();
+    expect(screen.queryByText("Detección y reparación en tubería")).toBeNull();
     expect(screen.getByTestId("business-detail-service-svc-1")).toBeTruthy();
     expect(
       screen
@@ -544,6 +545,7 @@ describe("BusinessServicesScreen", () => {
     expect(screen.getByText("Instalación de calentador")).toBeTruthy();
     expect(screen.getByText("$400.00")).toBeTruthy();
     expect(screen.getByText("Precio a cotizar")).toBeTruthy();
+    expect(screen.queryByText("Detección y reparación en tubería")).toBeNull();
     expect(screen.getByText("2 servicios")).toBeTruthy();
     expect(screen.getByTestId("business-services")).toBeTruthy();
     expect(screen.getByTestId("business-services-scroll-thumb")).toBeTruthy();
