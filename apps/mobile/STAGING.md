@@ -33,7 +33,7 @@ header, which the Worker allows.
 ## Social login (Google and Facebook)
 
 Social login uses Supabase OAuth through Expo SDK 58-compatible modules:
-`expo-auth-session` (`~58.0.20`), `expo-web-browser` (`~58.1.0`) and
+`expo-auth-session` (`~58.0.21`), `expo-web-browser` (`~58.1.0`) and
 `expo-crypto` (`~58.0.9`), with the `expo-web-browser` config plugin registered
 in `app.json`. The Supabase client uses PKCE (`flowType: "pkce"`) and builds the
 redirect URI with `makeRedirectUri({ scheme: "aqui-suena", path: "auth/callback" })`.
