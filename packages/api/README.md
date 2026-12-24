@@ -208,7 +208,10 @@ anything other than the client-safe entries.
   owns `assertOwnsBusiness`, and the server adapter maps a denial to
   `NOT_FOUND` so a foreign resource never leaks its existence. Public
   `list`/`getById` reads filter `hidden_at IS NULL`; owner reads use
-  `getByIdForOwner`/`listByAccount` and stay unfiltered.
+  `getByIdForOwner`/`listByAccount` and stay unfiltered. `businesses.getById`
+  returns the visible business plus `isOpen` derived server-side from its hours,
+  timezone and server clock (`isOpenNow`); `delivery` passes through unchanged
+  and `businessDetailViewSchema` validates both fields for the detail card.
 - Client-caused failures use typed domain errors, mapped once in
   `server/trpc/trpc.ts`: `ValidationError` → `BAD_REQUEST`, `NotFoundError` →
   `NOT_FOUND`, `ConflictError` → `CONFLICT`. A missing or foreign entity is

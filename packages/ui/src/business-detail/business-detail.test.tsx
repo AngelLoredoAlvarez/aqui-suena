@@ -23,6 +23,7 @@ const DATA: BusinessDetailData = {
     phone: "4871078749",
     address: "Calle Hidalgo 214, Centro",
     delivery: true,
+    isOpen: true,
   },
   hours: [{ id: "h1", businessId: "biz-1", day: 1, openMinute: 480, closeMinute: 840 }],
   products: {
@@ -102,6 +103,44 @@ const QUOTE_SERVICE = {
 describe("BusinessDetailView", () => {
   afterEach(() => {
     cleanup();
+  });
+
+  it("renders Abierto and the delivery badge from the business data", () => {
+    renderWithProviders(
+      <BusinessDetailView
+        variant="web"
+        business={{ ...DATA.business, delivery: true, isOpen: true }}
+        hours={DATA.hours}
+        products={DATA.products.items}
+        photos={DATA.photos.items}
+        workEntries={DATA.workEntries.items}
+        onOpenProduct={() => {}}
+        onOpenService={() => {}}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.getByTestId("business-detail-status").textContent).toBe("Abierto");
+    expect(screen.getByTestId("business-detail-delivery").textContent).toBe("Servicio a domicilio");
+  });
+
+  it("renders Cerrado and omits the delivery badge when the business is closed without delivery", () => {
+    renderWithProviders(
+      <BusinessDetailView
+        variant="web"
+        business={{ ...DATA.business, delivery: false, isOpen: false }}
+        hours={DATA.hours}
+        products={DATA.products.items}
+        photos={DATA.photos.items}
+        workEntries={DATA.workEntries.items}
+        onOpenProduct={() => {}}
+        onOpenService={() => {}}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.getByTestId("business-detail-status").textContent).toBe("Cerrado");
+    expect(screen.queryByTestId("business-detail-delivery")).toBeNull();
   });
 
   it("renders the business, contact, hours and products", () => {

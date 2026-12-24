@@ -352,6 +352,7 @@ describe("directory mutation authorization", () => {
     const router = createBusinessesRouter({
       business: s.businessRepository,
       subscription: new InMemorySubscriptionRepository([]),
+      hour: s.hour,
     });
     const caller = router.createCaller(s.callerA);
 
@@ -369,6 +370,7 @@ describe("directory mutation authorization", () => {
     const router = createBusinessesRouter({
       business: businessRepository,
       subscription: new InMemorySubscriptionRepository([]),
+      hour: new InMemoryHourRepository([]),
     });
     const caller = router.createCaller({ user: { id: "user-a", accountId: "acc-a" } });
 

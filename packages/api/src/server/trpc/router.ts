@@ -97,6 +97,7 @@ export function createAppRouter(
     businesses: createBusinessesRouter({
       business: directoryRepositories.business,
       subscription: directoryRepositories.subscription,
+      hour: directoryRepositories.hour,
     }),
     flyers: createFlyersRouter({
       flyer: directoryRepositories.flyer,

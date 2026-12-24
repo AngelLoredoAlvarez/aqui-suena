@@ -10,6 +10,7 @@ export const businessDetailViewSchema = v.object({
   phone: v.nullable(v.string()),
   address: v.nullable(v.string()),
   delivery: v.boolean(),
+  isOpen: v.boolean(),
 });
 
 export const hourViewSchema = v.object({

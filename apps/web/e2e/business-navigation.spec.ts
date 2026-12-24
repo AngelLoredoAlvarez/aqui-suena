@@ -10,6 +10,7 @@ const BUSINESS = {
   phone: "4871078749",
   address: "Calle Hidalgo 214, Centro",
   delivery: true,
+  isOpen: true,
 };
 
 const PRODUCT = {

@@ -446,6 +446,8 @@ Next, tracked in `odd/tasks/backlog.md` and the `free-test-stations` feature:
 
 - Assistant directory classification and time filter (2026-12-24): resolved directory classification keywords are excluded from the product query so `negocios de plomería que abren mañana` keeps the plumber filter without inventing `venden plomerías`, while product-capable HVAC wording such as `Necesito un aire acondicionado` still renders `aires acondicionados`. Day-specific directory questions parse an after-time filter (`después de las 10 am`, `después de las 10:30`, `de la mañana`/`de la tarde`, 24-hour times, `after 10 am`), strip it from the product query, keep schedules whose intervals reach past that minute, and echo the 12-hour time in intros and no-results replies; `mañana ... de la mañana` still means tomorrow. Covered by API tests; `SPEC-support-chatbot.md` updated.
 
+- Business detail status and delivery badges (2026-12-24): `businesses.getById` now returns `isOpen` derived server-side from the business hours and timezone, and the business detail card renders `Abierto`/`Cerrado` from that field (with ok/error treatment) instead of a fixed `Abierto` badge while keeping the `Servicio a domicilio` chip conditional on `business.delivery`. Covered by API router and client tests plus shared UI and native-platform tests; `SPEC-business-directory.md` updated.
+
 ### Next
 
 Ordered by what unblocks what; the live list is `odd/tasks/backlog.md`.

@@ -23,6 +23,7 @@ const DATA: BusinessDetailData = {
     phone: "4871078749",
     address: "Calle Hidalgo 214, Centro",
     delivery: true,
+    isOpen: true,
   },
   hours: [],
   products: { items: [], limit: 20, offset: 0, nextOffset: null },
