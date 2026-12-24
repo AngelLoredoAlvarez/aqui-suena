@@ -34,6 +34,7 @@ const RESULT: BusinessSearchItem = {
   isOpen: true,
   phone: null,
   address: null,
+  logoUrl: null,
   match: "name",
   product: null,
 };

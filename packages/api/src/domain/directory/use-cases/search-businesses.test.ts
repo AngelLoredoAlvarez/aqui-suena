@@ -6,17 +6,22 @@ import type {
 } from "@aqui-suena/api/domain/directory/contracts/search";
 import type { Business } from "@aqui-suena/api/domain/directory/model/business";
 import type { Hour } from "@aqui-suena/api/domain/directory/model/hour";
+import type { Photo } from "@aqui-suena/api/domain/directory/model/photo";
 import type { Product } from "@aqui-suena/api/domain/directory/model/product";
 import {
   type SearchBusinessesDeps,
   type SearchBusinessesInput,
   searchBusinesses,
 } from "@aqui-suena/api/domain/directory/use-cases/search-businesses";
+import type { Media } from "@aqui-suena/api/domain/media/media";
 import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import { InMemorySubscriptionRepository } from "@aqui-suena/api/infrastructure/memory/billing/in-memory-subscription-repository";
 import { InMemoryBusinessRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-repository";
 import { InMemoryHourRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-hour-repository";
+import { InMemoryPhotoRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-photo-repository";
 import { InMemoryProductRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-product-repository";
+import { InMemoryMediaRepository } from "@aqui-suena/api/infrastructure/memory/media/in-memory-media-repository";
+import { InMemoryObjectStorage } from "@aqui-suena/api/infrastructure/memory/media/in-memory-object-storage";
 import { describe, expect, it } from "vitest";
 
 // 2026-12-01T18:00:00Z is 12:00 in America/Mexico_City, a Tuesday.
@@ -77,6 +82,8 @@ function deps(options: {
   products?: Product[];
   hours?: Hour[];
   subscriptions?: Subscription[];
+  photos?: Photo[];
+  media?: Media[];
 }): SearchBusinessesDeps {
   const subscription = new InMemorySubscriptionRepository(options.subscriptions ?? []);
 
@@ -84,6 +91,9 @@ function deps(options: {
     business: new InMemoryBusinessRepository(options.businesses),
     product: new InMemoryProductRepository(options.products ?? []),
     hour: new InMemoryHourRepository(options.hours ?? []),
+    photo: new InMemoryPhotoRepository(options.photos ?? []),
+    media: new InMemoryMediaRepository(options.media ?? []),
+    storage: new InMemoryObjectStorage(),
     resolvePlan: async (accountId, now) =>
       resolvePlan(await subscription.getActive(accountId, now), now),
   };
@@ -292,5 +302,52 @@ describe("searchBusinesses", () => {
     const result = await searchBusinesses(deps({ businesses }), query("casa", { limit: 1 }), NOW);
 
     expect(result).toHaveLength(1);
+  });
+
+  it("resolves the logo URL from the business logo photo", async () => {
+    const casa = business({ id: "casa", name: "Casa Rosa", category: "food" });
+
+    const photo = (id: string, kind: Photo["kind"], mediaId: string): Photo => ({
+      id,
+      businessId: "casa",
+      workEntryId: null,
+      productId: null,
+      kind,
+      mediaId,
+      url: null,
+      createdAt: NOW,
+    });
+
+    const result = await searchBusinesses(
+      deps({
+        businesses: [casa],
+        photos: [photo("p-work", "work", "med-work"), photo("p-logo", "logo", "med-logo")],
+        media: [
+          {
+            id: "med-logo",
+            ownerId: "acc-casa",
+            businessId: "casa",
+            kind: "avatar",
+            r2Key: "media/v1/acc-casa/businesses/casa/logo.jpg",
+            mime: "image/jpeg",
+            size: 1,
+            createdAt: NOW,
+          },
+        ],
+      }),
+      query("casa"),
+      NOW,
+    );
+
+    expect(result[0]?.logoUrl).toBe(
+      "https://fake.r2/media/v1/acc-casa/businesses/casa/logo.jpg?signed=1",
+    );
+  });
+
+  it("returns a null logo URL when the business has no logo photo", async () => {
+    const casa = business({ id: "casa", name: "Casa Rosa", category: "food" });
+    const result = await searchBusinesses(deps({ businesses: [casa] }), query("casa"), NOW);
+
+    expect(result[0]?.logoUrl).toBeNull();
   });
 });

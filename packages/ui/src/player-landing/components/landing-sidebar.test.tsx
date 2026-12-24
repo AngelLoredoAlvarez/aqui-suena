@@ -54,6 +54,7 @@ const SEARCH_RESULTS = [
     isOpen: true,
     phone: null,
     address: null,
+    logoUrl: null,
     match: "name",
     product: null,
   },

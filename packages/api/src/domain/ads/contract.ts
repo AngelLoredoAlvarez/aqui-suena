@@ -19,6 +19,7 @@ export type AdsCarouselItem = {
   isOpen: boolean;
   phone?: string | null;
   address?: string | null;
+  logoUrl?: string | null;
   hours?: AdsCarouselHour[];
   href?: string;
 };
@@ -41,6 +42,7 @@ const adsCarouselItemSchema = v.object({
   isOpen: v.boolean(),
   phone: v.optional(v.nullable(v.string())),
   address: v.optional(v.nullable(v.string())),
+  logoUrl: v.optional(v.nullable(v.string())),
   hours: v.optional(v.array(hourSchema)),
   href: v.optional(v.string()),
 });

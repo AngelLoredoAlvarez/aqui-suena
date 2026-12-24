@@ -24,6 +24,7 @@ export function toCarouselItem(
   source: CarouselItemSource,
   flyerUrl: string,
   now: Date,
+  logoUrl: string | null = null,
 ): AdsCarouselItem {
   const isOpen = isOpenNow(source.hours, source.business.timezone, now);
 
@@ -43,6 +44,7 @@ export function toCarouselItem(
     opensAt,
     phone: source.business.phone,
     address: source.business.address,
+    logoUrl,
     hours: [...source.hours],
   };
 }

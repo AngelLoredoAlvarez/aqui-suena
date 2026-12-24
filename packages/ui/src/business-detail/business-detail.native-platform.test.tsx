@@ -62,6 +62,25 @@ describe("BusinessDetailView on native", () => {
     expect(screen.getByTestId("business-detail-action-whatsapp")).toBeTruthy();
   });
 
+  it("renders the monogram fallback logo without a hero banner", () => {
+    renderWithProviders(
+      <BusinessDetailView
+        variant="mobile"
+        business={DATA.business}
+        hours={DATA.hours}
+        products={DATA.products.items}
+        photos={DATA.photos.items}
+        workEntries={DATA.workEntries.items}
+        onOpenProduct={() => {}}
+        onOpenService={() => {}}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.getByTestId("business-detail-logo").textContent).toBe("DC");
+    expect(screen.queryByTestId("business-detail-hero")).toBeNull();
+  });
+
   it("keeps the call action in the wide layout", () => {
     renderWithProviders(
       <BusinessDetailView

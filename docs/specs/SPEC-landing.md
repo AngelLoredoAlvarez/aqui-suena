@@ -204,14 +204,15 @@ the directory/carousel is used, and no station screen is introduced.
 ## Data
 
 - `AdsCarouselItem` carries `name`, `category`, `delivery`, `plan`, `opensAt`,
-  `isOpen`, `phone`, `address`, `hours`, and the flyer image. Category and
+  `isOpen`, `phone`, `address`, `logoUrl` (signed logo URL or `null`), `hours`,
+  and the flyer image. Category and
   opening-time strings are localized in the UI; the wide "Ver negocio" CTA is
   rendered only for `trades` and `commerce` plans. See `SPEC-ads-display.md`.
 - The directory list deduplicates the ranked carousel entries by business id.
 - `search.businesses` returns the visible directory results with the giro,
-  subcategory, free-text category, plan, open state, match source and the
-  optional matched product; the sidebar consumes it only while the field has a
-  term, and the category label match is resolved client-side. The mobile
+  subcategory, free-text category, plan, open state, logo URL, match source and
+  the optional matched product; the sidebar consumes it only while the field
+  has a term, and the category label match is resolved client-side. The mobile
   category grid sends an empty `q` with a category or subcategory and receives
   the visible businesses in that filter with `match: "category"`, ranked
   paid-first.

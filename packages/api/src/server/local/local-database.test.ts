@@ -98,6 +98,7 @@ describe("openLocalDatabase", () => {
         businessRepository: repositories.business,
         flyerRepository: repositories.flyer,
         hourRepository: repositories.hour,
+        photoRepository: repositories.photo,
         subscriptionRepository: repositories.subscription,
         mediaRepository: repositories.media,
         storage: new InMemoryObjectStorage(),

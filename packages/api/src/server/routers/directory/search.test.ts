@@ -5,7 +5,10 @@ import type { Product } from "@aqui-suena/api/domain/directory/model/product";
 import { InMemorySubscriptionRepository } from "@aqui-suena/api/infrastructure/memory/billing/in-memory-subscription-repository";
 import { InMemoryBusinessRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-repository";
 import { InMemoryHourRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-hour-repository";
+import { InMemoryPhotoRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-photo-repository";
 import { InMemoryProductRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-product-repository";
+import { InMemoryMediaRepository } from "@aqui-suena/api/infrastructure/memory/media/in-memory-media-repository";
+import { InMemoryObjectStorage } from "@aqui-suena/api/infrastructure/memory/media/in-memory-object-storage";
 import { createSearchRouter } from "@aqui-suena/api/server/routers/directory/search";
 import { describe, expect, it } from "vitest";
 
@@ -65,6 +68,9 @@ function makeRouter(input: {
     business: new InMemoryBusinessRepository(input.businesses),
     product: new InMemoryProductRepository(input.products ?? []),
     hour: new InMemoryHourRepository(input.hours ?? []),
+    photo: new InMemoryPhotoRepository([]),
+    media: new InMemoryMediaRepository([]),
+    storage: new InMemoryObjectStorage(),
     subscription: new InMemorySubscriptionRepository(input.subscriptions ?? []),
   });
 }

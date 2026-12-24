@@ -31,6 +31,27 @@ describe("BusinessCard", () => {
     expect(screen.getByTestId("business-card-a-category").textContent).toBe("Food");
   });
 
+  it("renders the business logo image when a logo URL exists", () => {
+    renderWithProviders(
+      <BusinessCard item={{ ...ITEM, logoUrl: "https://example.com/logo.png" }} selected={false} />,
+      { locale: "en" },
+    );
+
+    const logo = screen.getByTestId("business-card-a-logo");
+
+    expect(logo.querySelector('[data-testid="optimized-image"]')).toBeTruthy();
+    expect(screen.queryByText("CR")).toBeNull();
+  });
+
+  it("falls back to name initials skipping particles when there is no logo", () => {
+    renderWithProviders(
+      <BusinessCard item={{ ...ITEM, name: "El Sazón de Ale" }} selected={false} />,
+      { locale: "en" },
+    );
+
+    expect(screen.getByTestId("business-card-a-logo").textContent).toBe("SA");
+  });
+
   it("renders the category chip beside the open/closed chip", () => {
     renderWithProviders(<BusinessCard item={ITEM} selected={false} />, { locale: "en" });
 

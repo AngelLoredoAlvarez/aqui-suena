@@ -1,4 +1,6 @@
 import {
+  businessInitials,
+  businessLogo,
   hourLines,
   productPhotos,
   servicePhoto,
@@ -54,6 +56,45 @@ describe("hourLines", () => {
     const lines = hourLines([hour(0, 480, 600), hour(1, 600, 720), hour(2, 600, 720)], es.weekdays);
 
     expect(lines).toEqual(["Lun - Mar 10:00 AM – 12:00 PM", "Dom 8:00 AM – 10:00 AM"]);
+  });
+});
+
+describe("businessLogo", () => {
+  const photo = (
+    id: string,
+    kind: "work" | "product" | "logo",
+    url: string | null = `https://img.example.com/${id}.png`,
+  ) => ({
+    id,
+    businessId: "biz-1",
+    kind,
+    workEntryId: null,
+    productId: null,
+    url,
+  });
+
+  it("picks only a logo photo with a valid URL", () => {
+    const photos = [
+      photo("work", "work"),
+      photo("missing-logo", "logo", " "),
+      photo("logo", "logo"),
+      photo("product", "product"),
+    ];
+
+    expect(businessLogo(photos)?.id).toBe("logo");
+  });
+
+  it("returns null without a logo instead of falling back to other photos", () => {
+    expect(businessLogo([photo("work", "work"), photo("product", "product")])).toBeNull();
+  });
+});
+
+describe("businessInitials", () => {
+  it("uses up to two significant words and skips particles", () => {
+    expect(businessInitials("El Sazón de Ale")).toBe("SA");
+    expect(businessInitials("Comida Casera Riquísima")).toBe("CC");
+    expect(businessInitials('Tacos "El Profe"')).toBe("TP");
+    expect(businessInitials("Hojarasca")).toBe("H");
   });
 });
 

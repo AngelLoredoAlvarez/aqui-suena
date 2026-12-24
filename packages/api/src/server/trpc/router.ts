@@ -86,6 +86,7 @@ export function createAppRouter(
       businessRepository: directoryRepositories.business,
       flyerRepository: directoryRepositories.flyer,
       hourRepository: directoryRepositories.hour,
+      photoRepository: directoryRepositories.photo,
       subscriptionRepository: directoryRepositories.subscription,
       mediaRepository: directoryRepositories.media,
       storage: mediaStorage,
@@ -141,6 +142,9 @@ export function createAppRouter(
       business: directoryRepositories.business,
       product: directoryRepositories.product,
       hour: directoryRepositories.hour,
+      photo: directoryRepositories.photo,
+      media: directoryRepositories.media,
+      storage: mediaStorage,
       subscription: directoryRepositories.subscription,
     }),
     services: createServicesRouter({

@@ -7,6 +7,7 @@ import { InMemorySubscriptionRepository } from "@aqui-suena/api/infrastructure/m
 import { InMemoryBusinessRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-repository";
 import { InMemoryFlyerRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-flyer-repository";
 import { InMemoryHourRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-hour-repository";
+import { InMemoryPhotoRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-photo-repository";
 import { InMemoryMediaRepository } from "@aqui-suena/api/infrastructure/memory/media/in-memory-media-repository";
 import { InMemoryObjectStorage } from "@aqui-suena/api/infrastructure/memory/media/in-memory-object-storage";
 import { createCarouselRouter } from "@aqui-suena/api/server/routers/ads/carousel";
@@ -92,6 +93,7 @@ function makeRouter(input: {
     businessRepository: new InMemoryBusinessRepository(input.businesses),
     flyerRepository: new InMemoryFlyerRepository(input.flyers),
     hourRepository: new InMemoryHourRepository(input.hours),
+    photoRepository: new InMemoryPhotoRepository([]),
     subscriptionRepository: new InMemorySubscriptionRepository(input.subscriptions),
     mediaRepository: new InMemoryMediaRepository(
       input.media ?? input.flyers.map((flyer) => makeMedia(flyer.businessId)),
@@ -175,6 +177,7 @@ describe("ads.carousel", () => {
       businessRepository: new InMemoryBusinessRepository([business]),
       flyerRepository: new InMemoryFlyerRepository([makeFlyer("b-1")]),
       hourRepository: new InMemoryHourRepository([makeHour("b-1")]),
+      photoRepository: new InMemoryPhotoRepository([]),
       subscriptionRepository: new InMemorySubscriptionRepository([]),
       mediaRepository: new InMemoryMediaRepository([makeMedia("b-1")]),
       storage: undefined,

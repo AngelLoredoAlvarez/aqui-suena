@@ -105,6 +105,65 @@ describe("BusinessDetailView", () => {
     cleanup();
   });
 
+  it("renders the business logo as a contained avatar instead of a hero banner", () => {
+    renderWithProviders(
+      <BusinessDetailView
+        variant="web"
+        business={DATA.business}
+        hours={DATA.hours}
+        products={DATA.products.items}
+        photos={[
+          ...DATA.photos.items,
+          {
+            id: "logo-1",
+            businessId: "biz-1",
+            kind: "logo",
+            workEntryId: null,
+            productId: null,
+            url: "https://img.example.com/logo.png",
+          },
+        ]}
+        workEntries={DATA.workEntries.items}
+        onOpenProduct={() => {}}
+        onOpenService={() => {}}
+      />,
+      { locale: "es" },
+    );
+
+    const logo = screen.getByTestId("business-detail-logo");
+
+    expect(logo.querySelector('[data-testid="optimized-image"]')).toBeTruthy();
+    expect(screen.queryByTestId("business-detail-hero")).toBeNull();
+  });
+
+  it("shows initials when the business has no logo instead of using other photos", () => {
+    renderWithProviders(
+      <BusinessDetailView
+        variant="mobile"
+        business={DATA.business}
+        hours={DATA.hours}
+        products={DATA.products.items}
+        photos={DATA.photos.items}
+        workEntries={DATA.workEntries.items}
+        onOpenProduct={() => {}}
+        onOpenService={() => {}}
+      />,
+      { locale: "es" },
+    );
+
+    const logo = screen.getByTestId("business-detail-logo");
+    const initials = logo.querySelector("span");
+
+    expect(logo.querySelector('[data-testid="optimized-image"]')).toBeNull();
+    expect(logo.textContent).toBe("DC");
+    expect(initials).toBeTruthy();
+    const lineHeight = initials === null ? "" : getComputedStyle(initials).lineHeight;
+    if (lineHeight !== "" && lineHeight !== "normal") {
+      expect(Number.parseFloat(lineHeight)).toBeLessThanOrEqual(40);
+    }
+    expect(screen.queryByTestId("business-detail-hero")).toBeNull();
+  });
+
   it("renders Abierto and the delivery badge from the business data", () => {
     renderWithProviders(
       <BusinessDetailView

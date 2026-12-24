@@ -73,6 +73,7 @@ export const businessSearchItemSchema = v.object({
   opensAt: v.optional(v.string()),
   phone: v.nullable(v.string()),
   address: v.nullable(v.string()),
+  logoUrl: v.nullable(v.string()),
   match: businessSearchMatchSchema,
   product: v.nullable(businessSearchProductSchema),
 });

@@ -233,6 +233,7 @@ describe("fetchBusinessSearch", () => {
     isOpen: true,
     phone: null,
     address: null,
+    logoUrl: null,
     match: "name",
     product: null,
   };

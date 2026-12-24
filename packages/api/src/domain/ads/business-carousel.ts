@@ -6,7 +6,11 @@ import type { SubscriptionRepository } from "@aqui-suena/api/domain/billing/subs
 import type { BusinessRepository } from "@aqui-suena/api/domain/directory/model/business";
 import type { FlyerRepository } from "@aqui-suena/api/domain/directory/model/flyer";
 import type { HourRepository } from "@aqui-suena/api/domain/directory/model/hour";
-import { resolvePublicImageUrl } from "@aqui-suena/api/domain/directory/model/media-url";
+import {
+  resolveMediaUrl,
+  resolvePublicImageUrl,
+} from "@aqui-suena/api/domain/directory/model/media-url";
+import type { PhotoRepository } from "@aqui-suena/api/domain/directory/model/photo";
 import type { MediaRepository } from "@aqui-suena/api/domain/media/media";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
 import { getEntitlements } from "@aqui-suena/api/domain/plans/entitlements";
@@ -15,6 +19,7 @@ export type BusinessCarouselDeps = {
   readonly businessRepository: BusinessRepository;
   readonly flyerRepository: FlyerRepository;
   readonly hourRepository: HourRepository;
+  readonly photoRepository: Pick<PhotoRepository, "listAllByBusiness">;
   readonly subscriptionRepository: SubscriptionRepository;
   readonly mediaRepository: MediaRepository;
   readonly storage: ObjectStorage | undefined;
@@ -31,10 +36,11 @@ export async function getBusinessCarousel(
   const itemsById = new Map<string, AdsCarouselItem>();
 
   for (const business of businesses) {
-    const [flyers, hours, subscription] = await Promise.all([
+    const [flyers, hours, subscription, photos] = await Promise.all([
       deps.flyerRepository.listByBusiness(business.id),
       deps.hourRepository.listByBusiness(business.id),
       deps.subscriptionRepository.getActive(business.accountId),
+      deps.photoRepository.listAllByBusiness(business.id),
     ]);
 
     const flyer = flyers[0] ?? null;
@@ -43,6 +49,12 @@ export async function getBusinessCarousel(
       flyer === null
         ? null
         : await resolvePublicImageUrl(deps.mediaRepository, deps.storage, publicBaseUrl, flyer);
+
+    const logoPhoto = photos.find((photo) => photo.kind === "logo") ?? null;
+    const logoUrl =
+      logoPhoto === null
+        ? null
+        : await resolveMediaUrl(deps.mediaRepository, deps.storage, logoPhoto);
 
     const plan = resolvePlan(subscription);
     const priority = getEntitlements(plan).priority;
@@ -66,6 +78,7 @@ export async function getBusinessCarousel(
         },
         imageUrl,
         now,
+        logoUrl,
       );
       itemsById.set(business.id, item);
     }

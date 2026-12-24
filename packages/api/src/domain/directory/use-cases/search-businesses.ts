@@ -6,13 +6,20 @@ import type {
 } from "@aqui-suena/api/domain/directory/contracts/search";
 import type { BusinessRepository } from "@aqui-suena/api/domain/directory/model/business";
 import type { HourRepository } from "@aqui-suena/api/domain/directory/model/hour";
+import { resolveMediaUrl } from "@aqui-suena/api/domain/directory/model/media-url";
+import type { PhotoRepository } from "@aqui-suena/api/domain/directory/model/photo";
 import type { ProductRepository } from "@aqui-suena/api/domain/directory/model/product";
+import type { MediaRepository } from "@aqui-suena/api/domain/media/media";
+import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
 import { getEntitlements, type PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 
 export type SearchBusinessesDeps = {
   readonly business: BusinessRepository;
   readonly product: ProductRepository;
   readonly hour: HourRepository;
+  readonly photo: Pick<PhotoRepository, "listAllByBusiness">;
+  readonly media: MediaRepository;
+  readonly storage: ObjectStorage | undefined;
   readonly resolvePlan: (accountId: string, now: Date) => Promise<PlanId>;
 };
 
@@ -56,11 +63,17 @@ export async function searchBusinesses(
     if (input.subcategory !== null && business.subcategory !== input.subcategory) continue;
     if (input.delivery && !business.delivery) continue;
 
-    const [products, hours, plan] = await Promise.all([
+    const [products, hours, plan, photos] = await Promise.all([
       deps.product.listAllByBusiness(business.id),
       deps.hour.listByBusiness(business.id),
       deps.resolvePlan(business.accountId, now),
+      deps.photo.listAllByBusiness(business.id),
     ]);
+
+    const logoPhoto = photos.find((photo) => photo.kind === "logo") ?? null;
+
+    const logoUrl =
+      logoPhoto === null ? null : await resolveMediaUrl(deps.media, deps.storage, logoPhoto);
 
     const isOpen = isOpenNow(hours, business.timezone, now);
 
@@ -108,6 +121,7 @@ export async function searchBusinesses(
         ...(opensAt === undefined ? {} : { opensAt }),
         phone: business.phone,
         address: business.address,
+        logoUrl,
         match,
         product: match === "product" ? product : null,
       },

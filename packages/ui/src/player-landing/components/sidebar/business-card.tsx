@@ -1,3 +1,4 @@
+import { BusinessLogo } from "@aqui-suena/ui/business-detail/components/business-logo";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { categoryTone } from "@aqui-suena/ui/player-landing/utils/category-tone";
 import { fitNameFontSize } from "@aqui-suena/ui/shared/utils/fit-name-font-size";
@@ -16,6 +17,7 @@ export type BusinessCardItem = {
   isOpen: boolean;
   delivery: boolean;
   plan: string;
+  logoUrl?: string | null;
 };
 
 type CardBadgeTone = "ok" | "error" | ReturnType<typeof categoryTone>;
@@ -46,15 +48,6 @@ function CardBadge({
       {children}
     </Text>
   );
-}
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter((part) => part.length > 0)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
 }
 
 function splitMatch(name: string, query: string | undefined): { text: string; match: boolean }[] {
@@ -134,11 +127,13 @@ export function BusinessCard({
       borderColor={selected ? "accent" : "borderColor"}
       rounded={20}
     >
-      <YStack width={48} height={48} rounded={14} bg="surface2" items="center" justify="center">
-        <Text color="text" fontWeight="700" fontSize={16}>
-          {initials(item.name)}
-        </Text>
-      </YStack>
+      <BusinessLogo
+        name={item.name}
+        logo={item.logoUrl ? { url: item.logoUrl } : null}
+        size={48}
+        rounded={14}
+        testID={`business-card-${item.id}-logo`}
+      />
       <YStack flex={1} minW={0} gap={3}>
         <XStack minW={0} items="center" gap={8}>
           <Text
