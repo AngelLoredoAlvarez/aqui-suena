@@ -28,6 +28,7 @@ const DATA: ServiceDetailData = {
     phone: "4871078749",
     address: "Calle Hidalgo 214",
     delivery: true,
+    isOpen: true,
   },
   photos: [
     {

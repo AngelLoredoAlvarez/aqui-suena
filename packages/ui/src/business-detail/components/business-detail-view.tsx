@@ -113,10 +113,11 @@ function ContactRow({
   );
 }
 
-function Badge({ label, tone }: { label: string; tone: "ok" | "muted" }) {
+function Badge({ label, tone, testID }: { label: string; tone: "ok" | "error"; testID?: string }) {
   return (
     <Text
-      color={tone === "ok" ? "ok" : "muted"}
+      testID={testID}
+      color={tone}
       fontSize={12}
       fontWeight="700"
       borderWidth={1}
@@ -530,8 +531,14 @@ export function BusinessDetailView({
 
   const badges = (
     <XStack gap={6} flexWrap="wrap">
-      <Badge label={dictionary.open} tone="ok" />
-      {business.delivery ? <Badge label={dictionary.delivery} tone="ok" /> : null}
+      <Badge
+        testID="business-detail-status"
+        label={business.isOpen ? dictionary.open : dictionary.closed}
+        tone={business.isOpen ? "ok" : "error"}
+      />
+      {business.delivery ? (
+        <Badge testID="business-detail-delivery" label={dictionary.delivery} tone="ok" />
+      ) : null}
     </XStack>
   );
 

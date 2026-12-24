@@ -355,6 +355,7 @@ const BUSINESS = {
   phone: "4871078749",
   address: "Calle Hidalgo 214",
   delivery: true,
+  isOpen: true,
 };
 
 const HOURS = [{ id: "h1", businessId: "biz-1", day: 1, openMinute: 480, closeMinute: 840 }];
@@ -438,6 +439,8 @@ describe("fetchBusinessDetail", () => {
     const result = await fetchBusinessDetail("biz-1", "https://api.example.com");
 
     expect(result.business.name).toBe("Desayunos Casa Rosa");
+    expect(result.business.delivery).toBe(true);
+    expect(result.business.isOpen).toBe(true);
     expect(result.hours).toEqual(HOURS);
     expect(result.products.items).toEqual([PRODUCT]);
     expect(result.services.items).toEqual([SERVICE]);

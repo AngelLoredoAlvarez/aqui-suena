@@ -4,8 +4,10 @@ import { classificationProblem } from "@aqui-suena/api/domain/directory/contract
 import {
   businessCategorySchema,
   businessSubcategorySchema,
+  isOpenNow,
 } from "@aqui-suena/api/domain/directory/contracts/listing";
 import type { BusinessRepository } from "@aqui-suena/api/domain/directory/model/business";
+import type { HourRepository } from "@aqui-suena/api/domain/directory/model/hour";
 import { assertCanCreateBusiness } from "@aqui-suena/api/domain/plans/entitlements";
 import { assertBusinessOwned } from "@aqui-suena/api/server/routers/directory/access";
 import { idInput, requireFound } from "@aqui-suena/api/server/trpc/errors";
@@ -18,6 +20,8 @@ import * as v from "valibot";
 export type BusinessesRouterDeps = {
   readonly business: BusinessRepository;
   readonly subscription: SubscriptionRepository;
+  readonly hour?: HourRepository;
+  readonly now?: () => Date;
 };
 
 const classificationFields = {
@@ -55,7 +59,9 @@ const updateBusinessInput = v.object({
 });
 
 export function createBusinessesRouter(deps: BusinessesRouterDeps) {
-  const { business: repository, subscription: subscriptionRepository } = deps;
+  const { business: repository, subscription: subscriptionRepository, hour } = deps;
+
+  const now = deps.now ?? (() => new Date());
 
   return router({
     list: publicProcedure
@@ -87,7 +93,14 @@ export function createBusinessesRouter(deps: BusinessesRouterDeps) {
       }),
 
     getById: publicProcedure.input(idInput("Business id is required")).query(async ({ input }) => {
-      return requireFound(await repository.getById(input.id), "Business not found");
+      const business = requireFound(await repository.getById(input.id), "Business not found");
+
+      const hours = hour === undefined ? [] : await hour.listByBusiness(business.id);
+
+      return {
+        ...business,
+        isOpen: isOpenNow(hours, business.timezone, now()),
+      };
     }),
 
     create: protectedProcedure.input(createBusinessInput).mutation(async ({ input, ctx }) => {
@@ -118,9 +131,11 @@ export function createBusinessesRouter(deps: BusinessesRouterDeps) {
 
     update: protectedProcedure.input(updateBusinessInput).mutation(async ({ input, ctx }) => {
       const { id, ...rest } = input;
+
       await assertBusinessOwned(repository, ctx.user.accountId, id);
 
       const current = requireFound(await repository.getByIdForOwner(id), "Business not found");
+
       const classification = {
         category: rest.category ?? current.category,
         subcategory: rest.subcategory !== undefined ? rest.subcategory : current.subcategory,
@@ -129,6 +144,7 @@ export function createBusinessesRouter(deps: BusinessesRouterDeps) {
         subcategoryOther:
           rest.subcategoryOther !== undefined ? rest.subcategoryOther : current.subcategoryOther,
       };
+
       const problem = classificationProblem(classification);
 
       if (problem !== null) {
