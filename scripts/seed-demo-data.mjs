@@ -12,25 +12,29 @@ export const SEED_CATALOG = [
       {
         id: "seed-comida-casera-riquisima-comida-corrida",
         name: "Comida corrida",
-        description: "Sopa, guisado, arroz y tortillas",
+        description:
+          "Menú completo del día: sopa de entrada, guisado a elegir, arroz rojo, tortillas hechas a mano y agua fresca de cortesía. El guisado cambia cada día según lo que se cocine al momento; pregunta por las opciones disponibles. Porción abundante para una persona, preparada con ingredientes frescos de la región.",
         price: 8500,
       },
       {
         id: "seed-comida-casera-riquisima-enchiladas-verdes",
         name: "Enchiladas verdes",
-        description: "Tortillas rellenas de pollo con salsa verde",
+        description:
+          "Tres enchiladas de tortilla de maíz rellenas de pollo desmenuzado, bañadas en salsa verde de tomatillo y chile serrano, con crema, queso fresco y cebolla morada. Se sirven calientes con arroz de guarnición. Puedes pedirlas menos picantes o sin crema al hacer tu pedido.",
         price: 7500,
       },
       {
         id: "seed-comida-casera-riquisima-pollo-en-mole",
         name: "Pollo en mole",
-        description: "Pollo bañado en mole poblano",
+        description:
+          "Pieza de pollo cocida a fuego lento y bañada en mole poblano con chocolate, chiles secos y especias, acompañada de arroz blanco y tortillas de maíz. El mole se prepara en la casa y tiene un toque dulce-picante. Porción individual abundante; contiene chocolate y puede contener trazas de nuez.",
         price: 9500,
       },
       {
         id: "seed-comida-casera-riquisima-agua-fresca",
         name: "Agua fresca del día",
-        description: "Vaso de 12 oz",
+        description:
+          "Vaso de 12 oz (355 ml) de agua fresca preparada al momento con fruta natural y azúcar de caña. Los sabores rotan cada día: jamaica, horchata, limón o melón; pregunta por el del día. Se sirve bien fría, con hielo aparte si lo prefieres y sin conservadores.",
         price: 2500,
       },
     ],
@@ -43,25 +47,29 @@ export const SEED_CATALOG = [
       {
         id: "seed-comida-peru-lomo-saltado",
         name: "Lomo saltado",
-        description: "Res salteada con papas y arroz",
+        description:
+          "Tiras de res salteadas al wok con cebolla morada, jitomate, ají amarillo y papas fritas, servidas sobre arroz blanco. Un plato abundante de la cocina peruana, con el toque cítrico del vinagre y la soya. Se prepara al momento; si no te gusta el picante, indícalo al ordenar.",
         price: 12000,
       },
       {
         id: "seed-comida-peru-arroz-con-pollo",
         name: "Arroz con pollo",
-        description: "Arroz verde con pollo y ensalada",
+        description:
+          "Arroz verde cocinado con cilantro fresco, cerveza y caldo de pollo, con una pierna de pollo dorada y tierna, acompañado de ensalada de lechuga, jitomate y cebolla. Receta casera de la casa, con porción generosa para una persona. Puede adaptarse sin cilantro si lo solicitas con anticipación.",
         price: 10000,
       },
       {
         id: "seed-comida-peru-causa-limena",
         name: "Causa limeña",
-        description: "Papa amarilla rellena de pollo",
+        description:
+          "Porción de papa amarilla prensada, sazonada con ají amarillo y limón, rellena de pollo desmenuzado con mayonesa y vegetales. Se sirve fría con láminas de aguacate y un toque de huevo duro; es un plato fresco ideal para el calor. Contiene huevo y mayonesa.",
         price: 8000,
       },
       {
         id: "seed-comida-peru-chicha-morada",
         name: "Chicha morada",
-        description: "Vaso de 12 oz",
+        description:
+          "Vaso de 12 oz (355 ml) de chicha morada preparada con maíz morado, cáscara de piña, canela y clavo, sin alcohol y endulzada ligeramente. Se sirve bien fría con hielo y unas gotas de limón. Bebida tradicional peruana, refrescante y sin colorantes artificiales.",
         price: 3000,
       },
     ],
@@ -74,19 +82,22 @@ export const SEED_CATALOG = [
       {
         id: "seed-desayunos-estacion-chilaquiles",
         name: "Chilaquiles verdes",
-        description: "Con crema, queso y cebolla",
+        description:
+          "Orden de chilaquiles con tortillas de maíz fritas y bañadas en salsa verde o roja, con crema, queso fresco y cebolla; puedes pedirlos con huevo estrellado por un costo adicional. Se acompañan de frijoles refritos. El nivel de picante se ajusta al gusto: pide la salsa aparte si la prefieres.",
         price: 8500,
       },
       {
         id: "seed-desayunos-estacion-huevos-rancheros",
         name: "Huevos rancheros",
-        description: "Con salsa roja y frijoles",
+        description:
+          "Dos huevos estrellados sobre tortillas de maíz, bañados en salsa roja de chile ancho y jitomate, con frijoles negros refritos y queso fresco. Desayuno abundante, servido con un vaso de café de olla o agua fresca. Indica cómo prefieres los huevos (estrellados, revueltos o tibios).",
         price: 9000,
       },
       {
         id: "seed-desayunos-estacion-cafe-de-olla",
         name: "Café de olla",
-        description: "Con canela y piloncillo",
+        description:
+          "Taza grande de café de olla preparado en olla de barro con canela, piloncillo y clavo, sin azúcar añadida ni jarabes. Servido caliente, en vaso de 12 oz. Acompaña idealmente los huevos rancheros o los chilaquiles; también está disponible para llevar.",
         price: 2500,
       },
     ],
@@ -99,31 +110,36 @@ export const SEED_CATALOG = [
       {
         id: "seed-sazon-ale-enchiladas-suizas",
         name: "Enchiladas suizas",
-        description: "Con salsa verde, crema y queso gratinado",
+        description:
+          "Tres enchiladas rellenas de pollo bañadas en salsa verde cremosa, gratinadas con queso manchego y acompañadas de arroz blanco. Se hornean al momento para que el queso quede dorado. Puedes pedirlas con doble porción de queso o sin cebolla; porción individual generosa.",
         price: 9000,
       },
       {
         id: "seed-sazon-ale-tacos-dorados",
         name: "Tacos dorados",
-        description: "Con lechuga, crema y salsa",
+        description:
+          "Cuatro tacos dorados de tortilla de maíz rellenos de papa con chorizo o pollo, servidos con lechuga, crema, salsa verde y queso fresco desmoronado. Crujientes por fuera y suaves por dentro, acompañados de arroz. El relleno puede ser mixto si lo prefieres; pregunta por las opciones del día.",
         price: 8000,
       },
       {
         id: "seed-sazon-ale-agua-fresca",
         name: "Agua fresca",
-        description: "Sabor del día",
+        description:
+          "Vaso de 12 oz (355 ml) de agua fresca natural hecha en casa; el sabor cambia diariamente entre jamaica, horchata, limón con pepino o fruta de temporada. Endulzada con moderación, se sirve fría y con hielo. Pregunta por el sabor del día al ordenar.",
         price: 3000,
       },
       {
         id: "seed-sazon-ale-hamburguesa",
         name: "Hamburguesa de res",
-        description: "Con carne de res, queso, lechuga, jitomate y papas a la francesa",
+        description:
+          "Hamburguesa de res a la parrilla de 150 g con queso amarillo, lechuga, jitomate, cebolla y aderezo de la casa en pan brioche, acompañada de papas a la francesa. Carne jugosa cocida al término que prefieras; puedes agregar tocino o aguacate por separado. Contiene gluten y lácteos.",
         price: 12500,
       },
       {
         id: "seed-sazon-ale-flan",
         name: "Flan napolitano",
-        description: "Porción individual con caramelo",
+        description:
+          "Porción individual de flan napolitano casero, de textura cremosa y bañado en caramelo de piloncillo. Se prepara el día anterior y se sirve frío. Contiene leche, huevo y azúcar; ideal para compartir después de la comida o para llevar.",
         price: 4500,
       },
     ],
@@ -136,19 +152,22 @@ export const SEED_CATALOG = [
       {
         id: "seed-sazon-ale-desayunos-molletes",
         name: "Molletes",
-        description: "Pan con frijoles, queso y pico de gallo",
+        description:
+          "Orden de dos molletes de pan artesanal untado con frijoles refritos y cubierto de queso gratinado, con pico de gallo y salsa verde o roja aparte. Horneados al momento hasta que el queso se derrite. Puedes pedirlos con chorizo o huevo extra; porción abundante para empezar el día.",
         price: 6500,
       },
       {
         id: "seed-sazon-ale-desayunos-hot-cakes",
         name: "Hot cakes",
-        description: "Con miel y mantequilla",
+        description:
+          "Tres hot cakes esponjosos de la casa servidos con miel de maple, mantequilla y plátano en rodajas. Se preparan al momento y se acompañan de café de olla o leche. Puedes pedirlos con fresas, nuez o chocolate caliente como extra; contiene gluten, huevo y lácteos.",
         price: 7000,
       },
       {
         id: "seed-sazon-ale-desayunos-licuado",
         name: "Licuado de plátano",
-        description: "Con leche y avena",
+        description:
+          "Licuado de 16 oz preparado con plátano maduro, leche entera o deslactosada, avena y un toque de canela. Textura cremosa y sin azúcar añadida; puedes pedirlo con leche vegetal o menos espeso. Acompaña bien los hot cakes y los molletes.",
         price: 4500,
       },
     ],
@@ -161,19 +180,22 @@ export const SEED_CATALOG = [
       {
         id: "seed-hojarasca-ensalada-casa",
         name: "Ensalada de la casa",
-        description: "Con pollo, verduras y aderezo",
+        description:
+          "Ensalada completa con mezcla de lechugas, pollo a la parrilla en tiras, pepino, jitomate cherry, zanahoria rallada, maíz y aderezo de la casa (puede ser ranch, vinagreta o mostaza-miel). Porción grande para una comida ligera; puedes agregar aguacate o queso panela. Se sirve con totopos aparte.",
         price: 9500,
       },
       {
         id: "seed-hojarasca-sandwich-pollo",
         name: "Sándwich de pollo",
-        description: "Con pan artesanal y papas",
+        description:
+          "Sándwich en pan artesanal de masa madre con pollo deshebrado, queso manchego, lechuga, jitomate y mayonesa casera, acompañado de papas fritas de la casa. Se sirve caliente y prensado; puedes pedirlo sin mayonesa o con chile habanero aparte. Contiene gluten y lácteos.",
         price: 8500,
       },
       {
         id: "seed-hojarasca-jugo-verde",
         name: "Jugo verde",
-        description: "Con nopal, piña y apio",
+        description:
+          "Jugo verde de 16 oz licuado al momento con nopal, piña, apio, pepino, espinaca y jugo de limón, sin azúcar añadida ni conservadores. Refrescante y lleno de fibra; puedes pedirlo sin piña o con jengibre extra. Se sirve bien frío, con hielo aparte si lo prefieres.",
         price: 4000,
       },
     ],
@@ -186,31 +208,36 @@ export const SEED_CATALOG = [
       {
         id: "seed-loncheria-sofia-torta-milanesa",
         name: "Torta de milanesa",
-        description: "Con aguacate, queso y verduras",
+        description:
+          "Torta en bolillo dorado con milanesa de res empanizada y crujiente, aguacate, queso amarillo, jitomate, cebolla y chiles en vinagre, más mayonesa y mostaza al gusto. Se prensa a la plancha hasta que el queso se derrite. Porción abundante para una comida; puedes pedir la milanesa de pollo o sin picante.",
         price: 7500,
       },
       {
         id: "seed-loncheria-sofia-sincronizada",
         name: "Sincronizada",
-        description: "Tortilla con jamón y queso",
+        description:
+          "Tortilla de harina doblada y tostada a la plancha, rellena de jamón de pavo y queso Oaxaca derretido, con salsa verde o roja aparte. Se corta en dos mitades y se sirve con papas fritas. Puedes agregar jitomate, aguacate o piña; lista en pocos minutos, ideal para llevar.",
         price: 6000,
       },
       {
         id: "seed-loncheria-sofia-refresco",
         name: "Refresco",
-        description: "Lata de 355 ml",
+        description:
+          "Lata de 355 ml de refresco de cola bien frío, servido con hielo por separado si lo prefieres. Acompaña cualquiera de las tortas, hamburguesas o sincronizadas de la casa. También hay opción sin azúcar; pregunta por los sabores disponibles.",
         price: 2500,
       },
       {
         id: "seed-loncheria-sofia-hamburguesa",
         name: "Hamburguesa clásica",
-        description: "Con carne de res, queso, lechuga, jitomate y papas a la francesa",
+        description:
+          "Hamburguesa clásica de res con queso amarillo, lechuga, jitomate, cebolla y aderezo de la casa en pan esponjoso, acompañada de papas a la francesa. Carne jugosa preparada al momento; puedes pedirla sencilla o con tocino y champiñones extra. Contiene gluten y lácteos.",
         price: 9500,
       },
       {
         id: "seed-loncheria-sofia-flan",
         name: "Flan napolitano",
-        description: "Porción individual con caramelo",
+        description:
+          "Porción individual de flan napolitano de la casa, cremoso y bañado en caramelo de piloncillo, servido frío. Preparado con leche y huevo, sin conservadores. Pídelo para llevar o para acompañar la comida; también hay versión con rompope para temporada.",
         price: 4000,
       },
     ],
@@ -223,19 +250,22 @@ export const SEED_CATALOG = [
       {
         id: "seed-monchis-hamburguesa",
         name: "Hamburguesa clásica",
-        description: "Con carne, queso y papas",
+        description:
+          "Hamburguesa de res a la parrilla con doble queso cheddar, lechuga, jitomate y salsa especial de la casa, acompañada de papas a la francesa. Carne de 140 g cocida al término solicitado; puedes agregar bacon, jalapeños o aguacate. Contiene gluten y lácteos.",
         price: 11000,
       },
       {
         id: "seed-monchis-papas",
         name: "Papas a la francesa",
-        description: "Porción individual",
+        description:
+          "Porción individual de papas a la francesa corte grueso, fritas al momento y sazonadas con sal de mar y pimentón dulce. Crujientes por fuera y suaves por dentro; se sirven con cátsup y crema para dipear. Puedes pedirlas con queso fundido o chile toreado como extra.",
         price: 4500,
       },
       {
         id: "seed-monchis-malteada",
         name: "Malteada",
-        description: "Sabor chocolate o vainilla",
+        description:
+          "Malteada de 16 oz preparada con helado artesanal y leche, batida a mano hasta obtener una textura espesa. Sabores disponibles: chocolate, vainilla o fresa; puedes combinarlos. Se sirve con popote y cucharita, sin colorantes artificiales. Contiene lácteos.",
         price: 5500,
       },
     ],
@@ -248,25 +278,29 @@ export const SEED_CATALOG = [
       {
         id: "seed-pollos-gordo-pollo-entero",
         name: "Pollo entero asado",
-        description: "Con tortillas y salsa",
+        description:
+          "Pollo entero asado al carbón o al horno, marinado 12 horas con achiote, naranja agria y especias de la casa, hasta quedar jugoso por dentro y dorado por fuera.\nIncluye:\n• Tortillas de maíz hechas a mano\n• Salsas roja y verde, cebollitas asadas y limón\n• Opción de pedirlo para recoger o comer en el local\nIdeal para compartir entre 4 o 5 personas; avisa con anticipación si lo quieres para una hora específica.",
         price: 22000,
       },
       {
         id: "seed-pollos-gordo-medio-pollo",
         name: "Medio pollo asado",
-        description: "Con tortillas y salsa",
+        description:
+          "Medio pollo asado con el mismo marinado de la casa, acompañado de tortillas de maíz, salsa roja, salsa verde y limón. Porción abundante para 2 personas o una comida completa. Se sirve caliente recién salido del asador; puedes pedirlo para llevar o comer en el local.",
         price: 12000,
       },
       {
         id: "seed-pollos-gordo-arroz",
         name: "Complemento de arroz",
-        description: "Porción individual",
+        description:
+          "Porción individual de arroz blanco al vapor sazonado con caldo de pollo y verduras, ideal para acompañar el pollo asado. Textura suelta y ligera, con un toque de perejil. También disponible con arroz rojo si lo prefieres; pregunta al ordenar.",
         price: 3000,
       },
       {
         id: "seed-pollos-gordo-refresco",
         name: "Refresco",
-        description: "Lata de 355 ml",
+        description:
+          "Lata de 355 ml de refresco de cola o naranja, bien fría, para acompañar el pollo asado. Servida con hielo y limón aparte si lo deseas. También hay opción sin azúcar y agua natural embotellada.",
         price: 2500,
       },
     ],
@@ -279,19 +313,22 @@ export const SEED_CATALOG = [
       {
         id: "seed-reposteria-dulce-pastel-chocolate",
         name: "Pastel de chocolate",
-        description: "Pastel húmedo de chocolate",
+        description:
+          "Pastel entero de chocolate de 20 cm de diámetro, con bizcocho húmedo de cacao, relleno de ganache de chocolate semiamargo y cubierta de crema batida con chispas de chocolate. Sirve aproximadamente 10 porciones. Se elabora bajo pedido; para dedicatoria o velas indícalo al hacer el pedido con anticipación.",
         price: 25000,
       },
       {
         id: "seed-reposteria-dulce-concha-vainilla",
         name: "Concha de vainilla",
-        description: "Concha esponjosa con costra de vainilla",
+        description:
+          "Concha recién horneada de masa dulce esponjosa con costra crujiente de azúcar y vainilla, de tamaño grande. Se vende por pieza individual y se recomienda consumir el mismo día. Contiene gluten, leche y huevo. También hay concha de chocolate y rellena de nata.",
         price: 2500,
       },
       {
         id: "seed-reposteria-dulce-galletas-nuez",
         name: "Galletas de nuez",
-        description: "Paquete de seis piezas",
+        description:
+          "Paquete de seis galletas artesanales de nuez y mantequilla, horneadas por tandas pequeñas para mantener su textura crujiente y su aroma. Se empacan en bolsa sellada para llevar; contienen nuez, gluten y lácteos. Ideales con café o para regalar.",
         price: 6000,
       },
     ],
@@ -304,25 +341,29 @@ export const SEED_CATALOG = [
       {
         id: "seed-tacos-profe-pastor",
         name: "Taco de pastor",
-        description: "Con piña, cebolla y cilantro",
+        description:
+          "Taco de carne al pastor marinada con achiote y especias, asada en trompo y servida con piña fresca, cebolla picada y cilantro sobre tortilla de maíz hecha a mano. Se sirve con limón y salsa verde o roja; pide la salsa aparte si lo prefieres. Porción individual, puedes pedir varios tacos.",
         price: 2500,
       },
       {
         id: "seed-tacos-profe-suadero",
         name: "Taco de suadero",
-        description: "Con cebolla y cilantro",
+        description:
+          "Taco de suadero de res confitado lentamente, picado al momento y servido con cebolla, cilantro y una pizca de sal sobre tortilla de maíz. Carne suave y jugosa; se acompaña de limón, salsa tatemada y rábano. Puedes pedirlo con doble tortilla o sin cebolla.",
         price: 2800,
       },
       {
         id: "seed-tacos-profe-quesadillas",
         name: "Orden de quesadillas",
-        description: "Tres piezas con queso",
+        description:
+          "Orden de tres quesadillas de tortilla de maíz o harina, rellenas de queso Oaxaca derretido a la plancha. Se sirven con salsa verde, crema y guarnición de lechuga; puedes agregar carne al pastor, suadero o champiñones por separado. Porción ideal para compartir o cenar ligero.",
         price: 7000,
       },
       {
         id: "seed-tacos-profe-horchata",
         name: "Agua de horchata",
-        description: "Vaso de 12 oz",
+        description:
+          "Vaso de 12 oz (355 ml) de agua de horchata preparada con arroz, leche, canela y un toque de vainilla, sin conservadores. Cremosa, ligeramente dulce y bien fría; se sirve con hielo. También hay opción con café o sin lácteos; pregunta por disponibilidad.",
         price: 2500,
       },
     ],
@@ -335,19 +376,22 @@ export const SEED_CATALOG = [
       {
         id: "seed-tamales-alicia-rajas",
         name: "Tamal de rajas",
-        description: "Con queso y salsa verde",
+        description:
+          "Tamal de masa de maíz batida relleno de rajas de chile poblano con queso y salsa verde, envuelto en hoja de plátano y cocido al vapor. Se sirve caliente con crema y queso fresco aparte. Contiene lácteos; también hay versión sin queso si la pides con anticipación.",
         price: 2500,
       },
       {
         id: "seed-tamales-alicia-mole",
         name: "Tamal de mole",
-        description: "Con pollo y mole",
+        description:
+          "Tamal de masa de maíz relleno de pollo deshebrado y mole poblano casero, envuelto en hoja de plátano y cocido al vapor. Se sirve caliente con arroz y tortillas si lo pides como plato fuerte. Contiene chocolate y puede contener trazas de nuez; porción abundante.",
         price: 2800,
       },
       {
         id: "seed-tamales-alicia-atole",
         name: "Atole de vainilla",
-        description: "Vaso de 12 oz",
+        description:
+          "Vaso de 12 oz (355 ml) de atole de vainilla preparado con maíz nixtamalizado, leche, canela y piloncillo, espeso y servido bien caliente. Acompaña perfecto los tamales de rajas o de mole. Puedes pedirlo de chocolate o arroz; sin conservadores.",
         price: 3000,
       },
     ],
@@ -361,19 +405,22 @@ export const SEED_CATALOG = [
       {
         id: "seed-lavanderia-leon-lavado-kilo",
         name: "Lavado por kilo",
-        description: "Ropa lavada y doblada",
+        description:
+          "Servicio de lavado por kilo con detergente biodegradable y suavizante incluido. La ropa se clasifica por color, se lava en ciclo delicado o normal según la prenda y se entrega doblada en bolsa individual. Tiempo de entrega: 24 a 48 horas; servicio exprés disponible con costo adicional. No incluye prendas de piel, plumas o tintorería.",
         basePrice: 3500,
       },
       {
         id: "seed-lavanderia-leon-edredon",
         name: "Lavado de edredón",
-        description: "Edredón matrimonial",
+        description:
+          "Lavado profesional de edredón matrimonial (hasta 200 × 230 cm) en máquina de tambor grande, con ciclo especial para plumón o fibra sintética. Incluye secado completo, cepillado y doblado dentro de bolsa protectora. Se recomienda revisar etiquetas de cuidado; no lavamos edredones de plumas naturales sin autorización previa. Entrega en 48 horas.",
         basePrice: 12000,
       },
       {
         id: "seed-lavanderia-leon-planchado",
         name: "Planchado por pieza",
-        description: "Camisa o blusa",
+        description:
+          "Planchado profesional por pieza de camisa o blusa, con vapor y almidonado ligero opcional. Cada prenda se revisa antes de planchar, se cuelga en gancho o se dobla según lo prefieras y se entrega en bolsa transparente. No incluye lavado; puedes agregarlo como servicio separado. Listo en 24 horas.",
         basePrice: 2000,
       },
     ],
@@ -465,7 +512,8 @@ export const TRADES_CATALOG = [
       {
         id: "seed-svc-electricidad-rangel-contactos",
         name: "Instalación de contactos y apagadores",
-        description: "Instalación de contactos, apagadores y revisión de cableado en interiores.",
+        description:
+          "Instalación o reemplazo de contactos, apagadores y revisión del cableado en interiores de casa o local comercial. El precio incluye mano de obra y revisión con probador de voltaje; los materiales (placas, contactos, cable) se cotizan aparte o los puede proporcionar el cliente. Trabajo limpio, con protección de áreas y pruebas de funcionamiento al terminar. Duración estimada: 2 a 4 horas según el número de puntos.",
         basePrice: 45000,
         workEntry: {
           id: "seed-work-electricidad-rangel-contactos",
@@ -477,7 +525,7 @@ export const TRADES_CATALOG = [
         id: "seed-svc-electricidad-rangel-cortocircuitos",
         name: "Reparación de cortocircuitos",
         description:
-          "Diagnóstico y reparación de fallas eléctricas. Precio a cotizar según diagnóstico y material.",
+          "Diagnóstico y reparación de cortocircuitos, sobrecargas o fallas eléctricas en instalaciones residenciales y comerciales. Se revisa el tablero, se localiza la falla con equipo de medición y se propone la reparación antes de intervenir. Precio a cotizar según el diagnóstico y los materiales necesarios; incluye visita de valoración y garantía de 30 días en la mano de obra. Atención de urgencias según disponibilidad.",
         basePrice: null,
         workEntry: {
           id: "seed-work-electricidad-rangel-cortocircuitos",
@@ -489,7 +537,7 @@ export const TRADES_CATALOG = [
         id: "seed-svc-electricidad-rangel-tablero",
         name: "Instalación de tablero eléctrico",
         description:
-          "Instalación o reemplazo de tablero. Precio a cotizar según capacidad y material.",
+          "Instalación o reemplazo de tablero eléctrico completo, con acomodo de protecciones termomagnéticas, conexión a tierra y pruebas de carga. Se revisa la capacidad contratada y se sugiere la distribución de circuitos para la instalación actual. Precio a cotizar según capacidad, número de polos y material requerido; incluye mano de obra y pruebas, no incluye el equipo principal salvo indicación en la cotización.",
         basePrice: null,
         workEntry: {
           id: "seed-work-electricidad-rangel-tablero",
@@ -515,7 +563,8 @@ export const TRADES_CATALOG = [
       {
         id: "seed-svc-plomeria-buen-cano-fugas",
         name: "Reparación de fugas",
-        description: "Detección y reparación de fugas en tubería y conexiones.",
+        description:
+          "Detección y reparación de fugas en tuberías de agua, llaves, conexiones y sanitarios. Se localiza la fuga con prueba de presión o inspección visual, se reemplazan las piezas dañadas y se verifica que no queden escurrimientos. Precio cerrado por mano de obra para reparaciones estándar; materiales aparte. Incluye limpieza del área y recomendaciones para evitar futuras filtraciones. Garantía de 30 días.",
         basePrice: 40000,
         workEntry: {
           id: "seed-work-plomeria-buen-cano-fugas",
@@ -526,7 +575,8 @@ export const TRADES_CATALOG = [
       {
         id: "seed-svc-plomeria-buen-cano-drenaje",
         name: "Destape de drenaje",
-        description: "Destape de drenaje con equipo manual o eléctrico.",
+        description:
+          "Destape de drenaje de cocina, baño o lavadero con equipo manual o eléctrico, según el grado de obstrucción. Incluye revisión de sifones y trampa, retiro de residuos y prueba de flujo al terminar. Si el problema está en la línea principal o requiere cámara de inspección, se informa antes de continuar. Precio fijo para destapes estándar; no incluye reparación de tubería dañada.",
         basePrice: 55000,
         workEntry: {
           id: "seed-work-plomeria-buen-cano-drenaje",
@@ -537,7 +587,8 @@ export const TRADES_CATALOG = [
       {
         id: "seed-svc-plomeria-buen-cano-calentador",
         name: "Instalación de calentador",
-        description: "Instalación de calentador de agua. Precio a cotizar según equipo y material.",
+        description:
+          "Instalación de calentador de agua de gas o eléctrico, con conexión de agua y gas, sellado de roscas, pruebas de presión y encendido. Se revisa la ventilación y las condiciones del espacio antes de montar el equipo. Precio a cotizar según el tipo de calentador, capacidad y materiales requeridos; no incluye el calentador salvo que se indique en la cotización. Incluye recomendaciones de uso seguro.",
         basePrice: null,
         workEntry: {
           id: "seed-work-plomeria-buen-cano-calentador",
@@ -564,7 +615,7 @@ export const TRADES_CATALOG = [
         id: "seed-svc-carpinteria-don-chuy-puerta",
         name: "Puerta de madera a medida",
         description:
-          "Fabricación e instalación de puerta de madera. Precio a cotizar según medidas y material.",
+          "Fabricación e instalación de puerta de madera a medida para interior o exterior, con marco, bisagras y cerradura básica. Se toma medida en sitio, se elige acabado y se instala con ajuste de nivel y sellado. Precio a cotizar según medidas, tipo de madera y herrajes; incluye mano de obra y transporte dentro de Rioverde. Tiempo estimado de fabricación: 5 a 7 días hábiles.",
         basePrice: null,
         workEntry: {
           id: "seed-work-carpinteria-don-chuy-puerta",
@@ -576,7 +627,7 @@ export const TRADES_CATALOG = [
         id: "seed-svc-carpinteria-don-chuy-repisa",
         name: "Repisa flotante",
         description:
-          "Repisa de madera a medida con soporte oculto. Precio a cotizar según medidas y material.",
+          "Diseño, fabricación e instalación de repisa flotante de madera con soporte oculto, ideal para sala, cocina o recámara. Se ajusta a las medidas solicitadas y se aplica laca o barniz protector en el acabado elegido. Precio a cotizar según longitud, grosor y tipo de madera; incluye anclaje a muro y nivelación. Tiempo de entrega aproximado: 3 a 5 días hábiles.",
         basePrice: null,
         workEntry: {
           id: "seed-work-carpinteria-don-chuy-repisa",
@@ -588,7 +639,7 @@ export const TRADES_CATALOG = [
         id: "seed-svc-carpinteria-don-chuy-muebles",
         name: "Reparación de muebles",
         description:
-          "Reparación de muebles de madera. Precio a cotizar según diagnóstico y material.",
+          "Reparación de muebles de madera: ajuste de cajones y puertas, refuerzo de estructura, pegado de uniones, lijado y retoque de acabado. Se revisa la pieza en sitio o en taller para determinar la causa del daño y la solución. Precio a cotizar según diagnóstico y material; no incluye tapizado ni cambio completo de piezas. Garantía de 30 días en la reparación.",
         basePrice: null,
         workEntry: {
           id: "seed-work-carpinteria-don-chuy-muebles",
@@ -614,7 +665,8 @@ export const TRADES_CATALOG = [
       {
         id: "seed-svc-pinturas-brocha-feliz-cuarto",
         name: "Pintura de cuarto (hasta 20 m²)",
-        description: "Pintura de muros y plafón de un cuarto de hasta 20 m², incluye material.",
+        description:
+          "Pintura de muros y plafón de un cuarto de hasta 20 m², incluye material (pintura vinílica de primera calidad, sellador y cinta) y mano de obra.\nEl servicio contempla:\n• Resane menor, lijado y limpieza de superficies\n• Dos capas de pintura con protección de piso y muebles\n• Retiro de cinta y limpieza final del área\nPrecio cerrado por cuarto estándar; colores obscuros o más de dos tonos se cotizan aparte. Duración: 1 a 2 días.",
         basePrice: 280000,
         workEntry: {
           id: "seed-work-pinturas-brocha-feliz-cuarto",
@@ -625,7 +677,8 @@ export const TRADES_CATALOG = [
       {
         id: "seed-svc-pinturas-brocha-feliz-fachada",
         name: "Resane y pintura de fachada",
-        description: "Resane y pintura de fachada. Precio a cotizar según superficie y material.",
+        description:
+          "Resane de muros exteriores, sellado de grietas menores y aplicación de pintura para exterior con protección contra humedad y sol. Se evalúa el estado de la superficie y se sugiere el sistema de pintura adecuado según el material (aplanado, tabique o concreto). Precio a cotizar según superficie, altura y material; incluye limpieza y protección de áreas al terminar.",
         basePrice: null,
         workEntry: {
           id: "seed-work-pinturas-brocha-feliz-fachada",
@@ -637,7 +690,7 @@ export const TRADES_CATALOG = [
         id: "seed-svc-pinturas-brocha-feliz-rejas",
         name: "Pintura de rejas y herrería",
         description:
-          "Pintura de rejas y herrería con esmalte. Precio a cotizar según piezas y material.",
+          "Limpieza, lijado y pintura de rejas, protecciones y estructuras metálicas con esmalte sintético anticorrosivo en el color elegido. Se retira óxido suelto, se aplica convertidor donde es necesario y dos capas de acabado. Precio a cotizar según número de piezas, tamaño y estado de la herrería; no incluye soldadura estructural ni reparación de piezas faltantes.",
         basePrice: null,
         workEntry: {
           id: "seed-work-pinturas-brocha-feliz-rejas",
@@ -664,7 +717,7 @@ export const TRADES_CATALOG = [
         id: "seed-svc-herrero-el-yunque-porton",
         name: "Portón de hierro",
         description:
-          "Fabricación e instalación de portón de hierro. Precio a cotizar según medidas y material.",
+          "Fabricación e instalación de portón de hierro a medida para acceso vehicular o peatonal, con diseño a elegir, bisagras reforzadas y cerradura para candado. Se toma medida en sitio y se aplica esmalte anticorrosivo en el color solicitado. Precio a cotizar según medidas, calibre del material y tipo de apertura (abatible o corredizo). Tiempo de fabricación: 1 a 2 semanas.",
         basePrice: null,
         workEntry: {
           id: "seed-work-herrero-el-yunque-porton",
@@ -676,7 +729,7 @@ export const TRADES_CATALOG = [
         id: "seed-svc-herrero-el-yunque-protecciones",
         name: "Protecciones para ventanas",
         description:
-          "Fabricación e instalación de protecciones metálicas. Precio a cotizar según medidas y material.",
+          "Fabricación e instalación de protecciones metálicas para ventanas y puertas, con barrotes o malla según el nivel de seguridad requerido. Se mide en sitio, se fija con anclas expansivas y se pinta con esmalte anticorrosivo. Precio a cotizar según medidas, calibre y diseño; incluye mano de obra e instalación. Tiempo de entrega aproximado: 5 a 7 días hábiles.",
         basePrice: null,
         workEntry: {
           id: "seed-work-herrero-el-yunque-protecciones",
@@ -688,7 +741,7 @@ export const TRADES_CATALOG = [
         id: "seed-svc-herrero-el-yunque-reja",
         name: "Reparación de reja",
         description:
-          "Reparación de reja o estructura metálica. Precio a cotizar según diagnóstico y material.",
+          "Reparación de reja o estructura metálica con soldadura, refuerzo de uniones, enderezado y retoque de pintura anticorrosiva. Se evalúa el daño en sitio y se recomienda reparar o reemplazar secciones según el estado del metal. Precio a cotizar según diagnóstico y material; incluye mano de obra y prueba de resistencia. No incluye trabajos de albañilería.",
         basePrice: null,
         workEntry: {
           id: "seed-work-herrero-el-yunque-reja",
@@ -715,7 +768,7 @@ export const TRADES_CATALOG = [
         id: "seed-svc-climas-centro-minisplit",
         name: "Instalación de minisplit",
         description:
-          "Instalación de minisplit. Precio a cotizar según equipo, instalación y material.",
+          "Instalación de minisplit de 1 a 2 toneladas, con montaje de unidad interior y exterior, perforación de muro, conexión de tubería autorrefrigerante, drenaje y pruebas de vacío y funcionamiento. Se revisa la ubicación para un flujo de aire adecuado y la conexión eléctrica disponible. Precio a cotizar según el equipo, la distancia entre unidades y el material requerido; no incluye el equipo salvo indicación en la cotización.",
         basePrice: null,
         workEntry: {
           id: "seed-work-climas-centro-minisplit",
@@ -726,7 +779,8 @@ export const TRADES_CATALOG = [
       {
         id: "seed-svc-climas-centro-mantenimiento",
         name: "Mantenimiento de aire acondicionado",
-        description: "Limpieza y mantenimiento preventivo de aire acondicionado.",
+        description:
+          "Limpieza y mantenimiento preventivo de aire acondicionado tipo minisplit: lavado de filtros, serpentín interior y exterior, revisión de drenaje, medición de presión y temperatura y prueba de funcionamiento. Ayuda a mejorar el rendimiento y a prolongar la vida del equipo. Duración aproximada: 1 a 2 horas por equipo; incluye mano de obra y productos de limpieza. Refacciones o carga de gas se cotizan aparte.",
         basePrice: 95000,
         workEntry: {
           id: "seed-work-climas-centro-mantenimiento",
@@ -737,7 +791,8 @@ export const TRADES_CATALOG = [
       {
         id: "seed-svc-climas-centro-gas",
         name: "Carga de gas",
-        description: "Carga de gas refrigerante. Precio a cotizar según equipo y cantidad.",
+        description:
+          "Revisión de presión y carga de gas refrigerante para equipos de aire acondicionado, con detección de fugas y verificación de conexiones antes de recargar. Se mide la carga necesaria según el equipo y se prueba el enfriamiento al terminar. Precio a cotizar según el tipo de gas, la cantidad requerida y si hay que reparar una fuga. Incluye mano de obra; el refrigerante se cobra según consumo.",
         basePrice: null,
         workEntry: {
           id: "seed-work-climas-centro-gas",
