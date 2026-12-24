@@ -166,6 +166,7 @@ describe("BusinessDetailView", () => {
     expect(screen.getByText("Lun 8:00 AM – 2:00 PM")).toBeTruthy();
     expect(screen.getByText("Hot cakes (3 pz)")).toBeTruthy();
     expect(screen.getByText("$30.00")).toBeTruthy();
+    expect(screen.queryByText("Miel maple o lechera")).toBeNull();
     expect(screen.getByText("1 producto")).toBeTruthy();
     expect(screen.getByTestId("business-detail-action-whatsapp")).toBeTruthy();
     expect(screen.getByTestId("business-detail-action-directions")).toBeTruthy();
@@ -496,6 +497,7 @@ describe("BusinessProductsScreen", () => {
     );
 
     expect(await screen.findByText("Hot cakes (3 pz)")).toBeTruthy();
+    expect(screen.queryByText("Miel maple o lechera")).toBeNull();
     const products = screen.getByTestId("business-products");
     expect(getComputedStyle(products.firstElementChild as Element).paddingTop).toBe("8px");
     expect(screen.getByTestId("business-products-scroll-thumb")).toBeTruthy();

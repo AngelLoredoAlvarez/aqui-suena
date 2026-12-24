@@ -136,25 +136,18 @@ export function ProductRow({
   product,
   photo,
   onPress,
-  showDescription,
 }: {
   product: ProductView;
   photo: PhotoView | null;
   onPress: () => void;
-  showDescription: boolean;
 }) {
   const media = useMedia();
-  let minH = media.xl ? 88 : 76;
-
-  if (showDescription) {
-    minH = 92;
-  }
 
   return (
     <Button
       testID={`business-detail-product-${product.id}`}
       type="button"
-      minH={minH}
+      minH={media.xl ? 88 : 76}
       p={8}
       gap={12}
       items="center"
@@ -166,21 +159,15 @@ export function ProductRow({
       rounded={0}
       onPress={onPress}
     >
-      <YStack
-        width={showDescription ? 72 : 56}
-        height={showDescription ? 72 : 56}
-        shrink={0}
-        rounded={14}
-        overflow="hidden"
-      >
+      <YStack width={56} height={56} shrink={0} rounded={14} overflow="hidden">
         {photo?.url ? (
           <OptimizedImage src={photo.url} alt={product.name} fill objectFit="cover" rounded={14} />
         ) : (
-          <Placeholder height={showDescription ? 72 : 56} rounded={14} />
+          <Placeholder height={56} rounded={14} />
         )}
       </YStack>
-      <YStack flex={1} minW={0} gap={2} items="flex-start">
-        <XStack width="100%" minW={0}>
+      <XStack flex={1} minW={0} gap={8} items="center">
+        <XStack flex={1} minW={0}>
           <FittedText
             text={product.name}
             maxFontSize={media.xl ? 15 : 14}
@@ -189,22 +176,11 @@ export function ProductRow({
             fontWeight="700"
           />
         </XStack>
-        {showDescription && product.description ? (
-          <Text
-            color="muted"
-            fontSize={13}
-            lineHeight={1.35}
-            numberOfLines={2}
-            style={{ textAlign: "left" }}
-          >
-            {product.description}
-          </Text>
-        ) : null}
-      </YStack>
-      <Text color="text" fontWeight="700" fontSize={media.xl ? 15 : 14}>
-        {formatMoney(product.price)}
-      </Text>
-      <Icon name="chevron-right" size={18} tone="muted" />
+        <Text color="text" fontWeight="700" fontSize={media.xl ? 15 : 14} shrink={0}>
+          {formatMoney(product.price)}
+        </Text>
+        <Icon name="chevron-right" size={18} tone="muted" />
+      </XStack>
     </Button>
   );
 }
@@ -245,7 +221,7 @@ export function ServiceRow({
         )}
       </YStack>
       <XStack flex={1} minW={0} gap={8} items="center">
-        <YStack flex={1} minW={0}>
+        <XStack flex={1} minW={0}>
           <FittedText
             text={service.name}
             maxFontSize={media.xl ? 15 : 14}
@@ -253,7 +229,7 @@ export function ServiceRow({
             color="text"
             fontWeight="700"
           />
-        </YStack>
+        </XStack>
         <Text color="text" fontWeight="700" fontSize={media.xl ? 15 : 14} shrink={0}>
           {service.basePrice !== null ? formatMoney(service.basePrice) : dictionary.serviceQuote}
         </Text>
@@ -834,7 +810,6 @@ export function BusinessDetailView({
                           key={product.id}
                           product={product}
                           photo={productPhoto(photos, product.id)}
-                          showDescription={false}
                           onPress={() => onOpenProduct(product.id)}
                         />
                       ))}

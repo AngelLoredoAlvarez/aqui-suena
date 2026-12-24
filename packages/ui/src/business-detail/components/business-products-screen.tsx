@@ -37,7 +37,6 @@ export function BusinessProductsScreen({
         <ProductRow
           product={product}
           photo={productPhoto(data.photos.items, product.id)}
-          showDescription
           onPress={() => onOpenProduct(product.id)}
         />
       )}
