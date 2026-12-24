@@ -244,28 +244,21 @@ export function ServiceRow({
           <Placeholder height={56} rounded={14} />
         )}
       </YStack>
-      <YStack flex={1} minW={0} gap={2} items="flex-start">
-        <XStack width="100%" minW={0} gap={8} items="center">
-          <YStack flex={1} minW={0}>
-            <FittedText
-              text={service.name}
-              maxFontSize={media.xl ? 15 : 14}
-              minFontSize={10}
-              color="text"
-              fontWeight="700"
-            />
-          </YStack>
-          <Text color="text" fontWeight="700" fontSize={media.xl ? 15 : 14} shrink={0}>
-            {service.basePrice !== null ? formatMoney(service.basePrice) : dictionary.serviceQuote}
-          </Text>
-          <Icon name="chevron-right" size={18} tone="muted" />
-        </XStack>
-        {service.description !== null && service.description.length > 0 ? (
-          <Text color="muted" fontSize={13} lineHeight={1.35} style={{ textAlign: "left" }}>
-            {service.description}
-          </Text>
-        ) : null}
-      </YStack>
+      <XStack flex={1} minW={0} gap={8} items="center">
+        <YStack flex={1} minW={0}>
+          <FittedText
+            text={service.name}
+            maxFontSize={media.xl ? 15 : 14}
+            minFontSize={10}
+            color="text"
+            fontWeight="700"
+          />
+        </YStack>
+        <Text color="text" fontWeight="700" fontSize={media.xl ? 15 : 14} shrink={0}>
+          {service.basePrice !== null ? formatMoney(service.basePrice) : dictionary.serviceQuote}
+        </Text>
+        <Icon name="chevron-right" size={18} tone="muted" />
+      </XStack>
     </Button>
   );
 }
