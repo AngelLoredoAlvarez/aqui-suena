@@ -191,7 +191,7 @@ Both the dashboard build and the export compile from `apps/web`, and Next takes 
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Web (staging)                | `PAGES_PROJECT=aqui-suena-web-staging NEXT_PUBLIC_API_BASE_URL=https://aqui-suena-api-staging.angel-loredo-alvarez.workers.dev pnpm deploy:web` | Cloudflare Pages (`https://aqui-suena-web-staging.pages.dev`)                             |
 | API / stream proxy (staging) | `pnpm --filter @aqui-suena/api run deploy` (with `--env staging`)                                                                               | Cloudflare Worker (`https://aqui-suena-api-staging.angel-loredo-alvarez.workers.dev`)     |
-| Mobile staging               | `pnpm build:mobile:staging`                                                                                                                     | Local release APK for Android; EAS builds Android in the cloud and documents the iOS flow |
+| Mobile staging               | `pnpm build:mobile:staging`                                                                                                                     | Local release APK; EAS `staging` profile uses EAS `preview` for Supabase public variables |
 
 The web app builds as a static export with `NEXT_PUBLIC_API_BASE_URL` baked, so the browser calls the deployed Worker for audio. See `apps/web/DEPLOY.md`, `packages/api/DEPLOY.md`, and `apps/mobile/STAGING.md`.
 
@@ -535,8 +535,12 @@ email/password sign-in, signup, six-digit email verification, password
 recovery and Google/Facebook OAuth are wired through `NEXT_PUBLIC_SUPABASE_URL`
 and `NEXT_PUBLIC_SUPABASE_ANON_KEY`; mobile uses the same flows through
 `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` with AsyncStorage
-session persistence. Both keep the session alive with Supabase auth state
-updates and send the access token as `Authorization: Bearer` to API calls.
+session persistence. Local staging mobile builds read those mobile variables
+from Infisical `staging`, while the EAS `staging` profile sets
+`"environment": "preview"` so cloud builds load them from the EAS `preview`
+environment alongside the inline API and stream bases. Both keep the session
+alive with Supabase auth state updates and send the access token as
+`Authorization: Bearer` to API calls.
 
 Social login manual prerequisites (OAuth client IDs and secrets live in the
 Supabase dashboard, never in this repository): enable the Google and Facebook
