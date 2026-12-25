@@ -10,7 +10,6 @@ import {
   tradesProblems,
 } from "./seed-demo-data.mjs";
 import {
-  applyLocalDatabase,
   buildLookup,
   buildMediaEntries,
   buildMediaSql,
@@ -18,7 +17,6 @@ import {
   catalogProblems,
   parseArgs,
   preflightProblems,
-  resolveLocalDatabasePath,
   SEED_CATALOG,
 } from "./seed-staging-catalog.mjs";
 
@@ -104,19 +102,19 @@ const MINI_IMAGES = {
       kind: "product",
       id: "seed-demo-food-taco",
       businessName: "Demo Food",
-      assetPath: ".dev/seed-assets/products/seed-demo-food-taco.jpg",
+      assetPath: ".dev/staging-seed-assets/products/seed-demo-food-taco.jpg",
     },
     {
       kind: "product",
       id: "seed-demo-food-agua",
       businessName: "Demo Food",
-      assetPath: ".dev/seed-assets/products/seed-demo-food-agua.jpg",
+      assetPath: ".dev/staging-seed-assets/products/seed-demo-food-agua.jpg",
     },
     {
       kind: "product",
       id: "seed-demo-food-flan",
       businessName: "Demo Food",
-      assetPath: ".dev/seed-assets/products/seed-demo-food-flan.jpg",
+      assetPath: ".dev/staging-seed-assets/products/seed-demo-food-flan.jpg",
     },
   ],
   work: [
@@ -125,7 +123,7 @@ const MINI_IMAGES = {
       id: "seed-work-demo-fixed",
       businessId: "seed-biz-demo",
       businessName: "Demo Trades",
-      assetPath: ".dev/seed-assets/work/seed-work-demo-fixed.jpg",
+      assetPath: ".dev/staging-seed-assets/work/seed-work-demo-fixed.jpg",
     },
   ],
   flyers: [
@@ -134,8 +132,8 @@ const MINI_IMAGES = {
       id: "seed-biz-demo",
       businessId: "seed-biz-demo",
       businessName: "Demo Trades",
-      assetPath: ".dev/seed-assets/flyers/seed-biz-demo.jpg",
-      heroAssetPath: ".dev/seed-assets/work/seed-work-demo-fixed.jpg",
+      assetPath: ".dev/staging-seed-assets/flyers/seed-biz-demo.jpg",
+      heroAssetPath: ".dev/staging-seed-assets/work/seed-work-demo-fixed.jpg",
     },
   ],
 };
@@ -315,14 +313,7 @@ describe("parseArgs", () => {
     });
   });
 
-  it("accepts local and staging explicitly", () => {
-    assert.deepEqual(parseArgs(["--env", "local", "--apply"]), {
-      apply: true,
-      env: "local",
-      printImages: false,
-      skipImages: false,
-    });
-
+  it("accepts staging explicitly", () => {
     assert.deepEqual(parseArgs(["--env", "staging", "--print-images"]), {
       apply: false,
       env: "staging",
@@ -331,23 +322,14 @@ describe("parseArgs", () => {
     });
   });
 
-  it("refuses production, dev and unknown environments", () => {
-    assert.throws(() => parseArgs(["--env", "production"]), /local or staging only/);
-    assert.throws(() => parseArgs(["--env", "dev"]), /local or staging only/);
+  it("refuses production, dev, local and unknown environments", () => {
+    assert.throws(() => parseArgs(["--env", "production"]), /staging only/);
+    assert.throws(() => parseArgs(["--env", "dev"]), /staging only/);
+    assert.throws(() => parseArgs(["--env", "local"]), /staging only/);
   });
 
   it("rejects unknown flags", () => {
     assert.throws(() => parseArgs(["--force"]), /unknown argument/);
-  });
-});
-
-describe("resolveLocalDatabasePath", () => {
-  it("defaults to .dev/d1 and honors LOCAL_D1_PATH", () => {
-    assert.equal(resolveLocalDatabasePath({}, "/repo"), "/repo/.dev/d1/aqui-suena.sqlite");
-    assert.equal(
-      resolveLocalDatabasePath({ LOCAL_D1_PATH: "/tmp/db.sqlite" }, "/repo"),
-      "/tmp/db.sqlite",
-    );
   });
 });
 
@@ -662,7 +644,7 @@ describe("buildMediaEntries", () => {
           id: "seed-demo-food-taco-2",
           productId: "seed-demo-food-taco",
           variant: 2,
-          assetPath: ".dev/seed-assets/products/seed-demo-food-taco-2.jpg",
+          assetPath: ".dev/staging-seed-assets/products/seed-demo-food-taco-2.jpg",
         },
       ],
       work: [
@@ -672,7 +654,7 @@ describe("buildMediaEntries", () => {
           id: "seed-work-demo-fixed-2",
           workEntryId: "seed-work-demo-fixed",
           variant: 2,
-          assetPath: ".dev/seed-assets/work/seed-work-demo-fixed-2.jpg",
+          assetPath: ".dev/staging-seed-assets/work/seed-work-demo-fixed-2.jpg",
         },
       ],
       flyers: [],
@@ -726,7 +708,7 @@ describe("buildMediaSql", () => {
   });
 });
 
-describe("applyLocalDatabase", () => {
+describe("generated seed SQL", () => {
   it("writes the data and media SQL once and is a no-op on the second run", () => {
     const db = miniDatabase();
 
@@ -752,7 +734,7 @@ describe("applyLocalDatabase", () => {
 
     const sql = `${dataSql}\n\n${buildMediaSql(media)}`;
 
-    applyLocalDatabase(db, sql);
+    db.exec(sql);
 
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM products").get().n, 3);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM services").get().n, 2);
@@ -764,7 +746,7 @@ describe("applyLocalDatabase", () => {
 
     const before = Number(db.prepare("SELECT total_changes() AS n").get().n);
 
-    applyLocalDatabase(db, sql);
+    db.exec(sql);
 
     const after = Number(db.prepare("SELECT total_changes() AS n").get().n);
 

@@ -10,7 +10,7 @@ const completeEnv = {
   R2_ACCOUNT_ID: " account ",
   R2_ACCESS_KEY_ID: " access ",
   R2_SECRET_ACCESS_KEY: " secret ",
-  R2_BUCKET_NAME: " aqui-suena-media-dev ",
+  R2_BUCKET_NAME: " aqui-suena-r2-staging ",
   R2_ENDPOINT: " https://example.r2.cloudflarestorage.com ",
 };
 
@@ -20,14 +20,14 @@ describe("r2OptionsFromEnv", () => {
       accountId: "account",
       accessKeyId: "access",
       secretAccessKey: "secret",
-      bucketName: "aqui-suena-media-dev",
+      bucketName: "aqui-suena-r2-staging",
       endpoint: "https://example.r2.cloudflarestorage.com",
     });
   });
 
   it("defaults the bucket name when it is absent or blank", () => {
     expect(r2OptionsFromEnv({ ...completeEnv, R2_BUCKET_NAME: "" })?.bucketName).toBe(
-      "aqui-suena-media",
+      "aqui-suena-r2",
     );
   });
 

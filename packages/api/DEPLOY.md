@@ -1,9 +1,9 @@
 # Deploying the API to Cloudflare Workers
 
-The backend has a portable fetch handler (`src/app.ts`) with two runtime entries:
-the Node process (`src/main.ts`, used by `pnpm dev`) and a Cloudflare Worker
-(`src/server/worker.ts`). This documents the first deploy of the Worker, which is also
-the smoke test that confirms long-lived audio streaming works on the free plan.
+The backend is a portable fetch handler (`src/server/http/app.ts`) deployed as a
+Cloudflare Worker (`src/server/worker.ts`). This documents the first deploy of
+the Worker, which is also the smoke test that confirms long-lived audio streaming
+works on the free plan.
 
 ## Prerequisites
 

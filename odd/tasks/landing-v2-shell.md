@@ -72,7 +72,7 @@ Test runner: `vitest` via `pnpm --filter @aqui-suena/ui test` and
   typecheck, web build, and Playwright 18/18 (player + splash) plus a temporary
   shell spec at 390×844, 1024×768 and 1440×900. Screenshots reviewed for all
   three breakpoints; tablet/web contact panel, filter list and theme toggle
-  verified. The local seeded database supplied 13 businesses.
+  verified. The seeded database supplied 13 businesses.
 - L10. Pending: search/assistant/my-businesses/legal routes, business detail,
   contact action URLs, system-following themes, native headed verification, and
   list/carousel selection sync. The work ships in the commits on this branch;

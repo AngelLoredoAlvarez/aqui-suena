@@ -16,7 +16,7 @@ const WEBHOOK_ID = "msg_123";
 const TIMESTAMP = String(Math.floor(NOW.getTime() / 1000));
 
 const renderer = createEmailTemplateRenderer({
-  appUrl: "https://aqui-suena-web-staging.pages.dev",
+  appUrl: "https://aqui-suena-staging.pages.dev",
   supportEmail: "soporte@aquisuena.mx",
   billingPath: "/cuenta/suscripcion",
   ownerPortalPath: "/panel",
@@ -41,7 +41,7 @@ function payload(
       token_hash: "token-hash",
       redirect_to: "",
       email_action_type: overrides.action ?? "signup",
-      site_url: "https://aqui-suena-web-staging.pages.dev",
+      site_url: "https://aqui-suena-staging.pages.dev",
       token_new: "",
       token_hash_new: "",
       old_email: "",

@@ -6,7 +6,7 @@ const r2: R2StorageOptions = {
   accountId: "acc-1",
   accessKeyId: "access-key",
   secretAccessKey: "secret-key",
-  bucketName: "aqui-suena-media",
+  bucketName: "aqui-suena-r2",
   endpoint: "https://r2.example.test",
 };
 

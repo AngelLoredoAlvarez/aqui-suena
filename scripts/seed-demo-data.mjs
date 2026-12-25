@@ -904,15 +904,15 @@ export function seededUuid(seed) {
 }
 
 export function productAssetPath(productId) {
-  return `.dev/seed-assets/products/${productId}.jpg`;
+  return `.dev/staging-seed-assets/products/${productId}.jpg`;
 }
 
 export function workAssetPath(workEntryId) {
-  return `.dev/seed-assets/work/${workEntryId}.jpg`;
+  return `.dev/staging-seed-assets/work/${workEntryId}.jpg`;
 }
 
 export function flyerAssetPath(businessId) {
-  return `.dev/seed-assets/flyers/${businessId}.jpg`;
+  return `.dev/staging-seed-assets/flyers/${businessId}.jpg`;
 }
 
 function productStyle(name) {
@@ -1180,8 +1180,8 @@ export function imageProblems(images = imageEntries()) {
 
     paths.add(image.assetPath);
 
-    if (!image.assetPath.startsWith(".dev/seed-assets/")) {
-      problems.push(`asset path must live under .dev/seed-assets: ${image.assetPath}`);
+    if (!image.assetPath.startsWith(".dev/staging-seed-assets/")) {
+      problems.push(`asset path must live under .dev/staging-seed-assets: ${image.assetPath}`);
     }
   }
 

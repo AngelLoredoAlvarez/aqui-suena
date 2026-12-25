@@ -90,7 +90,7 @@ describe("r2StorageOptions", () => {
       accountId: "acc",
       accessKeyId: "key",
       secretAccessKey: "secret",
-      bucketName: "aqui-suena-media",
+      bucketName: "aqui-suena-r2",
       endpoint: "https://example.r2.cloudflarestorage.com",
     });
   });

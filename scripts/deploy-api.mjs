@@ -9,11 +9,11 @@ import { fileURLToPath } from "node:url";
 
 export const ENVIRONMENTS = {
   staging: {
-    database: "aqui-suena-db-staging",
+    database: "aqui-suena-d1-staging",
     wranglerArgs: ["--env", "staging"],
   },
   production: {
-    database: "aqui-suena-db",
+    database: "aqui-suena-d1",
     wranglerArgs: [],
   },
 };

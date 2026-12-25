@@ -78,16 +78,6 @@
       }
     },
     {
-      "includes": ["packages/api/src/server/main.ts"],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noConsole": "off"
-          }
-        }
-      }
-    },
-    {
       "includes": ["packages/api/design/email-templates/**/*.html"],
       "linter": {
         "rules": {

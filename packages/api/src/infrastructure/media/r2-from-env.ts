@@ -12,7 +12,7 @@ export type R2Env = {
 };
 
 const CREDENTIAL_KEYS = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] as const;
-const DEFAULT_BUCKET = "aqui-suena-media";
+const DEFAULT_BUCKET = "aqui-suena-r2";
 
 export function r2OptionsFromEnv(env: R2Env): R2ObjectStorageOptions | null {
   const accountId = env.R2_ACCOUNT_ID?.trim();

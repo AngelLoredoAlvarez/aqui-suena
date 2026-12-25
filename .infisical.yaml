@@ -2,9 +2,9 @@ version: 1
 general: {}
 secrets-management:
   project-id: a41a89e0-5d36-435f-a0e3-da7bc4357298
-  default-environment: dev
+  default-environment: staging
   mappings:
     git-branch-to-environment:
-      develop: dev
+      develop: staging
       staging: staging
       main: staging

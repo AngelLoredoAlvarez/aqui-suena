@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { flyerAssetPath, TRADES_CATALOG, workAssetPath } from "./seed-demo-data.mjs";
 
 const REPO = resolve(import.meta.dirname, "..");
-const ASSETS_DIR = resolve(REPO, ".dev", "seed-assets");
+const ASSETS_DIR = resolve(REPO, ".dev", "staging-seed-assets");
 const FLYERS_DIR = join(ASSETS_DIR, "flyers");
 
 const PALETTES = {

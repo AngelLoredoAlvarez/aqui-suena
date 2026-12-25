@@ -4,8 +4,8 @@ import { resolve } from "node:path";
 
 const REPO = resolve(import.meta.dirname, "..");
 const API_DIR = resolve(REPO, "packages/api");
-const DB = "aqui-suena-db-staging";
-const BUCKET = "aqui-suena-media-staging";
+const DB = "aqui-suena-d1-staging";
+const BUCKET = "aqui-suena-r2-staging";
 const API_BASE = "https://aqui-suena-api-staging.angel-loredo-alvarez.workers.dev";
 const execute = process.argv.includes("--yes");
 const timestamp = new Date().toISOString().replace(/[:.]/g, "-");

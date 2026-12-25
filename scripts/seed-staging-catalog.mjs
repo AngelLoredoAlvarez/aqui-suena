@@ -2,7 +2,6 @@ import { spawnSync } from "node:child_process";
 import { existsSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import {
   BUSINESS_NORMALIZATION,
@@ -23,10 +22,9 @@ export { SEED_CATALOG } from "./seed-demo-data.mjs";
 
 const REPO = resolve(import.meta.dirname, "..");
 const API_DIR = resolve(REPO, "packages/api");
-const STAGING_DB = "aqui-suena-db-staging";
-const STAGING_BUCKET = "aqui-suena-media-staging";
-const LOCAL_BUCKET_DEFAULT = "aqui-suena-media-dev";
-const ASSETS_DIR = resolve(REPO, ".dev", "seed-assets");
+const STAGING_DB = "aqui-suena-d1-staging";
+const STAGING_BUCKET = "aqui-suena-r2-staging";
+const ASSETS_DIR = resolve(REPO, ".dev", "staging-seed-assets");
 const MEDIA_CONTENT_TYPE = "image/jpeg";
 
 const BUSINESS_CATEGORIES = new Set([
@@ -79,25 +77,11 @@ export function parseArgs(argv) {
     throw new Error(`unknown argument: ${String(arg)}`);
   }
 
-  if (env !== "staging" && env !== "local") {
-    throw new Error("this seed is local or staging only; use --env local|staging");
+  if (env !== "staging") {
+    throw new Error("this seed is staging only; use --env staging");
   }
 
   return { apply, env, printImages, skipImages };
-}
-
-export function resolveLocalDatabasePath(env = process.env, repoRoot = REPO) {
-  const explicit = env.LOCAL_D1_PATH?.trim();
-
-  return explicit && explicit.length > 0
-    ? explicit
-    : join(repoRoot, ".dev", "d1", "aqui-suena.sqlite");
-}
-
-export function localBucketName(env = process.env) {
-  const explicit = env.R2_BUCKET_NAME?.trim();
-
-  return explicit && explicit.length > 0 ? explicit : LOCAL_BUCKET_DEFAULT;
 }
 
 function isText(value) {
@@ -512,7 +496,7 @@ export function buildSeedSql(
 }
 
 function assetRelativePath(assetPath) {
-  return assetPath.replace(/^\.dev\/seed-assets\//, "");
+  return assetPath.replace(/^\.dev\/staging-seed-assets\//, "");
 }
 
 function assetFilePath(assetPath, assetsDir = ASSETS_DIR) {
@@ -787,49 +771,6 @@ export function preflightProblems(lookup, images = imageEntries()) {
   return problems;
 }
 
-export function openLocalDatabase(path) {
-  if (!existsSync(path)) {
-    throw new Error(`local D1 not found at ${path}; run the dev server once or set LOCAL_D1_PATH`);
-  }
-
-  const db = new DatabaseSync(path);
-
-  db.exec("PRAGMA busy_timeout = 5000");
-
-  return db;
-}
-
-export function queryLocal(db, sql) {
-  return db.prepare(sql).all();
-}
-
-export function applyLocalDatabase(db, sql) {
-  db.exec("BEGIN");
-
-  try {
-    db.exec(sql);
-    db.exec("COMMIT");
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
-}
-
-function loadLocalLookup(path) {
-  const db = openLocalDatabase(path);
-
-  try {
-    return buildLookup(
-      queryLocal(db, "SELECT id, name, account_id FROM businesses"),
-      queryLocal(db, "SELECT id, email FROM accounts"),
-      queryLocal(db, "SELECT id, business_id FROM flyers"),
-      queryLocal(db, "SELECT id, r2_key FROM media"),
-    );
-  } finally {
-    db.close();
-  }
-}
-
 function wrangler(args, { capture = false } = {}) {
   return spawnSync("pnpm", ["exec", "wrangler", ...args], {
     cwd: API_DIR,
@@ -891,26 +832,6 @@ function countTables(rows) {
     table: row.table_name,
     rows: row.rows,
   }));
-}
-
-function localCounts(db) {
-  return countTables(
-    queryLocal(
-      db,
-      `SELECT 'accounts' AS table_name, COUNT(*) AS rows FROM accounts
-       UNION ALL SELECT 'businesses', COUNT(*) FROM businesses
-       UNION ALL SELECT 'products', COUNT(*) FROM products
-       UNION ALL SELECT 'services', COUNT(*) FROM services
-       UNION ALL SELECT 'hours', COUNT(*) FROM hours
-       UNION ALL SELECT 'work_entries', COUNT(*) FROM work_entries
-       UNION ALL SELECT 'media', COUNT(*) FROM media
-       UNION ALL SELECT 'flyers', COUNT(*) FROM flyers
-       UNION ALL SELECT 'photos', COUNT(*) FROM photos
-       UNION ALL SELECT 'media_insights', COUNT(*) FROM media_insights
-       UNION ALL SELECT 'plans', COUNT(*) FROM plans
-       UNION ALL SELECT 'subscriptions', COUNT(*) FROM subscriptions`,
-    ),
-  );
 }
 
 function stagingCounts() {
@@ -980,8 +901,7 @@ async function main() {
     return;
   }
 
-  const lookup =
-    args.env === "staging" ? loadStagingLookup() : loadLocalLookup(resolveLocalDatabasePath());
+  const lookup = loadStagingLookup();
 
   const preflight = preflightProblems(lookup, images);
 
@@ -1024,7 +944,7 @@ async function main() {
 
     if (mediaEntries !== null) {
       console.log(
-        `Images: ${images.products.length} product photos, ${images.work.length} work photos, ${images.flyers.length} flyers. Assets under .dev/seed-assets.`,
+        `Images: ${images.products.length} product photos, ${images.work.length} work photos, ${images.flyers.length} flyers. Assets under .dev/staging-seed-assets.`,
       );
     }
 
@@ -1034,28 +954,14 @@ async function main() {
   }
 
   if (mediaEntries !== null) {
-    const bucket = args.env === "staging" ? STAGING_BUCKET : localBucketName();
+    console.log(`Uploading ${mediaEntries.files.length} images to ${STAGING_BUCKET}...`);
 
-    console.log(`Uploading ${mediaEntries.files.length} images to ${bucket}...`);
-
-    for (const file of mediaEntries.files) uploadFile(bucket, file);
+    for (const file of mediaEntries.files) uploadFile(STAGING_BUCKET, file);
   }
 
-  if (args.env === "staging") {
-    applyStagingSql(sql);
-    console.log("\nStaging demo catalog rows:");
-    console.table(stagingCounts());
-  } else {
-    const db = openLocalDatabase(resolveLocalDatabasePath());
-
-    try {
-      applyLocalDatabase(db, sql);
-      console.log("\nLocal demo catalog rows:");
-      console.table(localCounts(db));
-    } finally {
-      db.close();
-    }
-  }
+  applyStagingSql(sql);
+  console.log("\nStaging demo catalog rows:");
+  console.table(stagingCounts());
 }
 
 const entryPoint = process.argv[1] === undefined ? "" : resolve(process.argv[1]);

@@ -44,9 +44,9 @@ export function infisicalAuthHint() {
   ].join("\n");
 }
 
-function runUnderInfisical(bin) {
+function runUnderInfisical(bin, command, args) {
   return new Promise(() => {
-    const child = spawn(bin, ["run", "--", "node", ...process.argv.slice(1)], {
+    const child = spawn(bin, ["run", "--env", "staging", "--", command, ...args], {
       stdio: ["inherit", "pipe", "pipe"],
       env: { ...process.env, INFISICAL_RUN: "1" },
       cwd: process.cwd(),
@@ -78,7 +78,7 @@ function runUnderInfisical(bin) {
   });
 }
 
-export function maybeReexecUnderInfisical() {
+function reexecInfisicalBin() {
   const alreadyWrapped = process.env.INFISICAL_RUN === "1";
   const inCi = !!process.env.CI;
   const linked = existsSync(path.join(repoRoot, ".infisical.yaml"));
@@ -88,10 +88,26 @@ export function maybeReexecUnderInfisical() {
     !!process.env.NEXT_PUBLIC_API_BASE_URL ||
     !!process.env.API_ORIGIN;
 
-  const bin = findInfisical();
+  if (alreadyWrapped || inCi || !linked || envPopulated) return null;
 
-  if (bin && !alreadyWrapped && !inCi && linked && !envPopulated) {
-    return runUnderInfisical(bin);
+  return findInfisical();
+}
+
+export function maybeReexecUnderInfisical() {
+  const bin = reexecInfisicalBin();
+
+  if (bin) {
+    return runUnderInfisical(bin, "node", process.argv.slice(1));
+  }
+
+  return Promise.resolve(false);
+}
+
+export function maybeReexecCommandUnderInfisical(command, args) {
+  const bin = reexecInfisicalBin();
+
+  if (bin) {
+    return runUnderInfisical(bin, command, args);
   }
 
   return Promise.resolve(false);

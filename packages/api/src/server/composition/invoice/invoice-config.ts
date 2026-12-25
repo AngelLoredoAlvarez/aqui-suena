@@ -5,7 +5,7 @@ const DEFAULT_IVA_RATE = 0.16;
 const DEFAULT_PRODUCT_CODE = "01010101";
 // SAT: E48 = unit of service.
 const DEFAULT_UNIT_CODE = "E48";
-const DEFAULT_BUCKET = "aqui-suena-media";
+const DEFAULT_BUCKET = "aqui-suena-r2";
 
 export type FacturamaEnv = {
   readonly user?: string;

@@ -53,7 +53,7 @@ describe("deployPlan", () => {
       "d1",
       "migrations",
       "apply",
-      "aqui-suena-db-staging",
+      "aqui-suena-d1-staging",
       "--remote",
       "--env",
       "staging",
@@ -63,7 +63,7 @@ describe("deployPlan", () => {
   it("targets the production database without the staging flag", () => {
     const steps = deployPlan("production");
 
-    assert.deepEqual(steps[1].args, ["d1", "migrations", "apply", "aqui-suena-db", "--remote"]);
+    assert.deepEqual(steps[1].args, ["d1", "migrations", "apply", "aqui-suena-d1", "--remote"]);
     assert.deepEqual(steps[2].args, ["deploy"]);
   });
 });

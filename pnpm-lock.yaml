@@ -464,9 +464,6 @@ importers:
 
   packages/api:
     dependencies:
-      '@hono/node-server':
-        specifier: ^2.1.13
-        version: 2.1.13(hono@4.13.28)
       '@hono/trpc-server':
         specifier: ^0.4.2
         version: 0.4.2(@trpc/server@11.37.2(@types/ws@7.4.7)(next@16.5.3(@babel/core@7.29.13(supports-color@10.2.2))(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(typescript@6.0.3))(hono@4.13.28)
@@ -479,9 +476,6 @@ importers:
       hono:
         specifier: ^4.13.28
         version: 4.13.28
-      tsx:
-        specifier: 4.23.16
-        version: 4.23.16
       valibot:
         specifier: ^1.6.0
         version: 1.6.0(typescript@6.0.3)
@@ -489,6 +483,9 @@ importers:
       '@cloudflare/workers-types':
         specifier: ^5.20261217.1
         version: 5.20261217.1
+      '@hono/node-server':
+        specifier: ^2.1.13
+        version: 2.1.13(hono@4.13.28)
       '@trpc/client':
         specifier: 11.37.2
         version: 11.37.2(@trpc/server@11.37.2(@types/ws@7.4.7)(next@16.5.3(@babel/core@7.29.13(supports-color@10.2.2))(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(typescript@6.0.3))(typescript@6.0.3)
