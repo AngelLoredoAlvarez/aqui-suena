@@ -6,12 +6,12 @@ inlined into the JS bundle at build time, so changing an endpoint requires
 rebuilding the app. The local path builds Android on this machine; the EAS path
 builds Android and iOS in the cloud.
 
-| Purpose                                                   | Variable                        | Value                                                             |
-| --------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------- |
-| Worker base for the shared API client and `/stream` proxy | `EXPO_PUBLIC_API_BASE_URL`      | `https://aqui-suena-api-staging.angel-loredo-alvarez.workers.dev` |
-| `/test-streams/*` fixtures used by the native player      | `EXPO_PUBLIC_STREAM_BASE_URL`   | `https://aqui-suena-staging.pages.dev`                            |
-| Supabase project URL for mobile auth                      | `EXPO_PUBLIC_SUPABASE_URL`      | from Infisical `staging` (local) or EAS `preview` (EAS)           |
-| Supabase publishable/anon key for mobile auth             | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | from Infisical `staging` (local) or EAS `preview` (EAS)           |
+| Purpose                                                   | Variable                        | Value                                                   |
+| --------------------------------------------------------- | ------------------------------- | ------------------------------------------------------- |
+| Worker base for the shared API client and `/stream` proxy | `EXPO_PUBLIC_API_BASE_URL`      | `https://aqui-suena-api-staging.17labs.workers.dev`     |
+| `/test-streams/*` fixtures used by the native player      | `EXPO_PUBLIC_STREAM_BASE_URL`   | `https://aqui-suena-staging.pages.dev`                  |
+| Supabase project URL for mobile auth                      | `EXPO_PUBLIC_SUPABASE_URL`      | from Infisical `staging` (local) or EAS `preview` (EAS) |
+| Supabase publishable/anon key for mobile auth             | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | from Infisical `staging` (local) or EAS `preview` (EAS) |
 
 Two bases are required because a native app has no same-origin server. The test
 fixtures live in `apps/web/public/test-streams` and are deployed to Cloudflare
