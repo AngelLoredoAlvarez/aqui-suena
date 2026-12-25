@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://aqui-suena-staging.pages.dev"><img alt="Live demo" src="https://img.shields.io/badge/LIVE_DEMO-staging-FF8A65?style=for-the-badge&logo=cloudflarepages&logoColor=white"></a>
+  <a href="https://aqui-suena-staging.17labs.workers.dev"><img alt="Live demo" src="https://img.shields.io/badge/LIVE_DEMO-staging-FF8A65?style=for-the-badge&logo=cloudflareworkers&logoColor=white"></a>
   <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js_16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white">
   <img alt="Expo 58" src="https://img.shields.io/badge/Expo_58-000020?style=for-the-badge&logo=expo&logoColor=white">
   <img alt="Tauri" src="https://img.shields.io/badge/Tauri-24C8DB?style=for-the-badge&logo=tauri&logoColor=white">
@@ -23,7 +23,7 @@
 </p>
 
 > [!TIP]
-> **Live demo (staging):** https://aqui-suena-staging.pages.dev
+> **Live demo (staging):** https://aqui-suena-staging.17labs.workers.dev
 >
 > **Status:** in development. Staging only; there is no production deployment yet.
 
@@ -144,7 +144,7 @@ The rest of this README covers the commands, layout, deploys and conventions.
 | `pnpm dev:mobile:build`             | Development build on the emulator, with lock-screen controls and background audio                                                                                                                                    |
 | `pnpm build:desktop:web`            | Static export of the web app for the Tauri bundle                                                                                                                                                                    |
 | `pnpm build:mobile:staging`         | Release Android APK pointing at the deployed backend (see `apps/mobile/STAGING.md`)                                                                                                                                  |
-| `pnpm deploy:web`                   | Deploy the web static export to Cloudflare Pages                                                                                                                                                                     |
+| `pnpm deploy:web`                   | Deploy the web static export to the Cloudflare Workers static-assets Worker (see `apps/web/DEPLOY.md`)                                                                                                               |
 | `pnpm deploy:api`                   | Bookmark, apply pending D1 migrations and deploy the API Worker (`--env production --yes` for prod)                                                                                                                  |
 | `pnpm --filter desktop build`       | Packaged desktop app (Tauri; builds that export first)                                                                                                                                                               |
 | `pnpm build` / `test` / `typecheck` | Turbo pipelines across workspaces                                                                                                                                                                                    |
@@ -186,13 +186,13 @@ Both the dashboard build and the export compile from `apps/web`, and Next takes 
 
 ## ☁️ Deploys
 
-| Target                       | Command                                                                                                                       | Where                                                                                     |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Web (staging)                | `PAGES_PROJECT=aqui-suena-staging NEXT_PUBLIC_API_BASE_URL=https://aqui-suena-api-staging.17labs.workers.dev pnpm deploy:web` | Cloudflare Pages (`https://aqui-suena-staging.pages.dev`)                                 |
-| API / stream proxy (staging) | `pnpm --filter @aqui-suena/api run deploy` (with `--env staging`)                                                             | Cloudflare Worker (`https://aqui-suena-api-staging.17labs.workers.dev`)                   |
-| Mobile staging               | `pnpm build:mobile:staging`                                                                                                   | Local release APK; EAS `staging` profile uses EAS `preview` for Supabase public variables |
+| Target                       | Command                                                                         | Where                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Web (staging)                | `pnpm deploy:web` (loads Infisical staging; Workers Builds also deploys `main`) | Cloudflare Workers Static Assets (`https://aqui-suena-staging.17labs.workers.dev`)        |
+| API / stream proxy (staging) | `pnpm --filter @aqui-suena/api run deploy` (with `--env staging`)               | Cloudflare Worker (`https://aqui-suena-api-staging.17labs.workers.dev`)                   |
+| Mobile staging               | `pnpm build:mobile:staging`                                                     | Local release APK; EAS `staging` profile uses EAS `preview` for Supabase public variables |
 
-The web app builds as a static export with `NEXT_PUBLIC_API_BASE_URL` baked, so the browser calls the deployed Worker for audio. See `apps/web/DEPLOY.md`, `packages/api/DEPLOY.md`, and `apps/mobile/STAGING.md`.
+The web app builds as a static export with `NEXT_PUBLIC_API_BASE_URL` baked, so the browser calls the deployed Worker for audio. The staging web Worker is connected to Workers Builds: pushes to `main` deploy automatically and non-`main` branches create Previews at `<preview>-aqui-suena-staging.17labs.workers.dev` with `X-Robots-Tag: noindex`. See `apps/web/DEPLOY.md`, `packages/api/DEPLOY.md`, and `apps/mobile/STAGING.md`.
 
 ## 🧭 Routes
 
@@ -303,7 +303,7 @@ The carousel keeps its approved 5 s auto-advance. Lighthouse LCP on the landing 
 
 - **API** ships the public player surface, the business directory and search, memberships with enforced entitlements, billing, media storage, fiscal archives (XML, PDF and acuse), transactional email and the support assistant with its D1 retrieval indexes. API 2808 tests across 289 files; the UI, mobile, web, db, player and config suites add 716, 111, 36, 89, 66 and 17 tests; `typecheck`, `biome`, `pnpm arch` and `check:singletons` are green in CI on every pull request.
 - **Clients**: web and mobile render the responsive landing shell (sponsored directory, ads carousel and player dock) from shared `packages/ui` code; desktop is a dev-only Tauri shell. Both clients also ship the support assistant (`/assistant`), business/product/service detail (`/business`, `/product`, `/service`), report content (`/report`), the web/mobile search routes, the session-aware header menu (phone `/menu` screen or tablet/desktop dialog with the 17Labs contact card) and the shared authentication forms/routes (`/login`, `/register`, verification, recovery and the OAuth callback). Native tablets render the assistant with the wide composition (sidebar search and business list plus the chat panel); phones keep the search above the chat. The assistant restores its recent text conversation when a stored credential exists. The owner portal and billing view are not built.
-- **Environments**: staging only (Worker + D1 + R2 + Pages). Production has no deployment, no company CSD and no payment provider, so production-only work is not tracked here.
+- **Environments**: staging only (API Worker + web static-assets Worker with Workers Builds/Previews + D1 + R2). Production has no deployment, no company CSD and no payment provider, so production-only work is not tracked here.
 - **Proven on staging**: media round trip (presign → R2 → confirm → list → delete), account provisioning on a first request, account deletion with fiscal tombstone, CFDI issuing through the sandbox PAC, delivery by email with both attachments, invoice history with signed downloads, cancellation with motive `03`, the fifteen-minute cancellation sweep firing on its own, one-off Conekta charges (card, cash, SPEI) with the renewal scheduler, cancellation with motive `01` (substitution), support media insights (84 public ready rows), semantic catalog embeddings (63 vectors) and the semantic product/dining ordering checks.
 - **Not proven anywhere**: archiving a _real_ acuse (the sandbox returns a canned one, which the code now rejects), receiver acceptance or rejection, and the positive ficta.
 - **Not built**: owner portal, push notifications, and offline handling. Web and mobile email/password login, signup, six-digit email verification, password recovery and Google/Facebook social login are wired to Supabase.
@@ -387,7 +387,7 @@ Next, tracked in `odd/tasks/backlog.md` and the `free-test-stations` feature:
 - Transactional email templates complete (2026-11-11): 12 templates (es-MX/en) live in `packages/api/design/email-templates/` with runtime rendering in `packages/api/src/infrastructure/email/`, migrated to a typed renderer with missing-variable guards and HTML escaping, and wired through domain notifiers for subscription lifecycle, account lifecycle and receipts. Accounts now persist `locale` (default `es-MX`). `ResendEmailSender` and the notifiers are instantiated in `packages/api/src/server/composition/email.ts` and wired through `createApp`/`createAppRouter`. Live triggers: `subscriptions.cancel` (2026-11-11), `billing.requestInvoice` (2026-11-18), the payment pending/receipt emails and renewal reminders with Conekta and the cron, and the renewal-failed, grace-expired and plan-downgrade notices (2026-11-19). The account welcome and verification emails remain pending on signup.
 - Listener status is real (2026-11-13): `listener.getStatus` resolves the station and stream URL from D1 (or the in-memory harness locally), answers `NOT_FOUND` for unknown ids and serves a deterministic simulated count computed in the endpoint. A heartbeat was evaluated and discarded for D1 write cost; `docs/specs/SPEC-live-listener-count.md` records the decision.
 - API hygiene tracks closed (2026-11-13): keyset/offset pagination across the list endpoints, structured request logs with `x-request-id`, one shared admin guard, no repository singleton, and a shared `FakeD1Database` test double.
-- Mobile staging is demo-ready (2026-11-13): the app points at the staging Worker and Pages origins, Infisical session failures explain themselves, and EAS internal builds produce an installable Android APK. The iOS flow is documented in `apps/mobile/STAGING.md` but has not been built yet (it needs a paid Apple Developer account).
+- Mobile staging is demo-ready (2026-11-13): the app points at the staging API Worker and web Worker origins, Infisical session failures explain themselves, and EAS internal builds produce an installable Android APK. The iOS flow is documented in `apps/mobile/STAGING.md` but has not been built yet (it needs a paid Apple Developer account).
 - Native safe areas fixed and verified (2026-11-16): the landing and player dock respect the Android system bars through a native-only inset hook, and the web resolves to zero. Verified on a physical Android device with the `caf3c458` staging build. The same hook covers iOS, which cannot be verified without a Mac or a paid Apple Developer account.
 - Account provisioning (2026-11-17): `createContext` ensures the `accounts` row for every authenticated session, keyed by `app_metadata.account_id ?? user.id`, re-syncing a changed email without touching plan, locale, billing email or the fiscal columns. One read per request, one write per account lifetime, and two racing first requests leave one row. Verified on staging 10/10. An email owned by another account stays a conflict unless the session email is confirmed, the owner is not a tombstone, and the owning Supabase user no longer exists; then the new login is bound to that existing account id through `app_metadata.account_id` instead of failing every request. See `odd/tasks/feat-account-provisioning.md` and `odd/tasks/fix-orphaned-account-reclaim.md`.
 - Account deletion (2026-11-17): an owner erases their own account through `account.delete`; the Supabase user goes first (by authenticated user id, including when the account id was bound through `app_metadata.account_id`), then media objects and rows, then businesses with their children, and the `accounts` row survives as an anonymized tombstone because `subscriptions`, `payments` and `cfdi_invoices` are kept for fiscal retention. The freed email can sign up again. Verified on staging 12/12. See `odd/tasks/feat-account-deletion.md`.
@@ -516,7 +516,7 @@ resources:
 - R2: `aqui-suena-r2-staging` for staging and `aqui-suena-r2` for production.
 - Worker: `aqui-suena-api-staging` for staging and `aqui-suena-api` (created,
   not deployed) for production.
-- Pages: `aqui-suena-staging`
+- Web Worker: `aqui-suena-staging` (asset-only static assets, Workers Builds and Previews enabled; `https://aqui-suena-staging.17labs.workers.dev`). Production web will use the reserved name `aqui-suena`.
 
 `pnpm dev` runs with the `staging` Infisical environment: the web and mobile
 dev servers call the deployed staging Worker (`API_ORIGIN`,
@@ -546,8 +546,9 @@ register `https://<project-ref>.supabase.co/auth/v1/callback` as the authorized
 redirect URI in the Google and Facebook developer consoles; add the app
 redirect URLs to the Supabase Auth redirect allow list:
 `http://localhost:3000/auth/callback` for local web,
-`https://aqui-suena-staging.pages.dev/auth/callback` for staging web (and
-any preview origin), `aqui-suena://auth/callback` for native builds, and
+`https://aqui-suena-staging.17labs.workers.dev/auth/callback` for staging web,
+`https://*-aqui-suena-staging.17labs.workers.dev/auth/callback` for staging
+Workers Previews, `aqui-suena://auth/callback` for native builds, and
 `exp://**` (or the exact `exp://<host>:<port>/--/auth/callback` URL) for Expo Go
 development. The same public variables listed above are the only app
 configuration needed; no new secrets or variables are required. The native

@@ -9,16 +9,17 @@ builds Android and iOS in the cloud.
 | Purpose                                                   | Variable                        | Value                                                   |
 | --------------------------------------------------------- | ------------------------------- | ------------------------------------------------------- |
 | Worker base for the shared API client and `/stream` proxy | `EXPO_PUBLIC_API_BASE_URL`      | `https://aqui-suena-api-staging.17labs.workers.dev`     |
-| `/test-streams/*` fixtures used by the native player      | `EXPO_PUBLIC_STREAM_BASE_URL`   | `https://aqui-suena-staging.pages.dev`                  |
+| `/test-streams/*` fixtures used by the native player      | `EXPO_PUBLIC_STREAM_BASE_URL`   | `https://aqui-suena-staging.17labs.workers.dev`         |
 | Supabase project URL for mobile auth                      | `EXPO_PUBLIC_SUPABASE_URL`      | from Infisical `staging` (local) or EAS `preview` (EAS) |
 | Supabase publishable/anon key for mobile auth             | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | from Infisical `staging` (local) or EAS `preview` (EAS) |
 
 Two bases are required because a native app has no same-origin server. The test
-fixtures live in `apps/web/public/test-streams` and are deployed to Cloudflare
-Pages; the native player uses them directly. The Worker base is the shared API
-contract and the `/stream` proxy the web driver uses; the native bundle bakes it
-so the staging app matches that contract, even though the current native driver
-plays the Pages fixtures directly.
+fixtures live in `apps/web/public/test-streams` and are deployed to the
+Cloudflare Workers static-assets Worker; the native player uses them directly.
+The Worker base is the shared API contract and the `/stream` proxy the web
+driver uses; the native bundle bakes it so the staging app matches that
+contract, even though the current native driver plays the static-asset fixtures
+directly.
 
 The API and stream endpoints are defined once in `apps/mobile/eas.json` under
 `build.staging.env`. Both build paths below read them from there, so the local
@@ -49,8 +50,10 @@ Supabase dashboard, never in this repository or in `EXPO_PUBLIC_*`):
   authorized redirect URI in the Google Cloud Console and the Meta/Facebook
   developer console.
 - Add the app redirect URLs to the Supabase Auth redirect allow list:
-  - `https://aqui-suena-staging.pages.dev/auth/callback` for staging web
-    (and `http://localhost:3000/auth/callback` for local web).
+  - `https://aqui-suena-staging.17labs.workers.dev/auth/callback` for staging
+    web and `https://*-aqui-suena-staging.17labs.workers.dev/auth/callback` for
+    its Workers Previews (and `http://localhost:3000/auth/callback` for local
+    web).
   - `aqui-suena://auth/callback` for native staging builds.
   - `exp://**` or the exact `exp://<host>:<port>/--/auth/callback` URL printed
     by the Expo dev server for Expo Go development.
@@ -295,8 +298,9 @@ on `expo-audio`) because the app only reads photos and never records.
 
 After installing, open the app and press play. The station should reach the
 playing state and switch between Test Pop, Test Jingle, and Test Night. If it
-fails, check that the Worker `/health` responds and that the Pages
-`/test-streams/aqui-suena-pop.m4a` URL returns `audio/mp4`. For social login,
+fails, check that the Worker `/health` responds and that the staging web
+Worker's `/test-streams/aqui-suena-pop.m4a` URL returns `audio/mp4`. For social
+login,
 open `/login` or `/register` and tap "Continuar con Google" or "Continuar con
 Facebook"; the provider flow should return to `/` with an authenticated session,
 and cancelling the browser should return to the auth screen without an error

@@ -15,6 +15,31 @@ export interface CorsDecision {
   origin: string | null;
 }
 
+function matchesAllowedOrigin(origin: string, allowedOrigin: string): boolean {
+  const wildcard = allowedOrigin.indexOf("*");
+
+  if (wildcard === -1) {
+    return origin === allowedOrigin;
+  }
+
+  if (allowedOrigin.indexOf("*", wildcard + 1) !== -1) {
+    return false;
+  }
+
+  const prefix = allowedOrigin.slice(0, wildcard);
+  const suffix = allowedOrigin.slice(wildcard + 1);
+
+  if (prefix.length === 0 && suffix.length === 0) {
+    return false;
+  }
+
+  return (
+    origin.length >= prefix.length + suffix.length &&
+    origin.startsWith(prefix) &&
+    origin.endsWith(suffix)
+  );
+}
+
 export function resolveCors(
   origin: string | null,
   allowedOrigins: readonly string[],
@@ -23,7 +48,10 @@ export function resolveCors(
     return { allowed: true, origin: null };
   }
 
-  return { allowed: allowedOrigins.includes(origin), origin };
+  return {
+    allowed: allowedOrigins.some((allowedOrigin) => matchesAllowedOrigin(origin, allowedOrigin)),
+    origin,
+  };
 }
 
 export function corsHeaders(origin: string | null): Record<string, string> {

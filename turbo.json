@@ -1,7 +1,6 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "globalPassThroughEnv": [
-    "PAGES_PROJECT",
     "ANDROID_HOME",
     "ANDROID_SDK_ROOT",
     "ANDROID_AVD",

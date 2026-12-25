@@ -57,9 +57,10 @@ Tests inject `InMemoryObjectStorage` explicitly when they need media without R2.
 ### R2 CORS
 
 The bucket needs CORS for browser uploads (native clients do not use it). The
-versioned rules live in `packages/api/r2-cors.json` (localhost, Pages staging,
-Tauri origins; `PUT`, `GET`, `HEAD`; `content-type` header; one-hour preflight
-cache). Apply them per bucket after changing the file:
+versioned rules live in `packages/api/r2-cors.json` (localhost, staging web
+Worker and its preview origins, Tauri origins; `PUT`, `GET`, `HEAD`;
+`content-type` header; one-hour preflight cache). Apply them per bucket after
+changing the file:
 
 ```bash
 pnpm --filter @aqui-suena/api exec wrangler r2 bucket cors set aqui-suena-r2-staging --file r2-cors.json
@@ -543,5 +544,5 @@ then compares cached content with known CSAM lists and emails detections. The
 tool is a legal backstop for cached content, not a general adult-content
 classifier; suspected CSAM is never sent to the moderation provider as a test or
 fixture. A custom domain attached to a Cloudflare zone is required: the current
-`*.pages.dev` deployment cannot enable this setting, so it remains pending until
+`*.workers.dev` deployment cannot enable this setting, so it remains pending until
 the production domain is attached.

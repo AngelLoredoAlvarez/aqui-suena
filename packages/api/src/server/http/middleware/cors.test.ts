@@ -32,6 +32,33 @@ describe("resolveCors", () => {
       origin: "http://evil.example",
     });
   });
+
+  it("allows a Workers Preview origin matched by a one-wildcard pattern", () => {
+    const allowedOrigins = [
+      "http://localhost:3000",
+      "https://aqui-suena-staging.17labs.workers.dev",
+      "https://*-aqui-suena-staging.17labs.workers.dev",
+    ];
+    const origin = "https://feature-login-aqui-suena-staging.17labs.workers.dev";
+
+    expect(resolveCors(origin, allowedOrigins)).toEqual({ allowed: true, origin });
+  });
+
+  it("does not match outside the wildcard suffix", () => {
+    const allowedOrigins = ["https://*-aqui-suena-staging.17labs.workers.dev"];
+
+    expect(
+      resolveCors(
+        "https://feature-aqui-suena-staging.17labs.workers.dev.evil.example",
+        allowedOrigins,
+      ).allowed,
+    ).toBe(false);
+  });
+
+  it("ignores patterns with more than one wildcard", () => {
+    expect(resolveCors("https://a.example", ["https://*.example"]).allowed).toBe(true);
+    expect(resolveCors("https://a.b.example", ["https://*.*.example"]).allowed).toBe(false);
+  });
 });
 
 describe("corsHeaders", () => {

@@ -210,10 +210,11 @@ simulated count until a real listener source exists.
 ## Wiring the clients afterward
 
 - web: see `apps/web/DEPLOY.md` (`pnpm deploy:web` builds the static export
-  with the Worker URL baked in and deploys it to Cloudflare Pages)
+  with the Worker URL baked in and deploys it to the Cloudflare Workers static
+  assets Worker)
 - desktop: `NEXT_PUBLIC_API_BASE_URL=https://<worker>` at `pnpm --filter desktop build`
 - mobile: `EXPO_PUBLIC_API_BASE_URL=https://<worker>` for the `/stream` proxy
-  and `EXPO_PUBLIC_STREAM_BASE_URL=https://<pages>` for the `/test-streams`
+  and `EXPO_PUBLIC_STREAM_BASE_URL=https://<web-worker>` for the `/test-streams`
   fixtures when bundling; see `apps/mobile/STAGING.md`
 
 Production web domains go into `ALLOWED_ORIGINS` in `wrangler.toml`. Setting

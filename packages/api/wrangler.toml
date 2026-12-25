@@ -19,10 +19,8 @@ enabled = true
 # Browser origins allowed by CORS. Setting this variable REPLACES the built-in
 # defaults, so it must list every origin that has to keep working:
 # http://localhost:3000 (web dev), tauri://localhost and http://tauri.localhost
-# (desktop), plus the deployed web domain. The Pages origin depends on the
-# project name used by `pnpm deploy:web` (default aqui-suena). Redeploy the
-# Worker after changing it.
-ALLOWED_ORIGINS = "http://localhost:3000,tauri://localhost,http://tauri.localhost,https://aqui-suena.pages.dev"
+# (desktop), plus the deployed web domain. Redeploy the Worker after changing it.
+ALLOWED_ORIGINS = "http://localhost:3000,tauri://localhost,http://tauri.localhost,https://aqui-suena.17labs.workers.dev"
 
 # Optional AI Gateway id. When set, Workers AI calls route through that gateway
 # for free analytics, caching and rate limiting. Create it in the dashboard
@@ -97,9 +95,9 @@ crons = ["*/15 * * * *", "0 3 * * *"]
 name = "aqui-suena-api-staging"
 
 [env.staging.vars]
-ALLOWED_ORIGINS = "http://localhost:3000,tauri://localhost,http://tauri.localhost,https://aqui-suena-staging.pages.dev"
-# Every transactional-email link points here; staging serves the Pages deployment.
-EMAIL_APP_URL = "https://aqui-suena-staging.pages.dev"
+ALLOWED_ORIGINS = "http://localhost:3000,tauri://localhost,http://tauri.localhost,https://aqui-suena-staging.17labs.workers.dev,https://*-aqui-suena-staging.17labs.workers.dev"
+# Every transactional-email link points here; staging serves the web Worker.
+EMAIL_APP_URL = "https://aqui-suena-staging.17labs.workers.dev"
 AI_GATEWAY_ID = "aqui-suena-ai-gateway-staging"
 # Staging exercises the media ingest path; production stays off until validated.
 MEDIA_CONTEXT_ENABLED = "true"
@@ -116,7 +114,7 @@ AI_MONTHLY_NEURON_BUDGET = "310000"
 AI_OVERAGE_MODE = "block"
 # Base URL used by POST /admin/seed-stations for the owned harness files.
 # Production intentionally omits it: the harness never ships to prod.
-STREAM_BASE_URL = "https://aqui-suena-staging.pages.dev"
+STREAM_BASE_URL = "https://aqui-suena-staging.17labs.workers.dev"
 
 # Facturama sandbox: non-secret emitter settings. The API user and password are
 # Worker secrets (`wrangler secret put FACTURAMA_USER --env staging`).
