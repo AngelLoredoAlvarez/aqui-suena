@@ -1,4 +1,4 @@
-name = "aqui-suena"
+name = "aqui-suena-api"
 main = "src/server/worker.ts"
 compatibility_date = "2026-01-01"
 compatibility_flags = ["nodejs_compat"]
@@ -26,8 +26,10 @@ ALLOWED_ORIGINS = "http://localhost:3000,tauri://localhost,http://tauri.localhos
 
 # Optional AI Gateway id. When set, Workers AI calls route through that gateway
 # for free analytics, caching and rate limiting. Create it in the dashboard
-# (AI -> AI Gateway) and put its id here. Leave empty to call Workers AI directly.
-AI_GATEWAY_ID = "aqui-suena"
+# (AI -> AI Gateway) and put its id here: production uses
+# `aqui-suena-ai-gateway` and staging uses `aqui-suena-ai-gateway-staging`.
+# Leave empty to call Workers AI directly.
+AI_GATEWAY_ID = "aqui-suena-ai-gateway"
 
 # Fail-closed fallback for the T4 media context feature. The Flagship binding
 # takes precedence when attached; production stays off until quality and cost
@@ -59,8 +61,8 @@ AI_OVERAGE_MODE = "block"
 # variables"). Keep this id separate from the staging one.
 [[d1_databases]]
 binding = "aqui_suena_db"
-database_name = "aqui-suena-db"
-database_id = "fba61331-c2d8-4e26-96b3-c732ff99dcd0"
+database_name = "aqui-suena-d1"
+database_id = "c7ca7900-11e7-4665-bc4c-eb7e8c5e952c"
 migrations_dir = "../db/migrations"
 
 [ai]
@@ -72,7 +74,7 @@ app_id = "fd523701-e8d8-444a-9437-43362bce5243"
 
 [[vectorize]]
 binding = "PLAN_VECTORS"
-index_name = "aqui-suena-plan-catalog"
+index_name = "aqui-suena-vectorize-plan-catalog"
 
 # Coarse per-IP abuse cap (see packages/api/src/server/http/rate-limit.ts).
 [[ratelimits]]
@@ -95,10 +97,10 @@ crons = ["*/15 * * * *", "0 3 * * *"]
 name = "aqui-suena-api-staging"
 
 [env.staging.vars]
-ALLOWED_ORIGINS = "http://localhost:3000,tauri://localhost,http://tauri.localhost,https://aqui-suena-web-staging.pages.dev"
+ALLOWED_ORIGINS = "http://localhost:3000,tauri://localhost,http://tauri.localhost,https://aqui-suena-staging.pages.dev"
 # Every transactional-email link points here; staging serves the Pages deployment.
-EMAIL_APP_URL = "https://aqui-suena-web-staging.pages.dev"
-AI_GATEWAY_ID = "aqui-suena"
+EMAIL_APP_URL = "https://aqui-suena-staging.pages.dev"
+AI_GATEWAY_ID = "aqui-suena-ai-gateway-staging"
 # Staging exercises the media ingest path; production stays off until validated.
 MEDIA_CONTEXT_ENABLED = "true"
 SUPPORT_ASSISTANT_ENABLED = "true"
@@ -114,7 +116,7 @@ AI_MONTHLY_NEURON_BUDGET = "310000"
 AI_OVERAGE_MODE = "block"
 # Base URL used by POST /admin/seed-stations for the owned harness files.
 # Production intentionally omits it: the harness never ships to prod.
-STREAM_BASE_URL = "https://aqui-suena-web-staging.pages.dev"
+STREAM_BASE_URL = "https://aqui-suena-staging.pages.dev"
 
 # Facturama sandbox: non-secret emitter settings. The API user and password are
 # Worker secrets (`wrangler secret put FACTURAMA_USER --env staging`).
@@ -139,8 +141,8 @@ CONEKTA_LIVEMODE = "false"
 
 [[env.staging.d1_databases]]
 binding = "aqui_suena_db"
-database_name = "aqui-suena-db-staging"
-database_id = "8737a12b-6bff-4fd2-bed0-34a48d6cddd7"
+database_name = "aqui-suena-d1-staging"
+database_id = "ed6161d0-d878-42a1-8ef1-d3a691c823c5"
 migrations_dir = "../db/migrations"
 
 [env.staging.ai]
@@ -152,7 +154,7 @@ app_id = "60198128-c4ee-4dda-a1f5-48e9c0ebc632"
 
 [[env.staging.vectorize]]
 binding = "PLAN_VECTORS"
-index_name = "aqui-suena-plan-catalog"
+index_name = "aqui-suena-vectorize-plan-catalog-staging"
 
 # Rate limit bindings are not inherited by environments, so staging needs its
 # own block. A distinct namespace keeps staging counters separate from production.

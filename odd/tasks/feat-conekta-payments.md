@@ -177,7 +177,7 @@ the full gate. Commits only on explicit instruction.
   CFDI gross breakdown are implemented and tested.
 - 2026-11-19: payment model decided as one-off Conekta charges with a local
   scheduler; card, cash (Conekta Efectivo) and SPEI; no Conekta subscriptions.
-- 2026-11-19: Conekta test keys stored in Infisical (`dev`, `staging`) and as
+- 2026-11-19: Conekta test keys stored in Infisical (`staging`) and as
   staging Worker secrets; `.env.schema` declares both keys.
 - 2026-11-19: T1 written. T2 adds the schema and migration `0006`; verified
   against a real SQLite database with a legacy payment row: `account_id` is

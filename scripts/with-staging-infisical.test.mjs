@@ -1,8 +1,8 @@
-// Probes for the Infisical wrapper. Importing the module must stay side-effect
+// Probes for the staging Infisical wrapper. Importing the module must stay side-effect
 // free: it only spawns when maybeReexecUnderInfisical() is called.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { infisicalAuthHint, isInfisicalAuthFailure } from "./with-infisical.mjs";
+import { infisicalAuthHint, isInfisicalAuthFailure } from "./with-staging-infisical.mjs";
 
 test("detects an expired session", () => {
   const output = [

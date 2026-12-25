@@ -37,7 +37,7 @@ Staging is a separate Pages project. Deploy it with the variable set, so the
 build and the `ALLOWED_ORIGINS` entry in `packages/api/wrangler.toml` agree:
 
 ```bash
-PAGES_PROJECT=aqui-suena-web-staging \
+PAGES_PROJECT=aqui-suena-staging \
 NEXT_PUBLIC_API_BASE_URL=https://aqui-suena-api-staging.angel-loredo-alvarez.workers.dev \
 pnpm deploy:web
 ```

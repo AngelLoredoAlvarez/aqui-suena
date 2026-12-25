@@ -50,8 +50,8 @@ export interface DirectoryRepositories {
 }
 
 /**
- * In-memory composition used by tests and the local Node process when no
- * driver is injected. Called per app so two apps never share mutable data.
+ * In-memory composition used by tests and when no driver is injected. Called
+ * per app so two apps never share mutable data.
  */
 export function createInMemoryRepositories(): DirectoryRepositories {
   const business = new InMemoryBusinessRepository([]);

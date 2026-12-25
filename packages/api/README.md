@@ -4,29 +4,22 @@ The backend of the monorepo, in one package: the shared tRPC contract _and_ the
 fetch handler that serves it. This mirrors the T4 stack (`packages/api` is the
 worker that deploys itself), so web, desktop and mobile call one backend and no
 secret ever has to live inside a distributed binary. The same portable core
-(`src/server/http/app.ts`) runs as a Node process (`src/server/main.ts`) and as a Cloudflare
-Worker (`src/server/worker.ts`).
+(`src/server/http/app.ts`) runs as a Cloudflare Worker (`src/server/worker.ts`).
 
 ## Run
 
 ```bash
-pnpm --filter @aqui-suena/api dev     # tsx watch, reloads on change
-pnpm --filter @aqui-suena/api start   # production process
 pnpm --filter @aqui-suena/api test    # vitest, node environment
 pnpm --filter @aqui-suena/api test:coverage  # vitest + v8 coverage (text, lcov)
 ```
 
-`tsx` runs the TypeScript sources directly, so the deployable ships sources
-instead of a build artifact. It is a **runtime** dependency, not a dev one: a
-production install without devDependencies still has to boot. `typecheck` is the
-gate that proves the types, exactly like the other packages.
+The Cloudflare Worker bundles the TypeScript sources directly (`wrangler deploy`);
+`typecheck` is the gate that proves the types, exactly like the other packages.
 
 ## Environment
 
 | Variable                | Default                 | Purpose                                                                                                                                                                                                             |
 | ----------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                  | `3001`                  | TCP port. Must be an integer between 1 and 65535.                                                                                                                                                                   |
-| `HOST`                  | `0.0.0.0`               | Bind address. Container platforms need every interface.                                                                                                                                                             |
 | `ALLOWED_ORIGINS`       | see below               | Comma-separated extra origins for CORS.                                                                                                                                                                             |
 | `RESEND_API_KEY`        | (optional)              | Enables transactional email. When unset, `createSubscriptionNotifier` and `createCfdiNotifier` return `undefined`, so the composition wires no notifier and no message leaves the process.                          |
 | `RESEND_FROM`           | `onboarding@resend.dev` | Sender address. Until a domain is verified, Resend only accepts this address and only delivers to the account owner's inbox.                                                                                        |
@@ -59,7 +52,7 @@ Media storage is explicit: the Worker passes `R2ObjectStorage` only when the
 three R2 credentials are complete. Missing or partial credentials leave media
 unconfigured (`/health` says so) and media mutations answer
 `SERVICE_UNAVAILABLE`; the router never substitutes `InMemoryObjectStorage`.
-Only the local Node entry (`server/main.ts`) injects that adapter, on purpose.
+Tests inject `InMemoryObjectStorage` explicitly when they need media without R2.
 
 ### R2 CORS
 
@@ -69,8 +62,8 @@ Tauri origins; `PUT`, `GET`, `HEAD`; `content-type` header; one-hour preflight
 cache). Apply them per bucket after changing the file:
 
 ```bash
-pnpm --filter @aqui-suena/api exec wrangler r2 bucket cors set aqui-suena-media-staging --file r2-cors.json
-pnpm --filter @aqui-suena/api exec wrangler r2 bucket cors list aqui-suena-media-staging
+pnpm --filter @aqui-suena/api exec wrangler r2 bucket cors set aqui-suena-r2-staging --file r2-cors.json
+pnpm --filter @aqui-suena/api exec wrangler r2 bucket cors list aqui-suena-r2-staging
 ```
 
 Repeat with the production bucket when it exists.
@@ -160,14 +153,13 @@ writes, no feature flag. A heartbeat was evaluated and discarded for cost; see
 | `src/server/http/app.ts`             | server | no — the portable fetch handler           |
 | `src/server/worker.ts`               | server | no — Cloudflare Workers entry             |
 | `src/server/trpc/router.ts`          | server | no — evaluates `initTRPC.create()`        |
-| `src/server/server.ts`               | server | no — node:http bridge to `app.ts`         |
+| `src/server/server.ts`               | server | no — node:http test bridge to `app.ts`    |
 | `src/server/http/middleware/cors.ts` | server | no                                        |
 | `src/server/env.ts`                  | server | no                                        |
 | `src/infrastructure/email/`          | server | no — renderer, adapter and copy           |
 | `design/email-templates/`            | design | no — SPEC, template contract and samples  |
-| `src/server/main.ts`                 | server | no — starts the Node process              |
 
-**Never re-export `server.ts`, `cors.ts`, `env.ts` or `main.ts` from
+**Never re-export `server.ts`, `cors.ts` or `env.ts` from
 `index.ts`.** Clients import subpaths (`@aqui-suena/api/client`), so Metro and
 Next only bundle what they actually reach; adding a server export to the root
 would drag `node:http` into the mobile and web bundles. The dependency-cruiser
@@ -388,7 +380,7 @@ The `support.chat` router builds its plan-catalog context through the
 implementations:
 
 - `FullCatalogRetriever` (default): injects every plan into the prompt. Used
-  in tests, local dev, and whenever the Vectorize binding is absent.
+  in tests and whenever the Vectorize binding is absent.
 - `VectorPlanCatalogRetriever`: embeds the question (Workers AI
   `@cf/baai/bge-m3`), queries the Vectorize index, and injects the top-K
   plans by similarity score. Any embedding or index failure falls back to the
@@ -396,19 +388,25 @@ implementations:
 
 ### Enabling Vectorize (optional)
 
-1. Create the index:
-   `npx wrangler vectorize create aqui-suena-plan-catalog --dimensions 1024 --metric cosine`
+1. Create one index per environment:
+   - Production (default): `npx wrangler vectorize create aqui-suena-vectorize-plan-catalog --dimensions 1024 --metric cosine`
+   - Staging: `npx wrangler vectorize create aqui-suena-vectorize-plan-catalog-staging --dimensions 1024 --metric cosine`
+
    (1024 = `@cf/baai/bge-m3` output dimensions; free tier: 30M queried
    dims/month, 5M stored dims, 100 indexes — ample for the plan catalog).
 2. The `[[vectorize]]` block is already active in `wrangler.toml` for both the
-   default and `staging` environments; change `index_name` if you used another.
+   default (`aqui-suena-vectorize-plan-catalog`) and `staging`
+   (`aqui-suena-vectorize-plan-catalog-staging`) environments; change `index_name` if you
+   used another.
 3. Deploy, then seed once: `curl -X POST <worker-url>/admin/seed-vectors -H "Authorization: Bearer $ADMIN_TOKEN"`.
    The route requires the `ADMIN_TOKEN` var/secret and returns 404 without
    it. It embeds every active plan from D1 and upserts the vectors.
 
 ### Enabling AI Gateway (optional)
 
-1. Dashboard → AI → AI Gateway → create a gateway (e.g. `aqui-suena`).
+1. Dashboard → AI → AI Gateway → create one gateway per environment
+   (`aqui-suena-ai-gateway` for production, `aqui-suena-ai-gateway-staging`
+   for staging).
 2. Put its id in `AI_GATEWAY_ID` (a `[vars]` entry in `wrangler.toml`).
 3. Redeploy. AI calls then flow through the gateway (free analytics,
    caching, and rate limiting; the 5% fee only applies to Unified Billing

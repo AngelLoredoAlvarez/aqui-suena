@@ -37,8 +37,8 @@ pnpm --filter @aqui-suena/api exec wrangler d1 execute <db> --remote --command "
 pnpm --filter @aqui-suena/api exec wrangler d1 migrations list <db> --remote
 ```
 
-Use `--env staging` for `aqui-suena-db-staging`; the default environment targets
-`aqui-suena-db`.
+Use `--env staging` for `aqui-suena-d1-staging`; the default environment targets
+`aqui-suena-d1`.
 
 ## Adding a schema change
 
@@ -55,8 +55,8 @@ Use `--env staging` for `aqui-suena-db-staging`; the default environment targets
 3. Apply it per environment (staging first):
 
    ```bash
-   pnpm --filter @aqui-suena/api exec wrangler d1 migrations apply aqui-suena-db-staging --remote --env staging
-   pnpm --filter @aqui-suena/api exec wrangler d1 migrations apply aqui-suena-db --remote
+   pnpm --filter @aqui-suena/api exec wrangler d1 migrations apply aqui-suena-d1-staging --remote --env staging
+   pnpm --filter @aqui-suena/api exec wrangler d1 migrations apply aqui-suena-d1 --remote
    ```
 4. Record the applied bookmark in the feature document.
 

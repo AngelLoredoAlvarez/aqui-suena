@@ -84,7 +84,7 @@ Delivery: one PR. Test runner: `pnpm --filter @aqui-suena/api test`.
 
 ## Licensing prerequisite
 
-Decision (2026-11-13): keep the owned harness for dev and staging; no
+Decision (2026-11-13): keep the owned harness for staging; no
 third-party streams are embedded, proxied, or hotlinked. A station enters the
 catalog only with an explicit license or written permission recorded in the
 catalog metadata. "Staging" is not a licensing exemption.

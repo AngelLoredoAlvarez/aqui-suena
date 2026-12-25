@@ -9,7 +9,7 @@ builds Android and iOS in the cloud.
 | Purpose                                                   | Variable                        | Value                                                             |
 | --------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------- |
 | Worker base for the shared API client and `/stream` proxy | `EXPO_PUBLIC_API_BASE_URL`      | `https://aqui-suena-api-staging.angel-loredo-alvarez.workers.dev` |
-| `/test-streams/*` fixtures used by the native player      | `EXPO_PUBLIC_STREAM_BASE_URL`   | `https://aqui-suena-web-staging.pages.dev`                        |
+| `/test-streams/*` fixtures used by the native player      | `EXPO_PUBLIC_STREAM_BASE_URL`   | `https://aqui-suena-staging.pages.dev`                            |
 | Supabase project URL for mobile auth                      | `EXPO_PUBLIC_SUPABASE_URL`      | from Infisical `staging` (local) or EAS `preview` (EAS)           |
 | Supabase publishable/anon key for mobile auth             | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | from Infisical `staging` (local) or EAS `preview` (EAS)           |
 
@@ -49,7 +49,7 @@ Supabase dashboard, never in this repository or in `EXPO_PUBLIC_*`):
   authorized redirect URI in the Google Cloud Console and the Meta/Facebook
   developer console.
 - Add the app redirect URLs to the Supabase Auth redirect allow list:
-  - `https://aqui-suena-web-staging.pages.dev/auth/callback` for staging web
+  - `https://aqui-suena-staging.pages.dev/auth/callback` for staging web
     (and `http://localhost:3000/auth/callback` for local web).
   - `aqui-suena://auth/callback` for native staging builds.
   - `exp://**` or the exact `exp://<host>:<port>/--/auth/callback` URL printed

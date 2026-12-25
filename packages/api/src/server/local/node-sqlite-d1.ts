@@ -13,7 +13,7 @@ function normalize(value: SqlValue): SqlInputValue {
 /**
  * Minimal D1Database adapter over node:sqlite for the local dev server.
  * Covers the subset used by the D1 repositories: prepare/bind/all/first/run.
- * Local Node has no D1 binding, so this keeps the same repository code paths.
+ * Local SQLite has no D1 binding, so this keeps the same repository code paths.
  */
 export function createNodeSqliteD1(database: DatabaseSync): D1Database {
   return {
