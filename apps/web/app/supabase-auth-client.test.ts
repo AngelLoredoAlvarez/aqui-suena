@@ -74,8 +74,8 @@ describe("resolveSupabaseAuthConfig", () => {
 
 describe("resolveWebOAuthRedirectTo", () => {
   it("builds the callback URL from the web origin", () => {
-    expect(resolveWebOAuthRedirectTo("https://aqui-suena-staging.pages.dev")).toBe(
-      "https://aqui-suena-staging.pages.dev/auth/callback",
+    expect(resolveWebOAuthRedirectTo("https://aqui-suena-staging.17labs.workers.dev")).toBe(
+      "https://aqui-suena-staging.17labs.workers.dev/auth/callback",
     );
     expect(resolveWebOAuthRedirectTo(" http://localhost:3000/ ")).toBe(
       "http://localhost:3000/auth/callback",

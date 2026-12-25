@@ -159,7 +159,7 @@ for images served through the platform, keep the no-storage rule for listener
 images and define the legal/reporting flow. The free tool only detects known
 CSAM in cached content; it is not a general adult-content classifier. As of
 2026-12-04 no custom domain or Cloudflare zone is attached to the deployment;
-the tool cannot be enabled on `*.pages.dev`, so this remains a launch blocker
+the tool cannot be enabled on `*.workers.dev`, so this remains a launch blocker
 until the production domain is attached to a zone.
 
 **Report content:** the designs already define `WReportar`/`MReportar` with the
@@ -329,7 +329,7 @@ admin endpoints documented in `packages/api/README.md`; resolving a report as
 `actioned` can hide the offending business. The report screens are wired on web
 and mobile from the business detail action. The
 Cloudflare CSAM Scanning Tool remains a manual step and cannot be enabled on the
-current `*.pages.dev` deployment because no custom domain is attached to a zone.
+current `*.workers.dev` deployment because no custom domain is attached to a zone.
 
 ## UX and design mapping
 

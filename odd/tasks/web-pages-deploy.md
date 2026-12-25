@@ -1,5 +1,7 @@
 # Web deploy to Cloudflare Pages
 
+> Superseded: the staging web app now deploys to Cloudflare Workers Static Assets; see `odd/tasks/web-workers-static-assets.md`.
+
 Branch: `chore/api-deploy-config` · Status: implemented + verified (2026-10-22)
 
 ## Specs

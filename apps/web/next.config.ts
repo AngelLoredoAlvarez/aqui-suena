@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// Static consumers (the Tauri bundle and Cloudflare Pages) ship a static
+// Static consumers (the Tauri bundle and the staging web Worker) ship a static
 // export, so they need `output: "export"`. A static export cannot host a
 // dynamic route handler, which is why the /api/stream proxy lives in the API
 // server (packages/api). The server build maps the old browser-visible URL onto

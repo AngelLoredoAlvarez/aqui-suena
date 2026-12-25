@@ -177,7 +177,7 @@ Order rationale:
   whether a small concurrent overshoot is acceptable or needs an atomic claim.
 - **Byte quota:** per-plan photo counts alone do not cap storage; consider a
   per-account byte budget.
-- **CORS:** the bucket needs PUT CORS for the web origins (localhost, Pages,
+- **CORS:** the bucket needs PUT CORS for the web origins (localhost, staging web,
   Tauri); native clients do not use CORS. Configure and version it.
 - **Content validation:** `confirm` compares declared vs stored type; both are
   client-controlled. Decide when to add magic-byte checks, EXIF/GPS stripping

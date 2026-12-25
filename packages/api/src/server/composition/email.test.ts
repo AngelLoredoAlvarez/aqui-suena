@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 const settings = {
   apiKey: "re_test_key",
   from: "onboarding@resend.dev",
-  appUrl: "https://aqui-suena-staging.pages.dev",
+  appUrl: "https://aqui-suena-staging.17labs.workers.dev",
 };
 
 describe("createSubscriptionNotifier", () => {
@@ -39,8 +39,8 @@ describe("createCfdiNotifier", () => {
 
 describe("emailBillingUrl", () => {
   it("builds the billing link from the configured app origin", () => {
-    expect(emailBillingUrl("https://aqui-suena-staging.pages.dev")).toBe(
-      "https://aqui-suena-staging.pages.dev/cuenta/suscripcion",
+    expect(emailBillingUrl("https://aqui-suena-staging.17labs.workers.dev")).toBe(
+      "https://aqui-suena-staging.17labs.workers.dev/cuenta/suscripcion",
     );
   });
 
