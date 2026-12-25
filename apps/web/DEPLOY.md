@@ -38,7 +38,7 @@ build and the `ALLOWED_ORIGINS` entry in `packages/api/wrangler.toml` agree:
 
 ```bash
 PAGES_PROJECT=aqui-suena-staging \
-NEXT_PUBLIC_API_BASE_URL=https://aqui-suena-api-staging.angel-loredo-alvarez.workers.dev \
+NEXT_PUBLIC_API_BASE_URL=https://aqui-suena-api-staging.17labs.workers.dev \
 pnpm deploy:web
 ```
 

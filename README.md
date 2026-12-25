@@ -186,11 +186,11 @@ Both the dashboard build and the export compile from `apps/web`, and Next takes 
 
 ## ☁️ Deploys
 
-| Target                       | Command                                                                                                                                     | Where                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Web (staging)                | `PAGES_PROJECT=aqui-suena-staging NEXT_PUBLIC_API_BASE_URL=https://aqui-suena-api-staging.angel-loredo-alvarez.workers.dev pnpm deploy:web` | Cloudflare Pages (`https://aqui-suena-staging.pages.dev`)                                 |
-| API / stream proxy (staging) | `pnpm --filter @aqui-suena/api run deploy` (with `--env staging`)                                                                           | Cloudflare Worker (`https://aqui-suena-api-staging.angel-loredo-alvarez.workers.dev`)     |
-| Mobile staging               | `pnpm build:mobile:staging`                                                                                                                 | Local release APK; EAS `staging` profile uses EAS `preview` for Supabase public variables |
+| Target                       | Command                                                                                                                       | Where                                                                                     |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Web (staging)                | `PAGES_PROJECT=aqui-suena-staging NEXT_PUBLIC_API_BASE_URL=https://aqui-suena-api-staging.17labs.workers.dev pnpm deploy:web` | Cloudflare Pages (`https://aqui-suena-staging.pages.dev`)                                 |
+| API / stream proxy (staging) | `pnpm --filter @aqui-suena/api run deploy` (with `--env staging`)                                                             | Cloudflare Worker (`https://aqui-suena-api-staging.17labs.workers.dev`)                   |
+| Mobile staging               | `pnpm build:mobile:staging`                                                                                                   | Local release APK; EAS `staging` profile uses EAS `preview` for Supabase public variables |
 
 The web app builds as a static export with `NEXT_PUBLIC_API_BASE_URL` baked, so the browser calls the deployed Worker for audio. See `apps/web/DEPLOY.md`, `packages/api/DEPLOY.md`, and `apps/mobile/STAGING.md`.
 
