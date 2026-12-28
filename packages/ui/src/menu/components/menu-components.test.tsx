@@ -4,8 +4,9 @@ import { LabsInfoCard } from "@aqui-suena/ui/menu/components/labs-info-card";
 import { MenuContent } from "@aqui-suena/ui/menu/components/menu-content";
 import { MenuDialog } from "@aqui-suena/ui/menu/components/menu-dialog";
 import { MenuScreen } from "@aqui-suena/ui/menu/components/menu-screen";
+import { useMenuController } from "@aqui-suena/ui/menu/use-menu-controller";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(cleanup);
@@ -178,5 +179,69 @@ describe("MenuContent", () => {
     expect(onPrivacy).toHaveBeenCalledTimes(1);
     expect(onTerms).toHaveBeenCalledTimes(1);
     expect(onReport).toHaveBeenCalledTimes(1);
+  });
+});
+
+type ControllerProps = {
+  isOverlay: boolean;
+  pathname: string;
+  onNavigate: (path: string) => void;
+};
+
+describe("useMenuController", () => {
+  it("navigates to the menu screen from a compact header and home from the menu route", () => {
+    const onNavigate = vi.fn();
+
+    const { result, rerender, unmount } = renderHook(
+      (props: ControllerProps) => useMenuController(props),
+      { initialProps: { isOverlay: false, pathname: "/business", onNavigate } },
+    );
+
+    act(() => {
+      result.current.toggle();
+    });
+    expect(onNavigate).toHaveBeenLastCalledWith("/menu");
+
+    rerender({ isOverlay: false, pathname: "/menu", onNavigate });
+
+    act(() => {
+      result.current.toggle();
+    });
+    expect(onNavigate).toHaveBeenLastCalledWith("/");
+    expect(result.current.open).toBe(false);
+
+    unmount();
+  });
+
+  it("opens and closes the overlay on wide headers and resets on navigation", () => {
+    const onNavigate = vi.fn();
+
+    const { result, rerender, unmount } = renderHook(
+      (props: ControllerProps) => useMenuController(props),
+      { initialProps: { isOverlay: true, pathname: "/business", onNavigate } },
+    );
+
+    expect(result.current.open).toBe(false);
+
+    act(() => {
+      result.current.toggle();
+    });
+    expect(result.current.open).toBe(true);
+    expect(onNavigate).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.close();
+    });
+    expect(result.current.open).toBe(false);
+
+    act(() => {
+      result.current.toggle();
+    });
+    expect(result.current.open).toBe(true);
+
+    rerender({ isOverlay: true, pathname: "/product", onNavigate });
+    expect(result.current.open).toBe(false);
+
+    unmount();
   });
 });
