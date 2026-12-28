@@ -2,9 +2,12 @@
 
 import type { SheetStation } from "@aqui-suena/ui/station-sheet/station-sheet";
 import { StationSheetBackdrop, StationSheetCard } from "@aqui-suena/ui/station-sheet/station-sheet";
+import { useEscapeToClose } from "@aqui-suena/ui/station-sheet/use-escape-to-close";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+afterEach(cleanup);
 
 function manyStations(count: number): readonly SheetStation[] {
   return Array.from({ length: count }, (_, index) => ({
@@ -31,10 +34,6 @@ function renderCard(props: {
 }
 
 describe("StationSheetCard", () => {
-  afterEach(() => {
-    cleanup();
-  });
-
   it("lists every station when open, beyond the three test channels", () => {
     renderCard({ stations: manyStations(12) });
 
@@ -74,10 +73,6 @@ describe("StationSheetCard", () => {
 });
 
 describe("StationSheetBackdrop", () => {
-  afterEach(() => {
-    cleanup();
-  });
-
   it("closes when tapped", () => {
     const onClose = vi.fn();
 
@@ -85,5 +80,49 @@ describe("StationSheetBackdrop", () => {
     fireEvent.click(screen.getByTestId("station-sheet-backdrop"));
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+function pressKey(key: string): void {
+  document.dispatchEvent(new KeyboardEvent("keydown", { key }));
+}
+
+describe("useEscapeToClose", () => {
+  it("calls onClose when Escape is pressed while open", () => {
+    const onClose = vi.fn();
+    renderHook(() => useEscapeToClose(true, onClose));
+
+    act(() => pressKey("Escape"));
+
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("ignores keys other than Escape", () => {
+    const onClose = vi.fn();
+    renderHook(() => useEscapeToClose(true, onClose));
+
+    act(() => pressKey("Enter"));
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("does nothing while closed", () => {
+    const onClose = vi.fn();
+    renderHook(() => useEscapeToClose(false, onClose));
+
+    act(() => pressKey("Escape"));
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("removes the listener on unmount", () => {
+    const onClose = vi.fn();
+    const { unmount } = renderHook(() => useEscapeToClose(true, onClose));
+
+    unmount();
+
+    act(() => pressKey("Escape"));
+
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
