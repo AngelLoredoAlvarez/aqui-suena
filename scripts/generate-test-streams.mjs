@@ -9,15 +9,17 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const defaultDir = path.join(repoRoot, "apps/web/public/test-streams");
 const ffmpegBinary = ffmpegStaticPath || "ffmpeg";
 
+const FIXTURE_DURATION_SECONDS = 60;
+
 const AAC_OUTPUT = [
   "-ac",
-  "2",
+  "1",
   "-ar",
   "44100",
   "-c:a",
   "aac",
   "-b:a",
-  "80k",
+  "64k",
   "-movflags",
   "+faststart",
   "-map_metadata",
@@ -25,16 +27,13 @@ const AAC_OUTPUT = [
 ];
 
 // up-beat major arpeggio (C4 E4 G4 C5), one note every 250 ms.
-const POP_SOURCE =
-  "aevalsrc=0.25*sin(2*PI*t*if(lt(mod(t\\,1)\\,0.25)\\,261.63\\,if(lt(mod(t\\,1)\\,0.5)\\,329.63\\,if(lt(mod(t\\,1)\\,0.75)\\,392\\,523.25)))):s=44100:d=300";
+const POP_SOURCE = `aevalsrc=0.25*sin(2*PI*t*if(lt(mod(t\\,1)\\,0.25)\\,261.63\\,if(lt(mod(t\\,1)\\,0.5)\\,329.63\\,if(lt(mod(t\\,1)\\,0.75)\\,392\\,523.25)))):s=44100:d=${FIXTURE_DURATION_SECONDS}`;
 
 // slow low major motif (C3 E3 G3 C4), one note per second.
-const NIGHT_SOURCE =
-  "aevalsrc=0.25*sin(2*PI*t*if(lt(mod(t\\,4)\\,1)\\,130.81\\,if(lt(mod(t\\,4)\\,2)\\,164.81\\,if(lt(mod(t\\,4)\\,3)\\,196\\,261.63)))):s=44100:d=300";
+const NIGHT_SOURCE = `aevalsrc=0.25*sin(2*PI*t*if(lt(mod(t\\,4)\\,1)\\,130.81\\,if(lt(mod(t\\,4)\\,2)\\,164.81\\,if(lt(mod(t\\,4)\\,3)\\,196\\,261.63)))):s=44100:d=${FIXTURE_DURATION_SECONDS}`;
 
 // repeating ~2 s jingle (C5 D5 E5) with short gaps, no speech.
-const FOCUS_SOURCE =
-  "aevalsrc=0.25*sin(2*PI*t*if(lt(mod(t\\,2)\\,0.4)\\,523.25\\,if(between(mod(t\\,2)\\,0.5\\,0.9)\\,587.33\\,if(between(mod(t\\,2)\\,1\\,1.4)\\,659.25\\,0)))):s=44100:d=300";
+const FOCUS_SOURCE = `aevalsrc=0.25*sin(2*PI*t*if(lt(mod(t\\,2)\\,0.4)\\,523.25\\,if(between(mod(t\\,2)\\,0.5\\,0.9)\\,587.33\\,if(between(mod(t\\,2)\\,1\\,1.4)\\,659.25\\,0)))):s=44100:d=${FIXTURE_DURATION_SECONDS}`;
 
 export const FIXTURES = [
   { file: "aqui-suena-focus.m4a", source: FOCUS_SOURCE },
