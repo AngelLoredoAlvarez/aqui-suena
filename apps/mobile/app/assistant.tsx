@@ -2,7 +2,7 @@ import {
   fetchSupportHistory,
   recordSupportLinkClick,
   sendSupportChat,
-} from "@aqui-suena/api/client";
+} from "@aqui-suena/api/client/support-chat";
 import { CANVAS_WIDE } from "@aqui-suena/config/breakpoints";
 import { supportCredentialStore } from "@aqui-suena/mobile/lib/support-credentials";
 import { pickSupportImage } from "@aqui-suena/mobile/lib/support-image";

@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { setApiAccessToken } = vi.hoisted(() => ({ setApiAccessToken: vi.fn() }));
 
-vi.mock("@aqui-suena/api/client", () => ({ setApiAccessToken }));
+vi.mock("@aqui-suena/api/client/core", () => ({ setApiAccessToken }));
 
 const UNAUTHENTICATED: AuthSessionSnapshot = {
   status: "unauthenticated",

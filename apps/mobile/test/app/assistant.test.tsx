@@ -15,7 +15,7 @@ const clicks = vi.hoisted(() => ({ record: vi.fn(async () => {}) }));
 
 vi.mock("expo-router", () => ({ useRouter: () => router }));
 
-vi.mock("@aqui-suena/api/client", () => ({
+vi.mock("@aqui-suena/api/client/support-chat", () => ({
   recordSupportLinkClick: clicks.record,
   sendSupportChat: vi.fn(),
   fetchSupportHistory: vi.fn(),

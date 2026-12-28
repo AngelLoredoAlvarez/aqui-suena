@@ -26,7 +26,7 @@ vi.mock("expo-router", () => ({
   useLocalSearchParams: () => navigation.params,
 }));
 
-vi.mock("@aqui-suena/api/client", () => ({
+vi.mock("@aqui-suena/api/client/reports", () => ({
   submitContentReport: report.submit,
 }));
 

@@ -1,4 +1,4 @@
-import type { AdsCarouselItem } from "@aqui-suena/api/client";
+import type { AdsCarouselItem } from "@aqui-suena/api/client/ads";
 import {
   ContactActions,
   ContactRow,

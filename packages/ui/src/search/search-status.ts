@@ -1,4 +1,4 @@
-import type { BusinessSearchItem } from "@aqui-suena/api/client";
+import type { BusinessSearchItem } from "@aqui-suena/api/client/directory";
 import type { Dictionary } from "@aqui-suena/ui/i18n/locales";
 
 export function searchSourceLabel(

@@ -13,10 +13,12 @@ const apiClient = vi.hoisted(() => ({
   resolveApiBaseUrl: vi.fn(),
 }));
 
-vi.mock("@aqui-suena/api/client", () => ({
+vi.mock("@aqui-suena/api/client/core", () => ({
+  resolveApiBaseUrl: apiClient.resolveApiBaseUrl,
+}));
+vi.mock("@aqui-suena/api/client/ads", () => ({
   fetchAdsCarousel: apiClient.fetchAdsCarousel,
   parseAdsCarousel: apiClient.parseAdsCarousel,
-  resolveApiBaseUrl: apiClient.resolveApiBaseUrl,
 }));
 
 function renderAdsCarouselHook(queryClient: QueryClient) {

@@ -1,4 +1,4 @@
-import type { BusinessDetailData } from "@aqui-suena/api/client";
+import type { BusinessDetailData } from "@aqui-suena/api/client/directory";
 import {
   type BusinessDetailLoader,
   useBusinessDetail,

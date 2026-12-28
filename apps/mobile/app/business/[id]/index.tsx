@@ -1,4 +1,4 @@
-import { fetchFlyer } from "@aqui-suena/api/client";
+import { fetchFlyer } from "@aqui-suena/api/client/directory";
 import { useResponsive } from "@aqui-suena/mobile/lib/use-responsive";
 import { BusinessDetailScreen, FlyerLightbox, reportContentRoute, useLocale } from "@aqui-suena/ui";
 import { useQuery } from "@tanstack/react-query";

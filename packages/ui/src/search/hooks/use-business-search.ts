@@ -1,8 +1,6 @@
-import {
-  type BusinessSearchQuery,
-  fetchBusinessSearch,
-  resolveApiBaseUrl,
-} from "@aqui-suena/api/client";
+import { resolveApiBaseUrl } from "@aqui-suena/api/client/core";
+import type { BusinessSearchQuery } from "@aqui-suena/api/client/directory";
+import { fetchBusinessSearch } from "@aqui-suena/api/client/directory";
 import { useQuery } from "@tanstack/react-query";
 
 export function useBusinessSearch(query: BusinessSearchQuery, options: { enabled?: boolean } = {}) {

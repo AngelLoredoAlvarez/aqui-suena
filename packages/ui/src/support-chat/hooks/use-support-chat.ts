@@ -1,4 +1,4 @@
-import type { SupportChatResult } from "@aqui-suena/api/client";
+import type { SupportChatResult } from "@aqui-suena/api/client/support-chat";
 import type { SupportedLocale } from "@aqui-suena/ui/i18n";
 import type {
   SupportConversationCredential,

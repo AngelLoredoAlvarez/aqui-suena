@@ -1,4 +1,4 @@
-import type { ContentReportInput } from "@aqui-suena/api/client";
+import type { ContentReportInput } from "@aqui-suena/api/client/reports";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { PersistentPlayer } from "@aqui-suena/ui/player-landing/components/persistent-player";
 import { PlayerDockLayout } from "@aqui-suena/ui/player-landing/components/player-dock-layout";

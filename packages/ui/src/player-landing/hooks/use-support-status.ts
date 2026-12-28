@@ -1,4 +1,5 @@
-import { fetchSupportStatus, resolveApiBaseUrl } from "@aqui-suena/api/client";
+import { resolveApiBaseUrl } from "@aqui-suena/api/client/core";
+import { fetchSupportStatus } from "@aqui-suena/api/client/support-status";
 import { useQuery } from "@tanstack/react-query";
 
 export function useSupportStatus() {

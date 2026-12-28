@@ -1,4 +1,4 @@
-import type { BusinessDetailView as Business } from "@aqui-suena/api/client";
+import type { BusinessDetailView as Business } from "@aqui-suena/api/client/catalog";
 import {
   DetailMediaCarousel,
   type DetailMediaItem,

@@ -1,5 +1,5 @@
 import { BUSINESS_CATEGORY_ORDER } from "@aqui-suena/api/categories";
-import type { BusinessSearchItem } from "@aqui-suena/api/client";
+import type { BusinessSearchItem } from "@aqui-suena/api/client/directory";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { PersistentPlayer } from "@aqui-suena/ui/player-landing/components/persistent-player";
 import { PlayerDockLayout } from "@aqui-suena/ui/player-landing/components/player-dock-layout";

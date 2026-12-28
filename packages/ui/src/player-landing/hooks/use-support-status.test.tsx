@@ -11,9 +11,11 @@ const apiClient = vi.hoisted(() => ({
   resolveApiBaseUrl: vi.fn(),
 }));
 
-vi.mock("@aqui-suena/api/client", () => ({
-  fetchSupportStatus: apiClient.fetchSupportStatus,
+vi.mock("@aqui-suena/api/client/core", () => ({
   resolveApiBaseUrl: apiClient.resolveApiBaseUrl,
+}));
+vi.mock("@aqui-suena/api/client/support-status", () => ({
+  fetchSupportStatus: apiClient.fetchSupportStatus,
 }));
 
 function renderSupportStatusHook(queryClient: QueryClient) {

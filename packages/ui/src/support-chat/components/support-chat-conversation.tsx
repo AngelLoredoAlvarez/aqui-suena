@@ -1,4 +1,4 @@
-import { fetchSupportHistory, sendSupportChat } from "@aqui-suena/api/client";
+import { fetchSupportHistory, sendSupportChat } from "@aqui-suena/api/client/support-chat";
 import { type Dictionary, type SupportedLocale, useLocale } from "@aqui-suena/ui/i18n";
 import { Icon, type IconName } from "@aqui-suena/ui/shared";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";

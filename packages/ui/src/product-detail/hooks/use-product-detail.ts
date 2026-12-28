@@ -1,4 +1,4 @@
-import { fetchProductDetail, type ProductDetailData } from "@aqui-suena/api/client";
+import { fetchProductDetail, type ProductDetailData } from "@aqui-suena/api/client/catalog";
 import { useQuery } from "@tanstack/react-query";
 
 export type ProductDetailLoader = (productId: string) => Promise<ProductDetailData>;
