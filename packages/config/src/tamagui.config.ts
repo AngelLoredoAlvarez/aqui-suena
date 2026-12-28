@@ -139,7 +139,6 @@ const tamaguiConfig = createTamagui({
     },
   },
   themes: {
-    ...defaultConfig.themes,
     light: { ...defaultConfig.themes.light, ...brasaTheme },
     dark: { ...defaultConfig.themes.dark, ...nocheTheme },
     noche: {

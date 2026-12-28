@@ -225,12 +225,12 @@ test.describe("mobile menu", () => {
   });
 
   test("opens sign in and registration from the phone menu", async ({ page }) => {
-    await page.goto("/menu", { waitUntil: "domcontentloaded" });
+    await page.goto("/menu");
 
     await page.getByTestId("menu-login").click();
     await page.waitForURL("**/login");
 
-    await page.goto("/menu", { waitUntil: "domcontentloaded" });
+    await page.goto("/menu");
     await page.getByTestId("menu-business").click();
     await page.waitForURL("**/register");
   });
