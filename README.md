@@ -158,7 +158,7 @@ Direct dependencies track their latest published release, except the packages an
 
 ## 🎧 Mobile playback
 
-The local `/test-streams/*.m4a` fixtures are temporary synthesized placeholders (gitignored, generated with ffmpeg) used until real radio stations with written permission are available; they are removed once those station permissions exist. Web serves them same-origin from `public/`, mobile loads them from `EXPO_PUBLIC_STREAM_BASE_URL`, and packaged desktop builds load them from `NEXT_PUBLIC_STREAM_BASE_URL` (default staging web Worker; local fixtures are stripped from the Tauri export).
+The local `/test-streams/*.m4a` fixtures are temporary synthesized placeholders (gitignored, generated with ffmpeg) used until real radio stations with written permission are available; they are removed once those station permissions exist. Each fixture is a 60 s mono AAC stream at 64 kbps (~0.5 MB), so the temporary audio weight stays bounded. Web serves them same-origin from `public/`, mobile loads them from `EXPO_PUBLIC_STREAM_BASE_URL`, and packaged desktop builds load them from `NEXT_PUBLIC_STREAM_BASE_URL` (default staging web Worker; local fixtures are stripped from the Tauri export).
 
 `pnpm dev` does not start the emulator by default. To boot an available
 emulator and open the app on it, run `pnpm dev -- --android` (or

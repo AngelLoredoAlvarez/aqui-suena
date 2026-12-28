@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isFaststart } from "./generate-test-streams.mjs";
+import { FIXTURES, isFaststart } from "./generate-test-streams.mjs";
 
 function box(type, payloadLength = 0) {
   const buffer = Buffer.alloc(8 + payloadLength);
@@ -22,5 +22,15 @@ describe("isFaststart", () => {
 
   it("rejects an empty or truncated buffer", () => {
     assert.equal(isFaststart(Buffer.alloc(4)), false);
+  });
+});
+
+describe("fixture generation settings", () => {
+  it("keeps every temporary stream at 60 seconds", () => {
+    assert.equal(FIXTURES.length, 3);
+
+    for (const { source } of FIXTURES) {
+      assert.match(source, /:d=60$/);
+    }
   });
 });
