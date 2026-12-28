@@ -67,7 +67,7 @@ the directory/carousel is used, and no station screen is introduced.
 
 ## Tech Stack
 
-- Shared UI: React + Tamagui + React Native Web, `packages/ui`. `packages/config` imports the preset tokens, shorthands, fonts, media, settings and sizing piecewise and pins only the app-used base tokens (`background`, `color`, `color5`, `color11`) so the preset theme catalog and palette ramps stay out of the web bundle and inline CSS. The landing imports the API client from domain subpaths (`client/core`, `client/ads`, `client/listener`, `client/support-status`) so route-specific Valibot schemas stay out of its initial JavaScript, and the tablet/desktop menu dialog is loaded on demand. The static export build also prunes unreferenced duplicated metadata image copies under `_next/static/media`.
+- Shared UI: React + Tamagui + React Native Web, `packages/ui`. `packages/config` imports the preset tokens, shorthands, fonts, media, settings and sizing piecewise and pins only the semantic interaction tokens and app-used base colors (background, hover/press/focus/active, border, outline, placeholder, shadow, color5/color11) so the preset theme catalog and palette ramps stay out of the web bundle and inline CSS. The landing imports the API client from domain subpaths (`client/core`, `client/ads`, `client/listener`, `client/support-status`) so route-specific Valibot schemas stay out of its initial JavaScript, and the tablet/desktop menu dialog is loaded on demand. The static export build also prunes unreferenced duplicated metadata image copies under `_next/static/media`.
 - Data: `ads.carousel` (ranked sponsor inventory) and `listener.getStatus`.
 - Playback: `packages/player` + the shared audio driver; the player dock is the
   only player surface.
@@ -107,14 +107,18 @@ the directory/carousel is used, and no station screen is introduced.
   assistant CTA in the search results remains pending; the `/assistant` route
   itself ships.
 - Report content (`/report`): the shared header renders above the report form
-  on web and native, and the screen keeps its own back + title row, reason
-  choices, body scroll and action buttons. The persistent player dock renders
-  through `PlayerDockLayout` + `PersistentPlayer` with the same spacing
-  contract: 12 px header-to-dock gap and 12 px dock-to-content gap with the dock
-  above, 8 px content top padding with the dock below, 16 px bottom padding on
-  phone/tablet (plus the native safe-area inset) and 12 px on desktop. The web
-  page constrains the shell to the same 1440 px canvas as the shared header and
-  dock.
+  on web and native. On phone layouts the shared header owns the back control,
+  the screen has no duplicate back button or fixed title bar, and the
+  "Reportar contenido" title sits at the top-left of the scrollable report
+  options list; the list uses the shared hover/native scrollbar and a 12 px
+  bottom margin separates it from the action buttons. The wide web layout keeps
+  its own back + title row. Reason choices and action buttons stay shared. The
+  persistent player dock renders through `PlayerDockLayout` + `PersistentPlayer`
+  with the same spacing contract: 12 px header-to-dock gap and 12 px
+  dock-to-content gap with the dock above, 8 px content top padding with the
+  dock below, 16 px bottom padding on phone/tablet (plus the native safe-area
+  inset) and 12 px on desktop. The web page constrains the shell to the same
+  1440 px canvas as the shared header and dock.
 - Assistant screen (`/assistant`): the shared header renders above the chat with
   back, the brand-mark button, search left of assistant, language and menu
   controls, without the theme toggle,
