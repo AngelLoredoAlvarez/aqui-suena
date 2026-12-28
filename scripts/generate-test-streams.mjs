@@ -3,9 +3,11 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import ffmpegStaticPath from "ffmpeg-static";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const defaultDir = path.join(repoRoot, "apps/web/public/test-streams");
+const ffmpegBinary = ffmpegStaticPath || "ffmpeg";
 
 const AAC_OUTPUT = [
   "-ac",
@@ -73,7 +75,7 @@ export function isFaststart(buffer) {
 
 function runFfmpeg(args) {
   return new Promise((resolve, reject) => {
-    const child = spawn("ffmpeg", ["-v", "error", "-y", ...args], { stdio: "inherit" });
+    const child = spawn(ffmpegBinary, ["-v", "error", "-y", ...args], { stdio: "inherit" });
 
     child.on("error", (error) => {
       if (error.code === "ENOENT") {
