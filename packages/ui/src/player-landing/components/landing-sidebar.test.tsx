@@ -5,7 +5,7 @@ import type { AdsCarouselItem } from "@aqui-suena/api/client";
 import { LandingSidebar } from "@aqui-suena/ui/player-landing/components/landing-sidebar";
 import type { RecentSearch, RecentSearchStore } from "@aqui-suena/ui/search/recent-searches";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const searchHook = vi.hoisted(() => ({ useBusinessSearch: vi.fn() }));
@@ -91,6 +91,7 @@ describe("LandingSidebar", () => {
 
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
   });
 
   it("renders the search field, filters and business cards", () => {
@@ -391,7 +392,8 @@ describe("LandingSidebar", () => {
     expect(screen.queryByTestId("business-card-b")).toBeNull();
   });
 
-  it("shows the custom scrollbar while scrolling or hovering and hides it when idle", async () => {
+  it("shows the custom scrollbar while scrolling or hovering and hides it when idle", () => {
+    vi.useFakeTimers();
     renderSidebar();
 
     const scroll = screen.getByTestId("landing-sidebar-scroll") as HTMLElement;
@@ -403,10 +405,11 @@ describe("LandingSidebar", () => {
     const thumb = screen.getByTestId("landing-sidebar-scroll-thumb");
 
     expect(scroll.classList.contains("hide-native-scrollbar")).toBe(true);
-    await waitFor(() => expect(thumb.getAttribute("data-visible")).toBe("true"));
-    await waitFor(() => expect(thumb.getAttribute("data-visible")).toBe("false"), {
-      timeout: 1200,
+    expect(thumb.getAttribute("data-visible")).toBe("true");
+    act(() => {
+      vi.advanceTimersByTime(900);
     });
+    expect(thumb.getAttribute("data-visible")).toBe("false");
 
     fireEvent(area, new Event("pointerenter"));
     expect(thumb.getAttribute("data-visible")).toBe("true");
@@ -415,7 +418,8 @@ describe("LandingSidebar", () => {
     expect(thumb.getAttribute("data-visible")).toBe("false");
   });
 
-  it("keeps the filter chips on one horizontally scrollable row", async () => {
+  it("keeps the filter chips on one horizontally scrollable row", () => {
+    vi.useFakeTimers();
     renderSidebar();
 
     const scroll = screen.getByTestId("landing-sidebar-filters-scroll") as HTMLElement;
@@ -433,10 +437,11 @@ describe("LandingSidebar", () => {
     const area = screen.getByTestId("landing-sidebar-filters-scroll-area");
     const thumb = screen.getByTestId("landing-sidebar-filters-scroll-thumb");
 
-    await waitFor(() => expect(thumb.getAttribute("data-visible")).toBe("true"));
-    await waitFor(() => expect(thumb.getAttribute("data-visible")).toBe("false"), {
-      timeout: 1200,
+    expect(thumb.getAttribute("data-visible")).toBe("true");
+    act(() => {
+      vi.advanceTimersByTime(900);
     });
+    expect(thumb.getAttribute("data-visible")).toBe("false");
 
     fireEvent(area, new Event("pointerenter"));
     expect(thumb.getAttribute("data-visible")).toBe("true");
