@@ -3,7 +3,7 @@ import type {
   PhotoView,
   ServiceView,
   WorkEntryView,
-} from "@aqui-suena/api/client";
+} from "@aqui-suena/api/client/catalog";
 import {
   formatMoney,
   servicePhotos,

@@ -1,6 +1,6 @@
 "use client";
 
-import { submitContentReport } from "@aqui-suena/api/client";
+import { submitContentReport } from "@aqui-suena/api/client/reports";
 import { pageCanvasWidth } from "@aqui-suena/config/breakpoints";
 import { parseReportTarget, ReportContentScreen } from "@aqui-suena/ui";
 import { useResponsive } from "@aqui-suena/web/app/use-responsive";

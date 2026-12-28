@@ -11,9 +11,11 @@ const apiClient = vi.hoisted(() => ({
   resolveApiBaseUrl: vi.fn(),
 }));
 
-vi.mock("@aqui-suena/api/client", () => ({
-  fetchBusinessSearch: apiClient.fetchBusinessSearch,
+vi.mock("@aqui-suena/api/client/core", () => ({
   resolveApiBaseUrl: apiClient.resolveApiBaseUrl,
+}));
+vi.mock("@aqui-suena/api/client/directory", () => ({
+  fetchBusinessSearch: apiClient.fetchBusinessSearch,
 }));
 
 function renderSearchHook(queryClient: QueryClient, q: string) {

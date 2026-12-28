@@ -38,7 +38,7 @@ vi.mock("@tanstack/react-query", () => ({
   },
 }));
 
-vi.mock("@aqui-suena/api/client", () => ({ fetchFlyer: flyers.fetch }));
+vi.mock("@aqui-suena/api/client/directory", () => ({ fetchFlyer: flyers.fetch }));
 
 vi.mock("tamagui", () => ({
   YStack: ({ children }: { children?: React.ReactNode }) =>

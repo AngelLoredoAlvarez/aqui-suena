@@ -1,6 +1,6 @@
 "use client";
 
-import { fetchFlyer } from "@aqui-suena/api/client";
+import { fetchFlyer } from "@aqui-suena/api/client/directory";
 import { pageCanvasWidth } from "@aqui-suena/config/breakpoints";
 import { BusinessDetailScreen, FlyerLightbox, reportContentRoute, useLocale } from "@aqui-suena/ui";
 import { BusinessDetailRouteSkeleton } from "@aqui-suena/web/app/route-skeletons";

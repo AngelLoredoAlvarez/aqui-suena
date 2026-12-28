@@ -1,11 +1,11 @@
-import {
-  type BusinessDetailView,
-  formatTime12h,
-  type HourView,
-  type PhotoView,
-  type ServiceView,
-  type WorkEntryView,
-} from "@aqui-suena/api/client";
+import type {
+  BusinessDetailView,
+  HourView,
+  PhotoView,
+  ServiceView,
+  WorkEntryView,
+} from "@aqui-suena/api/client/catalog";
+import { formatTime12h } from "@aqui-suena/api/time-format";
 import { groupWeeklyHours } from "@aqui-suena/ui/shared/utils/weekly-hours";
 
 export function formatMoney(cents: number): string {

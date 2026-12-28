@@ -1,4 +1,5 @@
-import { fetchAdsCarousel, parseAdsCarousel, resolveApiBaseUrl } from "@aqui-suena/api/client";
+import { fetchAdsCarousel, parseAdsCarousel } from "@aqui-suena/api/client/ads";
+import { resolveApiBaseUrl } from "@aqui-suena/api/client/core";
 import { takeEarlyAdsPayload } from "@aqui-suena/ui/ads-carousel/early-ads";
 import { useQuery } from "@tanstack/react-query";
 

@@ -12,17 +12,21 @@ const uiSrc = fileURLToPath(new URL("./src", import.meta.url));
 
 export default defineConfig({
   resolve: {
-    alias: {
-      "@aqui-suena/api/domain/ads/ads-carousel": fileURLToPath(
-        new URL("../api/src/domain/ads/ads-carousel.ts", import.meta.url),
-      ),
-      "@aqui-suena/api/client": apiClient,
-      "@aqui-suena/api/categories": apiCategories,
-      "@aqui-suena/api": apiSrc,
-      "@aqui-suena/config": configSrc,
-      "@aqui-suena/player": playerSrc,
-      "@aqui-suena/ui": uiSrc,
-    },
+    alias: [
+      { find: /^@aqui-suena\/api\/client$/, replacement: apiClient },
+      { find: /^@aqui-suena\/api\/client\/(.+)$/, replacement: `${apiSrc}/client/$1` },
+      {
+        find: "@aqui-suena/api/domain/ads/ads-carousel",
+        replacement: fileURLToPath(
+          new URL("../api/src/domain/ads/ads-carousel.ts", import.meta.url),
+        ),
+      },
+      { find: "@aqui-suena/api/categories", replacement: apiCategories },
+      { find: "@aqui-suena/api", replacement: apiSrc },
+      { find: "@aqui-suena/config", replacement: configSrc },
+      { find: "@aqui-suena/player", replacement: playerSrc },
+      { find: "@aqui-suena/ui", replacement: uiSrc },
+    ],
   },
   test: {
     environment: "node",

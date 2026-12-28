@@ -1,4 +1,4 @@
-import { setApiAccessToken } from "@aqui-suena/api/client";
+import { setApiAccessToken } from "@aqui-suena/api/client/core";
 import type {
   AuthOAuthError,
   AuthOAuthProvider,

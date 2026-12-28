@@ -1,4 +1,4 @@
-import { type BusinessDetailData, fetchBusinessDetail } from "@aqui-suena/api/client";
+import { type BusinessDetailData, fetchBusinessDetail } from "@aqui-suena/api/client/directory";
 import { useQuery } from "@tanstack/react-query";
 
 export type BusinessDetailLoader = (businessId: string) => Promise<BusinessDetailData>;

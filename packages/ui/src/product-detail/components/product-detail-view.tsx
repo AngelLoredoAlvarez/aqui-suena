@@ -2,7 +2,7 @@ import type {
   BusinessDetailView as Business,
   PhotoView,
   ProductView,
-} from "@aqui-suena/api/client";
+} from "@aqui-suena/api/client/catalog";
 import {
   formatMoney,
   productPhotos,

@@ -4,7 +4,7 @@ import {
   fetchSupportHistory,
   recordSupportLinkClick,
   sendSupportChat,
-} from "@aqui-suena/api/client";
+} from "@aqui-suena/api/client/support-chat";
 import { CANVAS_PHONE, CANVAS_WIDE } from "@aqui-suena/config/breakpoints";
 import {
   type ChatLink,

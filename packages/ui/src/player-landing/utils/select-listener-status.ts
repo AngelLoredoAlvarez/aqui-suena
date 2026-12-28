@@ -1,4 +1,4 @@
-import type { ListenerStatus } from "@aqui-suena/api/client";
+import type { ListenerStatus } from "@aqui-suena/api/client/listener";
 import { match, P } from "ts-pattern";
 
 // Normalizes a TanStack Query result into a discriminated union so callers

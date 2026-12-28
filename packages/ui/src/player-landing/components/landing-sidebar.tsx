@@ -1,5 +1,5 @@
 import { BUSINESS_CATEGORY_ORDER, type BusinessCategory } from "@aqui-suena/api/categories";
-import type { AdsCarouselItem } from "@aqui-suena/api/client";
+import type { AdsCarouselItem } from "@aqui-suena/api/client/ads";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import {
   BusinessCard,

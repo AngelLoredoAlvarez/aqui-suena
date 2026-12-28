@@ -5,7 +5,7 @@ import type {
   ProductView,
   ServiceView,
   WorkEntryView,
-} from "@aqui-suena/api/client";
+} from "@aqui-suena/api/client/catalog";
 import {
   BusinessLogo,
   businessLogoSize,

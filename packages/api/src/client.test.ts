@@ -34,6 +34,24 @@ function makeTrpcResponse(data: unknown, ok = true, status = 200) {
   } as unknown as Response;
 }
 
+describe("domain client subpaths", () => {
+  it("exposes the landing client pieces from narrow entries", async () => {
+    const [core, ads, listener, supportStatus] = await Promise.all([
+      import("@aqui-suena/api/client/core"),
+      import("@aqui-suena/api/client/ads"),
+      import("@aqui-suena/api/client/listener"),
+      import("@aqui-suena/api/client/support-status"),
+    ]);
+
+    expect(typeof core.resolveApiBaseUrl).toBe("function");
+    expect(typeof core.setApiAccessToken).toBe("function");
+    expect(typeof ads.fetchAdsCarousel).toBe("function");
+    expect(typeof ads.parseAdsCarousel).toBe("function");
+    expect(typeof listener.getListenerStatus).toBe("function");
+    expect(typeof supportStatus.fetchSupportStatus).toBe("function");
+  });
+});
+
 describe("client entry (non-server safe)", () => {
   const originalFetch = globalThis.fetch;
 

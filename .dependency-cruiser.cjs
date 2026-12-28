@@ -20,11 +20,11 @@ module.exports = {
       name: "client-never-imports-server-entry",
       severity: "error",
       comment:
-        "Client code (apps, shared UI) may only use the client-safe api entry (@aqui-suena/api/client). Importing the api root evaluates initTRPC.create() in browsers and React Native, which throws, and the server entry pulls node:http into a client bundle.",
+        "Client code (apps, shared UI) may only use the client-safe api entries (@aqui-suena/api/client and its client/* subpaths plus the pure time-format helper). Importing the api root evaluates initTRPC.create() in browsers and React Native, which throws, and the server entry pulls node:http into a client bundle.",
       from: { path: "(apps/[^/]+/(app|src)|packages/ui/src)" },
       to: {
         path: "packages/api/src",
-        pathNot: "packages/api/src/(client|domain/listener)\\.ts$",
+        pathNot: "packages/api/src/(client(\\.ts|/.*\\.ts)|time-format\\.ts|domain/listener\\.ts)$",
       },
     },
     {

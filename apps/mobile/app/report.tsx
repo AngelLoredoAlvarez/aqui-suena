@@ -1,4 +1,4 @@
-import { submitContentReport } from "@aqui-suena/api/client";
+import { submitContentReport } from "@aqui-suena/api/client/reports";
 import { parseReportTarget, ReportContentScreen } from "@aqui-suena/ui";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

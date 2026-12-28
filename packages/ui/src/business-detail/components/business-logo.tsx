@@ -1,4 +1,4 @@
-import type { PhotoView } from "@aqui-suena/api/client";
+import type { PhotoView } from "@aqui-suena/api/client/catalog";
 import { businessInitials } from "@aqui-suena/ui/business-detail/utils/format";
 import { OptimizedImage } from "@aqui-suena/ui/optimized-image";
 import { Text, YStack } from "tamagui";
