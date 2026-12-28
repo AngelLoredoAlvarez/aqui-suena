@@ -1,10 +1,12 @@
 "use client";
 
-import { MenuDialog, useMenuAuthActions, useMenuController } from "@aqui-suena/ui/menu";
+import { useMenuAuthActions } from "@aqui-suena/ui/menu/use-menu-auth-actions";
+import { useMenuController } from "@aqui-suena/ui/menu/use-menu-controller";
 import {
   LandingHeader,
   LandingHeaderSkeleton,
 } from "@aqui-suena/ui/player-landing/components/landing-header";
+import { LazyMenuDialog } from "@aqui-suena/web/app/lazy-menu-dialog";
 import { useResponsive } from "@aqui-suena/web/app/use-responsive";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
@@ -80,7 +82,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
         {children}
       </main>
       {atLeastTablet && menu.open ? (
-        <MenuDialog
+        <LazyMenuDialog
           authenticated={menuAuth.authenticated}
           onClose={menu.close}
           onCreateAccount={menuAuth.onCreateAccount}

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node ../../scripts/generate-test-streams.mjs && next dev --port 3000",
-    "build": "node ../../scripts/generate-test-streams.mjs && next build",
+    "build": "node ../../scripts/generate-test-streams.mjs && next build && node ../../scripts/prune-static-export.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

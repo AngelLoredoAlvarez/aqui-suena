@@ -1,12 +1,14 @@
 "use client";
 
-import { MenuDialog, useMenuAuthActions, useMenuController } from "@aqui-suena/ui/menu";
+import { useMenuAuthActions } from "@aqui-suena/ui/menu/use-menu-auth-actions";
+import { useMenuController } from "@aqui-suena/ui/menu/use-menu-controller";
 import { PlayerLanding } from "@aqui-suena/ui/player-landing";
 import type { PlayerCardPosition } from "@aqui-suena/ui/state";
 import {
   loadPersistedPlayerCardPosition,
   savePersistedPlayerCardPosition,
 } from "@aqui-suena/ui/state";
+import { LazyMenuDialog } from "@aqui-suena/web/app/lazy-menu-dialog";
 import { trayBridge } from "@aqui-suena/web/app/tray-bridge";
 import { useResponsive } from "@aqui-suena/web/app/use-responsive";
 import { useRouter } from "next/navigation";
@@ -67,7 +69,7 @@ export default function HomePage() {
         onSelectBusiness={handleSelectBusiness}
       />
       {isWide && menu.open ? (
-        <MenuDialog
+        <LazyMenuDialog
           authenticated={menuAuth.authenticated}
           onClose={menu.close}
           onCreateAccount={menuAuth.onCreateAccount}

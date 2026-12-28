@@ -1,7 +1,8 @@
 "use client";
 
 import { CANVAS_PHONE } from "@aqui-suena/config/breakpoints";
-import { MenuScreen, useMenuAuthActions } from "@aqui-suena/ui/menu";
+import { MenuScreen } from "@aqui-suena/ui/menu/components/menu-screen";
+import { useMenuAuthActions } from "@aqui-suena/ui/menu/use-menu-auth-actions";
 import { useRouter } from "next/navigation";
 import { YStack } from "tamagui";
 
