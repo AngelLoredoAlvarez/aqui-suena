@@ -1,15 +1,19 @@
 import type { AudioDriver } from "@aqui-suena/player";
 import { toWebFailure } from "@aqui-suena/ui/drivers/internal/media-failure";
-import { apiBaseUrl } from "@aqui-suena/ui/drivers/stream-base-url";
+import { apiBaseUrl, streamBaseUrl } from "@aqui-suena/ui/drivers/stream-base-url";
 import { useMemo, useRef } from "react";
 
-// Remote mirror hosts answer 403 to browser Referer headers, so remote
-// URLs play through the API server's /stream proxy (which strips them
-// server-side). Same-origin dev paths need no proxy and play directly.
-// With a configured API base the proxy is absolute, because a packaged
-// desktop bundle is served from tauri://localhost and has no backend.
-function isSameOriginPath(url: string): boolean {
-  return url.startsWith("/");
+// Remote mirror hosts answer 403 to browser Referer headers, so remote URLs play
+// through the API server's /stream proxy. Same-origin and configured fixture
+// base URLs play directly; packaged desktop has no backend for a relative proxy.
+export function isDirectPlaybackUrl(url: string, baseUrl: string = streamBaseUrl): boolean {
+  if (url.startsWith("/")) {
+    return true;
+  }
+
+  const base = baseUrl.replace(/\/+$/, "");
+
+  return base !== "" && url.startsWith(`${base}/`);
 }
 
 export function streamProxyUrl(url: string, baseUrl: string = apiBaseUrl): string {
@@ -31,7 +35,7 @@ export function useExpoAudioDriver(): AudioDriver {
         const element = new Audio();
         const token = ++playTokenRef.current;
 
-        element.src = isSameOriginPath(url) ? url : streamProxyUrl(url);
+        element.src = isDirectPlaybackUrl(url) ? url : streamProxyUrl(url);
 
         return element.play().then(
           () => {

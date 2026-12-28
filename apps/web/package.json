@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3000",
-    "build": "next build",
+    "dev": "node ../../scripts/generate-test-streams.mjs && next dev --port 3000",
+    "build": "node ../../scripts/generate-test-streams.mjs && next build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
