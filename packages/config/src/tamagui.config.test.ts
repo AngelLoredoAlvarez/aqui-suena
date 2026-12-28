@@ -155,10 +155,25 @@ describe("noche/brasa themes", () => {
     expect(themeVal("brasa", "categoryComputing")).toBe("#0E7490");
   });
 
-  it("keeps the app-used base tokens and drops the preset palettes", () => {
+  it("keeps the semantic interaction tokens and drops the preset palettes", () => {
     const baselineDark = baseline.themes.dark as Record<string, TokenValue>;
     const baselineLight = baseline.themes.light as Record<string, TokenValue>;
-    const keptBaseTokens = ["background", "color", "color5", "color11"] as const;
+    const keptBaseTokens = [
+      "background",
+      "background-hover",
+      "background-press",
+      "background-focus",
+      "border-color",
+      "border-color-hover",
+      "border-color-focus",
+      "color",
+      "color-press",
+      "outline-color",
+      "placeholder-color",
+      "shadow-color",
+      "color5",
+      "color11",
+    ] as const;
 
     for (const name of keptBaseTokens) {
       expect(themeVal("noche", name)).toBe(baselineDark[name]?.val);
@@ -171,9 +186,8 @@ describe("noche/brasa themes", () => {
       expect(themeVal(theme, "gray1")).toBeUndefined();
       expect(themeVal(theme, "blue6")).toBeUndefined();
       expect(themeVal(theme, "accent9")).toBeUndefined();
-      expect(themeVal(theme, "shadowColor")).toBeUndefined();
-      expect(themeVal(theme, "borderColorHover")).toBeUndefined();
-      expect(themeVal(theme, "placeholderColor")).toBeUndefined();
+      expect(themeVal(theme, "shadow1")).toBeUndefined();
+      expect(themeVal(theme, "highlight1")).toBeUndefined();
     }
   });
 

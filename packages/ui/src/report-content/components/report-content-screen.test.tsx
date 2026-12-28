@@ -3,7 +3,7 @@
 import type { ContentReportInput } from "@aqui-suena/api/client";
 import { ReportContentScreen } from "@aqui-suena/ui/report-content/components/report-content-screen";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@aqui-suena/ui/player-landing/components/persistent-player", () => ({
@@ -100,13 +100,30 @@ describe("ReportContentScreen", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("goes back from cancel and from the header", () => {
+  it("places the title at the top of the options list without a duplicate back button on mobile", () => {
+    render();
+
+    const body = screen.getByTestId("report-content-body");
+
+    expect(within(body).getByTestId("report-content-title").textContent).toBe("Reportar contenido");
+    expect(screen.queryByTestId("report-content-back")).toBeNull();
+    expect(screen.getByTestId("report-content-scroll-thumb")).toBeTruthy();
+  });
+
+  it("goes back from cancel", () => {
     const { onBack } = render();
 
     fireEvent.click(screen.getByText("Cancelar"));
-    fireEvent.click(screen.getByLabelText("Volver"));
 
-    expect(onBack).toHaveBeenCalledTimes(2);
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the header back button on the wide web layout", () => {
+    const { onBack } = render({ variant: "web" });
+
+    fireEvent.click(screen.getByTestId("report-content-back"));
+
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it("shows an error when the report cannot be sent", async () => {
