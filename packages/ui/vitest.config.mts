@@ -27,6 +27,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
+    pool: "threads",
     setupFiles: ["./src/test-setup.ts"],
     coverage: {
       provider: "v8",
