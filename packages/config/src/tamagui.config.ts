@@ -16,10 +16,10 @@ import { createTamagui } from "tamagui";
 
 // Canonical Tamagui configuration for Aquí Suena.
 // Preset tokens, shorthands, fonts, media, settings and sizing are imported
-// piecewise so the bundle skips the preset's 390 generated themes; the base
-// light and dark themes are pinned in tamagui-base-themes. Extend here (never
-// in apps). The animation driver is platform-split: CSS on web, RN Animated on
-// native.
+// piecewise so the bundle skips the preset's 390 generated themes; only the
+// base tokens still read by the app and Tamagui settings remain in
+// tamagui-base-themes. Extend here (never in apps). The animation driver is
+// platform-split: CSS on web, RN Animated on native.
 //
 // Brand palette (additive only: no preset token is edited). The default
 // preset ships no color token group, so `brand` adds one, following the

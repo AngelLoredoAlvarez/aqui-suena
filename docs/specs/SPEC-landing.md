@@ -67,7 +67,7 @@ the directory/carousel is used, and no station screen is introduced.
 
 ## Tech Stack
 
-- Shared UI: React + Tamagui + React Native Web, `packages/ui`. `packages/config` imports the preset tokens, shorthands, fonts, media, settings and sizing piecewise and pins only the base light/dark themes so the preset theme catalog stays out of the web bundle. The landing imports the API client from domain subpaths (`client/core`, `client/ads`, `client/listener`, `client/support-status`) so route-specific Valibot schemas stay out of its initial JavaScript.
+- Shared UI: React + Tamagui + React Native Web, `packages/ui`. `packages/config` imports the preset tokens, shorthands, fonts, media, settings and sizing piecewise and pins only the app-used base tokens (`background`, `color`, `color5`, `color11`) so the preset theme catalog and palette ramps stay out of the web bundle and inline CSS. The landing imports the API client from domain subpaths (`client/core`, `client/ads`, `client/listener`, `client/support-status`) so route-specific Valibot schemas stay out of its initial JavaScript.
 - Data: `ads.carousel` (ranked sponsor inventory) and `listener.getStatus`.
 - Playback: `packages/player` + the shared audio driver; the player dock is the
   only player surface.
