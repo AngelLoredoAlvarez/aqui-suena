@@ -75,7 +75,7 @@ test.describe("skeleton layout", () => {
 
     const desktopPage = await desktop.newPage();
 
-    await desktopPage.goto("/", { waitUntil: "domcontentloaded" });
+    await desktopPage.goto("/");
 
     const landing = await desktopPage.evaluate(() => {
       const carousel = document.querySelector('[data-testid="ads-carousel-loading"]');
@@ -91,7 +91,7 @@ test.describe("skeleton layout", () => {
     expect(landing?.direction).toBe("row");
     expect(landing?.flyerWidth).toBeCloseTo(330, 0);
 
-    await desktopPage.goto("/business?id=abc", { waitUntil: "domcontentloaded" });
+    await desktopPage.goto("/business?id=abc");
 
     const business = await desktopPage.evaluate(() => {
       const card = document.querySelector('[data-testid="business-detail-skeleton-card"]');
