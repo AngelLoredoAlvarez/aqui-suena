@@ -16,6 +16,16 @@ function colorVal(name: string): unknown {
 
 // Brand identity tokens: additive night-plum surface ramp, warm amber
 // accent, and cream text. Existing preset tokens must stay untouched.
+describe("preset config", () => {
+  it("keeps the preset fonts, media, shorthands, settings and sizing", () => {
+    expect(tamaguiConfig.fonts).toEqual(baseline.fonts);
+    expect(tamaguiConfig.media).toEqual(baseline.media);
+    expect(tamaguiConfig.shorthands).toEqual(baseline.shorthands);
+    expect(tamaguiConfig.settings).toEqual(baseline.settings);
+    expect(tamaguiConfig.sizing).toEqual(baseline.sizing);
+  });
+});
+
 describe("animations", () => {
   it("ships the presets used by the shared UI", () => {
     const presets = (tamaguiConfig.animations as { animations?: Record<string, unknown> })

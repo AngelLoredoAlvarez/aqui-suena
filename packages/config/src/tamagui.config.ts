@@ -5,13 +5,21 @@ import {
   BREAKPOINT_XL,
   BREAKPOINT_XXL,
 } from "@aqui-suena/config/breakpoints";
-import { defaultConfig } from "@tamagui/config/v5";
+import { baseDarkTheme, baseLightTheme } from "@aqui-suena/config/tamagui-base-themes";
+import { fonts } from "@aqui-suena/config/tamagui-fonts";
+import { media } from "@aqui-suena/config/tamagui-media";
+import { defaultSizing } from "@aqui-suena/config/tamagui-sizing";
+import { settings } from "@tamagui/config/settings";
+import { shorthands } from "@tamagui/shorthands/v4";
+import { tokens } from "@tamagui/themes/v5-tokens";
 import { createTamagui } from "tamagui";
 
 // Canonical Tamagui configuration for Aquí Suena.
-// Tokens, themes, fonts, media and animations come from the default preset so
-// web and native share a single source of truth. Extend here (never in apps).
-// The animation driver is platform-split: CSS on web, RN Animated on native.
+// Preset tokens, shorthands, fonts, media, settings and sizing are imported
+// piecewise so the bundle skips the preset's 390 generated themes; the base
+// light and dark themes are pinned in tamagui-base-themes. Extend here (never
+// in apps). The animation driver is platform-split: CSS on web, RN Animated on
+// native.
 //
 // Brand palette (additive only: no preset token is edited). The default
 // preset ships no color token group, so `brand` adds one, following the
@@ -116,7 +124,7 @@ const brasaTheme = {
 const mediaQueryForceNonOverlap = 0.02;
 
 const appMedia = {
-  ...defaultConfig.media,
+  ...media,
   md: { minWidth: BREAKPOINT_MD },
   lg: { minWidth: BREAKPOINT_LG },
   xl: { minWidth: BREAKPOINT_XL },
@@ -128,25 +136,28 @@ const appMedia = {
 } as const;
 
 const tamaguiConfig = createTamagui({
-  ...defaultConfig,
   animations,
+  fonts,
   media: appMedia,
+  settings,
+  shorthands,
+  sizing: defaultSizing,
   tokens: {
-    ...defaultConfig.tokens,
+    ...tokens,
     color: {
       ...brand,
       ...nocheBrasa,
     },
   },
   themes: {
-    light: { ...defaultConfig.themes.light, ...brasaTheme },
-    dark: { ...defaultConfig.themes.dark, ...nocheTheme },
+    light: { ...baseLightTheme, ...brasaTheme },
+    dark: { ...baseDarkTheme, ...nocheTheme },
     noche: {
-      ...defaultConfig.themes.dark,
+      ...baseDarkTheme,
       ...nocheTheme,
     },
     brasa: {
-      ...defaultConfig.themes.light,
+      ...baseLightTheme,
       ...brasaTheme,
     },
   },
