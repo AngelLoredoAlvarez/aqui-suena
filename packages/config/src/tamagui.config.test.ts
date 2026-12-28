@@ -155,36 +155,25 @@ describe("noche/brasa themes", () => {
     expect(themeVal("brasa", "categoryComputing")).toBe("#0E7490");
   });
 
-  it("keeps every default theme token inside noche and brasa", () => {
-    // Keys we deliberately re-theme: our alias layer wins over the base.
-    // Everything else must survive untouched.
-    const rethemed = new Set([
-      "bg",
-      "surface",
-      "surface2",
-      "borderColor",
-      "text",
-      "muted",
-      "accent",
-      "onAccent",
-      "ok",
-      "error",
-    ]);
+  it("keeps the app-used base tokens and drops the preset palettes", () => {
     const baselineDark = baseline.themes.dark as Record<string, TokenValue>;
     const baselineLight = baseline.themes.light as Record<string, TokenValue>;
+    const keptBaseTokens = ["background", "color", "color5", "color11"] as const;
 
-    for (const name of Object.keys(baselineDark)) {
-      if (rethemed.has(name)) {
-        continue;
-      }
+    for (const name of keptBaseTokens) {
       expect(themeVal("noche", name)).toBe(baselineDark[name]?.val);
+      expect(themeVal("dark", name)).toBe(baselineDark[name]?.val);
+      expect(themeVal("brasa", name)).toBe(baselineLight[name]?.val);
+      expect(themeVal("light", name)).toBe(baselineLight[name]?.val);
     }
 
-    for (const name of Object.keys(baselineLight)) {
-      if (rethemed.has(name)) {
-        continue;
-      }
-      expect(themeVal("brasa", name)).toBe(baselineLight[name]?.val);
+    for (const theme of ["light", "dark", "noche", "brasa"]) {
+      expect(themeVal(theme, "gray1")).toBeUndefined();
+      expect(themeVal(theme, "blue6")).toBeUndefined();
+      expect(themeVal(theme, "accent9")).toBeUndefined();
+      expect(themeVal(theme, "shadowColor")).toBeUndefined();
+      expect(themeVal(theme, "borderColorHover")).toBeUndefined();
+      expect(themeVal(theme, "placeholderColor")).toBeUndefined();
     }
   });
 
