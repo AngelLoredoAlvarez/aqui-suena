@@ -350,7 +350,8 @@ test("locale switcher flips es/en copy and persists across reload", async ({ pag
   await expect(page.getByText(COPY[next].playing)).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText(COPY[next].playing)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("landing-language")).toHaveText(next === "es" ? "ES" : "EN");
+  await settlePlayback(page, COPY[next]);
 
   expect(errors, `console errors: ${errors.join("\n")}`).toEqual([]);
 });
