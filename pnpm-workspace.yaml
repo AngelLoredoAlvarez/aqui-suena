@@ -36,6 +36,7 @@ overrides:
 
 allowBuilds:
   esbuild: true
+  ffmpeg-static: true
   "@infisical/cli": true
   "@swc/core": true
   workerd: true

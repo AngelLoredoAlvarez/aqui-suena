@@ -1,6 +1,6 @@
 // Base for the local test-streams fixtures. Empty on web: they live under
 // public/ and are served same-origin.
-export const streamBaseUrl = "";
+export const streamBaseUrl = process.env.NEXT_PUBLIC_STREAM_BASE_URL ?? "";
 
 // Absolute base of the shared API server, baked at bundle time. Empty means
 // same-origin: the web server build rewrites /api/stream to the API. A

@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 
-import { streamProxyUrl, useExpoAudioDriver } from "@aqui-suena/ui/drivers/expo-driver";
+import {
+  isDirectPlaybackUrl,
+  streamProxyUrl,
+  useExpoAudioDriver,
+} from "@aqui-suena/ui/drivers/expo-driver";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -33,6 +37,28 @@ class FakeAudio {
     pauseTargets.push(this);
   }
 }
+
+describe("isDirectPlaybackUrl", () => {
+  it("plays same-origin paths and the configured fixture base directly", () => {
+    expect(isDirectPlaybackUrl("/test-streams/aqui-suena-pop.m4a", "")).toBe(true);
+    expect(
+      isDirectPlaybackUrl(
+        "https://aqui-suena-staging.17labs.workers.dev/test-streams/aqui-suena-pop.m4a",
+        "https://aqui-suena-staging.17labs.workers.dev/",
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps remote radio mirrors on the stream proxy", () => {
+    expect(isDirectPlaybackUrl("https://ice1.example/live", "https://web.example")).toBe(false);
+    expect(
+      isDirectPlaybackUrl(
+        "https://web.example/test-streams/aqui-suena-pop.m4a",
+        "https://web.example",
+      ),
+    ).toBe(true);
+  });
+});
 
 describe("streamProxyUrl", () => {
   const remote = "https://ice1.example/live";
