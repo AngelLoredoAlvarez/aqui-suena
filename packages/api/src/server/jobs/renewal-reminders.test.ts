@@ -1,6 +1,7 @@
-import { runRenewalReminders } from "@aqui-suena/api/server/jobs/renewal-reminders";
 import type { WorkerEnv } from "@aqui-suena/api/server/worker-env";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+let runRenewalReminders: (env: WorkerEnv) => Promise<void>;
 
 const mocks = vi.hoisted(() => ({
   createSubscriptionNotifier: vi.fn(),
@@ -33,9 +34,11 @@ vi.mock("@aqui-suena/api/domain/billing/subscriptions/use-cases/process-renewal-
 
 const env = {} as unknown as WorkerEnv;
 
-beforeEach(() => {
+beforeEach(async () => {
   mocks.createSubscriptionNotifier.mockReset();
   mocks.sweepExecute.mockReset();
+  vi.resetModules();
+  ({ runRenewalReminders } = await import("@aqui-suena/api/server/jobs/renewal-reminders"));
 });
 
 afterEach(() => {
