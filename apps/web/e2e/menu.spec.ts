@@ -188,7 +188,7 @@ test.describe("mobile menu", () => {
   test("opens the menu screen from the landing header", async ({ page }, testInfo) => {
     const copy = copyOf(testInfo.project.name);
 
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await page.getByTestId("landing-menu").click();
     await page.waitForURL("**/menu");
@@ -225,18 +225,18 @@ test.describe("mobile menu", () => {
   });
 
   test("opens sign in and registration from the phone menu", async ({ page }) => {
-    await page.goto("/menu");
+    await page.goto("/menu", { waitUntil: "domcontentloaded" });
 
     await page.getByTestId("menu-login").click();
     await page.waitForURL("**/login");
 
-    await page.goto("/menu");
+    await page.goto("/menu", { waitUntil: "domcontentloaded" });
     await page.getByTestId("menu-business").click();
     await page.waitForURL("**/register");
   });
 
   test("opens the menu screen from a business header", async ({ page }) => {
-    await page.goto("/business?id=biz-casa");
+    await page.goto("/business?id=biz-casa", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByTestId("business-detail")).toBeVisible();
     await page.getByTestId("landing-menu").click();
@@ -250,7 +250,7 @@ test.describe("narrow phone menu", () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
   test("scales the menu text and the 17 Labs mark with the viewport", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.getByTestId("landing-menu").click();
     await page.waitForURL("**/menu");
 
@@ -280,13 +280,13 @@ test.describe("tablet menu", () => {
   test.use({ viewport: { width: 1024, height: 768 } });
 
   test("opens sign in and registration from the tablet menu", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await page.getByTestId("landing-menu").click();
     await page.getByTestId("menu-login").click();
     await page.waitForURL("**/login");
 
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.getByTestId("landing-menu").click();
     await page.getByTestId("menu-business").click();
     await page.waitForURL("**/register");
@@ -295,7 +295,7 @@ test.describe("tablet menu", () => {
   test("opens the tablet menu as an overlay and closes it", async ({ page }, testInfo) => {
     const copy = copyOf(testInfo.project.name);
 
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await page.getByTestId("landing-menu").click();
 
@@ -328,7 +328,7 @@ test.describe("wide menu", () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
   test("opens the tablet menu as an overlay from the wide header", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await page.getByTestId("landing-menu").click();
 
@@ -343,7 +343,7 @@ test.describe("tablet business menu", () => {
   test.use({ viewport: { width: 1024, height: 768 } });
 
   test("opens the overlay from a business header and keeps the route", async ({ page }) => {
-    await page.goto("/business?id=biz-casa");
+    await page.goto("/business?id=biz-casa", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByTestId("business-detail")).toBeVisible();
     await page.getByTestId("landing-menu").click();

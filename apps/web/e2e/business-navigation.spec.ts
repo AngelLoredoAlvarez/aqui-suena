@@ -153,7 +153,7 @@ test.describe("mobile web business navigation", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test("leaves the designed top margin above the business detail header", async ({ page }) => {
-    await page.goto("/business?id=biz-casa");
+    await page.goto("/business?id=biz-casa", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByTestId("business-detail")).toBeVisible();
     const header = await page.getByTestId("landing-header").boundingBox();
@@ -164,7 +164,7 @@ test.describe("mobile web business navigation", () => {
   test("places the brand right of back and search left of assistant, and returns home from the brand", async ({
     page,
   }) => {
-    await page.goto("/business?id=biz-casa");
+    await page.goto("/business?id=biz-casa", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByTestId("business-detail")).toBeVisible();
     await expect(page.getByTestId("landing-brand")).toBeVisible();
@@ -222,7 +222,7 @@ test.describe("mobile web business navigation", () => {
       });
     });
 
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByTestId("ads-carousel-view-business")).toContainText(
       /Ver servicios|View services/,
@@ -230,7 +230,7 @@ test.describe("mobile web business navigation", () => {
   });
 
   test("opens the business and its products from the landing CTA", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await page.getByTestId("ads-carousel-view-business").click();
     await page.waitForURL("**/business?id=biz-casa");
@@ -300,7 +300,7 @@ test.describe("mobile web business navigation", () => {
   });
 
   test("opens a service detail from the services list", async ({ page }) => {
-    await page.goto("/business/services?id=biz-casa");
+    await page.goto("/business/services?id=biz-casa", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByTestId("business-services")).toBeVisible();
     await expect(
@@ -318,7 +318,7 @@ test.describe("mobile web business navigation", () => {
   });
 
   test("opens the business from the search results", async ({ page }) => {
-    await page.goto("/search");
+    await page.goto("/search", { waitUntil: "domcontentloaded" });
 
     await page.getByTestId("sidebar-search-input").fill("casa");
     await page.getByTestId("business-card-search-casa").click();
@@ -328,7 +328,7 @@ test.describe("mobile web business navigation", () => {
   });
 
   test("opens the business from the assistant search results", async ({ page }) => {
-    await page.goto("/assistant");
+    await page.goto("/assistant", { waitUntil: "domcontentloaded" });
 
     await page.getByTestId("sidebar-search-input").fill("casa");
     await page.getByTestId("business-card-search-casa").click();
@@ -342,14 +342,14 @@ test.describe("tablet web business navigation", () => {
   test.use({ viewport: { width: 1024, height: 768 } });
 
   test("uses the tablet sidebar width in the assistant", async ({ page }) => {
-    await page.goto("/assistant");
+    await page.goto("/assistant", { waitUntil: "domcontentloaded" });
 
     const sidebar = await page.getByTestId("landing-sidebar").boundingBox();
     expect(sidebar?.width).toBe(300);
   });
 
   test("returns to the landing from the brand", async ({ page }) => {
-    await page.goto("/business?id=biz-casa");
+    await page.goto("/business?id=biz-casa", { waitUntil: "domcontentloaded" });
 
     await page.getByTestId("landing-brand").click();
 
@@ -358,7 +358,7 @@ test.describe("tablet web business navigation", () => {
   });
 
   test("opens the business from the tablet sidebar", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await page.getByTestId("business-card-biz-casa").click();
     await page.waitForURL("**/business?id=biz-casa");
@@ -390,7 +390,7 @@ test.describe("tablet web business navigation", () => {
   test("renders the product detail with the photo left and the info card right", async ({
     page,
   }) => {
-    await page.goto("/product?id=prod-1");
+    await page.goto("/product?id=prod-1", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByTestId("product-detail")).toBeVisible();
     await expect(page.getByTestId("landing-search")).toBeVisible();
@@ -410,7 +410,7 @@ test.describe("wide web business navigation", () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
   test("opens the business from the landing sidebar", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await page.getByTestId("business-card-biz-casa").click();
     await page.waitForURL("**/business?id=biz-casa");
@@ -433,7 +433,7 @@ test.describe("wide web business navigation", () => {
   });
 
   test("opens the business from the wide advertisement CTA", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await page.getByTestId("ads-carousel-view-business").click();
     await page.waitForURL("**/business?id=biz-casa");
@@ -442,7 +442,7 @@ test.describe("wide web business navigation", () => {
   });
 
   test("opens the business from the landing sidebar search results", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await page.getByTestId("sidebar-search-input").fill("casa");
     await page.getByTestId("business-card-search-casa").click();
@@ -452,7 +452,7 @@ test.describe("wide web business navigation", () => {
   });
 
   test("opens the business from the wide search results", async ({ page }) => {
-    await page.goto("/search");
+    await page.goto("/search", { waitUntil: "domcontentloaded" });
 
     await page.getByTestId("sidebar-search-input").fill("casa");
     await page.getByTestId("business-card-search-casa").click();
@@ -462,7 +462,7 @@ test.describe("wide web business navigation", () => {
   });
 
   test("opens the business from the assistant sidebar", async ({ page }) => {
-    await page.goto("/assistant");
+    await page.goto("/assistant", { waitUntil: "domcontentloaded" });
 
     const sidebar = await page.getByTestId("landing-sidebar").boundingBox();
     expect(sidebar?.width).toBe(380);
@@ -474,7 +474,7 @@ test.describe("wide web business navigation", () => {
   });
 
   test("sends the products route to the web business detail", async ({ page }) => {
-    await page.goto("/business/products?id=biz-casa");
+    await page.goto("/business/products?id=biz-casa", { waitUntil: "domcontentloaded" });
 
     await page.waitForURL("**/business?id=biz-casa");
     await expect(page.getByTestId("business-detail")).toBeVisible();
@@ -482,7 +482,7 @@ test.describe("wide web business navigation", () => {
   });
 
   test("sends the services route to the web business detail", async ({ page }) => {
-    await page.goto("/business/services?id=biz-casa");
+    await page.goto("/business/services?id=biz-casa", { waitUntil: "domcontentloaded" });
 
     await page.waitForURL("**/business?id=biz-casa");
     await expect(page.getByTestId("business-detail")).toBeVisible();
@@ -490,7 +490,7 @@ test.describe("wide web business navigation", () => {
   });
 
   test("keeps the player on the wide product detail", async ({ page }) => {
-    await page.goto("/product?id=prod-1");
+    await page.goto("/product?id=prod-1", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByTestId("product-detail")).toBeVisible();
     await expect(page.getByTestId("landing-header")).toBeVisible();
@@ -500,7 +500,7 @@ test.describe("wide web business navigation", () => {
   });
 
   test("opens a service detail from the wide business detail", async ({ page }) => {
-    await page.goto("/business?id=biz-casa");
+    await page.goto("/business?id=biz-casa", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByTestId("business-detail")).toBeVisible();
     await page.getByTestId("business-detail-service-svc-1").click();

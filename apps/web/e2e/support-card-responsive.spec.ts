@@ -54,7 +54,7 @@ for (const viewport of [
 ]) {
   test(`renders responsive business cards on ${viewport.name}`, async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    await page.goto("/assistant");
+    await page.goto("/assistant", { waitUntil: "domcontentloaded" });
 
     const input = page.getByTestId("support-chat-input");
     await expect(input).toBeVisible();

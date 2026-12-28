@@ -169,7 +169,7 @@ async function readSpacing(page: Page, target: string): Promise<Spacing> {
 }
 
 async function openLandingWithDockTop(page: Page): Promise<void> {
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("landing-root")).toBeVisible({ timeout: 15000 });
   await page
     .getByRole("button", { name: /Mover reproductor arriba o abajo|Move player up or down/ })
@@ -325,7 +325,7 @@ test.describe("player dock top spacing on desktop", () => {
 test("keeps the wide service detail bottom dock gap single", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  await page.goto("/business?id=biz-casa");
+  await page.goto("/business?id=biz-casa", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("business-detail")).toBeVisible();
   await page.getByTestId("business-detail-service-svc-1").click();
   await expect(page).toHaveURL(/\/service\?id=svc-1/);
@@ -339,7 +339,7 @@ test("keeps the wide service detail bottom dock gap single", async ({ page }) =>
 test("keeps the wide product detail bottom dock gap single", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  await page.goto("/business?id=biz-casa");
+  await page.goto("/business?id=biz-casa", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("business-detail")).toBeVisible();
   await page.getByTestId("business-detail-product-prod-1").click();
   await expect(page).toHaveURL(/\/product\?id=prod-1/);

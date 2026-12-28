@@ -25,7 +25,7 @@ const markDesktopShell = (): void => {
 
 test.describe("boot splash", () => {
   test("browser skips the desktop splash", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await expect(page.locator(".boot-splash")).toBeHidden();
     await expect(page.getByRole("heading", { name: "Aquí Suena" })).toBeVisible();

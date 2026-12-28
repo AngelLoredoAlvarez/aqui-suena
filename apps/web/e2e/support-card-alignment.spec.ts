@@ -75,7 +75,7 @@ test("renders highlighted businesses as left-aligned featured cards", async ({ p
   });
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/assistant");
+  await page.goto("/assistant", { waitUntil: "domcontentloaded" });
 
   await page.getByTestId("support-chat-input").fill("¿dónde hay hamburguesas?");
   await page.getByTestId("support-chat-send").click();
@@ -137,7 +137,7 @@ test("opens the business from a featured card with a product link", async ({ pag
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/assistant");
+  await page.goto("/assistant", { waitUntil: "domcontentloaded" });
 
   await page.getByTestId("support-chat-input").fill("¿dónde hay hamburguesas?");
   await page.getByTestId("support-chat-send").click();
@@ -175,7 +175,7 @@ test("hugs the content width for non-featured recommendation cards and the more 
   });
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/assistant");
+  await page.goto("/assistant", { waitUntil: "domcontentloaded" });
 
   await page.getByTestId("support-chat-input").fill("¿dónde hay hamburguesas?");
   await page.getByTestId("support-chat-send").click();
@@ -193,7 +193,7 @@ test("hugs the content width for non-featured recommendation cards and the more 
 
 test("left-aligns business details and hugs the text width", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/assistant");
+  await page.goto("/assistant", { waitUntil: "domcontentloaded" });
 
   await page.getByTestId("support-chat-input").fill("¿dónde hay hamburguesas?");
   await page.getByTestId("support-chat-send").click();
