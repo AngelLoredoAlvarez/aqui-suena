@@ -1,6 +1,7 @@
 "use client";
 
 import { type AuthSessionClient, AuthSessionProvider } from "@aqui-suena/ui/auth";
+import { authRoutes } from "@aqui-suena/ui/auth/routes";
 import { LocaleProvider } from "@aqui-suena/ui/i18n/locale-context";
 import {
   detectWebLocale,
@@ -12,24 +13,27 @@ import { PlaybackProvider } from "@aqui-suena/ui/playback";
 import { UiProvider } from "@aqui-suena/ui/shared";
 import { loadPersistedTheme, savePersistedTheme, type ThemePreference } from "@aqui-suena/ui/state";
 import { AppChrome } from "@aqui-suena/web/app/app-chrome";
-import {
-  createWebAuthSessionClient,
-  resolveSupabaseAuthConfig,
-} from "@aqui-suena/web/app/supabase-auth-client";
 import { QueryClient } from "@tanstack/react-query";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type ProvidersProps = {
   children: ReactNode;
 };
 
 const queryClient = new QueryClient();
+const authPaths = new Set<string>(Object.values(authRoutes));
+const AUTH_IDLE_TIMEOUT_MS = 1500;
 
-function createBrowserAuthSessionClient(): AuthSessionClient | null {
+async function createBrowserAuthSessionClient(): Promise<AuthSessionClient | null> {
   if (typeof window === "undefined") {
     return null;
   }
+
+  const { createWebAuthSessionClient, resolveSupabaseAuthConfig } = await import(
+    "@aqui-suena/web/app/supabase-auth-client"
+  );
 
   const config = resolveSupabaseAuthConfig({
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -50,14 +54,44 @@ function createBrowserAuthSessionClient(): AuthSessionClient | null {
 // resolved values apply on mount. Manual choices persist in localStorage
 // across reloads.
 export function Providers({ children }: ProvidersProps) {
+  const pathname = usePathname();
   const [locale, setLocale] = useState<SupportedLocale>(defaultLocale);
   const [theme, setTheme] = useState<ThemePreference>("noche");
-  const [authClient] = useState<AuthSessionClient | null>(() => createBrowserAuthSessionClient());
+  const [authClient, setAuthClient] = useState<AuthSessionClient | null>(null);
+  const authLoadRef = useRef<Promise<AuthSessionClient | null> | null>(null);
+
+  const loadAuthClient = useCallback(() => {
+    if (authLoadRef.current !== null) {
+      return;
+    }
+
+    authLoadRef.current = createBrowserAuthSessionClient().catch(() => null);
+    void authLoadRef.current.then(setAuthClient);
+  }, []);
 
   useEffect(() => {
     setLocale(loadPersistedLocale(window.localStorage) ?? detectWebLocale());
     setTheme(loadPersistedTheme(window.localStorage) ?? "noche");
   }, []);
+
+  useEffect(() => {
+    if (authPaths.has(pathname)) {
+      loadAuthClient();
+      return;
+    }
+
+    if (typeof window.requestIdleCallback === "function") {
+      const idleId = window.requestIdleCallback(loadAuthClient, {
+        timeout: AUTH_IDLE_TIMEOUT_MS,
+      });
+
+      return () => window.cancelIdleCallback(idleId);
+    }
+
+    const timeoutId = window.setTimeout(loadAuthClient, 1);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [loadAuthClient, pathname]);
 
   const handleChange = useCallback((next: SupportedLocale) => {
     setLocale(next);

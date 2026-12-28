@@ -113,7 +113,7 @@ test.describe("skeleton layout", () => {
     expect(business?.handleDisplay).toBe("none");
     expect(business?.avatarWidth).toBeCloseTo(80, 0);
 
-    await desktopPage.goto("/product?id=abc", { waitUntil: "domcontentloaded" });
+    await desktopPage.goto("/product?id=abc");
 
     const product = await desktopPage.evaluate(() => {
       const header = document.querySelector(".skeleton-cd-header");
@@ -129,7 +129,7 @@ test.describe("skeleton layout", () => {
     expect(product?.headerDisplay).toBe("flex");
     expect(product?.visualWidth).toBeCloseTo(400, 0);
 
-    await desktopPage.goto("/assistant", { waitUntil: "domcontentloaded" });
+    await desktopPage.goto("/assistant");
     const assistant = await desktopPage.evaluate(() => {
       const sidebar = document.querySelector(".skeleton-assistant-sidebar");
       const search = document.querySelector(".skeleton-assistant-search");
@@ -154,7 +154,7 @@ test.describe("skeleton layout", () => {
 
     const mobilePage = await mobile.newPage();
 
-    await mobilePage.goto("/", { waitUntil: "domcontentloaded" });
+    await mobilePage.goto("/");
 
     const mobileLanding = await mobilePage.evaluate(() => {
       const carousel = document.querySelector('[data-testid="ads-carousel-loading"]');
@@ -162,7 +162,7 @@ test.describe("skeleton layout", () => {
     });
     expect(mobileLanding).toBe("column");
 
-    await mobilePage.goto("/business?id=abc", { waitUntil: "domcontentloaded" });
+    await mobilePage.goto("/business?id=abc");
 
     const mobileBusiness = await mobilePage.evaluate(() => {
       const catalog = document.querySelector(".skeleton-bd-catalog");
@@ -181,7 +181,7 @@ test.describe("skeleton layout", () => {
     expect(mobileBusiness?.handleDisplay).toBe("flex");
     expect(mobileBusiness?.avatarWidth).toBeCloseTo(72, 0);
 
-    await mobilePage.goto("/product?id=abc", { waitUntil: "domcontentloaded" });
+    await mobilePage.goto("/product?id=abc");
 
     const mobileProduct = await mobilePage.evaluate(() => {
       const header = document.querySelector(".skeleton-cd-header");
@@ -189,7 +189,7 @@ test.describe("skeleton layout", () => {
     });
     expect(mobileProduct).toBe("none");
 
-    await mobilePage.goto("/assistant", { waitUntil: "domcontentloaded" });
+    await mobilePage.goto("/assistant");
 
     const mobileAssistant = await mobilePage.evaluate(() => {
       const sidebar = document.querySelector(".skeleton-assistant-sidebar");
