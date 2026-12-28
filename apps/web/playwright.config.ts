@@ -16,6 +16,7 @@ const baseURL = `http://localhost:${E2E_PORT}`;
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  workers: 3,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: "list",
