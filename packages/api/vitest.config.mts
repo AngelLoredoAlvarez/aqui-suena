@@ -13,6 +13,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    pool: "threads",
+    isolate: false,
     include: ["src/**/*.test.ts"],
     coverage: {
       provider: "v8",

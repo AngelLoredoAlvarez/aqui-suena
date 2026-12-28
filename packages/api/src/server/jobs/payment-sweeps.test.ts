@@ -1,6 +1,7 @@
-import { runPaymentSweeps } from "@aqui-suena/api/server/jobs/payment-sweeps";
 import type { WorkerEnv } from "@aqui-suena/api/server/worker-env";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+let runPaymentSweeps: (env: WorkerEnv) => Promise<void>;
 
 const mocks = vi.hoisted(() => ({
   refreshExecute: vi.fn(),
@@ -57,7 +58,7 @@ function configuredEnv(): WorkerEnv {
   return { CONEKTA_PRIVATE_KEY: "test-key", aqui_suena_db: {} } as unknown as WorkerEnv;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   mocks.refreshExecute.mockReset();
   mocks.renewExecute.mockReset();
   mocks.createPaymentGraph.mockReset();
@@ -69,6 +70,8 @@ beforeEach(() => {
     failPayment: {},
     expirePayment: {},
   });
+  vi.resetModules();
+  ({ runPaymentSweeps } = await import("@aqui-suena/api/server/jobs/payment-sweeps"));
 });
 
 afterEach(() => {
