@@ -1,0 +1,55 @@
+import {
+  BREAKPOINT_LG,
+  BREAKPOINT_MD,
+  BREAKPOINT_XL,
+  BREAKPOINT_XXL,
+} from "@aqui-suena/config/breakpoints";
+
+const breakpoints = {
+  100: 100,
+  200: 200,
+  xxxs: 260,
+  xxs: 340,
+  xs: 460,
+  sm: 640,
+  md: BREAKPOINT_MD,
+  lg: BREAKPOINT_LG,
+  xl: BREAKPOINT_XL,
+  xxl: BREAKPOINT_XXL,
+};
+
+const mediaQueryForceNonOverlap = 1;
+
+export const media = {
+  touchable: { minWidth: 0 },
+  hoverable: { maxWidth: 0 },
+  "max-xxl": { maxWidth: breakpoints.xxl - mediaQueryForceNonOverlap },
+  "max-xl": { maxWidth: breakpoints.xl - mediaQueryForceNonOverlap },
+  "max-lg": { maxWidth: breakpoints.lg - mediaQueryForceNonOverlap },
+  "max-md": { maxWidth: breakpoints.md - mediaQueryForceNonOverlap },
+  "max-sm": { maxWidth: breakpoints.sm - mediaQueryForceNonOverlap },
+  "max-xs": { maxWidth: breakpoints.xs - mediaQueryForceNonOverlap },
+  "max-xxs": { maxWidth: breakpoints.xxs - mediaQueryForceNonOverlap },
+  "max-xxxs": { maxWidth: breakpoints.xxxs - mediaQueryForceNonOverlap },
+  "max-200": { maxWidth: breakpoints[200] - mediaQueryForceNonOverlap },
+  "max-100": { maxWidth: breakpoints[100] - mediaQueryForceNonOverlap },
+  xxxs: { minWidth: breakpoints.xxxs },
+  xxs: { minWidth: breakpoints.xxs },
+  xs: { minWidth: breakpoints.xs },
+  sm: { minWidth: breakpoints.sm },
+  md: { minWidth: breakpoints.md },
+  lg: { minWidth: breakpoints.lg },
+  xl: { minWidth: breakpoints.xl },
+  xxl: { minWidth: breakpoints.xxl },
+  "max-height-lg": { maxHeight: breakpoints.lg - mediaQueryForceNonOverlap },
+  "max-height-md": { maxHeight: breakpoints.md - mediaQueryForceNonOverlap },
+  "max-height-sm": { maxHeight: breakpoints.sm - mediaQueryForceNonOverlap },
+  "max-height-xs": { maxHeight: breakpoints.xs - mediaQueryForceNonOverlap },
+  "max-height-xxs": { maxHeight: breakpoints.xxs - mediaQueryForceNonOverlap },
+  "max-height-xxxs": { maxHeight: breakpoints.xxxs - mediaQueryForceNonOverlap },
+  "max-height-200": { maxHeight: breakpoints[200] - mediaQueryForceNonOverlap },
+  "max-height-100": { maxHeight: breakpoints[100] - mediaQueryForceNonOverlap },
+  "height-sm": { minHeight: breakpoints.sm },
+  "height-md": { minHeight: breakpoints.md },
+  "height-lg": { minHeight: breakpoints.lg },
+} as const;

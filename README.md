@@ -270,6 +270,7 @@ The web landing ships a static export that starts its data and image work before
 - The root layout preconnects to the deployed API origin (plain and anonymous CORS) when `NEXT_PUBLIC_API_BASE_URL` is absolute.
 - The first flyer requests `fetchpriority="high"`; adjacent flyers are not prefetched at full size by the carousel.
 - The shell imports shared UI through package subpaths, so assistant, search, support chat and detail panels stay out of the landing's first-load JavaScript.
+- `packages/config` imports the preset's tokens, shorthands, fonts, media, settings and sizing piecewise and pins the light/dark base themes, so the 390 generated preset themes stay out of the browser bundle.
 
 The carousel keeps its approved 5 s auto-advance. Lighthouse LCP on the landing is bounded by that rotation because a later flyer with a larger contained area renews the LCP candidate; changing it is a product decision.
 
