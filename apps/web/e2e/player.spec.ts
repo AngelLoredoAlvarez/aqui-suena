@@ -162,7 +162,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("landing renders the shared shell", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
 
   await expect(page.getByRole("heading", { name: "Aquí Suena" })).toBeVisible();
   await expect(page.getByTestId("landing-language")).toBeVisible();
@@ -175,7 +175,7 @@ test("autoplay reaches playing, or blocked tap resumes to playing", async ({ pag
   const errors = trackConsole(page);
   await fulfillStreamWithWav(page);
 
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
 
   // Autoplay policy decides the first paint: playing when allowed, the
   // one-tap resume when blocked. Both are valid; the tap must lead to playing.
@@ -208,7 +208,7 @@ test("blocked autoplay resumes with one tap", async ({ page }, testInfo) => {
     };
   });
 
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
 
   const tap = page.getByRole("button", { name: copy.tap });
   await expect(tap).toBeVisible();
@@ -244,7 +244,7 @@ test("a failed primary stream falls back to its mirror and keeps playing", async
     await route.abort();
   });
 
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
 
   await expect(page.getByText(copy.playing)).toBeVisible({ timeout: 20_000 });
 
@@ -276,7 +276,7 @@ test("pause and resume flip the player status", async ({ page }, testInfo) => {
   const errors = trackConsole(page);
   await fulfillStreamWithWav(page);
 
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
 
   await expect(page.getByText(copy.playing)).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: copy.pause }).click();
@@ -303,7 +303,7 @@ test("moving the player does not restart playback", async ({ page }, testInfo) =
     };
   });
 
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
 
   const tap = page.getByRole("button", { name: COPY[locale].tap });
 
@@ -337,7 +337,7 @@ test("locale switcher flips es/en copy and persists across reload", async ({ pag
   const start = localeOf(testInfo.project.name);
   const next: Locale = start === "es" ? "en" : "es";
 
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
 
   // Starting locale copy is on screen (playing text proves the player, not
   // just the shell, renders in that locale).
@@ -367,7 +367,7 @@ test.describe("wide desktop composition", () => {
     const errors = trackConsole(page);
     await fulfillStreamWithWav(page);
 
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     const dock = page.getByTestId("player-dock");
     await expect(dock).toBeVisible({ timeout: 20_000 });
@@ -443,7 +443,7 @@ test.describe("flyer pinch zoom", () => {
     await fulfillStreamWithWav(page);
     await fulfillAdsWithFlyer(page);
 
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.getByTestId("ads-carousel-open-flyer").click();
     await expect(page.getByTestId("flyer-lightbox")).toBeVisible();
 
@@ -485,7 +485,7 @@ test.describe("mobile search route", () => {
     await fulfillStreamWithWav(page);
     await trackPlayCalls(page);
 
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await settlePlayback(page, copy);
 
     const playsBefore = await playCalls(page);
@@ -514,7 +514,7 @@ test.describe("mobile search route", () => {
     await fulfillStreamWithWav(page);
     await trackPlayCalls(page);
 
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await settlePlayback(page, copy);
     const playsBefore = await playCalls(page);
 
@@ -538,7 +538,7 @@ test.describe("mobile search route", () => {
     const errors = trackConsole(page);
     await fulfillStreamWithWav(page);
 
-    await page.goto("/search");
+    await page.goto("/search", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByTestId("mobile-search")).toBeVisible();
     await expect(page.getByTestId("mobile-search-category-food")).toBeVisible();
@@ -557,7 +557,7 @@ test.describe("mobile search route", () => {
     await fulfillStreamWithWav(page);
     await trackPlayCalls(page);
 
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await settlePlayback(page, copy);
     const playsBefore = await playCalls(page);
 

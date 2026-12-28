@@ -44,7 +44,7 @@ for (const viewport of [
     });
 
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    await page.goto("/assistant");
+    await page.goto("/assistant", { waitUntil: "domcontentloaded" });
 
     await page.getByTestId("support-chat-input").fill("postres de chocolatte");
     await page.getByTestId("support-chat-send").click();
@@ -102,7 +102,7 @@ test("wraps long suggestion labels within the mobile chat width", async ({ page 
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/assistant");
+  await page.goto("/assistant", { waitUntil: "domcontentloaded" });
 
   await page.getByTestId("support-chat-input").fill("hamburguezas");
   await page.getByTestId("support-chat-send").click();

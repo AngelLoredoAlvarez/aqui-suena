@@ -132,26 +132,30 @@ for (const viewport of VIEWPORTS) {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
     test("renders the shared header and dock with bottom spacing", async ({ page }) => {
-      await page.goto("/search");
+      await page.goto("/search", { waitUntil: "domcontentloaded" });
       await expect(page.getByTestId("mobile-search")).toBeVisible();
       await expect(page.getByTestId("mobile-search-content")).toBeVisible();
       await expectHeaderAndDock(page);
       await expectDockBottomSpacing(page, "mobile-search-content", viewport.bottomGap);
 
-      await page.goto("/report?targetType=business&targetId=biz-1");
+      await page.goto("/report?targetType=business&targetId=biz-1", {
+        waitUntil: "domcontentloaded",
+      });
       await expect(page.getByTestId("report-content")).toBeVisible();
       await expectHeaderAndDock(page);
       await expectDockBottomSpacing(page, "report-content", viewport.bottomGap);
     });
 
     test("keeps a single 12 px gap around the dock when moved above", async ({ page }) => {
-      await page.goto("/search");
+      await page.goto("/search", { waitUntil: "domcontentloaded" });
       await expect(page.getByTestId("mobile-search-content")).toBeVisible();
       await expectHeaderAndDock(page);
       await moveDockTop(page);
       await expectDockTopSpacing(page, "mobile-search-content", viewport.bottomGap);
 
-      await page.goto("/report?targetType=business&targetId=biz-1");
+      await page.goto("/report?targetType=business&targetId=biz-1", {
+        waitUntil: "domcontentloaded",
+      });
       await expect(page.getByTestId("report-content")).toBeVisible();
       await expectHeaderAndDock(page);
       await moveDockTop(page);
