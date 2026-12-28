@@ -3,13 +3,23 @@
 import { SharedButton } from "@aqui-suena/ui/shared/button";
 import { FittedLabel } from "@aqui-suena/ui/shared/fitted-label";
 import { Icon } from "@aqui-suena/ui/shared/icon";
+import { UiProvider } from "@aqui-suena/ui/shared/provider";
 import { ThemeToggleButton } from "@aqui-suena/ui/shared/theme-toggle-button";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { QueryClient, useQueryClient } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+let seenQueryClient: QueryClient | null = null;
+
+function QueryClientProbe() {
+  seenQueryClient = useQueryClient();
+  return null;
+}
 
 afterEach(() => {
   cleanup();
+  seenQueryClient = null;
 });
 
 describe("SharedButton", () => {
@@ -105,5 +115,29 @@ describe("ThemeToggleButton", () => {
     renderWithProviders(<ThemeToggleButton />, { theme: "brasa" });
 
     expect(screen.getByTestId("landing-theme").querySelector("circle")).toBeNull();
+  });
+});
+
+describe("UiProvider query client", () => {
+  it("uses the client passed by the app", () => {
+    const provided = new QueryClient();
+
+    render(
+      <UiProvider queryClient={provided}>
+        <QueryClientProbe />
+      </UiProvider>,
+    );
+
+    expect(seenQueryClient).toBe(provided);
+  });
+
+  it("creates a fallback client when none is provided", () => {
+    render(
+      <UiProvider>
+        <QueryClientProbe />
+      </UiProvider>,
+    );
+
+    expect(seenQueryClient).toBeInstanceOf(QueryClient);
   });
 });
