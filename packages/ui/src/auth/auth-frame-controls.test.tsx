@@ -5,6 +5,7 @@ import { AuthDivider } from "@aqui-suena/ui/auth/auth-divider";
 import { AuthLegalNotice } from "@aqui-suena/ui/auth/auth-legal-notice";
 import { AuthPasswordField } from "@aqui-suena/ui/auth/auth-password-field";
 import { AuthScreenLayout } from "@aqui-suena/ui/auth/auth-screen-layout";
+import { AuthScrollView } from "@aqui-suena/ui/auth/auth-scroll-view";
 import { AuthSubmitButton } from "@aqui-suena/ui/auth/auth-submit-button";
 import { AuthTabs } from "@aqui-suena/ui/auth/auth-tabs";
 import { AuthTextField } from "@aqui-suena/ui/auth/auth-text-field";
@@ -15,11 +16,67 @@ import { renderWithProviders } from "@aqui-suena/ui/test-utils";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-describe("auth primitives", () => {
-  afterEach(() => {
-    cleanup();
+afterEach(cleanup);
+
+describe("AuthScrollView", () => {
+  it("renders the scroll container with a hidden scrollbar thumb", () => {
+    renderWithProviders(
+      <AuthScrollView testID="auth-scroll-test">
+        <div>content</div>
+      </AuthScrollView>,
+    );
+
+    expect(screen.getByTestId("auth-scroll-test")).not.toBeNull();
+    expect(screen.getByTestId("auth-scroll-test-thumb").getAttribute("data-visible")).toBe("false");
+    expect(screen.getByText("content")).not.toBeNull();
+  });
+});
+
+describe("SocialAuthButtons", () => {
+  it("renders both providers and keeps Facebook temporarily disabled", () => {
+    const onGoogle = vi.fn();
+    const onFacebook = vi.fn();
+
+    renderWithProviders(<SocialAuthButtons onGoogle={onGoogle} onFacebook={onFacebook} />);
+
+    const google = screen.getByTestId("auth-social-google");
+    const facebook = screen.getByTestId("auth-social-facebook");
+
+    expect(screen.getByLabelText(en.continueWithGoogle)).not.toBeNull();
+    expect(screen.getByLabelText(en.continueWithFacebook)).not.toBeNull();
+    expect(google.getAttribute("aria-disabled")).not.toBe("true");
+    expect(facebook.getAttribute("aria-disabled")).toBe("true");
+
+    fireEvent.click(google);
+    fireEvent.click(facebook);
+
+    expect(onGoogle).toHaveBeenCalledOnce();
+    expect(onFacebook).not.toHaveBeenCalled();
   });
 
+  it("disables both providers while an OAuth sign-in is loading", () => {
+    const onGoogle = vi.fn();
+    const onFacebook = vi.fn();
+
+    renderWithProviders(
+      <SocialAuthButtons onGoogle={onGoogle} onFacebook={onFacebook} loading="google" />,
+    );
+
+    const google = screen.getByTestId("auth-social-google");
+    const facebook = screen.getByTestId("auth-social-facebook");
+
+    expect(google.getAttribute("aria-disabled")).toBe("true");
+    expect(facebook.getAttribute("aria-disabled")).toBe("true");
+
+    fireEvent.click(google);
+    fireEvent.click(facebook);
+
+    expect(onGoogle).not.toHaveBeenCalled();
+    expect(onFacebook).not.toHaveBeenCalled();
+  });
+});
+
+describe("auth primitives", () => {
   it("renders the shared screen layout with a fitted title", () => {
     renderWithProviders(
       <AuthScreenLayout variant="web" title={en.myBusinesses}>

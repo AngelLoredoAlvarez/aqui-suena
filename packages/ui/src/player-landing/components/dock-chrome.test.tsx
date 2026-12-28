@@ -1,10 +1,71 @@
 // @vitest-environment jsdom
+
+import { PlayerDock } from "@aqui-suena/ui/player-landing/components/player-dock";
 import { PlayerDockLayout } from "@aqui-suena/ui/player-landing/components/player-dock-layout";
+import { SearchPill } from "@aqui-suena/ui/player-landing/components/search-pill";
 import { playerCardPositionAtom } from "@aqui-suena/ui/state";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+afterEach(cleanup);
+
+describe("PlayerDock sheet placement", () => {
+  it("anchors the sheet above the dock by default", () => {
+    renderWithProviders(
+      <PlayerDock isWide={false} sheet={<div>sheet</div>}>
+        <div>card</div>
+      </PlayerDock>,
+    );
+
+    expect(screen.getByTestId("player-dock-sheet").getAttribute("data-sheet-placement")).toBe(
+      "above",
+    );
+  });
+
+  it("anchors the sheet below the dock when the player is on top", () => {
+    renderWithProviders(
+      <PlayerDock isWide={false} position="top" sheet={<div>sheet</div>}>
+        <div>card</div>
+      </PlayerDock>,
+    );
+
+    expect(screen.getByTestId("player-dock-sheet").getAttribute("data-sheet-placement")).toBe(
+      "below",
+    );
+  });
+});
+
+describe("SearchPill", () => {
+  it("renders the search pill with the search aria label", () => {
+    renderWithProviders(<SearchPill />, { locale: "en" });
+
+    expect(screen.getByTestId("landing-search")).toBeTruthy();
+    expect(
+      screen.getByRole("button", {
+        name: "Search businesses by name, category, or product",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText("Search")).toBeTruthy();
+  });
+
+  it("renders the compact variant", () => {
+    renderWithProviders(<SearchPill size="sm" />, { locale: "en" });
+
+    expect(screen.getByTestId("landing-search")).toBeTruthy();
+    expect(screen.getByText("Search")).toBeTruthy();
+  });
+
+  it("calls onPress when clicked", () => {
+    const onPress = vi.fn();
+    renderWithProviders(<SearchPill onPress={onPress} />, { locale: "en" });
+
+    fireEvent.click(screen.getByTestId("landing-search"));
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
 
 function renderLayout({
   position,
@@ -51,10 +112,6 @@ function spacing() {
 }
 
 describe("PlayerDockLayout", () => {
-  afterEach(() => {
-    cleanup();
-  });
-
   it("keeps the content top padding and adds the dock gap above the player when bottom", () => {
     renderLayout({ position: "bottom", contentTopPadding: 8 });
 
