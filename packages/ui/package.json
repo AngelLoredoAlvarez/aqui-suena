@@ -25,6 +25,7 @@
     },
     "./menu/components/menu-screen": "./src/menu/components/menu-screen.tsx",
     "./menu/menu-scale": "./src/menu/menu-scale.ts",
+    "./menu/use-menu-auth-actions": "./src/menu/use-menu-auth-actions.ts",
     "./menu/use-menu-controller": "./src/menu/use-menu-controller.ts",
     "./menu/use-menu-scale": {
       "react-native": "./src/menu/use-menu-scale.native.ts",

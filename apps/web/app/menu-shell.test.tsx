@@ -67,7 +67,7 @@ vi.mock("tamagui", async () => {
   };
 });
 
-vi.mock("@aqui-suena/ui/menu", async () => {
+vi.mock("@aqui-suena/ui/menu/use-menu-controller", async () => {
   const React = await import("react");
 
   return {
@@ -80,29 +80,33 @@ vi.mock("@aqui-suena/ui/menu", async () => {
         close: () => setOpen(false),
       };
     },
-    useMenuAuthActions: ({
-      push,
-      close,
-    }: {
-      push: (path: string) => void;
-      close?: () => void;
-    }) => ({
-      authenticated: shell.authenticated,
-      onCreateAccount: () => {
-        close?.();
-        push("/register");
-      },
-      onLogin: () => {
-        close?.();
-        push("/login");
-      },
-      onSignOut: () => {
-        close?.();
-        shell.signOut();
-        push("/");
-      },
-    }),
-    MenuDialog: ({
+  };
+});
+
+vi.mock("@aqui-suena/ui/menu/use-menu-auth-actions", () => ({
+  useMenuAuthActions: ({ push, close }: { push: (path: string) => void; close?: () => void }) => ({
+    authenticated: shell.authenticated,
+    onCreateAccount: () => {
+      close?.();
+      push("/register");
+    },
+    onLogin: () => {
+      close?.();
+      push("/login");
+    },
+    onSignOut: () => {
+      close?.();
+      shell.signOut();
+      push("/");
+    },
+  }),
+}));
+
+vi.mock("@aqui-suena/web/app/lazy-menu-dialog", async () => {
+  const React = await import("react");
+
+  return {
+    LazyMenuDialog: ({
       onClose,
       onReport,
       onCreateAccount,
@@ -145,6 +149,13 @@ vi.mock("@aqui-suena/ui/menu", async () => {
           "signout",
         ),
       ),
+  };
+});
+
+vi.mock("@aqui-suena/ui/menu/components/menu-screen", async () => {
+  const React = await import("react");
+
+  return {
     MenuScreen: ({
       onReport,
       onSignOut,
