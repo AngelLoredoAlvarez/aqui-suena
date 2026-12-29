@@ -215,6 +215,37 @@ export type Dictionary = {
   readonly passwordMismatch: string;
   readonly codeRequired: string;
   readonly otpDigitLabel: (index: number) => string;
+  readonly businessRegistrationTitle: string;
+  readonly businessStepLabel: (step: number, label: string) => string;
+  readonly businessStepCategory: string;
+  readonly businessStepTrade: string;
+  readonly businessStepProfessional: string;
+  readonly businessStepBusiness: string;
+  readonly businessCategoryTitle: string;
+  readonly businessCategoryIntro: string;
+  readonly businessCategoryHint: (value: string) => string;
+  readonly businessCategoryRequired: string;
+  readonly businessSubcategoryRequired: string;
+  readonly businessOtherCategoryLabel: string;
+  readonly businessOtherCategoryRequired: string;
+  readonly businessOtherTradeLabel: string;
+  readonly businessOtherTradeRequired: string;
+  readonly businessOtherProfessionalLabel: string;
+  readonly businessOtherProfessionalRequired: string;
+  readonly businessTradeTitle: string;
+  readonly businessTradeIntro: string;
+  readonly businessProfessionalTitle: string;
+  readonly businessProfessionalIntro: string;
+  readonly businessContinue: string;
+  readonly businessNameLabel: string;
+  readonly businessLogoUpload: string;
+  readonly businessOwnershipDeclaration: string;
+  readonly businessLegalSeePrefix: string;
+  readonly businessLegalConjunction: string;
+  readonly businessLegalSuffix: string;
+  readonly businessOwnershipRequired: string;
+  readonly businessPhoneInvalid: string;
+  readonly businessWhatsappInvalid: string;
 };
 
 const categoryLabelsEs: Readonly<Record<string, string>> = {
@@ -297,6 +328,88 @@ const categoryLabelsEn: Readonly<Record<string, string>> = {
   appraiser: "Appraisers",
   "foreign-trade": "Foreign trade",
   "other-professional": "Other professional service",
+};
+
+const businessCategoryHintsEs: Readonly<Record<string, string>> = {
+  food: "Taquerías, cafeterías",
+  health: "Dentistas, consultorios",
+  "auto-parts": "Refacciones y llantas",
+  hardware: "Herramientas y materiales",
+  computing: "Equipos y refacciones",
+  clothing: "Tiendas y boutiques",
+  beauty: "Estéticas, barberías",
+  trades: "Electricistas, plomeros",
+  professional: "Abogados, contadores",
+  other: "Escribe tu giro",
+  dentist: "Dentistas",
+  electrician: "Instalaciones y reparaciones",
+  plumber: "Fugas, tinacos, drenaje",
+  mason: "Obra y acabados",
+  carpenter: "Muebles y puertas",
+  painter: "Interiores y fachadas",
+  welder: "Portones y rejas",
+  locksmith: "Llaves y chapas",
+  hvac: "Instalación y servicio",
+  gardener: "Poda y mantenimiento",
+  mechanic: "Taller y a domicilio",
+  cleaning: "Casas y oficinas",
+  laundry: "Ropa y tintorería",
+  "pest-control": "Plagas y control",
+  "other-trade": "Escribe tu oficio",
+  lawyer: "Civil y penal",
+  accountant: "Contabilidad",
+  notary: "Escrituras",
+  "paperwork-agent": "Trámites",
+  "tax-advisor": "SAT",
+  "insurance-advisor": "Vida y auto",
+  "real-estate-advisor": "Compra y renta",
+  "financial-advisor": "Ahorro y crédito",
+  "business-consultant": "Negocios",
+  "labor-advisor": "Contratos",
+  appraiser: "Avalúos",
+  "foreign-trade": "Import/export",
+  "other-professional": "Escribe tu especialidad",
+};
+
+const businessCategoryHintsEn: Readonly<Record<string, string>> = {
+  food: "Taquerias, cafés",
+  health: "Dentists, clinics",
+  "auto-parts": "Parts and tires",
+  hardware: "Tools and materials",
+  computing: "Equipment and parts",
+  clothing: "Shops and boutiques",
+  beauty: "Salons, barbershops",
+  trades: "Electricians, plumbers",
+  professional: "Lawyers, accountants",
+  other: "Describe your category",
+  dentist: "Dentists",
+  electrician: "Installations and repairs",
+  plumber: "Leaks, tanks, drains",
+  mason: "Construction and finishes",
+  carpenter: "Furniture and doors",
+  painter: "Interiors and facades",
+  welder: "Gates and railings",
+  locksmith: "Keys and locks",
+  hvac: "Installation and service",
+  gardener: "Pruning and maintenance",
+  mechanic: "Shop and mobile",
+  cleaning: "Homes and offices",
+  laundry: "Laundry and dry cleaning",
+  "pest-control": "Pests and control",
+  "other-trade": "Describe your trade",
+  lawyer: "Civil and criminal",
+  accountant: "Accounting",
+  notary: "Deeds",
+  "paperwork-agent": "Paperwork",
+  "tax-advisor": "Tax authority",
+  "insurance-advisor": "Life and auto",
+  "real-estate-advisor": "Buying and renting",
+  "financial-advisor": "Savings and credit",
+  "business-consultant": "Business",
+  "labor-advisor": "Contracts",
+  appraiser: "Appraisals",
+  "foreign-trade": "Import/export",
+  "other-professional": "Describe your specialty",
 };
 
 export const es: Dictionary = {
@@ -530,6 +643,41 @@ export const es: Dictionary = {
   passwordMismatch: "Las contraseñas no coinciden.",
   codeRequired: "Escribe el código de 6 dígitos.",
   otpDigitLabel: (index: number) => `Dígito ${index}`,
+  businessRegistrationTitle: "Registra tu negocio",
+  businessStepLabel: (step: number, label: string) => `Paso ${step} de 4 · ${label}`,
+  businessStepCategory: "Giro",
+  businessStepTrade: "Oficio",
+  businessStepProfessional: "Asesoría",
+  businessStepBusiness: "Tu negocio",
+  businessCategoryTitle: "¿Qué vendes u ofreces?",
+  businessCategoryIntro:
+    "Tu giro define los campos que podrás llenar en tus productos o servicios.",
+  businessCategoryHint: (value: string) => businessCategoryHintsEs[value] ?? "",
+  businessCategoryRequired: "Elige un giro para continuar.",
+  businessSubcategoryRequired: "Elige una opción para continuar.",
+  businessOtherCategoryLabel: "Escribe tu giro",
+  businessOtherCategoryRequired: "Escribe tu giro.",
+  businessOtherTradeLabel: "Escribe tu oficio",
+  businessOtherTradeRequired: "Escribe tu oficio.",
+  businessOtherProfessionalLabel: "Escribe tu especialidad",
+  businessOtherProfessionalRequired: "Escribe tu especialidad.",
+  businessTradeTitle: "¿Cuál es tu oficio?",
+  businessTradeIntro:
+    "Los clientes te encontrarán por tu oficio. Después podrás publicar tus servicios, zona de cobertura y si atiendes urgencias.",
+  businessProfessionalTitle: "¿Qué asesoría ofreces?",
+  businessProfessionalIntro:
+    "Los clientes te encontrarán por tu especialidad. Publicarás tus servicios sin precio: cada caso se cotiza contigo.",
+  businessContinue: "Continuar",
+  businessNameLabel: "Nombre del negocio",
+  businessLogoUpload: "Subir foto o logo",
+  businessOwnershipDeclaration:
+    "Declaro ser titular de estas imágenes o tener permiso para usarlas, y que no infringen derechos de terceros.",
+  businessLegalSeePrefix: "Consulta los ",
+  businessLegalConjunction: " y el ",
+  businessLegalSuffix: ".",
+  businessOwnershipRequired: "Acepta la declaración de titularidad.",
+  businessPhoneInvalid: "Ingresa un teléfono válido de 7 a 15 dígitos.",
+  businessWhatsappInvalid: "Ingresa un WhatsApp válido de 7 a 15 dígitos.",
 };
 
 export const en: Dictionary = {
@@ -762,6 +910,41 @@ export const en: Dictionary = {
   passwordMismatch: "Passwords do not match.",
   codeRequired: "Enter the 6-digit code.",
   otpDigitLabel: (index: number) => `Digit ${index}`,
+  businessRegistrationTitle: "Register your business",
+  businessStepLabel: (step: number, label: string) => `Step ${step} of 4 · ${label}`,
+  businessStepCategory: "Category",
+  businessStepTrade: "Trade",
+  businessStepProfessional: "Professional service",
+  businessStepBusiness: "Your business",
+  businessCategoryTitle: "What do you sell or offer?",
+  businessCategoryIntro:
+    "Your category defines the fields you can fill in for your products or services.",
+  businessCategoryHint: (value: string) => businessCategoryHintsEn[value] ?? "",
+  businessCategoryRequired: "Choose a category to continue.",
+  businessSubcategoryRequired: "Choose an option to continue.",
+  businessOtherCategoryLabel: "Describe your category",
+  businessOtherCategoryRequired: "Describe your category.",
+  businessOtherTradeLabel: "Describe your trade",
+  businessOtherTradeRequired: "Describe your trade.",
+  businessOtherProfessionalLabel: "Describe your specialty",
+  businessOtherProfessionalRequired: "Describe your specialty.",
+  businessTradeTitle: "What is your trade?",
+  businessTradeIntro:
+    "Customers will find you by your trade. Later you can publish your services, coverage area and whether you handle emergencies.",
+  businessProfessionalTitle: "What professional service do you offer?",
+  businessProfessionalIntro:
+    "Customers will find you by your specialty. You will publish services without prices: each case is quoted with you.",
+  businessContinue: "Continue",
+  businessNameLabel: "Business name",
+  businessLogoUpload: "Upload photo or logo",
+  businessOwnershipDeclaration:
+    "I declare that I own these images or have permission to use them, and that they do not infringe third-party rights.",
+  businessLegalSeePrefix: "See the ",
+  businessLegalConjunction: " and the ",
+  businessLegalSuffix: ".",
+  businessOwnershipRequired: "Accept the ownership declaration.",
+  businessPhoneInvalid: "Enter a valid phone number with 7 to 15 digits.",
+  businessWhatsappInvalid: "Enter a valid WhatsApp number with 7 to 15 digits.",
 };
 
 export const defaultLocale: SupportedLocale = "es";

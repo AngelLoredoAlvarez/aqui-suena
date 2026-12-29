@@ -137,6 +137,41 @@ const shapes: Record<IconName, ReactNode> = {
     </>
   ),
   navigation: <path d="M12 3l7 18-7-5-7 5z" />,
+  utensils: (
+    <>
+      <path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10" />
+      <path d="M17 3v18M15 3c0 4 1 6 2 6s2-2 2-6" />
+    </>
+  ),
+  wrench: (
+    <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4 2.6-2.6z" />
+  ),
+  hammer: (
+    <>
+      <path d="M14 4l6 6M17 7l-9 9" />
+      <path d="M8 16l-3 3a2 2 0 0 0 3 3l3-3" />
+    </>
+  ),
+  monitor: (
+    <>
+      <rect x={3} y={4} width={18} height={12} rx={2} />
+      <path d="M8 20h8M12 16v4" />
+    </>
+  ),
+  shirt: <path d="M8 3l-5 3 3 4 2-1v12h8V9l2 1 3-4-5-3a3 3 0 0 1-8 0z" />,
+  briefcase: (
+    <>
+      <rect x={3} y={7} width={18} height={13} rx={2} />
+      <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" />
+    </>
+  ),
+  "more-horizontal": (
+    <>
+      <circle cx={5} cy={12} r={1.5} />
+      <circle cx={12} cy={12} r={1.5} />
+      <circle cx={19} cy={12} r={1.5} />
+    </>
+  ),
 };
 
 export function Icon({

@@ -9,6 +9,8 @@
     "./package.json": "./package.json",
     "./ads-carousel": "./src/ads-carousel/index.ts",
     "./auth": "./src/auth/index.ts",
+    "./business-registration": "./src/business-registration/index.ts",
+    "./business-registration/routes": "./src/business-registration/routes.ts",
     "./auth/routes": "./src/auth/routes.ts",
     "./auth/supabase-auth-client": "./src/auth/supabase-auth-client.ts",
     "./auth/types": "./src/auth/types.ts",
