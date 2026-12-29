@@ -9,6 +9,14 @@ export {
   updateBusinessDetails,
 } from "@aqui-suena/ui/business-registration/draft";
 export {
+  BUSINESS_MEDIA_MAX_BYTES,
+  BUSINESS_MEDIA_MAX_EDGE,
+  type BusinessMediaKind,
+  type BusinessMediaPicker,
+  type BusinessMediaSelection,
+  businessRegistrationMediaLayout,
+} from "@aqui-suena/ui/business-registration/media";
+export {
   businessDetailsPath,
   businessRegistrationBackPath,
   businessRegistrationResumePath,

@@ -247,6 +247,7 @@ export type Dictionary = {
   readonly businessNameLabel: string;
   readonly businessLogoUpload: string;
   readonly businessCoverUpload: string;
+  readonly businessMediaUploadError: string;
   readonly businessOwnershipDeclaration: string;
   readonly businessLegalSeePrefix: string;
   readonly businessLegalConjunction: string;
@@ -686,6 +687,7 @@ export const es: Dictionary = {
   businessNameLabel: "Nombre del negocio",
   businessLogoUpload: "Subir foto o logo",
   businessCoverUpload: "Subir portada",
+  businessMediaUploadError: "No se pudo cargar la imagen. Intenta con otra.",
   businessOwnershipDeclaration:
     "Declaro ser titular de estas imágenes o tener permiso para usarlas, y que no infringen derechos de terceros.",
   businessLegalSeePrefix: "Consulta los ",
@@ -961,6 +963,7 @@ export const en: Dictionary = {
   businessNameLabel: "Business name",
   businessLogoUpload: "Upload photo or logo",
   businessCoverUpload: "Upload cover",
+  businessMediaUploadError: "Could not load the image. Try another one.",
   businessOwnershipDeclaration:
     "I declare that I own these images or have permission to use them, and that they do not infringe third-party rights.",
   businessLegalSeePrefix: "See the ",

@@ -109,6 +109,12 @@ const shapes: Record<IconName, ReactNode> = {
       <Path d="M21 16l-5-5-6 6" />
     </>
   ),
+  camera: (
+    <>
+      <Path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+      <Circle cx={12} cy={13.5} r={3.2} />
+    </>
+  ),
   send: (
     <>
       <Path d="M22 2L11 13" />

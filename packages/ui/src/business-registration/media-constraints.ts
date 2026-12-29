@@ -1,0 +1,3 @@
+export const BUSINESS_MEDIA_MAX_EDGE = 1920;
+
+export const BUSINESS_MEDIA_MAX_BYTES = 2 * 1024 * 1024;

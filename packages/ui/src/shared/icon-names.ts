@@ -25,6 +25,7 @@ export type IconName =
   | "share"
   | "check"
   | "image"
+  | "camera"
   | "send"
   | "flag"
   | "phone"

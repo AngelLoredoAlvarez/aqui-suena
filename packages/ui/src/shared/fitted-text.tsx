@@ -15,6 +15,8 @@ export function FittedText({
   availableWidth,
   textAlign = "left",
   textDecorationLine,
+  numberOfLines = 1,
+  lineHeight,
 }: {
   text: string;
   children?: ReactNode;
@@ -27,12 +29,14 @@ export function FittedText({
   availableWidth?: number;
   textAlign?: "left" | "center" | "right";
   textDecorationLine?: "underline" | "none";
+  numberOfLines?: number;
+  lineHeight?: number;
 }) {
   const [width, setWidth] = useState<number>();
   const ref = useRef<TamaguiTextElement>(null);
   const measured = availableWidth ?? width;
   const available = measured === undefined ? undefined : measured / deviceFontScale;
-  const fontSize = fitNameFontSize(text, available, maxFontSize, minFontSize);
+  const fontSize = fitNameFontSize(text, available, maxFontSize, minFontSize, numberOfLines);
 
   useEffect(() => {
     if (!isWeb) return;
@@ -60,12 +64,13 @@ export function FittedText({
     <Text
       ref={ref}
       testID={testID}
-      numberOfLines={1}
+      numberOfLines={numberOfLines}
       ellipsizeMode="tail"
       style={{ textAlign }}
       color={color}
       fontWeight={fontWeight}
       fontSize={fontSize}
+      lineHeight={lineHeight}
       textDecorationLine={textDecorationLine}
       flex={fill ? 1 : undefined}
       grow={fill ? undefined : 0}

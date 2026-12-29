@@ -4,7 +4,7 @@ import type { BusinessRegistrationStepTab } from "@aqui-suena/ui/business-regist
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
 import type { ReactNode } from "react";
-import { Button, Text, XStack, YStack } from "tamagui";
+import { Button, XStack, YStack } from "tamagui";
 
 export function businessCardWidth(variant: LayoutVariant): number | undefined {
   if (variant === "tablet") {
@@ -63,9 +63,14 @@ export function BusinessScreenLayout({
             fontWeight="700"
             fill={false}
           />
-          <Text color="muted" fontSize={13}>
-            {dictionary.businessStepLabel(step, stepLabel)}
-          </Text>
+          <FittedText
+            text={dictionary.businessStepLabel(step, stepLabel)}
+            maxFontSize={13}
+            minFontSize={9}
+            color="muted"
+            textAlign="right"
+            fill={false}
+          />
         </XStack>
         {tabs !== undefined && tabs.length > 0 ? (
           <XStack width="100%" gap={6} role="tablist">

@@ -16,6 +16,10 @@ const api = vi.hoisted(() => ({
   saveBusinessDraft: vi.fn(),
 }));
 
+const media = vi.hoisted(() => ({
+  pickBusinessMedia: vi.fn(async () => null),
+}));
+
 vi.mock("expo-router", () => ({
   useRouter: () => router,
   useLocalSearchParams: () => params.current,
@@ -31,6 +35,8 @@ vi.mock("@aqui-suena/ui/auth", () => ({
 }));
 
 vi.mock("@aqui-suena/api/client/business-draft", () => api);
+
+vi.mock("@aqui-suena/mobile/lib/business-media", () => media);
 
 vi.mock("@aqui-suena/ui/business-registration", () => {
   const routes = {
@@ -259,6 +265,8 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       initialValue,
       onDraftChange,
       onSubmit,
+      onPickLogo,
+      onPickCover,
       tabs,
       onSelectStep,
     }: {
@@ -266,6 +274,8 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       initialValue?: { name?: string };
       onDraftChange?: (value: Record<string, unknown>) => void;
       onSubmit?: (value: Record<string, unknown>) => void;
+      onPickLogo?: () => Promise<unknown>;
+      onPickCover?: () => Promise<unknown>;
       tabs?: readonly { id: string; target: string; enabled: boolean }[];
       onSelectStep?: (tab: { id: string; target: string; enabled: boolean }) => void;
     }) => {
@@ -295,6 +305,16 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
           "button",
           { type: "button", onClick: () => onSubmit?.(value) },
           "submit-details",
+        ),
+        React.createElement(
+          "button",
+          { type: "button", onClick: () => void onPickLogo?.() },
+          "pick-logo",
+        ),
+        React.createElement(
+          "button",
+          { type: "button", onClick: () => void onPickCover?.() },
+          "pick-cover",
         ),
         React.createElement(
           "button",
@@ -351,6 +371,7 @@ beforeEach(() => {
   resetBusinessRegistrationDraftCacheForTests();
   api.fetchBusinessDraft.mockReset().mockResolvedValue(null);
   api.saveBusinessDraft.mockReset().mockResolvedValue({});
+  media.pickBusinessMedia.mockClear();
   router.push.mockClear();
   router.replace.mockClear();
   params.current = {};
@@ -580,6 +601,11 @@ describe("business registration mobile routes", () => {
         }),
       { timeout: 2000 },
     );
+
+    fireEvent.click(screen.getByText("pick-logo"));
+    fireEvent.click(screen.getByText("pick-cover"));
+
+    expect(media.pickBusinessMedia).toHaveBeenCalledTimes(2);
   });
 
   it("returns to the incomplete form when details are opened without a complete classification", async () => {
