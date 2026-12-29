@@ -22,12 +22,53 @@ const EMPTY_DETAILS: BusinessDetailsDraft = {
   ownsMedia: false,
 };
 
+function MediaUploadButton({
+  testID,
+  label,
+  height,
+  onPress,
+}: {
+  readonly testID: string;
+  readonly label: string;
+  readonly height: number;
+  readonly onPress: (() => void) | undefined;
+}) {
+  return (
+    <Button
+      testID={testID}
+      type="button"
+      aria-label={label}
+      onPress={onPress}
+      width="100%"
+      height={height}
+      minH={height}
+      bg="transparent"
+      borderWidth={2}
+      borderStyle="dashed"
+      borderColor="borderColor"
+      rounded={18}
+      items="center"
+      justify="center"
+    >
+      <FittedText
+        text={label}
+        maxFontSize={14}
+        minFontSize={11}
+        color="muted"
+        fontWeight="600"
+        textAlign="center"
+      />
+    </Button>
+  );
+}
+
 export function BusinessDetailsScreen({
   variant,
   initialValue,
   onSubmit,
   onDraftChange,
   onPickLogo,
+  onPickCover,
   onTerms,
   onPrivacy,
   tabs,
@@ -38,6 +79,7 @@ export function BusinessDetailsScreen({
   onSubmit?: (value: BusinessDetailsDraft) => void;
   onDraftChange?: (value: BusinessDetailsDraft) => void;
   onPickLogo?: () => void;
+  onPickCover?: () => void;
   onTerms?: () => void;
   onPrivacy?: () => void;
   tabs?: readonly BusinessRegistrationStepTab[];
@@ -191,31 +233,18 @@ export function BusinessDetailsScreen({
       onSelectStep={onSelectStep}
     >
       <YStack width="100%" gap={10}>
-        <Button
-          testID="business-logo-upload"
-          type="button"
-          aria-label={dictionary.businessLogoUpload}
-          onPress={onPickLogo}
-          width="100%"
+        <MediaUploadButton
+          testID="business-cover-upload"
+          label={dictionary.businessCoverUpload}
           height={variant === "mobile" ? 100 : 56}
-          minH={variant === "mobile" ? 100 : 56}
-          bg="transparent"
-          borderWidth={2}
-          borderStyle="dashed"
-          borderColor="borderColor"
-          rounded={18}
-          items="center"
-          justify="center"
-        >
-          <FittedText
-            text={dictionary.businessLogoUpload}
-            maxFontSize={14}
-            minFontSize={11}
-            color="muted"
-            fontWeight="600"
-            textAlign="center"
-          />
-        </Button>
+          onPress={onPickCover}
+        />
+        <MediaUploadButton
+          testID="business-logo-upload"
+          label={dictionary.businessLogoUpload}
+          height={variant === "mobile" ? 100 : 56}
+          onPress={onPickLogo}
+        />
 
         {variant === "mobile" ? (
           <>

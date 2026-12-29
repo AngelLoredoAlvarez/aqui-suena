@@ -1,7 +1,9 @@
 import {
+  businessCover,
   businessInitials,
   businessLogo,
   hourLines,
+  productPhoto,
   productPhotos,
   servicePhoto,
   servicePhotos,
@@ -62,7 +64,7 @@ describe("hourLines", () => {
 describe("businessLogo", () => {
   const photo = (
     id: string,
-    kind: "work" | "product" | "logo",
+    kind: "work" | "product" | "logo" | "cover",
     url: string | null = `https://img.example.com/${id}.png`,
   ) => ({
     id,
@@ -86,6 +88,62 @@ describe("businessLogo", () => {
 
   it("returns null without a logo instead of falling back to other photos", () => {
     expect(businessLogo([photo("work", "work"), photo("product", "product")])).toBeNull();
+  });
+});
+
+describe("businessCover", () => {
+  const photo = (
+    id: string,
+    kind: "work" | "product" | "logo" | "cover",
+    url: string | null = `https://img.example.com/${id}.png`,
+  ) => ({
+    id,
+    businessId: "biz-1",
+    kind,
+    workEntryId: null,
+    productId: null,
+    url,
+  });
+
+  it("picks only a cover photo with a valid URL", () => {
+    const photos = [
+      photo("logo", "logo"),
+      photo("missing-cover", "cover", " "),
+      photo("cover", "cover"),
+      photo("product", "product"),
+    ];
+
+    expect(businessCover(photos)?.id).toBe("cover");
+  });
+
+  it("returns null without a cover instead of falling back to other photos", () => {
+    expect(businessCover([photo("logo", "logo"), photo("product", "product")])).toBeNull();
+  });
+});
+
+describe("productPhoto", () => {
+  const photo = (
+    id: string,
+    kind: "work" | "product" | "logo" | "cover",
+    productId: string | null = null,
+    url: string | null = `https://img.example.com/${id}.png`,
+  ) => ({
+    id,
+    businessId: "biz-1",
+    kind,
+    workEntryId: null,
+    productId,
+    url,
+  });
+
+  it("falls back to the logo before other photos", () => {
+    const photos = [photo("cover", "cover"), photo("logo", "logo"), photo("product", "product")];
+
+    expect(productPhoto(photos, "other-product")?.id).toBe("logo");
+  });
+
+  it("never falls back to the business cover", () => {
+    expect(productPhoto([photo("cover", "cover")], "other-product")).toBeNull();
   });
 });
 

@@ -606,10 +606,16 @@ describe("BusinessSubcategoryScreen", () => {
 });
 
 describe("BusinessDetailsScreen", () => {
-  it("renders all business data fields and the logo picker", () => {
+  it("renders all business data fields and the logo and cover pickers", () => {
     const onPickLogo = vi.fn();
+    const onPickCover = vi.fn();
     renderWithProviders(
-      <BusinessDetailsScreen variant="mobile" onPickLogo={onPickLogo} onSubmit={vi.fn()} />,
+      <BusinessDetailsScreen
+        variant="mobile"
+        onPickLogo={onPickLogo}
+        onPickCover={onPickCover}
+        onSubmit={vi.fn()}
+      />,
     );
 
     expect(screen.getByText(en.businessNameLabel)).not.toBeNull();
@@ -619,9 +625,13 @@ describe("BusinessDetailsScreen", () => {
     expect(screen.getByText(en.schedule)).not.toBeNull();
     expect(screen.getByText(en.delivery)).not.toBeNull();
     expect(screen.getByText(en.businessOwnershipDeclaration)).not.toBeNull();
+    expect(screen.getByText(en.businessCoverUpload)).not.toBeNull();
 
     fireEvent.click(screen.getByTestId("business-logo-upload"));
     expect(onPickLogo).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByTestId("business-cover-upload"));
+    expect(onPickCover).toHaveBeenCalledOnce();
   });
 
   it("validates required fields, phone format and ownership", () => {

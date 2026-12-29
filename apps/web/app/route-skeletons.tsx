@@ -28,8 +28,11 @@ export function BusinessDetailRouteSkeleton() {
             <div className="skeleton-bd-handle">
               <Skeleton width={40} height={5} rounded={9} />
             </div>
+            <div className="skeleton-bd-cover">
+              <Skeleton height="100%" rounded={0} />
+            </div>
             <div className="skeleton-bd-header">
-              <div className="skeleton-bd-avatar">
+              <div className="skeleton-bd-logo">
                 <Skeleton height="100%" rounded={0} />
               </div>
               <div className="skeleton-bd-title">

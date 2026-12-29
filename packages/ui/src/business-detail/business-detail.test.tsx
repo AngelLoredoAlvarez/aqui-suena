@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import type { BusinessDetailData } from "@aqui-suena/api/client";
+import { businessCoverHeight } from "@aqui-suena/ui/business-detail/components/business-cover";
 import {
   BusinessDetailScreen,
   businessDetailContentTopPadding,
@@ -105,7 +106,7 @@ describe("BusinessDetailView", () => {
     cleanup();
   });
 
-  it("renders the business logo as a contained avatar instead of a hero banner", () => {
+  it("renders the business logo as a contained mark instead of a hero banner", () => {
     renderWithProviders(
       <BusinessDetailView
         variant="web"
@@ -134,6 +135,114 @@ describe("BusinessDetailView", () => {
 
     expect(logo.querySelector('[data-testid="optimized-image"]')).toBeTruthy();
     expect(screen.queryByTestId("business-detail-hero")).toBeNull();
+  });
+
+  it("renders the cover banner above the logo on the wide detail", () => {
+    renderWithProviders(
+      <BusinessDetailView
+        variant="web"
+        business={DATA.business}
+        hours={DATA.hours}
+        products={DATA.products.items}
+        photos={[
+          ...DATA.photos.items,
+          {
+            id: "logo-1",
+            businessId: "biz-1",
+            kind: "logo",
+            workEntryId: null,
+            productId: null,
+            url: "https://img.example.com/logo.png",
+          },
+          {
+            id: "cover-1",
+            businessId: "biz-1",
+            kind: "cover",
+            workEntryId: null,
+            productId: null,
+            url: "https://img.example.com/cover.png",
+          },
+        ]}
+        workEntries={DATA.workEntries.items}
+        onOpenProduct={() => {}}
+        onOpenService={() => {}}
+      />,
+      { locale: "es" },
+    );
+
+    const cover = screen.getByTestId("business-detail-cover");
+
+    expect(cover.querySelector('[data-testid="optimized-image"]')).toBeTruthy();
+    expect(cover.querySelector('[alt="Desayunos Casa Rosa"]')).toBeTruthy();
+    expect(
+      screen.getByTestId("business-detail-logo").querySelector("img")?.getAttribute("src"),
+    ).toBe("https://img.example.com/logo.png");
+    expect(screen.queryByTestId("business-detail-hero")).toBeNull();
+  });
+
+  it("renders both the cover banner and the logo on the mobile detail", () => {
+    renderWithProviders(
+      <BusinessDetailView
+        variant="mobile"
+        business={DATA.business}
+        hours={DATA.hours}
+        products={DATA.products.items}
+        photos={[
+          ...DATA.photos.items,
+          {
+            id: "logo-1",
+            businessId: "biz-1",
+            kind: "logo",
+            workEntryId: null,
+            productId: null,
+            url: "https://img.example.com/logo.png",
+          },
+          {
+            id: "cover-1",
+            businessId: "biz-1",
+            kind: "cover",
+            workEntryId: null,
+            productId: null,
+            url: "https://img.example.com/cover.png",
+          },
+        ]}
+        workEntries={DATA.workEntries.items}
+        onOpenProduct={() => {}}
+        onOpenService={() => {}}
+      />,
+      { locale: "es" },
+    );
+
+    expect(
+      screen.getByTestId("business-detail-cover").querySelector('[data-testid="optimized-image"]'),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestId("business-detail-logo").querySelector('[data-testid="optimized-image"]'),
+    ).toBeTruthy();
+  });
+
+  it("omits the cover banner when the business has no cover", () => {
+    renderWithProviders(
+      <BusinessDetailView
+        variant="web"
+        business={DATA.business}
+        hours={DATA.hours}
+        products={DATA.products.items}
+        photos={DATA.photos.items}
+        workEntries={DATA.workEntries.items}
+        onOpenProduct={() => {}}
+        onOpenService={() => {}}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.queryByTestId("business-detail-cover")).toBeNull();
+  });
+
+  it("uses the designed cover heights for mobile and wide variants", () => {
+    expect(businessCoverHeight({ variant: "mobile", spacious: false })).toBe(100);
+    expect(businessCoverHeight({ variant: "web", spacious: false })).toBe(140);
+    expect(businessCoverHeight({ variant: "web", spacious: true })).toBe(220);
   });
 
   it("shows initials when the business has no logo instead of using other photos", () => {
@@ -444,6 +553,22 @@ describe("BusinessDetailScreen", () => {
     );
 
     expect(screen.getByTestId("business-detail-loading")).toBeTruthy();
+    expect(screen.getByTestId("business-detail-cover-skeleton")).toBeTruthy();
+  });
+
+  it("shows the cover skeleton on the mobile loading state", () => {
+    renderWithProviders(
+      <BusinessDetailScreen
+        businessId="biz-1"
+        variant="mobile"
+        onOpenProduct={() => {}}
+        onOpenService={() => {}}
+        load={() => new Promise(() => {})}
+      />,
+      { locale: "es" },
+    );
+
+    expect(screen.getByTestId("business-detail-cover-skeleton")).toBeTruthy();
   });
 
   it("shows the error state when the load fails", async () => {
