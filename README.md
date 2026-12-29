@@ -238,11 +238,11 @@ shared header menu opens the phone menu screen (`/menu`) or the tablet/desktop
 dialog; its report action routes to `/report`, and the mobile brand-mark button
 and the tablet/web brand lockup return to the landing from any non-landing route. The menu content follows the
 session status: unauthenticated and loading sessions show "Tengo un negocio" and
-"Iniciar sesión", while authenticated sessions replace them with the legal links
-and "Cerrar sesión" / "Sign out", which calls `signOut()` and returns to `/`;
-"Mis negocios" and "Eliminar cuenta" are intentionally deferred until their
-owner and account-deletion routes exist. The hamburger trigger stays unchanged
-and language/theme remain in the header. Authentication forms ship as shared UI on
+"Iniciar sesión", while authenticated sessions show the accent "Mis negocios"
+action, the legal links and a row pairing "Cerrar sesión" / "Sign out" with
+"Eliminar cuenta" / "Delete account"; sign-out calls `signOut()` and returns to
+`/`, while the owner and account-deletion destinations remain pending. The
+hamburger trigger stays unchanged and language/theme remain in the header. Authentication forms ship as shared UI on
 web and mobile: `/login`, `/register`, `/verify-email`, `/forgot-password`,
 `/recovery-sent`, `/reset-password` and `/password-updated` render the shared
 header and the persistent player dock; the OAuth callback route `/auth/callback`
@@ -316,6 +316,7 @@ The carousel keeps its approved 5 s auto-advance. Lighthouse LCP on the landing 
 
 ### History
 
+- **Session menu options (2026-12-29)**: authenticated menus render the designed accent `Mis negocios` / `My businesses` action and a paired `Eliminar cuenta` / `Delete account` action beside `Cerrar sesión` / `Sign out`. `MenuContent` is composed from focused primary-action, link-row, legal-links and account-action components, and the new `menuDeleteAccount` copy ships in es/en. Owner dashboard and account-deletion routes remain pending, so the new `onMyBusinesses`/`onDeleteAccount` callbacks are not wired to destinations yet; language/theme stay in the header. Covered by shared UI and i18n tests; `SPEC-landing.md` and `SPEC-auth-forms.md` updated.
 - **Business registration capture screens (2026-12-29)**: shared screens in `packages/ui/src/business-registration` implement the design section 5 category selector (ten giros with icons and free-text "Otro"), the trade and professional-service subtype selectors (including free-text "Otro oficio" / "Otra asesoría") and the business data form (logo placeholder, business name, phone, WhatsApp, address, schedule, home-delivery toggle, image-ownership declaration and legal links) with pure validation and es/en copy. Web and mobile routes ship at `/owner/register`, `/owner/register/subcategory` and `/owner/register/details` inside the shared auth shell and player dock. Plan selection, persistence, media upload and publish/payment steps are not wired yet. See `docs/specs/SPEC-owner-portal.md`.
 - **Authentication forms (2026-12-11)**: shared login, signup, email-verification and password-recovery screens ship in `packages/ui/src/auth` with fitted field and action labels, responsive phone/tablet/web composition and pure validation. Web and mobile expose `/login`, `/register`, `/verify-email`, `/forgot-password`, `/recovery-sent`, `/reset-password` and `/password-updated`, each with the shared header and the persistent player dock. That initial slice kept credential submission and social sign-in as seams; later entries wire email/password, recovery and social login. See `docs/specs/SPEC-auth-forms.md`.
 - **Web login wiring (2026-12-16)**: the shared `AuthSessionProvider`/`useAuthSession` port restores the Supabase session on web, listens for auth/token refresh changes and exposes sign-in loading/error state to `/login`, which calls Supabase email/password sign-in through a browser adapter. The active access token is attached as `Authorization: Bearer` to client-safe API queries and mutations.

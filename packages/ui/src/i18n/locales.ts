@@ -72,6 +72,7 @@ export type Dictionary = {
   readonly menuLoginTitle: string;
   readonly menuLoginDescription: string;
   readonly menuSignOut: string;
+  readonly menuDeleteAccount: string;
   readonly closeMenu: string;
   readonly labsTagline: string;
   readonly labsDescription: string;
@@ -479,6 +480,7 @@ export const es: Dictionary = {
   menuLoginTitle: "Iniciar sesión",
   menuLoginDescription: "Ya tengo una cuenta",
   menuSignOut: "Cerrar sesión",
+  menuDeleteAccount: "Eliminar cuenta",
   closeMenu: "Cerrar menú",
   labsTagline: "Software a medida",
   labsDescription: "Creamos apps, sistemas y sitios web a la medida de tu negocio.",
@@ -747,6 +749,7 @@ export const en: Dictionary = {
   menuLoginTitle: "Sign in",
   menuLoginDescription: "I already have an account",
   menuSignOut: "Sign out",
+  menuDeleteAccount: "Delete account",
   closeMenu: "Close menu",
   labsTagline: "Custom software",
   labsDescription: "We build apps, systems and websites tailored to your business.",

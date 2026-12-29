@@ -62,6 +62,8 @@ describe("i18n contract", () => {
   it("ships the menu session translations in both locales", () => {
     expect(es.menuSignOut).toBe("Cerrar sesión");
     expect(en.menuSignOut).toBe("Sign out");
+    expect(es.menuDeleteAccount).toBe("Eliminar cuenta");
+    expect(en.menuDeleteAccount).toBe("Delete account");
   });
 
   it("ships spot translations", () => {

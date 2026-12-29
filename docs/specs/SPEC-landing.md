@@ -37,11 +37,11 @@
 > and placeholder legal destinations; the legal links are centered in the shared
 > menu content. Its content follows the session status:
 > unauthenticated and loading sessions render the guest auth routes (`/register`,
-> `/login`), while authenticated sessions hide them and render the legal links
-> followed by a `Cerrar sesión` / `Sign out` action that signs out, closes the
-> overlay and returns to `/`. `Mis negocios` and `Eliminar cuenta` from the
-> signed-in reference designs are intentionally out of this slice because their
-> owner and account-deletion routes do not exist yet. The hamburger trigger stays
+> `/login`), while authenticated sessions hide them and render the accent
+> `Mis negocios` / `My businesses` action, the legal links and a `Cerrar
+> sesión` / `Sign out` plus `Eliminar cuenta` / `Delete account` row; sign-out
+> closes the overlay and returns to `/`, while the owner and account-deletion
+> destinations remain pending their routes. The hamburger trigger stays
 > unchanged and language/theme controls stay in the header; menu labels scale with the viewport and
 > the phone header keeps 8 px above and 12 px below. On native tablets the
 > `/assistant` route uses the shared wide composition from
@@ -305,10 +305,12 @@ screens ship.
   the menu content follows `useAuthSession().status` through the shared
   `useMenuAuthActions`/`MenuContent` contract: unauthenticated and loading
   sessions show the guest actions, while authenticated sessions hide `Tengo un
-  negocio` and `Iniciar sesión` and show the legal links followed by `Cerrar
-  sesión` / `Sign out`, wired to `signOut()` before closing and navigating to
-  `/`; `Mis negocios` and `Eliminar cuenta` are not rendered yet because their
-  routes and screens are deferred to a later slice;
+  negocio` and `Iniciar sesión` and show the accent `Mis negocios` / `My
+  businesses` action, the legal links, and a row pairing `Cerrar sesión` /
+  `Sign out` (wired to `signOut()` before closing and navigating to `/`) with
+  `Eliminar cuenta` / `Delete account`; the signed-in options accept optional
+  `onMyBusinesses` / `onDeleteAccount` shell callbacks whose owner and
+  account-deletion destinations remain pending;
   menu labels and the account-button hints use the shared fitted text and the
   whole menu text and 17Labs mark scale down with the viewport below the
   390 px reference width; the legal links are centered in the shared menu
@@ -337,10 +339,11 @@ screens ship.
   the same shell footprint (CSS-responsive 390/1440 width), a neutral header
   placeholder and a full-height landing skeleton, so refreshing never flashes
   the mobile header or leaves the dock skeleton under it.
-- Inert: the signed-in `Mis negocios` and `Eliminar cuenta` menu actions are
-  intentionally not rendered yet because their routes and screens do not exist,
-  and the menu's "Aviso de privacidad" and "Términos y condiciones"
-  destinations render in the menu but have no route yet. "Tengo un negocio" and
+- Inert: the signed-in `Mis negocios` and `Eliminar cuenta` menu actions
+  render with optional `onMyBusinesses`/`onDeleteAccount` callbacks, but their
+  owner and account-deletion destination routes do not exist yet; the menu's
+  "Aviso de privacidad" and "Términos y condiciones" destinations render in the
+  menu but have no route yet. "Tengo un negocio" and
   "Iniciar sesión" navigate to `/register` and `/login`, `Cerrar sesión` /
   `Sign out` signs out and returns to `/`, and report content navigates to
   `/report`. The legal footer (privacy, terms and report) was removed from the
@@ -364,8 +367,9 @@ screens ship.
   visibility and theme toggle, web compact search/report header visibility,
   app-level playback activation and continuity across a consumer remount, the
   category-label resolver and the shared status line, the shared menu content
-  in guest and authenticated states (including the sign-out action and absence
-  of `Mis negocios`/`Eliminar cuenta` placeholders and language/theme rows),
+  in guest and authenticated states (including the signed-in `Mis negocios`
+  action, paired sign-out and delete-account actions, guest absence of those
+  actions and absence of language/theme rows),
   the shared menu auth actions and session-state hook (including sign-out close
   and home navigation ordering), centered menu legal links, the web and mobile
   menu shell adapters (dialog and phone menu), the menu dialog and screen, the
