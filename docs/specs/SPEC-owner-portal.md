@@ -1,6 +1,6 @@
 # Spec: owner-portal — Aquí Suena for Business (by 17Labs)
 
-> **Status: partial (2026-12-15).** The directory and billing procedures the portal consumes are implemented in `packages/api` — including plan entitlement enforcement, account deletion, CFDI issuing with email delivery, invoice history with signed downloads and cancellation with motives `01` (substitution), `02` and `03` — and lazy account provisioning means a first authenticated request already has its `accounts` row. The shared authentication presentation routes ship on web and mobile with a provider seam. No `/owner` route, form or billing view exists in `apps/web` yet; the current routes are the landing shell, search, assistant, business/product detail, report content, guest menu and authentication forms.
+> **Status: partial (2026-12-29).** The directory and billing procedures the portal consumes are implemented in `packages/api` — including plan entitlement enforcement, account deletion, CFDI issuing with email delivery, invoice history with signed downloads and cancellation with motives `01` (substitution), `02` and `03` — and lazy account provisioning means a first authenticated request already has its `accounts` row. The shared authentication presentation routes ship on web and mobile with a provider seam. The initial business registration capture screens ship in shared UI and at `/owner/register`, `/owner/register/subcategory` and `/owner/register/details` on web and mobile; persistence, plan selection, media upload, publishing and the `/owner` dashboard/billing views remain pending.
 
 ## Objective
 
@@ -33,12 +33,24 @@ DB migrations: pnpm --filter @aqui-suena/db db:generate, then pnpm --filter @aqu
 ## Project Structure
 
 ```
-apps/web/app/owner/page.tsx              → dashboard
-apps/web/app/owner/listings/page.tsx     → CRUD listings
-apps/web/app/owner/media/page.tsx        → photo uploads
-packages/api/src/routers/owner.ts        → owner.createListing / updateListing / uploadPhoto
-packages/ui/src/listing-form.tsx         → shared form (valibot-driven)
+apps/web/app/owner/register/page.tsx                  → business category step
+apps/web/app/owner/register/subcategory/page.tsx      → trade / professional subtype step
+apps/web/app/owner/register/details/page.tsx          → business data step
+apps/web/app/owner/page.tsx                           → dashboard (planned)
+apps/web/app/owner/listings/page.tsx                  → CRUD listings (planned)
+apps/web/app/owner/media/page.tsx                     → photo uploads (planned)
+packages/ui/src/business-registration/                → shared capture screens, validation and routes
+packages/api/src/routers/owner.ts                     → owner.createListing / updateListing / uploadPhoto (planned)
+packages/ui/src/listing-form.tsx                      → shared form (planned, valibot-driven)
 ```
+
+## Business registration capture (initial slice, 2026-12-29)
+
+- Shared screens in `packages/ui/src/business-registration`: `BusinessCategoryScreen` (the ten taxonomy giros with their icons and the free-text "Otro" field), `BusinessSubcategoryScreen` (trades and professional-service subtypes with "Otro oficio" / "Otra asesoría" free text) and `BusinessDetailsScreen` (logo placeholder, business name, phone, WhatsApp, address, schedule, home-delivery toggle, image-ownership declaration and legal links).
+- Responsive routes on web (`apps/web/app/owner/register/`) and mobile (`apps/mobile/app/owner/register/`): `/owner/register`, `/owner/register/subcategory?category=trades|professional` and `/owner/register/details?...`, rendered inside the shared auth shell and player dock.
+- Pure validation and query helpers in `packages/ui/src/business-registration/rules` and `routes.ts`; all copy ships in the es/en dictionaries, including category and subcategory hints.
+- Design source: `docs/designs/screens/{movil,tablet,web}/s05-registro-del-negocio-y-eleccion-de-plan.md` (screens 5.3–5.6 and their tablet/web equivalents; the business-profile selector 5.2 and plan steps 5.7–5.11 remain pending).
+- Not wired yet: submitting the form to the API, persistence of the draft/logo/hours, plan selection, product/service/photo steps, publishing, payment and the `/owner` dashboard/billing views. `businesses.create` currently has no WhatsApp or free-text hours field, so the API contract needs a follow-up before submission.
 
 ## Media and document viewer (planned)
 

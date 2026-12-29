@@ -31,6 +31,13 @@ export type IconName =
   | "message-circle"
   | "map-pin"
   | "alert-triangle"
-  | "navigation";
+  | "navigation"
+  | "utensils"
+  | "wrench"
+  | "hammer"
+  | "monitor"
+  | "shirt"
+  | "briefcase"
+  | "more-horizontal";
 
 export type IconTone = "text" | "muted" | "accent" | "onAccent" | "ok" | "error";

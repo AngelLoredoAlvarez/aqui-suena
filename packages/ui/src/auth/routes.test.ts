@@ -22,9 +22,9 @@ describe("auth flow destinations", () => {
     );
   });
 
-  it("sends already-authenticated sign-ups to the landing page", () => {
+  it("sends already-authenticated sign-ups to the business registration flow", () => {
     expect(authPostRegisterPath({ status: "authenticated", session }, "hola@example.com")).toBe(
-      "/",
+      "/owner/register",
     );
   });
 
@@ -34,8 +34,8 @@ describe("auth flow destinations", () => {
     ).toBeNull();
   });
 
-  it("sends verified OTP sessions to the landing page and keeps failures in place", () => {
-    expect(authPostVerifyPath({ status: "verified", session })).toBe("/");
+  it("sends verified OTP sessions to the business registration flow and keeps failures in place", () => {
+    expect(authPostVerifyPath({ status: "verified", session })).toBe("/owner/register");
     expect(authPostVerifyPath({ status: "error", error: "invalid-code" })).toBeNull();
   });
 
