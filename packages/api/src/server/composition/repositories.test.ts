@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 const EXPECTED_KEYS = [
   "account",
   "business",
+  "businessDraft",
   "flyer",
   "hour",
   "media",

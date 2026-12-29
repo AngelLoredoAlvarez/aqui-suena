@@ -1,6 +1,7 @@
 import type { AccountRepository } from "@aqui-suena/api/domain/accounts/account-repository";
 import type { SubscriptionRepository } from "@aqui-suena/api/domain/billing/subscriptions/model/subscription";
 import type { BusinessRepository } from "@aqui-suena/api/domain/directory/model/business";
+import type { BusinessDraftRepository } from "@aqui-suena/api/domain/directory/model/business-draft";
 import type { FlyerRepository } from "@aqui-suena/api/domain/directory/model/flyer";
 import type { HourRepository } from "@aqui-suena/api/domain/directory/model/hour";
 import type { PhotoRepository } from "@aqui-suena/api/domain/directory/model/photo";
@@ -10,6 +11,7 @@ import type { WorkEntryRepository } from "@aqui-suena/api/domain/directory/model
 import type { MediaRepository } from "@aqui-suena/api/domain/media/media";
 import { D1AccountRepository } from "@aqui-suena/api/infrastructure/accounts/d1-account-repository";
 import { D1SubscriptionRepository } from "@aqui-suena/api/infrastructure/billing/subscriptions/d1-subscription-repository";
+import { D1BusinessDraftRepository } from "@aqui-suena/api/infrastructure/directory/d1-business-draft-repository";
 import { D1BusinessRepository } from "@aqui-suena/api/infrastructure/directory/d1-business-repository";
 import { D1FlyerRepository } from "@aqui-suena/api/infrastructure/directory/d1-flyer-repository";
 import { D1HourRepository } from "@aqui-suena/api/infrastructure/directory/d1-hour-repository";
@@ -20,6 +22,7 @@ import { D1WorkEntryRepository } from "@aqui-suena/api/infrastructure/directory/
 import { D1MediaRepository } from "@aqui-suena/api/infrastructure/media/d1-media-repository";
 import { InMemoryAccountRepository } from "@aqui-suena/api/infrastructure/memory/accounts/in-memory-account-repository";
 import { InMemorySubscriptionRepository } from "@aqui-suena/api/infrastructure/memory/billing/in-memory-subscription-repository";
+import { InMemoryBusinessDraftRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-draft-repository";
 import { InMemoryBusinessRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-repository";
 import { InMemoryFlyerRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-flyer-repository";
 import { InMemoryHourRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-hour-repository";
@@ -38,6 +41,7 @@ import {
 
 export interface DirectoryRepositories {
   business: BusinessRepository;
+  businessDraft: BusinessDraftRepository;
   service: ServiceRepository;
   product: ProductRepository;
   photo: PhotoRepository;
@@ -58,6 +62,7 @@ export function createInMemoryRepositories(): DirectoryRepositories {
 
   return {
     business,
+    businessDraft: new InMemoryBusinessDraftRepository(),
     service: new InMemoryServiceRepository([]),
     product: new InMemoryProductRepository([]),
     photo: new InMemoryPhotoRepository([]),
@@ -80,6 +85,7 @@ export function createD1Repositories(db: D1Database): DirectoryRepositories {
 
   return {
     business: new SyncedBusinessRepository(new D1BusinessRepository(db), vocabulary, catalog),
+    businessDraft: new D1BusinessDraftRepository(db),
     service: new SyncedServiceRepository(new D1ServiceRepository(db), vocabulary, catalog),
     product: new SyncedProductRepository(new D1ProductRepository(db), vocabulary, catalog),
     photo: new D1PhotoRepository(db),

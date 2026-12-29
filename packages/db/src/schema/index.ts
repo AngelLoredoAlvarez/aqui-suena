@@ -8,6 +8,7 @@ export {
   subscriptions,
 } from "@aqui-suena/db/schema/billing";
 export {
+  businessDrafts,
   businesses,
   hours,
   products,

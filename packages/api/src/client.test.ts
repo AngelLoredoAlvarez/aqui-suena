@@ -368,6 +368,87 @@ describe("fetchMyBusinesses", () => {
   });
 });
 
+describe("business draft client", () => {
+  const originalFetch = globalThis.fetch;
+
+  const DRAFT = {
+    classification: {
+      category: "trades",
+      subcategory: "electrician",
+      categoryOther: null,
+      subcategoryOther: null,
+    },
+    details: {
+      name: "Casa Rosa",
+      phone: "487 107 8749",
+      whatsapp: "",
+      address: "Calle Hidalgo 214",
+      hours: "",
+      delivery: false,
+      ownsMedia: true,
+    },
+    updatedAt: "2026-12-29T12:00:00.000Z",
+  };
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("returns null when the account has no draft", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(makeTrpcResponse(null)) as typeof fetch;
+
+    const { fetchBusinessDraft } = await import("@aqui-suena/api/client/business-draft");
+
+    expect(await fetchBusinessDraft("https://api.example.com")).toBeNull();
+  });
+
+  it("fetches and validates the session draft", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(makeTrpcResponse(DRAFT)) as typeof fetch;
+
+    const { fetchBusinessDraft } = await import("@aqui-suena/api/client/business-draft");
+
+    expect(await fetchBusinessDraft("https://api.example.com")).toEqual(DRAFT);
+
+    const [url] = vi.mocked(globalThis.fetch).mock.calls[0] ?? [];
+    const parsed = new URL(String(url));
+
+    expect(parsed.pathname).toBe("/trpc/businessDrafts.get");
+  });
+
+  it("saves the draft through a mutation", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(makeTrpcResponse(DRAFT)) as typeof fetch;
+
+    const { saveBusinessDraft } = await import("@aqui-suena/api/client/business-draft");
+
+    const saved = await saveBusinessDraft(
+      { classification: DRAFT.classification as never, details: DRAFT.details },
+      "https://api.example.com",
+    );
+
+    expect(saved).toEqual(DRAFT);
+
+    const [url, init] = vi.mocked(globalThis.fetch).mock.calls[0] ?? [];
+    const parsed = new URL(String(url));
+
+    expect(parsed.pathname).toBe("/trpc/businessDrafts.save");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      classification: DRAFT.classification,
+      details: DRAFT.details,
+    });
+  });
+
+  it("rejects an invalid draft response", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(makeTrpcResponse({ classification: {} })) as typeof fetch;
+
+    const { fetchBusinessDraft } = await import("@aqui-suena/api/client/business-draft");
+
+    await expect(fetchBusinessDraft("https://api.example.com")).rejects.toThrow();
+  });
+});
+
 describe("fetchSupportStatus", () => {
   const originalFetch = globalThis.fetch;
 

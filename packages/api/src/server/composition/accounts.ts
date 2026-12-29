@@ -34,6 +34,7 @@ export function createDeleteAccount(
     media: wiring.repositories.media,
     storage: wiring.storage,
     businesses: wiring.repositories.business,
+    businessDrafts: wiring.repositories.businessDraft,
     supportConversations: wiring.supportConversations,
     paymentCustomers: wiring.paymentCustomers,
     onPaymentCustomerError: (error, customerId) => {

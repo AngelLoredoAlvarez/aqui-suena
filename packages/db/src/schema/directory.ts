@@ -30,6 +30,27 @@ export const businesses = sqliteTable(
   (table) => [index("businesses_account_idx").on(table.accountId)],
 );
 
+export const businessDrafts = sqliteTable("business_drafts", {
+  accountId: text("account_id")
+    .primaryKey()
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  category: text("category"),
+  subcategory: text("subcategory"),
+  categoryOther: text("category_other"),
+  subcategoryOther: text("subcategory_other"),
+  name: text("name"),
+  phone: text("phone"),
+  whatsapp: text("whatsapp"),
+  address: text("address"),
+  hours: text("hours"),
+  delivery: integer("delivery", { mode: "boolean" }).notNull().default(false),
+  ownsMedia: integer("owns_media", { mode: "boolean" }).notNull().default(false),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
 export const services = sqliteTable("services", {
   id: text("id").primaryKey(),
   businessId: text("business_id")
