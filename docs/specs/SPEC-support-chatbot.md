@@ -412,9 +412,9 @@ date and short time). User turns are stamped when sent, assistant turns when
 the reply arrives, the initial greeting when the chat mounts, and restored
 history uses the server-provided `createdAt` timestamp. While stored history is
 restoring the shared conversation renders message skeletons, and a pending reply
-renders a skeleton bubble with the localized thinking label as its accessible
-name; the assistant route uses full chat panel/screen and sidebar skeletons
-before the web shell resolves.
+renders the localized thinking message (`Pensando…`/`Thinking…`) with the
+sparkles icon and the same label as its accessible name; the assistant route
+uses full chat panel/screen and sidebar skeletons before the web shell resolves.
 
 The shared chat surface renders up to four suggestions below the latest
 assistant message bubble, aligned to its left edge, as wrapping pill chips that

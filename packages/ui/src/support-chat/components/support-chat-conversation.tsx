@@ -4,7 +4,6 @@ import { Icon, type IconName } from "@aqui-suena/ui/shared";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { useNativeScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-native-scrollbar";
-import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
 import { ChipsScroller } from "@aqui-suena/ui/support-chat/components/chips-scroller";
 import { scrollChatToEnd } from "@aqui-suena/ui/support-chat/components/support-chat-scroll";
 import { SupportChatMessagesSkeleton } from "@aqui-suena/ui/support-chat/components/support-chat-skeleton";
@@ -599,20 +598,21 @@ export function SupportChatConversation({
               })
             )}
             {pending ? (
-              <YStack
+              <XStack
                 testID="support-chat-pending"
                 aria-label={dictionary.assistantThinking}
                 self="flex-start"
-                gap={6}
+                gap={8}
+                items="center"
                 p={10}
                 bg="surface2"
                 rounded={16}
-                width="70%"
-                maxW={320}
               >
-                <Skeleton height={12} rounded={6} />
-                <Skeleton width="65%" height={12} rounded={6} />
-              </YStack>
+                <Icon name="sparkles" size={16} tone="accent" />
+                <Text color="muted" fontSize={13}>
+                  {dictionary.assistantThinking}
+                </Text>
+              </XStack>
             ) : null}
             {error ? (
               <Text testID="support-chat-error" role="alert" color="error" fontSize={13}>

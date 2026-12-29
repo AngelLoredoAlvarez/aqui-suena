@@ -122,21 +122,28 @@ describe("SupportChatConversation", () => {
     expect(screen.queryByText("Historial")).toBeNull();
   });
 
-  it("shows skeleton bars in the pending reply bubble", () => {
-    renderWithProviders(
-      <SupportChatConversation
-        variant="screen"
-        onOpenLink={vi.fn()}
-        chat={controller([], { pending: true })}
-      />,
-      { locale: "es" },
-    );
+  it.each([
+    ["es", "Pensando…"],
+    ["en", "Thinking…"],
+  ] as const)(
+    "shows the localized thinking message in the pending reply bubble (%s)",
+    (locale, label) => {
+      renderWithProviders(
+        <SupportChatConversation
+          variant="screen"
+          onOpenLink={vi.fn()}
+          chat={controller([], { pending: true })}
+        />,
+        { locale },
+      );
 
-    const pending = screen.getByTestId("support-chat-pending");
+      const pending = screen.getByTestId("support-chat-pending");
 
-    expect(pending.querySelectorAll('[data-testid="skeleton"]').length).toBeGreaterThan(0);
-    expect(screen.queryByText("Pensando…")).toBeNull();
-  });
+      expect(pending.getAttribute("aria-label")).toBe(label);
+      expect(pending.textContent).toContain(label);
+      expect(pending.querySelectorAll('[data-testid="skeleton"]').length).toBe(0);
+    },
+  );
 
   it.each(["es", "en"] as const)(
     "renders a localized date and time label below each message in %s",
