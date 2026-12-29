@@ -103,7 +103,7 @@ describe("MenuDialog", () => {
 });
 
 describe("MenuContent", () => {
-  it("renders the guest actions without the language or theme rows", () => {
+  it("renders the guest actions without the signed-in actions or the language/theme rows", () => {
     renderWithProviders(<MenuContent onReport={() => {}} />, { locale: "es" });
 
     expect(screen.getByText("Tengo un negocio")).toBeTruthy();
@@ -113,12 +113,16 @@ describe("MenuContent", () => {
     expect(screen.getByText("Aviso de privacidad")).toBeTruthy();
     expect(screen.getByText("Términos y condiciones")).toBeTruthy();
     expect(screen.getByText("Reportar contenido")).toBeTruthy();
+    expect(screen.queryByTestId("menu-my-businesses")).toBeNull();
+    expect(screen.queryByTestId("menu-delete-account")).toBeNull();
+    expect(screen.queryByTestId("menu-account-actions")).toBeNull();
     expect(screen.queryByText("Cerrar sesión")).toBeNull();
+    expect(screen.queryByText("Eliminar cuenta")).toBeNull();
     expect(screen.queryByText("Idioma")).toBeNull();
     expect(screen.queryByText("Tema")).toBeNull();
   });
 
-  it("renders the signed-in actions without guest actions or placeholders", () => {
+  it("renders the signed-in options without guest actions", () => {
     const onSignOut = vi.fn();
 
     renderWithProviders(<MenuContent authenticated onSignOut={onSignOut} onReport={() => {}} />, {
@@ -127,18 +131,63 @@ describe("MenuContent", () => {
 
     expect(screen.queryByText("Tengo un negocio")).toBeNull();
     expect(screen.queryByText("Iniciar sesión")).toBeNull();
-    expect(screen.queryByText("Mis negocios")).toBeNull();
-    expect(screen.queryByText("Eliminar cuenta")).toBeNull();
+    expect(screen.getByTestId("menu-my-businesses")).toBeTruthy();
+    expect(screen.getByText("Mis negocios")).toBeTruthy();
     expect(screen.getByText("Aviso de privacidad")).toBeTruthy();
     expect(screen.getByText("Términos y condiciones")).toBeTruthy();
     expect(screen.getByText("Reportar contenido")).toBeTruthy();
+    expect(screen.getByTestId("menu-sign-out")).toBeTruthy();
     expect(screen.getByText("Cerrar sesión")).toBeTruthy();
+    expect(screen.getByTestId("menu-delete-account")).toBeTruthy();
+    expect(screen.getByText("Eliminar cuenta")).toBeTruthy();
     expect(screen.queryByText("Idioma")).toBeNull();
     expect(screen.queryByText("Tema")).toBeNull();
+  });
 
+  it("groups the sign-out and delete-account actions in one row", () => {
+    renderWithProviders(<MenuContent authenticated onReport={() => {}} />, { locale: "es" });
+
+    const row = screen.getByTestId("menu-account-actions");
+
+    expect(getComputedStyle(row).flexDirection).toBe("row");
+    expect(row.contains(screen.getByTestId("menu-sign-out"))).toBe(true);
+    expect(row.contains(screen.getByTestId("menu-delete-account"))).toBe(true);
+  });
+
+  it("calls the provided handlers from every signed-in action", () => {
+    const onMyBusinesses = vi.fn();
+    const onDeleteAccount = vi.fn();
+    const onSignOut = vi.fn();
+    const onPrivacy = vi.fn();
+    const onTerms = vi.fn();
+    const onReport = vi.fn();
+
+    renderWithProviders(
+      <MenuContent
+        authenticated
+        onMyBusinesses={onMyBusinesses}
+        onDeleteAccount={onDeleteAccount}
+        onSignOut={onSignOut}
+        onPrivacy={onPrivacy}
+        onTerms={onTerms}
+        onReport={onReport}
+      />,
+      { locale: "es" },
+    );
+
+    fireEvent.click(screen.getByTestId("menu-my-businesses"));
+    fireEvent.click(screen.getByTestId("menu-delete-account"));
     fireEvent.click(screen.getByTestId("menu-sign-out"));
+    fireEvent.click(screen.getByTestId("menu-privacy"));
+    fireEvent.click(screen.getByTestId("menu-terms"));
+    fireEvent.click(screen.getByTestId("menu-report"));
 
+    expect(onMyBusinesses).toHaveBeenCalledTimes(1);
+    expect(onDeleteAccount).toHaveBeenCalledTimes(1);
     expect(onSignOut).toHaveBeenCalledTimes(1);
+    expect(onPrivacy).toHaveBeenCalledTimes(1);
+    expect(onTerms).toHaveBeenCalledTimes(1);
+    expect(onReport).toHaveBeenCalledTimes(1);
   });
 
   it("centers the legal links", () => {

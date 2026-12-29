@@ -20,7 +20,11 @@
     "./station-sheet": "./src/station-sheet/index.ts",
     "./menu": "./src/menu/index.ts",
     "./menu/components/labs-info-card": "./src/menu/components/labs-info-card.tsx",
+    "./menu/components/menu-account-actions": "./src/menu/components/menu-account-actions.tsx",
     "./menu/components/menu-content": "./src/menu/components/menu-content.tsx",
+    "./menu/components/menu-legal-links": "./src/menu/components/menu-legal-links.tsx",
+    "./menu/components/menu-link-row": "./src/menu/components/menu-link-row.tsx",
+    "./menu/components/menu-primary-action": "./src/menu/components/menu-primary-action.tsx",
     "./menu/components/menu-dialog": {
       "react-native": "./src/menu/components/menu-dialog.native.tsx",
       "default": "./src/menu/components/menu-dialog.tsx"
