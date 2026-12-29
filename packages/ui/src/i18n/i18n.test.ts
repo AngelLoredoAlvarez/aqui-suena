@@ -66,6 +66,21 @@ describe("i18n contract", () => {
     expect(en.menuDeleteAccount).toBe("Delete account");
   });
 
+  it("ships the owner onboarding empty-state copy in both locales", () => {
+    expect(es.ownerEmptyTitle).toBe("Aún no has registrado tu negocio");
+    expect(en.ownerEmptyTitle).toBe("You haven't registered your business yet");
+    expect(es.ownerEmptyDescription).toBe(
+      "Regístralo para aparecer en Aquí Suena. Solo te toma unos minutos.",
+    );
+    expect(en.ownerEmptyDescription).toBe(
+      "Register it to appear on Aquí Suena. It only takes a few minutes.",
+    );
+    expect(es.ownerRegisterBusiness).toBe("Registrar mi negocio");
+    expect(en.ownerRegisterBusiness).toBe("Register my business");
+    expect(es.ownerLoadError).toBe("No pudimos cargar tus negocios.");
+    expect(en.ownerLoadError).toBe("We couldn't load your businesses.");
+  });
+
   it("ships spot translations", () => {
     expect(es.playing).toBe("Reproduciendo");
     expect(en.playing).toBe("Playing");

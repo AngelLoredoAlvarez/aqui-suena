@@ -70,6 +70,7 @@ export function MobileAppHeader() {
           onClose={() => setMenuOpen(false)}
           onCreateAccount={menuAuth.onCreateAccount}
           onLogin={menuAuth.onLogin}
+          onMyBusinesses={menuAuth.onMyBusinesses}
           onSignOut={menuAuth.onSignOut}
           onReport={() => {
             setMenuOpen(false);

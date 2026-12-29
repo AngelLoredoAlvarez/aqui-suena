@@ -37,6 +37,9 @@
       "react-native": "./src/menu/use-menu-scale.native.ts",
       "default": "./src/menu/use-menu-scale.ts"
     },
+    "./owner": "./src/owner/index.ts",
+    "./owner/owner-home-screen": "./src/owner/owner-home-screen.tsx",
+    "./owner/routes": "./src/owner/routes.ts",
     "./state": "./src/state/index.ts",
     "./state/theme": "./src/state/theme.ts",
     "./shared": "./src/shared/index.ts",

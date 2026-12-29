@@ -36,6 +36,7 @@ export const accountPreferences = sqliteTable("account_preferences", {
   renewalRemindersEnabled: integer("renewal_reminders_enabled", { mode: "boolean" })
     .notNull()
     .default(true),
+  onboardingReminderSentAt: integer("onboarding_reminder_sent_at", { mode: "timestamp" }),
   updatedAt: integer("updated_at", { mode: "timestamp" })
     .notNull()
     .$defaultFn(() => new Date()),

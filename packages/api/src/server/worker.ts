@@ -13,6 +13,7 @@ import {
   runMediaInsightRetries,
 } from "@aqui-suena/api/server/jobs/media-insight-retries";
 import { MEDIA_SWEEP_CRON, runMediaMaintenance } from "@aqui-suena/api/server/jobs/media-sweep";
+import { runOnboardingReminders } from "@aqui-suena/api/server/jobs/onboarding-reminders";
 import { runPaymentSweeps } from "@aqui-suena/api/server/jobs/payment-sweeps";
 import { runRenewalReminders } from "@aqui-suena/api/server/jobs/renewal-reminders";
 import { runSupportConversationCleanup } from "@aqui-suena/api/server/jobs/support-conversation-cleanup";
@@ -60,6 +61,14 @@ async function handleScheduled(controller: ScheduledController, env: WorkerEnv):
   } catch (error) {
     console.error(
       `worker: renewal reminder sweep failed: ${error instanceof Error ? error.message : "unknown error"}`,
+    );
+  }
+
+  try {
+    await runOnboardingReminders(env);
+  } catch (error) {
+    console.error(
+      `worker: onboarding reminder sweep failed: ${error instanceof Error ? error.message : "unknown error"}`,
     );
   }
 

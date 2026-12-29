@@ -31,6 +31,16 @@ describe("menu auth actions", () => {
     expect(push).toHaveBeenCalledWith("/login");
   });
 
+  it("closes the menu and opens the owner portal from the my-businesses action", () => {
+    const push = vi.fn();
+    const close = vi.fn();
+
+    createMenuAuthActions({ push, close }).onMyBusinesses();
+
+    expect(close).toHaveBeenCalledOnce();
+    expect(push).toHaveBeenCalledWith("/owner");
+  });
+
   it("closes the menu, signs out and opens the home route after sign-out resolves", async () => {
     const push = vi.fn();
     const close = vi.fn();

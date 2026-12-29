@@ -38,10 +38,10 @@
 > menu content. Its content follows the session status:
 > unauthenticated and loading sessions render the guest auth routes (`/register`,
 > `/login`), while authenticated sessions hide them and render the accent
-> `Mis negocios` / `My businesses` action, the legal links and a `Cerrar
-> sesión` / `Sign out` plus `Eliminar cuenta` / `Delete account` row; sign-out
-> closes the overlay and returns to `/`, while the owner and account-deletion
-> destinations remain pending their routes. The hamburger trigger stays
+> `Mis negocios` / `My businesses` action that opens `/owner`, the legal links
+> and a `Cerrar sesión` / `Sign out` plus `Eliminar cuenta` / `Delete account`
+> row; sign-out closes the overlay and returns to `/`, while the
+> account-deletion destination remains pending its route. The hamburger trigger stays
 > unchanged and language/theme controls stay in the header; menu labels scale with the viewport and
 > the phone header keeps 8 px above and 12 px below. On native tablets the
 > `/assistant` route uses the shared wide composition from
@@ -308,9 +308,9 @@ screens ship.
   negocio` and `Iniciar sesión` and show the accent `Mis negocios` / `My
   businesses` action, the legal links, and a row pairing `Cerrar sesión` /
   `Sign out` (wired to `signOut()` before closing and navigating to `/`) with
-  `Eliminar cuenta` / `Delete account`; the signed-in options accept optional
-  `onMyBusinesses` / `onDeleteAccount` shell callbacks whose owner and
-  account-deletion destinations remain pending;
+  `Eliminar cuenta` / `Delete account`; `onMyBusinesses` navigates to `/owner`
+  on every web and mobile entry point, while `onDeleteAccount` keeps its
+  destination pending until the account-deletion screen exists;
   menu labels and the account-button hints use the shared fitted text and the
   whole menu text and 17Labs mark scale down with the viewport below the
   390 px reference width; the legal links are centered in the shared menu
@@ -339,11 +339,10 @@ screens ship.
   the same shell footprint (CSS-responsive 390/1440 width), a neutral header
   placeholder and a full-height landing skeleton, so refreshing never flashes
   the mobile header or leaves the dock skeleton under it.
-- Inert: the signed-in `Mis negocios` and `Eliminar cuenta` menu actions
-  render with optional `onMyBusinesses`/`onDeleteAccount` callbacks, but their
-  owner and account-deletion destination routes do not exist yet; the menu's
-  "Aviso de privacidad" and "Términos y condiciones" destinations render in the
-  menu but have no route yet. "Tengo un negocio" and
+- Inert: the signed-in `Eliminar cuenta` menu action renders without a
+  destination route yet; `Mis negocios` opens `/owner`. The menu's "Aviso de
+  privacidad" and "Términos y condiciones" destinations render in the menu but
+  have no route yet. "Tengo un negocio" and
   "Iniciar sesión" navigate to `/register` and `/login`, `Cerrar sesión` /
   `Sign out` signs out and returns to `/`, and report content navigates to
   `/report`. The legal footer (privacy, terms and report) was removed from the

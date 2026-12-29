@@ -1,3 +1,5 @@
+import type { AccountNotifier } from "@aqui-suena/api/domain/accounts/account-notifier";
+import { TemplateAccountNotifier } from "@aqui-suena/api/domain/accounts/template-account-notifier";
 import type { CfdiNotifier } from "@aqui-suena/api/domain/billing/invoices/ports/cfdi-notifier";
 import { TemplateCfdiNotifier } from "@aqui-suena/api/domain/billing/invoices/ports/template-cfdi-notifier";
 import type { PaymentNotifier } from "@aqui-suena/api/domain/billing/payments/ports/payment-notifier";
@@ -9,7 +11,7 @@ import { createEmailTemplateRenderer } from "@aqui-suena/api/infrastructure/emai
 import { ResendEmailSender } from "@aqui-suena/api/infrastructure/email/resend-email-sender";
 
 const EMAIL_BILLING_PATH = "/cuenta/suscripcion";
-const EMAIL_OWNER_PORTAL_PATH = "/panel";
+const EMAIL_OWNER_PORTAL_PATH = "/owner";
 
 /**
  * Every link in a transactional email is built from this base. It must be an
@@ -54,6 +56,14 @@ export function createEmailSender(settings: EmailSettings): ResendEmailSender {
     apiKey: settings.apiKey ?? "",
     from: settings.from ?? DEFAULT_EMAIL_FROM,
   });
+}
+
+export function createAccountNotifier(settings: EmailSettings): AccountNotifier | undefined {
+  if (!settings.apiKey) {
+    return undefined;
+  }
+
+  return new TemplateAccountNotifier(createEmailSender(settings), createEmailRenderer(settings));
 }
 
 export function createSubscriptionNotifier(

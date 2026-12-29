@@ -1,7 +1,11 @@
+import type { AccountNotifier } from "@aqui-suena/api/domain/accounts/account-notifier";
+import { TemplateAccountNotifier } from "@aqui-suena/api/domain/accounts/template-account-notifier";
 import { TemplateCfdiNotifier } from "@aqui-suena/api/domain/billing/invoices/ports/template-cfdi-notifier";
 import { TemplateSubscriptionNotifier } from "@aqui-suena/api/domain/billing/subscriptions/ports/template-subscription-notifier";
 import {
+  createAccountNotifier,
   createCfdiNotifier,
+  createEmailRenderer,
   createSubscriptionNotifier,
   emailBillingUrl,
 } from "@aqui-suena/api/server/composition/email";
@@ -24,6 +28,28 @@ describe("createSubscriptionNotifier", () => {
 
   it("builds a subscription notifier over Resend when a key is configured", () => {
     expect(createSubscriptionNotifier(settings)).toBeInstanceOf(TemplateSubscriptionNotifier);
+  });
+});
+
+describe("createAccountNotifier", () => {
+  it("returns undefined when no Resend API key is configured", () => {
+    expect(createAccountNotifier({ ...settings, apiKey: undefined })).toBeUndefined();
+  });
+
+  it("builds an account notifier over Resend when a key is configured", () => {
+    const notifier: AccountNotifier | undefined = createAccountNotifier(settings);
+
+    expect(notifier).toBeInstanceOf(TemplateAccountNotifier);
+  });
+
+  it("points owner portal email links to /owner", () => {
+    const rendered = createEmailRenderer(settings).render("welcome", "es-MX", {
+      businessName: "Casa Rosa",
+      recommendedPlan: "Comercios & Catálogo",
+    });
+
+    expect(rendered.html).toContain("https://aqui-suena-staging.17labs.workers.dev/owner");
+    expect(rendered.html).not.toContain("/panel");
   });
 });
 

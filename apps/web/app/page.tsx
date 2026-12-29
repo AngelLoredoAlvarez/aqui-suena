@@ -74,6 +74,7 @@ export default function HomePage() {
           onClose={menu.close}
           onCreateAccount={menuAuth.onCreateAccount}
           onLogin={menuAuth.onLogin}
+          onMyBusinesses={menuAuth.onMyBusinesses}
           onSignOut={menuAuth.onSignOut}
           onReport={() => {
             menu.close();

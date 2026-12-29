@@ -33,7 +33,7 @@ const renderer = createEmailTemplateRenderer({
   appUrl: "https://aquisuena.mx",
   supportEmail: "soporte@aquisuena.mx",
   billingPath: "/cuenta/suscripcion",
-  ownerPortalPath: "/panel",
+  ownerPortalPath: "/owner",
 });
 
 describe("createEmailTemplateRenderer", () => {
@@ -91,6 +91,20 @@ describe("createEmailTemplateRenderer", () => {
     expect(en.html).toContain("123456");
     expect(en.html).toContain("10 minutes");
     expect(en.html).toContain("works only once");
+  });
+
+  it("renders the localized onboarding reminder with the owner portal CTA", () => {
+    const es = renderer.render("onboarding-reminder", "es-MX", baseVars);
+    const en = renderer.render("onboarding-reminder", "en", baseVars);
+
+    expect(es.subject).toBe("Tu negocio aún no está en Aquí Suena");
+    expect(es.html).toContain("https://aquisuena.mx/owner");
+    expect(es.html).toContain("Registrar mi negocio");
+    expect(es.html).toContain("plan Comunidad es gratis");
+    expect(en.subject).toBe("Your business isn't on Aquí Suena yet");
+    expect(en.html).toContain("https://aquisuena.mx/owner");
+    expect(en.html).toContain("Register my business");
+    expect(en.html).toContain("Comunidad plan is free");
   });
 
   it("renders summary rows for receipt templates", () => {

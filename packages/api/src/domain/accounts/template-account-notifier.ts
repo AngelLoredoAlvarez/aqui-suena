@@ -38,4 +38,8 @@ export class TemplateAccountNotifier implements AccountNotifier {
       recommendedPlan: data.recommendedPlanName,
     });
   }
+
+  async onboardingReminder(recipient: AccountNotificationRecipient): Promise<void> {
+    await sendRenderedEmail(this.emailSender, this.renderer, "onboarding-reminder", recipient, {});
+  }
 }

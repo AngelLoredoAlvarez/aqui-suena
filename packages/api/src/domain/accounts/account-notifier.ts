@@ -27,4 +27,6 @@ export interface AccountNotifier {
   ): Promise<void>;
 
   welcome(recipient: AccountNotificationRecipient, data: AccountWelcomeNotification): Promise<void>;
+
+  onboardingReminder(recipient: AccountNotificationRecipient): Promise<void>;
 }

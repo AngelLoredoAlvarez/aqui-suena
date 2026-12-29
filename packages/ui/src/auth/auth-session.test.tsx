@@ -785,6 +785,30 @@ describe("AuthSessionProvider", () => {
     expect(rejectingResult.current.updatingPassword).toBe(false);
   });
 
+  it("stays loading while the auth client is initializing, then resolves unauthenticated", async () => {
+    let initializing = true;
+
+    function Wrapper({ children }: { children: ReactNode }) {
+      return (
+        <AuthSessionProvider client={null} initializing={initializing}>
+          {children}
+        </AuthSessionProvider>
+      );
+    }
+
+    const { result, rerender } = renderHook(() => useAuthSession(), {
+      wrapper: Wrapper,
+    });
+
+    expect(result.current.status).toBe("loading");
+
+    initializing = false;
+    rerender();
+
+    await waitFor(() => expect(result.current.status).toBe("unauthenticated"));
+    expect(setApiAccessToken).toHaveBeenCalledWith(null);
+  });
+
   it("handles a missing auth client without crashing", async () => {
     const { result } = renderHook(() => useAuthSession(), {
       wrapper: wrapperFor(null),

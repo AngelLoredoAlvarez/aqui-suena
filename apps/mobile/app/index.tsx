@@ -78,6 +78,7 @@ export default function Index() {
           onClose={menu.close}
           onCreateAccount={menuAuth.onCreateAccount}
           onLogin={menuAuth.onLogin}
+          onMyBusinesses={menuAuth.onMyBusinesses}
           onSignOut={menuAuth.onSignOut}
           onReport={() => {
             menu.close();

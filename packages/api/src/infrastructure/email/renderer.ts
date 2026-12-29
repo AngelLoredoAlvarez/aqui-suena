@@ -24,7 +24,8 @@ type TemplateKey =
   | "t11"
   | "t12"
   | "t13"
-  | "t14";
+  | "t14"
+  | "t15";
 
 interface TemplateCopy {
   readonly s: string;
@@ -89,6 +90,7 @@ const TEMPLATE_META: Record<EmailTemplateId, TemplateMeta> = {
     secondaryUrl: "billingUrl",
   },
   welcome: { key: "t9", ctaUrl: "ownerPortalUrl", secondaryUrl: "billingUrl" },
+  "onboarding-reminder": { key: "t15", ctaUrl: "ownerPortalUrl" },
   cancellation: { key: "t10", ctaUrl: "billingUrl", secondaryUrl: "billingUrl" },
   "cancellation-immediate": { key: "t11", ctaUrl: "billingUrl", secondaryUrl: "billingUrl" },
   "payment-pending": {
