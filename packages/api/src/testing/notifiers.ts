@@ -99,6 +99,10 @@ export type AccountNotificationCall =
       readonly event: "welcome";
       readonly recipient: AccountNotificationRecipient;
       readonly data: AccountWelcomeNotification;
+    }
+  | {
+      readonly event: "onboarding-reminder";
+      readonly recipient: AccountNotificationRecipient;
     };
 
 /**
@@ -119,6 +123,10 @@ export class FakeAccountNotifier implements AccountNotifier {
     data: AccountWelcomeNotification,
   ): Promise<void> {
     this.calls.push({ event: "welcome", recipient, data });
+  }
+
+  async onboardingReminder(recipient: AccountNotificationRecipient): Promise<void> {
+    this.calls.push({ event: "onboarding-reminder", recipient });
   }
 }
 

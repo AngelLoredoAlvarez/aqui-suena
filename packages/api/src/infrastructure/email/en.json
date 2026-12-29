@@ -173,5 +173,16 @@
       "If you didn't request this change, you can ignore this message."
     ],
     "cta": ""
+  },
+  "t15": {
+    "s": "Your business isn't on Aquí Suena yet",
+    "pre": "Register it in a few minutes.",
+    "h": "Your business isn't on Aquí Suena yet",
+    "p": [
+      "Your account is ready, but you haven't registered your business yet.",
+      "Register it to appear in the Aquí Suena directory and carousel. It only takes a few minutes, and the Comunidad plan is free.",
+      "You can complete it at your own pace. If you have questions, reply to this email and we'll help."
+    ],
+    "cta": "Register my business"
   }
 }

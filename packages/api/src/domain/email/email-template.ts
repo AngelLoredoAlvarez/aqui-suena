@@ -16,6 +16,7 @@ export const EMAIL_TEMPLATE_IDS = [
   "receipt",
   "invoice-cfdi",
   "welcome",
+  "onboarding-reminder",
   "cancellation",
   "cancellation-immediate",
   "payment-pending",

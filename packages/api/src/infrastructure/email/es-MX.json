@@ -173,5 +173,16 @@
       "Si no solicitaste este cambio, puedes ignorar este mensaje."
     ],
     "cta": ""
+  },
+  "t15": {
+    "s": "Tu negocio aún no está en Aquí Suena",
+    "pre": "Regístralo en unos minutos.",
+    "h": "Tu negocio aún no está en Aquí Suena",
+    "p": [
+      "Tu cuenta está lista, pero todavía no has registrado tu negocio.",
+      "Regístralo para aparecer en el directorio y en el carrusel de Aquí Suena. Solo te toma unos minutos y el plan Comunidad es gratis.",
+      "Puedes completarlo a tu ritmo. Si tienes dudas, responde a este correo y te ayudamos."
+    ],
+    "cta": "Registrar mi negocio"
   }
 }

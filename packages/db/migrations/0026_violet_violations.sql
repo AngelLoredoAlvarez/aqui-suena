@@ -1,0 +1,1 @@
+ALTER TABLE `account_preferences` ADD `onboarding_reminder_sent_at` integer;
