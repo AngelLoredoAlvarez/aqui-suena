@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  businessRegistrationBackPath,
+  parseBusinessClassificationParams,
+} from "@aqui-suena/ui/business-registration/routes";
 import { useMenuAuthActions } from "@aqui-suena/ui/menu/use-menu-auth-actions";
 import { useMenuController } from "@aqui-suena/ui/menu/use-menu-controller";
 import {
@@ -43,11 +47,27 @@ export function AppChrome({ children }: { children: ReactNode }) {
   const compactMenuHeader = !sharedHeaderVisible && pathname === "/menu";
   const headerTopPadding = atLeastWide ? undefined : 8;
 
-  const goBack = (): void => {
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
+  const registrationBack = businessRegistrationBackPath({ pathname });
 
-      return;
+  const goBack = (): void => {
+    if (typeof window !== "undefined") {
+      const classification = parseBusinessClassificationParams(
+        Object.fromEntries(new URLSearchParams(window.location.search)),
+      );
+
+      const backPath = businessRegistrationBackPath({ pathname, classification });
+
+      if (backPath !== null) {
+        router.push(backPath);
+
+        return;
+      }
+
+      if (window.history.length > 1) {
+        router.back();
+
+        return;
+      }
     }
 
     router.push("/");
@@ -71,6 +91,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
             onOpenMenu={menu.toggle}
             onBack={goBack}
             onOpenHome={() => router.push("/")}
+            showBack={registrationBack !== null}
             showSearch={variant === "mobile" || pathname !== "/assistant"}
             showThemeToggle={!hideThemeToggle}
           />

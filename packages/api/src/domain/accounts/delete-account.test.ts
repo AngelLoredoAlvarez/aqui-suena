@@ -108,6 +108,9 @@ function setup(
     supportConversations?: {
       deleteForAccount(accountId: string): Promise<number>;
     };
+    businessDrafts?: {
+      deleteByAccount(accountId: string): Promise<void>;
+    };
     onPaymentCustomerError?: (error: unknown, customerId: string) => void;
     onMediaPurgeError?: (error: unknown) => void;
   } = {},
@@ -125,6 +128,7 @@ function setup(
   const deleteAccount = new DeleteAccount({
     accounts,
     businesses,
+    businessDrafts: overrides.businessDrafts,
     media,
     storage,
     users,
@@ -154,6 +158,22 @@ describe("DeleteAccount", () => {
 
     expect(anonymized?.email).toBe("deleted-acc-1@deleted.invalid");
     expect(anonymized?.deletedAt).toBeInstanceOf(Date);
+  });
+
+  it("deletes the saved registration draft", async () => {
+    const calls: string[] = [];
+
+    const { deleteAccount } = setup({
+      businessDrafts: {
+        async deleteByAccount(accountId) {
+          calls.push(accountId);
+        },
+      },
+    });
+
+    await deleteAccount.execute("acc-1", "acc-1");
+
+    expect(calls).toEqual(["acc-1"]);
   });
 
   it("deletes the account conversations", async () => {

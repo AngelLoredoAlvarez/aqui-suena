@@ -5,6 +5,7 @@ import { BusinessDetailsScreen } from "@aqui-suena/ui/business-registration/busi
 import { BusinessSubcategoryScreen } from "@aqui-suena/ui/business-registration/business-subcategory-screen";
 import {
   businessDetailsPath,
+  businessRegistrationBackPath,
   businessSubcategoryPath,
   parseBusinessClassificationParams,
 } from "@aqui-suena/ui/business-registration/routes";
@@ -12,6 +13,10 @@ import {
   validateBusinessCategorySelection,
   validateBusinessDetails,
 } from "@aqui-suena/ui/business-registration/rules/business-registration-validation";
+import {
+  businessRegistrationClassificationComplete,
+  businessRegistrationStepTabs,
+} from "@aqui-suena/ui/business-registration/step-navigation";
 import { en } from "@aqui-suena/ui/i18n/locales";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
@@ -159,6 +164,30 @@ describe("business registration routes", () => {
     );
   });
 
+  it("resolves the previous registration form for the shared back control", () => {
+    expect(businessRegistrationBackPath({ pathname: "/owner/register" })).toBe("/owner");
+    expect(businessRegistrationBackPath({ pathname: "/owner/register/" })).toBe("/owner");
+    expect(businessRegistrationBackPath({ pathname: "/owner/register/subcategory" })).toBe(
+      "/owner/register",
+    );
+    expect(businessRegistrationBackPath({ pathname: "/owner/register/details" })).toBe(
+      "/owner/register",
+    );
+    expect(
+      businessRegistrationBackPath({
+        pathname: "/owner/register/details",
+        classification: { category: "trades", subcategory: "electrician" },
+      }),
+    ).toBe("/owner/register/subcategory?category=trades");
+    expect(
+      businessRegistrationBackPath({
+        pathname: "/owner/register/details",
+        classification: { category: "food", subcategory: null },
+      }),
+    ).toBe("/owner/register");
+    expect(businessRegistrationBackPath({ pathname: "/business" })).toBeNull();
+  });
+
   it("parses valid classification params and drops invalid values", () => {
     expect(
       parseBusinessClassificationParams({
@@ -196,6 +225,167 @@ describe("business registration routes", () => {
       categoryOther: null,
       subcategoryOther: null,
     });
+  });
+});
+
+describe("business registration step navigation", () => {
+  const emptyClassification = {
+    category: null,
+    subcategory: null,
+    categoryOther: null,
+    subcategoryOther: null,
+  } as const;
+
+  it("gates the details form until the classification is complete", () => {
+    expect(businessRegistrationClassificationComplete(emptyClassification)).toBe(false);
+    expect(
+      businessRegistrationClassificationComplete({
+        ...emptyClassification,
+        category: "other",
+        categoryOther: "  ",
+      }),
+    ).toBe(false);
+    expect(
+      businessRegistrationClassificationComplete({
+        ...emptyClassification,
+        category: "other",
+        categoryOther: "Librería",
+      }),
+    ).toBe(true);
+
+    const emptyTabs = businessRegistrationStepTabs({
+      classification: emptyClassification,
+      activeStep: "category",
+    });
+
+    expect(emptyTabs.map((tab) => [tab.id, tab.enabled])).toEqual([
+      ["category", true],
+      ["details", false],
+      ["plan", false],
+      ["publish", false],
+    ]);
+
+    const tradesTabs = businessRegistrationStepTabs({
+      classification: { ...emptyClassification, category: "trades" },
+      activeStep: "category",
+    });
+
+    expect(tradesTabs).toEqual([
+      {
+        id: "category",
+        target: "/owner/register",
+        enabled: true,
+        current: true,
+        completed: true,
+      },
+      {
+        id: "subcategory",
+        target: "/owner/register/subcategory?category=trades",
+        enabled: true,
+        current: false,
+        completed: false,
+        subcategoryCategory: "trades",
+      },
+      {
+        id: "details",
+        target: "/owner/register/details",
+        enabled: false,
+        current: false,
+        completed: false,
+      },
+      {
+        id: "plan",
+        target: "",
+        enabled: false,
+        current: false,
+        completed: false,
+      },
+      {
+        id: "publish",
+        target: "",
+        enabled: false,
+        current: false,
+        completed: false,
+      },
+    ]);
+
+    const completeTabs = businessRegistrationStepTabs({
+      classification: {
+        category: "trades",
+        subcategory: "electrician",
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        name: "Casa Rosa",
+        phone: "487 107 8749",
+        whatsapp: "",
+        address: "Calle Hidalgo 214",
+        hours: "",
+        delivery: false,
+        ownsMedia: true,
+      },
+      activeStep: "details",
+    });
+
+    expect(completeTabs.find((tab) => tab.id === "subcategory")?.completed).toBe(true);
+    expect(completeTabs.find((tab) => tab.id === "details")).toMatchObject({
+      enabled: true,
+      current: true,
+      completed: true,
+      target: "/owner/register/details?category=trades&subcategory=electrician",
+    });
+  });
+
+  it("renders clickable top tabs for enabled forms and blocks disabled ones", () => {
+    const classification = {
+      ...emptyClassification,
+      category: "food" as const,
+    };
+    const tabs = businessRegistrationStepTabs({
+      classification,
+      activeStep: "category",
+    });
+    const onSelectStep = vi.fn();
+
+    renderWithProviders(
+      <BusinessCategoryScreen
+        variant="mobile"
+        initialCategory="food"
+        tabs={tabs}
+        onSelectStep={onSelectStep}
+      />,
+    );
+
+    const detailsTab = screen.getByTestId("business-step-tab-details");
+
+    expect(screen.getByTestId("business-step-tab-category").getAttribute("aria-selected")).toBe(
+      "true",
+    );
+    expect(detailsTab.getAttribute("aria-disabled")).not.toBe("true");
+
+    fireEvent.click(detailsTab);
+
+    expect(onSelectStep).toHaveBeenCalledWith(tabs.find((tab) => tab.id === "details"));
+  });
+
+  it("does not navigate to the details tab before the category is complete", () => {
+    const tabs = businessRegistrationStepTabs({
+      classification: emptyClassification,
+      activeStep: "category",
+    });
+    const onSelectStep = vi.fn();
+
+    renderWithProviders(
+      <BusinessCategoryScreen variant="mobile" tabs={tabs} onSelectStep={onSelectStep} />,
+    );
+
+    const detailsTab = screen.getByTestId("business-step-tab-details");
+
+    expect(detailsTab.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(detailsTab);
+
+    expect(onSelectStep).not.toHaveBeenCalled();
   });
 });
 
@@ -260,6 +450,58 @@ describe("BusinessCategoryScreen", () => {
 
     expect(onSubmit).toHaveBeenCalledWith({ category: "other", categoryOther: "Librería" });
   });
+
+  it("emits draft changes when selecting a category or typing the other value", () => {
+    const onDraftChange = vi.fn();
+    renderWithProviders(<BusinessCategoryScreen variant="mobile" onDraftChange={onDraftChange} />);
+
+    fireEvent.click(screen.getByTestId("business-category-other"));
+
+    expect(onDraftChange).toHaveBeenLastCalledWith({ category: "other", categoryOther: "" });
+
+    fireEvent.change(screen.getByTestId("business-other-category"), {
+      target: { value: "Librería" },
+    });
+
+    expect(onDraftChange).toHaveBeenLastCalledWith({
+      category: "other",
+      categoryOther: "Librería",
+    });
+  });
+
+  it("emits the selected category before opening the subcategory step", () => {
+    const onDraftChange = vi.fn();
+
+    const onOpenSubcategory = vi.fn();
+
+    renderWithProviders(
+      <BusinessCategoryScreen
+        variant="mobile"
+        onDraftChange={onDraftChange}
+        onOpenSubcategory={onOpenSubcategory}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("business-category-trades"));
+
+    expect(onDraftChange).toHaveBeenCalledWith({ category: "trades", categoryOther: "" });
+    expect(onOpenSubcategory).toHaveBeenCalledWith("trades");
+  });
+
+  it("hydrates the saved category and other text", () => {
+    renderWithProviders(
+      <BusinessCategoryScreen
+        variant="mobile"
+        initialCategory="other"
+        initialCategoryOther="Librería"
+      />,
+    );
+
+    expect(screen.getByTestId("business-category-other").getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByTestId("business-other-category") as HTMLInputElement).value).toBe(
+      "Librería",
+    );
+  });
 });
 
 describe("BusinessSubcategoryScreen", () => {
@@ -314,6 +556,52 @@ describe("BusinessSubcategoryScreen", () => {
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toContain(en.businessSubcategoryRequired);
+  });
+
+  it("emits draft changes for the subtype and its free text", () => {
+    const onDraftChange = vi.fn();
+
+    renderWithProviders(
+      <BusinessSubcategoryScreen
+        variant="mobile"
+        category="professional"
+        onDraftChange={onDraftChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("business-subcategory-other-professional"));
+
+    expect(onDraftChange).toHaveBeenLastCalledWith({
+      subcategory: "other-professional",
+      subcategoryOther: "",
+    });
+
+    fireEvent.change(screen.getByTestId("business-other-subcategory"), {
+      target: { value: "Arquitectura" },
+    });
+
+    expect(onDraftChange).toHaveBeenLastCalledWith({
+      subcategory: "other-professional",
+      subcategoryOther: "Arquitectura",
+    });
+  });
+
+  it("hydrates the saved subtype and free text", () => {
+    renderWithProviders(
+      <BusinessSubcategoryScreen
+        variant="mobile"
+        category="trades"
+        initialSubcategory="other-trade"
+        initialOther="Herrería"
+      />,
+    );
+
+    expect(
+      screen.getByTestId("business-subcategory-other-trade").getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect((screen.getByTestId("business-other-subcategory") as HTMLInputElement).value).toBe(
+      "Herrería",
+    );
   });
 });
 
@@ -396,6 +684,57 @@ describe("BusinessDetailsScreen", () => {
       whatsapp: "487 107 8749",
       address: "Calle Hidalgo 214, Centro",
       hours: "Lun a vie 8:00 – 14:00",
+      delivery: true,
+      ownsMedia: true,
+    });
+  });
+
+  it("emits draft changes as fields and toggles change and hydrates initial values", () => {
+    const onDraftChange = vi.fn();
+
+    renderWithProviders(
+      <BusinessDetailsScreen
+        variant="mobile"
+        initialValue={{
+          name: "Casa Rosa",
+          phone: "",
+          whatsapp: "",
+          address: "Calle Hidalgo 214",
+          hours: "",
+          delivery: false,
+          ownsMedia: true,
+        }}
+        onDraftChange={onDraftChange}
+      />,
+    );
+
+    expect((screen.getByTestId("business-name") as HTMLInputElement).value).toBe("Casa Rosa");
+    expect((screen.getByTestId("business-address") as HTMLInputElement).value).toBe(
+      "Calle Hidalgo 214",
+    );
+
+    fireEvent.change(screen.getByTestId("business-phone"), {
+      target: { value: "487 107 8749" },
+    });
+
+    expect(onDraftChange).toHaveBeenLastCalledWith({
+      name: "Casa Rosa",
+      phone: "487 107 8749",
+      whatsapp: "",
+      address: "Calle Hidalgo 214",
+      hours: "",
+      delivery: false,
+      ownsMedia: true,
+    });
+
+    fireEvent.click(screen.getByTestId("business-delivery"));
+
+    expect(onDraftChange).toHaveBeenLastCalledWith({
+      name: "Casa Rosa",
+      phone: "487 107 8749",
+      whatsapp: "",
+      address: "Calle Hidalgo 214",
+      hours: "",
       delivery: true,
       ownsMedia: true,
     });

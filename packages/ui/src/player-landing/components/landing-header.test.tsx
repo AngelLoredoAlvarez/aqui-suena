@@ -123,6 +123,29 @@ describe("LandingHeader", () => {
     },
   );
 
+  it.each(["tablet", "web"] as const)(
+    "renders the back control on %s when showBack is enabled",
+    (variant) => {
+      const onBack = vi.fn();
+
+      renderWithProviders(<LandingHeader variant={variant} onBack={onBack} showBack={true} />, {
+        locale: "en",
+      });
+
+      fireEvent.click(screen.getByTestId("landing-back"));
+
+      expect(onBack).toHaveBeenCalledOnce();
+    },
+  );
+
+  it.each(["tablet", "web"] as const)("hides the back control on %s by default", (variant) => {
+    renderWithProviders(<LandingHeader variant={variant} onBack={() => {}} />, {
+      locale: "en",
+    });
+
+    expect(screen.queryByTestId("landing-back")).toBeNull();
+  });
+
   it("renders the web variant with the app title, theme toggle and menu button", () => {
     renderWithProviders(<LandingHeader variant="web" />, { locale: "en" });
 

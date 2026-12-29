@@ -5,6 +5,7 @@ import { BusinessDeliveryToggle } from "@aqui-suena/ui/business-registration/bus
 import { BusinessField } from "@aqui-suena/ui/business-registration/business-field";
 import { BusinessScreenLayout } from "@aqui-suena/ui/business-registration/business-registration-layout";
 import { validateBusinessDetails } from "@aqui-suena/ui/business-registration/rules/business-registration-validation";
+import type { BusinessRegistrationStepTab } from "@aqui-suena/ui/business-registration/step-navigation";
 import type { BusinessDetailsDraft } from "@aqui-suena/ui/business-registration/types";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
@@ -25,16 +26,22 @@ export function BusinessDetailsScreen({
   variant,
   initialValue,
   onSubmit,
+  onDraftChange,
   onPickLogo,
   onTerms,
   onPrivacy,
+  tabs,
+  onSelectStep,
 }: {
   variant: AuthVariant;
   initialValue?: Partial<BusinessDetailsDraft>;
   onSubmit?: (value: BusinessDetailsDraft) => void;
+  onDraftChange?: (value: BusinessDetailsDraft) => void;
   onPickLogo?: () => void;
   onTerms?: () => void;
   onPrivacy?: () => void;
+  tabs?: readonly BusinessRegistrationStepTab[];
+  onSelectStep?: (tab: BusinessRegistrationStepTab) => void;
 }) {
   const { dictionary } = useLocale();
   const [value, setValue] = useState<BusinessDetailsDraft>({
@@ -48,6 +55,7 @@ export function BusinessDetailsScreen({
   const update = (patch: Partial<BusinessDetailsDraft>): void => {
     const next = { ...value, ...patch };
     setValue(next);
+    onDraftChange?.(next);
 
     if (submitted) {
       const nextErrors = validateBusinessDetails(next);
@@ -179,6 +187,8 @@ export function BusinessDetailsScreen({
       testID="business-details-screen"
       step={2}
       stepLabel={dictionary.businessStepBusiness}
+      tabs={tabs}
+      onSelectStep={onSelectStep}
     >
       <YStack width="100%" gap={10}>
         <Button

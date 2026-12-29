@@ -3,6 +3,7 @@ import {
   type BusinessSubcategory,
   isBusinessCategory,
   isBusinessSubcategory,
+  isOtherSubcategory,
   isSubcategoryOf,
 } from "@aqui-suena/api/categories";
 import type { BusinessClassificationDraft } from "@aqui-suena/ui/business-registration/types";
@@ -23,6 +24,62 @@ function appendParam(params: URLSearchParams, key: string, value: string | null)
 
 export function businessSubcategoryPath(category: "trades" | "professional"): string {
   return `${businessRegistrationRoutes.subcategory}?category=${encodeURIComponent(category)}`;
+}
+
+export function businessRegistrationBackPath({
+  pathname,
+  classification,
+}: {
+  pathname: string;
+  classification?: Partial<BusinessClassificationDraft> | null;
+}): string | null {
+  const normalized = pathname.replace(/\/+$/, "") || "/";
+
+  if (normalized === businessRegistrationRoutes.category) {
+    return "/owner";
+  }
+
+  if (normalized === businessRegistrationRoutes.subcategory) {
+    return businessRegistrationRoutes.category;
+  }
+
+  if (normalized === businessRegistrationRoutes.details) {
+    const category = classification?.category;
+
+    return category === "trades" || category === "professional"
+      ? businessSubcategoryPath(category)
+      : businessRegistrationRoutes.category;
+  }
+
+  return null;
+}
+
+export function businessRegistrationResumePath(
+  classification: BusinessClassificationDraft,
+): string {
+  const { category } = classification;
+
+  if (category === null) {
+    return businessRegistrationRoutes.category;
+  }
+
+  if (category === "trades" || category === "professional") {
+    const subcategory = classification.subcategory;
+
+    const complete =
+      subcategory !== null &&
+      isSubcategoryOf(category, subcategory) &&
+      (!isOtherSubcategory(subcategory) ||
+        (classification.subcategoryOther?.trim().length ?? 0) > 0);
+
+    return complete ? businessDetailsPath(classification) : businessSubcategoryPath(category);
+  }
+
+  if (category === "other" && (classification.categoryOther?.trim().length ?? 0) === 0) {
+    return businessRegistrationRoutes.category;
+  }
+
+  return businessDetailsPath(classification);
 }
 
 export function businessDetailsPath(selection: BusinessClassificationDraft): string {

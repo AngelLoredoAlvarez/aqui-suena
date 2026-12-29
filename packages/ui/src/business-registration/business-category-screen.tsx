@@ -10,6 +10,7 @@ import { BusinessFormAlert } from "@aqui-suena/ui/business-registration/business
 import { BusinessOptionCard } from "@aqui-suena/ui/business-registration/business-option-card";
 import { BusinessScreenLayout } from "@aqui-suena/ui/business-registration/business-registration-layout";
 import { validateBusinessCategorySelection } from "@aqui-suena/ui/business-registration/rules/business-registration-validation";
+import type { BusinessRegistrationStepTab } from "@aqui-suena/ui/business-registration/step-navigation";
 import type { BusinessCategoryStepErrors } from "@aqui-suena/ui/business-registration/types";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import type { IconName } from "@aqui-suena/ui/shared";
@@ -46,12 +47,18 @@ export function BusinessCategoryScreen({
   initialCategoryOther = "",
   onSubmit,
   onOpenSubcategory,
+  onDraftChange,
+  tabs,
+  onSelectStep,
 }: {
   variant: AuthVariant;
   initialCategory?: BusinessCategory | null;
   initialCategoryOther?: string;
   onSubmit?: (value: { category: BusinessCategory; categoryOther: string | null }) => void;
   onOpenSubcategory?: (category: "trades" | "professional") => void;
+  onDraftChange?: (value: { category: BusinessCategory | null; categoryOther: string }) => void;
+  tabs?: readonly BusinessRegistrationStepTab[];
+  onSelectStep?: (tab: BusinessRegistrationStepTab) => void;
 }) {
   const { dictionary } = useLocale();
   const [category, setCategory] = useState<BusinessCategory | null>(initialCategory);
@@ -78,6 +85,7 @@ export function BusinessCategoryScreen({
   const selectCategory = (next: BusinessCategory): void => {
     setCategory(next);
     setErrors({});
+    onDraftChange?.({ category: next, categoryOther });
 
     if (next === "trades" || next === "professional") {
       onOpenSubcategory?.(next);
@@ -125,6 +133,8 @@ export function BusinessCategoryScreen({
       testID="business-category-screen"
       step={1}
       stepLabel={dictionary.businessStepCategory}
+      tabs={tabs}
+      onSelectStep={onSelectStep}
     >
       <YStack width="100%" gap={10}>
         <FittedLabel
@@ -162,6 +172,7 @@ export function BusinessCategoryScreen({
             value={categoryOther}
             onChangeText={(value) => {
               setCategoryOther(value);
+              onDraftChange?.({ category, categoryOther: value });
               if (submitted) {
                 setErrors(checkErrors(activeCategory, value));
               }

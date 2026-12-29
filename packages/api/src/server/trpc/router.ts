@@ -27,6 +27,7 @@ import type { DirectoryRepositories } from "@aqui-suena/api/server/composition/r
 import { createAccountRouter } from "@aqui-suena/api/server/routers/account/account";
 import { createCarouselRouter } from "@aqui-suena/api/server/routers/ads/carousel";
 import { createBillingRouter } from "@aqui-suena/api/server/routers/billing/billing";
+import { createBusinessDraftsRouter } from "@aqui-suena/api/server/routers/directory/business-drafts";
 import { createBusinessesRouter } from "@aqui-suena/api/server/routers/directory/businesses";
 import { createFlyersRouter } from "@aqui-suena/api/server/routers/directory/flyers";
 import { createHoursRouter } from "@aqui-suena/api/server/routers/directory/hours";
@@ -100,6 +101,7 @@ export function createAppRouter(
       subscription: directoryRepositories.subscription,
       hour: directoryRepositories.hour,
     }),
+    businessDrafts: createBusinessDraftsRouter({ draft: directoryRepositories.businessDraft }),
     flyers: createFlyersRouter({
       flyer: directoryRepositories.flyer,
       business: directoryRepositories.business,

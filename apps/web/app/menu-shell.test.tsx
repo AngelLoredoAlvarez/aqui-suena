@@ -53,7 +53,21 @@ vi.mock("@aqui-suena/ui/player-landing/components/landing-header", async () => {
   const React = await import("react");
 
   return {
-    LandingHeader: () => React.createElement("div", { "data-testid": "landing-header" }),
+    LandingHeader: ({ onBack, showBack }: { onBack?: () => void; showBack?: boolean }) =>
+      React.createElement(
+        "div",
+        {
+          "data-testid": "landing-header",
+          "data-show-back": String(showBack ?? false),
+        },
+        showBack === true && onBack !== undefined
+          ? React.createElement(
+              "button",
+              { type: "button", "data-testid": "landing-back", onClick: onBack },
+              "back",
+            )
+          : null,
+      ),
     LandingHeaderSkeleton: () =>
       React.createElement("div", { "data-testid": "landing-header-skeleton" }),
   };
@@ -298,6 +312,20 @@ describe("web menu shell session wiring", () => {
 
     expect(shell.signOut).toHaveBeenCalledOnce();
     expect(shell.router.push).toHaveBeenCalledWith("/");
+  });
+
+  it("uses registration step navigation from the shared header back control", () => {
+    shell.pathname = "/owner/register";
+    renderComponent(createElement(AppChrome, null, createElement("div")));
+
+    expect(
+      container?.querySelector('[data-testid="landing-header"]')?.getAttribute("data-show-back"),
+    ).toBe("true");
+
+    click("landing-back");
+
+    expect(shell.router.push).toHaveBeenCalledWith("/owner");
+    expect(shell.router.back).not.toHaveBeenCalled();
   });
 
   it("keeps the shared header on compact search", () => {
