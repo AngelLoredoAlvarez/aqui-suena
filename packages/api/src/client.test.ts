@@ -325,6 +325,49 @@ describe("fetchBusinessSearch", () => {
   });
 });
 
+describe("fetchMyBusinesses", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("requests the session-scoped business list and returns the items", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      makeTrpcResponse({
+        items: [{ id: "biz-1", name: "Casa Rosa", category: "food", extra: "ignored" }],
+        limit: 50,
+        offset: 0,
+        nextOffset: null,
+      }),
+    ) as typeof fetch;
+
+    const { fetchMyBusinesses } = await import("@aqui-suena/api/client/owner");
+    const result = await fetchMyBusinesses("https://api.example.com");
+
+    expect(result).toEqual([{ id: "biz-1", name: "Casa Rosa", category: "food" }]);
+
+    const [url] = vi.mocked(globalThis.fetch).mock.calls[0] ?? [];
+    const parsed = new URL(String(url));
+
+    expect(parsed.pathname).toBe("/trpc/businesses.listMine");
+    expect(JSON.parse(parsed.searchParams.get("input") ?? "{}")).toMatchObject({
+      limit: 50,
+      offset: 0,
+    });
+  });
+
+  it("throws on an invalid response", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(makeTrpcResponse({ items: [{ id: 1 }] })) as typeof fetch;
+
+    const { fetchMyBusinesses } = await import("@aqui-suena/api/client/owner");
+
+    await expect(fetchMyBusinesses("https://api.example.com")).rejects.toThrow();
+  });
+});
+
 describe("fetchSupportStatus", () => {
   const originalFetch = globalThis.fetch;
 

@@ -87,6 +87,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
           onClose={menu.close}
           onCreateAccount={menuAuth.onCreateAccount}
           onLogin={menuAuth.onLogin}
+          onMyBusinesses={menuAuth.onMyBusinesses}
           onSignOut={menuAuth.onSignOut}
           onReport={() => {
             menu.close();

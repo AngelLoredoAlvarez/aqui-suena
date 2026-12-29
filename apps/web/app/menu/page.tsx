@@ -17,6 +17,7 @@ export default function MenuPage() {
           authenticated={menuAuth.authenticated}
           onCreateAccount={menuAuth.onCreateAccount}
           onLogin={menuAuth.onLogin}
+          onMyBusinesses={menuAuth.onMyBusinesses}
           onSignOut={menuAuth.onSignOut}
           onReport={() => router.push("/report")}
         />

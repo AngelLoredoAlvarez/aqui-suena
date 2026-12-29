@@ -58,6 +58,7 @@ export function Providers({ children }: ProvidersProps) {
   const [locale, setLocale] = useState<SupportedLocale>(defaultLocale);
   const [theme, setTheme] = useState<ThemePreference>("noche");
   const [authClient, setAuthClient] = useState<AuthSessionClient | null>(null);
+  const [authClientReady, setAuthClientReady] = useState(false);
   const authLoadRef = useRef<Promise<AuthSessionClient | null> | null>(null);
 
   const loadAuthClient = useCallback(() => {
@@ -65,8 +66,14 @@ export function Providers({ children }: ProvidersProps) {
       return;
     }
 
-    authLoadRef.current = createBrowserAuthSessionClient().catch(() => null);
-    void authLoadRef.current.then(setAuthClient);
+    authLoadRef.current = createBrowserAuthSessionClient()
+      .catch(() => null)
+      .then((client) => {
+        setAuthClient(client);
+        setAuthClientReady(true);
+
+        return client;
+      });
   }, []);
 
   useEffect(() => {
@@ -75,7 +82,7 @@ export function Providers({ children }: ProvidersProps) {
   }, []);
 
   useEffect(() => {
-    if (authPaths.has(pathname)) {
+    if (authPaths.has(pathname) || pathname === "/owner" || pathname.startsWith("/owner/")) {
       loadAuthClient();
       return;
     }
@@ -107,7 +114,7 @@ export function Providers({ children }: ProvidersProps) {
     <UiProvider queryClient={queryClient} theme={theme} onThemeChange={handleThemeChange}>
       <LocaleProvider locale={locale} onChange={handleChange}>
         <PlaybackProvider>
-          <AuthSessionProvider client={authClient}>
+          <AuthSessionProvider client={authClient} initializing={!authClientReady}>
             <AppChrome>{children}</AppChrome>
           </AuthSessionProvider>
         </PlaybackProvider>

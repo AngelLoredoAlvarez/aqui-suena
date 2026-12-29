@@ -73,6 +73,10 @@ export type Dictionary = {
   readonly menuLoginDescription: string;
   readonly menuSignOut: string;
   readonly menuDeleteAccount: string;
+  readonly ownerEmptyTitle: string;
+  readonly ownerEmptyDescription: string;
+  readonly ownerRegisterBusiness: string;
+  readonly ownerLoadError: string;
   readonly closeMenu: string;
   readonly labsTagline: string;
   readonly labsDescription: string;
@@ -481,6 +485,10 @@ export const es: Dictionary = {
   menuLoginDescription: "Ya tengo una cuenta",
   menuSignOut: "Cerrar sesión",
   menuDeleteAccount: "Eliminar cuenta",
+  ownerEmptyTitle: "Aún no has registrado tu negocio",
+  ownerEmptyDescription: "Regístralo para aparecer en Aquí Suena. Solo te toma unos minutos.",
+  ownerRegisterBusiness: "Registrar mi negocio",
+  ownerLoadError: "No pudimos cargar tus negocios.",
   closeMenu: "Cerrar menú",
   labsTagline: "Software a medida",
   labsDescription: "Creamos apps, sistemas y sitios web a la medida de tu negocio.",
@@ -750,6 +758,10 @@ export const en: Dictionary = {
   menuLoginDescription: "I already have an account",
   menuSignOut: "Sign out",
   menuDeleteAccount: "Delete account",
+  ownerEmptyTitle: "You haven't registered your business yet",
+  ownerEmptyDescription: "Register it to appear on Aquí Suena. It only takes a few minutes.",
+  ownerRegisterBusiness: "Register my business",
+  ownerLoadError: "We couldn't load your businesses.",
   closeMenu: "Close menu",
   labsTagline: "Custom software",
   labsDescription: "We build apps, systems and websites tailored to your business.",

@@ -1,8 +1,10 @@
 import { authRoutes } from "@aqui-suena/ui/auth/routes";
+import { ownerRoutes } from "@aqui-suena/ui/owner/routes";
 
 export type MenuAuthActions = {
   readonly onCreateAccount: () => void;
   readonly onLogin: () => void;
+  readonly onMyBusinesses: () => void;
   readonly onSignOut: () => void;
 };
 
@@ -35,6 +37,7 @@ export function createMenuAuthActions({
   return {
     onCreateAccount: () => navigate(authRoutes.createAccount),
     onLogin: () => navigate(authRoutes.signIn),
+    onMyBusinesses: () => navigate(ownerRoutes.home),
     onSignOut: () => {
       void signOutAndGoHome();
     },

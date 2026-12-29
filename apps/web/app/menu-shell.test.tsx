@@ -94,6 +94,10 @@ vi.mock("@aqui-suena/ui/menu/use-menu-auth-actions", () => ({
       close?.();
       push("/login");
     },
+    onMyBusinesses: () => {
+      close?.();
+      push("/owner");
+    },
     onSignOut: () => {
       close?.();
       shell.signOut();
@@ -111,6 +115,7 @@ vi.mock("@aqui-suena/web/app/lazy-menu-dialog", async () => {
       onReport,
       onCreateAccount,
       onLogin,
+      onMyBusinesses,
       onSignOut,
       authenticated,
     }: {
@@ -118,6 +123,7 @@ vi.mock("@aqui-suena/web/app/lazy-menu-dialog", async () => {
       onReport: () => void;
       onCreateAccount?: () => void;
       onLogin?: () => void;
+      onMyBusinesses?: () => void;
       onSignOut?: () => void;
       authenticated?: boolean;
     }) =>
@@ -142,6 +148,11 @@ vi.mock("@aqui-suena/web/app/lazy-menu-dialog", async () => {
           "button",
           { type: "button", "data-testid": "menu-login", onClick: onLogin },
           "login",
+        ),
+        React.createElement(
+          "button",
+          { type: "button", "data-testid": "menu-my-businesses", onClick: onMyBusinesses },
+          "my-businesses",
         ),
         React.createElement(
           "button",
@@ -247,6 +258,17 @@ describe("web menu shell session wiring", () => {
 
     expect(shell.signOut).toHaveBeenCalledOnce();
     expect(shell.router.push).toHaveBeenCalledWith("/");
+    expect(container?.querySelector('[data-testid="menu-dialog"]')).toBeNull();
+  });
+
+  it("opens the owner portal from the signed-in menu", () => {
+    renderComponent(
+      createElement(AppChrome, null, createElement("div", { "data-testid": "page-content" })),
+    );
+
+    click("menu-my-businesses");
+
+    expect(shell.router.push).toHaveBeenCalledWith("/owner");
     expect(container?.querySelector('[data-testid="menu-dialog"]')).toBeNull();
   });
 

@@ -79,13 +79,15 @@ const AuthSessionContext = createContext<AuthSessionContextValue | null>(null);
 
 export function AuthSessionProvider({
   client,
+  initializing = false,
   children,
 }: {
   client: AuthSessionClient | null;
+  initializing?: boolean;
   children: ReactNode;
 }) {
   const [snapshot, setSnapshot] = useState<AuthSessionSnapshot>(
-    client === null ? UNAUTHENTICATED_SESSION : LOADING_SESSION,
+    client === null && !initializing ? UNAUTHENTICATED_SESSION : LOADING_SESSION,
   );
 
   const [signingIn, setSigningIn] = useState(false);
@@ -130,7 +132,7 @@ export function AuthSessionProvider({
 
   useEffect(() => {
     if (client === null) {
-      applySnapshot(UNAUTHENTICATED_SESSION);
+      applySnapshot(initializing ? LOADING_SESSION : UNAUTHENTICATED_SESSION);
       return;
     }
 
@@ -160,7 +162,7 @@ export function AuthSessionProvider({
       unsubscribe();
       setApiAccessToken(null);
     };
-  }, [applySnapshot, client]);
+  }, [applySnapshot, client, initializing]);
 
   const signInWithPassword = useCallback(
     async (credentials: AuthPasswordCredentials): Promise<AuthSignInError | null> => {

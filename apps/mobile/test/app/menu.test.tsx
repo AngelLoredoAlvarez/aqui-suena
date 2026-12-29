@@ -30,6 +30,10 @@ vi.mock("@aqui-suena/ui/menu", () => ({
       close?.();
       push("/login");
     },
+    onMyBusinesses: () => {
+      close?.();
+      push("/owner");
+    },
     onSignOut: () => {
       close?.();
       menuSession.signOut();
@@ -40,12 +44,14 @@ vi.mock("@aqui-suena/ui/menu", () => ({
     onReport,
     onCreateAccount,
     onLogin,
+    onMyBusinesses,
     onSignOut,
     authenticated,
   }: {
     onReport: () => void;
     onCreateAccount?: () => void;
     onLogin?: () => void;
+    onMyBusinesses?: () => void;
     onSignOut?: () => void;
     authenticated?: boolean;
   }) =>
@@ -69,6 +75,11 @@ vi.mock("@aqui-suena/ui/menu", () => ({
         "button",
         { type: "button", "data-testid": "menu-login", onClick: onLogin },
         "login",
+      ),
+      React.createElement(
+        "button",
+        { type: "button", "data-testid": "menu-my-businesses", onClick: onMyBusinesses },
+        "my-businesses",
       ),
       React.createElement(
         "button",
@@ -109,6 +120,15 @@ describe("MenuRoute", () => {
     fireEvent.click(screen.getByTestId("menu-business"));
 
     expect(router.push).toHaveBeenCalledWith("/register");
+  });
+
+  it("opens the owner portal from the signed-in menu", () => {
+    menuSession.authenticated = true;
+    render(<MenuRoute />);
+
+    fireEvent.click(screen.getByTestId("menu-my-businesses"));
+
+    expect(router.push).toHaveBeenCalledWith("/owner");
   });
 
   it("renders the signed-in menu and signs out to the landing", () => {

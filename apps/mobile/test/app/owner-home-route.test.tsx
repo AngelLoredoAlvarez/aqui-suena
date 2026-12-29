@@ -1,0 +1,99 @@
+// @vitest-environment jsdom
+
+import OwnerHomeRoute from "@aqui-suena/mobile/app/owner/index";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+
+const session = vi.hoisted(() => ({
+  status: "authenticated" as "loading" | "authenticated" | "unauthenticated",
+  signOut: vi.fn(async () => {}),
+}));
+
+vi.mock("expo-router", () => ({
+  useRouter: () => router,
+}));
+
+vi.mock("@aqui-suena/ui/auth", () => ({
+  useAuthSession: () => session,
+}));
+
+vi.mock("@aqui-suena/mobile/components/auth-route-shell", () => ({
+  AuthRouteShell: ({ children }: { children: (variant: "mobile") => React.ReactNode }) =>
+    React.createElement("div", { "data-testid": "auth-route-shell" }, children("mobile")),
+}));
+
+vi.mock("@aqui-suena/ui/owner/owner-home-screen", () => ({
+  OwnerHomeScreen: ({
+    variant,
+    sessionStatus,
+    onRequireLogin,
+    onRegisterBusiness,
+    onSignOut,
+  }: {
+    variant: string;
+    sessionStatus: string;
+    onRequireLogin: () => void;
+    onRegisterBusiness: () => void;
+    onSignOut: () => void;
+  }) =>
+    React.createElement(
+      "div",
+      {
+        "data-testid": "owner-home-screen",
+        "data-variant": variant,
+        "data-session": sessionStatus,
+      },
+      React.createElement("button", { type: "button", onClick: onRequireLogin }, "require-login"),
+      React.createElement("button", { type: "button", onClick: onRegisterBusiness }, "register"),
+      React.createElement("button", { type: "button", onClick: onSignOut }, "sign-out"),
+    ),
+}));
+
+afterEach(cleanup);
+
+beforeEach(() => {
+  router.push.mockClear();
+  router.replace.mockClear();
+  session.status = "authenticated";
+  session.signOut.mockReset().mockResolvedValue(undefined);
+});
+
+describe("OwnerHomeRoute", () => {
+  it("passes the session state and variant to the shared owner screen", () => {
+    render(<OwnerHomeRoute />);
+
+    const screenNode = screen.getByTestId("owner-home-screen");
+
+    expect(screenNode.getAttribute("data-variant")).toBe("mobile");
+    expect(screenNode.getAttribute("data-session")).toBe("authenticated");
+    expect(screen.getByTestId("auth-route-shell")).toBeTruthy();
+  });
+
+  it("sends unauthenticated sessions to login", () => {
+    render(<OwnerHomeRoute />);
+
+    fireEvent.click(screen.getByText("require-login"));
+
+    expect(router.replace).toHaveBeenCalledWith("/login");
+  });
+
+  it("opens business registration", () => {
+    render(<OwnerHomeRoute />);
+
+    fireEvent.click(screen.getByText("register"));
+
+    expect(router.push).toHaveBeenCalledWith("/owner/register");
+  });
+
+  it("signs out and returns to the landing", async () => {
+    render(<OwnerHomeRoute />);
+
+    fireEvent.click(screen.getByText("sign-out"));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
+    expect(session.signOut).toHaveBeenCalledOnce();
+  });
+});
