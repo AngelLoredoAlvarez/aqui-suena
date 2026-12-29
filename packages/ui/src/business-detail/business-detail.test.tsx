@@ -137,6 +137,39 @@ describe("BusinessDetailView", () => {
     expect(screen.queryByTestId("business-detail-hero")).toBeNull();
   });
 
+  it("fills the logo container with the logo image", () => {
+    renderWithProviders(
+      <BusinessDetailView
+        variant="web"
+        business={DATA.business}
+        hours={DATA.hours}
+        products={DATA.products.items}
+        photos={[
+          ...DATA.photos.items,
+          {
+            id: "logo-1",
+            businessId: "biz-1",
+            kind: "logo",
+            workEntryId: null,
+            productId: null,
+            url: "https://img.example.com/logo.png",
+          },
+        ]}
+        workEntries={DATA.workEntries.items}
+        onOpenProduct={() => {}}
+        onOpenService={() => {}}
+      />,
+      { locale: "es" },
+    );
+
+    const logo = screen.getByTestId("business-detail-logo");
+    const image = logo.querySelector<HTMLElement>('[data-testid="optimized-image"]');
+
+    expect(image).not.toBeNull();
+    expect(getComputedStyle(image as HTMLElement).width).toBe("100%");
+    expect(getComputedStyle(image as HTMLElement).height).toBe("100%");
+  });
+
   it("renders the cover banner above the logo on the wide detail", () => {
     renderWithProviders(
       <BusinessDetailView
