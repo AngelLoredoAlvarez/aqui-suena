@@ -16,6 +16,7 @@ export type LandingHeaderProps = {
   onOpenSearch?: () => void;
   onOpenHome?: () => void;
   onBack?: () => void;
+  showBack?: boolean;
   showSearch?: boolean;
   showThemeToggle?: boolean;
 };
@@ -28,6 +29,7 @@ export function LandingHeader({
   onOpenSearch,
   onOpenHome,
   onBack,
+  showBack = false,
   showSearch = true,
   showThemeToggle = true,
 }: LandingHeaderProps) {
@@ -131,28 +133,36 @@ export function LandingHeader({
       borderBottomWidth={variant === "web" ? 1 : 0}
       borderColor="borderColor"
     >
-      {onOpenHome === undefined ? (
-        <XStack items="center" gap={brandGap}>
-          {brand}
-        </XStack>
-      ) : (
-        <Button
-          testID="landing-brand"
-          type="button"
-          aria-label={dictionary.goHome}
-          onPress={onOpenHome}
-          bg="transparent"
-          borderWidth={0}
-          p={0}
-          minH={0}
-          flexDirection="row"
-          items="center"
-          gap={brandGap}
-          rounded={8}
-        >
-          {brand}
-        </Button>
-      )}
+      <XStack items="center" gap={brandGap}>
+        {showBack && onBack !== undefined ? (
+          <IconButton
+            testID="landing-back"
+            label={dictionary.back}
+            icon="chevron-left"
+            onPress={onBack}
+          />
+        ) : null}
+        {onOpenHome === undefined ? (
+          brand
+        ) : (
+          <Button
+            testID="landing-brand"
+            type="button"
+            aria-label={dictionary.goHome}
+            onPress={onOpenHome}
+            bg="transparent"
+            borderWidth={0}
+            p={0}
+            minH={0}
+            flexDirection="row"
+            items="center"
+            gap={brandGap}
+            rounded={8}
+          >
+            {brand}
+          </Button>
+        )}
+      </XStack>
       <XStack gap={8} items="center">
         {onBack !== undefined && showSearch ? (
           <IconButton

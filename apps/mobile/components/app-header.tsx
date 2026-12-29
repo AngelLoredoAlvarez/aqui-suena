@@ -1,13 +1,23 @@
 import { useResponsive } from "@aqui-suena/mobile/lib/use-responsive";
 import { LandingHeader } from "@aqui-suena/ui";
+import {
+  businessRegistrationBackPath,
+  parseBusinessClassificationParams,
+} from "@aqui-suena/ui/business-registration/routes";
 import { MenuDialog, useMenuAuthActions } from "@aqui-suena/ui/menu";
-import { usePathname, useRouter } from "expo-router";
+import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { YStack } from "tamagui";
 
 export function MobileAppHeader() {
   const pathname = usePathname();
+  const params = useLocalSearchParams<{
+    category?: string;
+    subcategory?: string;
+    categoryOther?: string;
+    subcategoryOther?: string;
+  }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isCompact, variant } = useResponsive();
@@ -31,6 +41,17 @@ export function MobileAppHeader() {
   const hideThemeToggle = isCompact && pathname === "/assistant";
 
   const goBack = (): void => {
+    const backPath = businessRegistrationBackPath({
+      pathname,
+      classification: parseBusinessClassificationParams(params),
+    });
+
+    if (backPath !== null) {
+      router.push(backPath);
+
+      return;
+    }
+
     if (router.canGoBack()) {
       router.back();
 
@@ -60,6 +81,7 @@ export function MobileAppHeader() {
           onOpenMenu={openMenu}
           onBack={goBack}
           onOpenHome={() => router.push("/")}
+          showBack={businessRegistrationBackPath({ pathname }) !== null}
           showSearch={variant === "mobile" || pathname !== "/assistant"}
           showThemeToggle={!hideThemeToggle}
         />

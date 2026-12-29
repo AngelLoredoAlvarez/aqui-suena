@@ -2,7 +2,16 @@ export { BusinessCategoryScreen } from "@aqui-suena/ui/business-registration/bus
 export { BusinessDetailsScreen } from "@aqui-suena/ui/business-registration/business-details-screen";
 export { BusinessSubcategoryScreen } from "@aqui-suena/ui/business-registration/business-subcategory-screen";
 export {
+  type BusinessRegistrationDraft,
+  createEmptyBusinessDraft,
+  EMPTY_BUSINESS_CLASSIFICATION,
+  updateBusinessClassification,
+  updateBusinessDetails,
+} from "@aqui-suena/ui/business-registration/draft";
+export {
   businessDetailsPath,
+  businessRegistrationBackPath,
+  businessRegistrationResumePath,
   businessRegistrationRoutes,
   businessSubcategoryPath,
   parseBusinessClassificationParams,
@@ -11,6 +20,14 @@ export {
   validateBusinessCategorySelection,
   validateBusinessDetails,
 } from "@aqui-suena/ui/business-registration/rules/business-registration-validation";
+export {
+  type BusinessRegistrationStepId,
+  type BusinessRegistrationStepTab,
+  businessRegistrationCategoryComplete,
+  businessRegistrationClassificationComplete,
+  businessRegistrationDetailsComplete,
+  businessRegistrationStepTabs,
+} from "@aqui-suena/ui/business-registration/step-navigation";
 export type {
   BusinessCategorySelection,
   BusinessCategoryStepErrors,
@@ -18,3 +35,8 @@ export type {
   BusinessDetailsDraft,
   BusinessDetailsFieldErrors,
 } from "@aqui-suena/ui/business-registration/types";
+export {
+  BUSINESS_DRAFT_SAVE_DELAY_MS,
+  resetBusinessRegistrationDraftCacheForTests,
+  useBusinessRegistrationDraft,
+} from "@aqui-suena/ui/business-registration/use-business-registration-draft";

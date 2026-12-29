@@ -183,6 +183,7 @@ vi.mock("expo-router", () => ({
   Stack: () => React.createElement("div", { "data-testid": "stack" }),
   usePathname: () => "/",
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
+  useLocalSearchParams: () => ({}),
 }));
 
 vi.mock("expo-splash-screen", () => ({

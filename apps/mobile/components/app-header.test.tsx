@@ -13,7 +13,10 @@ const router = vi.hoisted(() => ({
   canGoBack: vi.fn(),
 }));
 
-const navigation = vi.hoisted(() => ({ pathname: "/" }));
+const navigation = vi.hoisted(() => ({
+  pathname: "/",
+  params: {} as Record<string, string>,
+}));
 
 const menuSession = vi.hoisted(() => ({
   authenticated: false,
@@ -23,6 +26,7 @@ const menuSession = vi.hoisted(() => ({
 vi.mock("expo-router", () => ({
   usePathname: () => navigation.pathname,
   useRouter: () => router,
+  useLocalSearchParams: () => navigation.params,
 }));
 
 vi.mock("tamagui", () => ({
@@ -119,6 +123,7 @@ beforeEach(() => {
   router.push.mockClear();
   router.canGoBack.mockReset();
   navigation.pathname = "/";
+  navigation.params = {};
   menuSession.authenticated = false;
   menuSession.signOut.mockClear();
   vi.mocked(useWindowDimensions).mockReturnValue({
@@ -156,6 +161,34 @@ describe("MobileAppHeader", () => {
 
     fireEvent.click(screen.getByText("back"));
     expect(router.push).toHaveBeenCalledWith("/");
+  });
+
+  it("navigates between registration forms from the header back control", () => {
+    router.canGoBack.mockReturnValue(true);
+
+    navigation.pathname = "/owner/register";
+    const category = render(<MobileAppHeader />);
+
+    fireEvent.click(screen.getByText("back"));
+    expect(router.push).toHaveBeenLastCalledWith("/owner");
+    category.unmount();
+
+    navigation.pathname = "/owner/register/subcategory";
+    const subcategory = render(<MobileAppHeader />);
+
+    fireEvent.click(screen.getByText("back"));
+    expect(router.push).toHaveBeenLastCalledWith("/owner/register");
+    subcategory.unmount();
+
+    navigation.pathname = "/owner/register/details";
+    navigation.params = { category: "professional", subcategory: "lawyer" };
+    render(<MobileAppHeader />);
+
+    fireEvent.click(screen.getByText("back"));
+    expect(router.push).toHaveBeenLastCalledWith(
+      "/owner/register/subcategory?category=professional",
+    );
+    expect(router.back).not.toHaveBeenCalled();
   });
 
   it("opens search and assistant from the header", () => {

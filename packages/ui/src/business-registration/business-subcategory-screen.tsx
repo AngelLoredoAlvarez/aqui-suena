@@ -8,6 +8,7 @@ import { BusinessFormAlert } from "@aqui-suena/ui/business-registration/business
 import { BusinessOptionCard } from "@aqui-suena/ui/business-registration/business-option-card";
 import { BusinessScreenLayout } from "@aqui-suena/ui/business-registration/business-registration-layout";
 import { validateBusinessCategorySelection } from "@aqui-suena/ui/business-registration/rules/business-registration-validation";
+import type { BusinessRegistrationStepTab } from "@aqui-suena/ui/business-registration/step-navigation";
 import type { BusinessCategoryStepErrors } from "@aqui-suena/ui/business-registration/types";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { FittedLabel } from "@aqui-suena/ui/shared/fitted-label";
@@ -30,12 +31,21 @@ export function BusinessSubcategoryScreen({
   initialSubcategory = null,
   initialOther = "",
   onSubmit,
+  onDraftChange,
+  tabs,
+  onSelectStep,
 }: {
   variant: AuthVariant;
   category: "trades" | "professional";
   initialSubcategory?: BusinessSubcategory | null;
   initialOther?: string;
   onSubmit?: (value: { subcategory: BusinessSubcategory; subcategoryOther: string | null }) => void;
+  onDraftChange?: (value: {
+    subcategory: BusinessSubcategory | null;
+    subcategoryOther: string;
+  }) => void;
+  tabs?: readonly BusinessRegistrationStepTab[];
+  onSelectStep?: (tab: BusinessRegistrationStepTab) => void;
 }) {
   const { dictionary } = useLocale();
   const options = businessSubcategoryOptions(category);
@@ -57,6 +67,7 @@ export function BusinessSubcategoryScreen({
 
   const selectSubcategory = (next: BusinessSubcategory): void => {
     setSubcategory(next);
+    onDraftChange?.({ subcategory: next, subcategoryOther: other });
 
     if (submitted) {
       setErrors(checkErrors(next, other));
@@ -108,6 +119,8 @@ export function BusinessSubcategoryScreen({
       testID="business-subcategory-screen"
       step={1}
       stepLabel={stepLabel}
+      tabs={tabs}
+      onSelectStep={onSelectStep}
     >
       <YStack width="100%" gap={10}>
         <FittedLabel
@@ -145,6 +158,7 @@ export function BusinessSubcategoryScreen({
             value={other}
             onChangeText={(value) => {
               setOther(value);
+              onDraftChange?.({ subcategory, subcategoryOther: value });
               if (submitted) {
                 setErrors(checkErrors(subcategory, value));
               }

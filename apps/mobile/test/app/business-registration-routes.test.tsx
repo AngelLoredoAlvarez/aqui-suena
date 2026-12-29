@@ -3,12 +3,18 @@
 import BusinessRegistrationDetailsRoute from "@aqui-suena/mobile/app/owner/register/details";
 import BusinessRegistrationCategoryRoute from "@aqui-suena/mobile/app/owner/register/index";
 import BusinessRegistrationSubcategoryRoute from "@aqui-suena/mobile/app/owner/register/subcategory";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { resetBusinessRegistrationDraftCacheForTests } from "@aqui-suena/ui/business-registration/use-business-registration-draft";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 const params = vi.hoisted(() => ({ current: {} as Record<string, string> }));
+
+const api = vi.hoisted(() => ({
+  fetchBusinessDraft: vi.fn(),
+  saveBusinessDraft: vi.fn(),
+}));
 
 vi.mock("expo-router", () => ({
   useRouter: () => router,
@@ -20,93 +26,347 @@ vi.mock("@aqui-suena/mobile/components/auth-route-shell", () => ({
     React.createElement("div", { "data-testid": "auth-route-shell" }, children("mobile")),
 }));
 
-vi.mock("@aqui-suena/ui/business-registration", () => ({
-  BusinessCategoryScreen: ({
-    variant,
-    onOpenSubcategory,
-    onSubmit,
-  }: {
-    variant: string;
-    onOpenSubcategory?: (category: "trades" | "professional") => void;
-    onSubmit?: (value: { category: "food"; categoryOther: string | null }) => void;
-  }) =>
-    React.createElement(
-      "div",
-      { "data-testid": "category-screen", "data-variant": variant },
-      React.createElement(
-        "button",
-        { type: "button", onClick: () => onOpenSubcategory?.("trades") },
-        "open-subcategory",
-      ),
-      React.createElement(
-        "button",
-        { type: "button", onClick: () => onOpenSubcategory?.("professional") },
-        "open-professional",
-      ),
-      React.createElement(
-        "button",
-        { type: "button", onClick: () => onSubmit?.({ category: "food", categoryOther: null }) },
-        "submit-category",
-      ),
-    ),
-  BusinessSubcategoryScreen: ({
-    variant,
-    category,
-    onSubmit,
-  }: {
-    variant: string;
-    category: string;
-    onSubmit?: (value: { subcategory: "electrician"; subcategoryOther: string | null }) => void;
-  }) =>
-    React.createElement(
-      "div",
-      { "data-testid": "subcategory-screen", "data-variant": variant, "data-category": category },
-      React.createElement(
-        "button",
-        {
-          type: "button",
-          onClick: () => onSubmit?.({ subcategory: "electrician", subcategoryOther: null }),
-        },
-        "submit-subcategory",
-      ),
-    ),
-  BusinessDetailsScreen: ({ variant }: { variant: string }) =>
-    React.createElement("div", { "data-testid": "details-screen", "data-variant": variant }),
-  businessDetailsPath: (selection: Record<string, unknown>) =>
+vi.mock("@aqui-suena/ui/auth", () => ({
+  useAuthSession: () => ({ status: "authenticated" }),
+}));
+
+vi.mock("@aqui-suena/api/client/business-draft", () => api);
+
+vi.mock("@aqui-suena/ui/business-registration", () => {
+  const routes = {
+    category: "/owner/register",
+    subcategory: "/owner/register/subcategory",
+    details: "/owner/register/details",
+  };
+  type MockClassification = {
+    category: string | null;
+    subcategory: string | null;
+    categoryOther?: string | null;
+    subcategoryOther?: string | null;
+  };
+  const emptyClassification: MockClassification = {
+    category: null,
+    subcategory: null,
+    categoryOther: null,
+    subcategoryOther: null,
+  };
+  const classificationComplete = (classification: MockClassification) => {
+    if (classification.category === null) return false;
+    if (classification.category === "other" && !classification.categoryOther?.trim()) {
+      return false;
+    }
+    if (classification.category === "trades" || classification.category === "professional") {
+      if (classification.subcategory === null) return false;
+      if (
+        (classification.subcategory === "other-trade" ||
+          classification.subcategory === "other-professional") &&
+        !classification.subcategoryOther?.trim()
+      ) {
+        return false;
+      }
+    }
+    return true;
+  };
+  const detailsPath = (selection: Record<string, unknown>) =>
     `/owner/register/details?${new URLSearchParams(
       Object.entries(selection)
         .filter(([, value]) => value !== null && value !== undefined)
         .map(([key, value]) => [key, String(value)]),
-    ).toString()}`,
-  businessSubcategoryPath: (category: string) => `/owner/register/subcategory?category=${category}`,
-  parseBusinessClassificationParams: (value: Record<string, string | undefined>) => {
-    let category: "professional" | "trades" | null = null;
-
-    if (value.category === "professional") {
-      category = "professional";
-    } else if (value.category === "trades") {
-      category = "trades";
+    ).toString()}`;
+  const stepTabs = ({
+    classification,
+    activeStep,
+  }: {
+    classification: MockClassification;
+    activeStep: string;
+  }) => {
+    const complete = classificationComplete(classification);
+    const tabs: Array<Record<string, unknown>> = [
+      {
+        id: "category",
+        target: routes.category,
+        enabled: true,
+        current: activeStep === "category",
+        completed: classification.category !== null,
+      },
+    ];
+    if (classification.category === "trades" || classification.category === "professional") {
+      tabs.push({
+        id: "subcategory",
+        target: `/owner/register/subcategory?category=${classification.category}`,
+        enabled: true,
+        current: activeStep === "subcategory",
+        completed: complete,
+        subcategoryCategory: classification.category,
+      });
     }
+    tabs.push({
+      id: "details",
+      target: complete ? detailsPath(classification) : routes.details,
+      enabled: complete,
+      current: activeStep === "details",
+      completed: false,
+    });
+    return tabs;
+  };
+  const resumePath = (classification: MockClassification) => {
+    const complete = classificationComplete(classification);
+    if (classification.category === "other" && !classification.categoryOther?.trim()) {
+      return routes.category;
+    }
+    if (classification.category === null) return routes.category;
+    if (classification.category === "trades" || classification.category === "professional") {
+      return complete
+        ? detailsPath(classification)
+        : `/owner/register/subcategory?category=${classification.category}`;
+    }
+    return detailsPath(classification);
+  };
 
-    return {
+  return {
+    EMPTY_BUSINESS_CLASSIFICATION: emptyClassification,
+    businessRegistrationRoutes: routes,
+    businessRegistrationStepTabs: stepTabs,
+    businessRegistrationClassificationComplete: classificationComplete,
+    businessRegistrationResumePath: resumePath,
+    BusinessCategoryScreen: ({
+      variant,
+      initialCategory,
+      initialCategoryOther,
+      onOpenSubcategory,
+      onSubmit,
+      onDraftChange,
+      tabs,
+      onSelectStep,
+    }: {
+      variant: string;
+      initialCategory?: string | null;
+      initialCategoryOther?: string;
+      onOpenSubcategory?: (category: "trades" | "professional") => void;
+      onSubmit?: (value: { category: "food"; categoryOther: string | null }) => void;
+      onDraftChange?: (value: { category: string | null; categoryOther: string }) => void;
+      tabs?: readonly { id: string; target: string; enabled: boolean }[];
+      onSelectStep?: (tab: { id: string; target: string; enabled: boolean }) => void;
+    }) =>
+      React.createElement(
+        "div",
+        {
+          "data-testid": "category-screen",
+          "data-variant": variant,
+          "data-initial-category": initialCategory ?? "",
+          "data-initial-other": initialCategoryOther ?? "",
+        },
+        React.createElement(
+          "button",
+          { type: "button", onClick: () => onOpenSubcategory?.("trades") },
+          "open-subcategory",
+        ),
+        React.createElement(
+          "button",
+          { type: "button", onClick: () => onOpenSubcategory?.("professional") },
+          "open-professional",
+        ),
+        React.createElement(
+          "button",
+          { type: "button", onClick: () => onSubmit?.({ category: "food", categoryOther: null }) },
+          "submit-category",
+        ),
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            onClick: () => onDraftChange?.({ category: "other", categoryOther: "Librería" }),
+          },
+          "draft-category",
+        ),
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              const detailsTab = tabs?.find((tab) => tab.id === "details");
+
+              if (detailsTab !== undefined) {
+                onSelectStep?.(detailsTab);
+              }
+            },
+          },
+          "select-details-tab",
+        ),
+      ),
+    BusinessSubcategoryScreen: ({
+      variant,
       category,
-      subcategory: null,
-      categoryOther: value.categoryOther ?? null,
-      subcategoryOther: null,
-    };
-  },
-}));
+      initialSubcategory,
+      initialOther,
+      onSubmit,
+      onDraftChange,
+      tabs,
+      onSelectStep,
+    }: {
+      variant: string;
+      category: string;
+      initialSubcategory?: string | null;
+      initialOther?: string;
+      onSubmit?: (value: { subcategory: "electrician"; subcategoryOther: string | null }) => void;
+      onDraftChange?: (value: { subcategory: string | null; subcategoryOther: string }) => void;
+      tabs?: readonly { id: string; target: string; enabled: boolean }[];
+      onSelectStep?: (tab: { id: string; target: string; enabled: boolean }) => void;
+    }) =>
+      React.createElement(
+        "div",
+        {
+          "data-testid": "subcategory-screen",
+          "data-variant": variant,
+          "data-category": category,
+          "data-initial-subcategory": initialSubcategory ?? "",
+          "data-initial-other": initialOther ?? "",
+        },
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            onClick: () => onSubmit?.({ subcategory: "electrician", subcategoryOther: null }),
+          },
+          "submit-subcategory",
+        ),
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            onClick: () =>
+              onDraftChange?.({ subcategory: "other-trade", subcategoryOther: "Herrería" }),
+          },
+          "draft-subcategory",
+        ),
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              const detailsTab = tabs?.find((tab) => tab.id === "details");
+
+              if (detailsTab !== undefined) {
+                onSelectStep?.(detailsTab);
+              }
+            },
+          },
+          "select-details-tab",
+        ),
+      ),
+    BusinessDetailsScreen: ({
+      variant,
+      initialValue,
+      onDraftChange,
+      onSubmit,
+      tabs,
+      onSelectStep,
+    }: {
+      variant: string;
+      initialValue?: { name?: string };
+      onDraftChange?: (value: Record<string, unknown>) => void;
+      onSubmit?: (value: Record<string, unknown>) => void;
+      tabs?: readonly { id: string; target: string; enabled: boolean }[];
+      onSelectStep?: (tab: { id: string; target: string; enabled: boolean }) => void;
+    }) => {
+      const value = {
+        name: "Casa Rosa",
+        phone: "487 107 8749",
+        whatsapp: "",
+        address: "Calle Hidalgo 214",
+        hours: "Lun a vie 8:00 – 14:00",
+        delivery: true,
+        ownsMedia: true,
+      };
+
+      return React.createElement(
+        "div",
+        {
+          "data-testid": "details-screen",
+          "data-variant": variant,
+          "data-name": initialValue?.name ?? "",
+        },
+        React.createElement(
+          "button",
+          { type: "button", onClick: () => onDraftChange?.(value) },
+          "draft-details",
+        ),
+        React.createElement(
+          "button",
+          { type: "button", onClick: () => onSubmit?.(value) },
+          "submit-details",
+        ),
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              const subcategoryTab = tabs?.find((tab) => tab.id === "subcategory");
+
+              if (subcategoryTab !== undefined) {
+                onSelectStep?.(subcategoryTab);
+              }
+            },
+          },
+          "select-subcategory-tab",
+        ),
+      );
+    },
+    businessDetailsPath: (selection: Record<string, unknown>) =>
+      `/owner/register/details?${new URLSearchParams(
+        Object.entries(selection)
+          .filter(([, value]) => value !== null && value !== undefined)
+          .map(([key, value]) => [key, String(value)]),
+      ).toString()}`,
+    businessSubcategoryPath: (category: string) =>
+      `/owner/register/subcategory?category=${category}`,
+    parseBusinessClassificationParams: (value: Record<string, string | undefined>) => {
+      let category: "professional" | "trades" | "food" | null = null;
+
+      if (value.category === "professional") {
+        category = "professional";
+      } else if (value.category === "trades") {
+        category = "trades";
+      } else if (value.category === "food") {
+        category = "food";
+      }
+
+      return {
+        category,
+        subcategory: value.subcategory ?? null,
+        categoryOther: value.categoryOther ?? null,
+        subcategoryOther: value.subcategoryOther ?? null,
+      };
+    },
+  };
+});
+
+function savedDraft(index = -1): Record<string, unknown> {
+  const calls = api.saveBusinessDraft.mock.calls;
+
+  return (calls.at(index)?.[0] ?? {}) as Record<string, unknown>;
+}
+
+beforeEach(() => {
+  resetBusinessRegistrationDraftCacheForTests();
+  api.fetchBusinessDraft.mockReset().mockResolvedValue(null);
+  api.saveBusinessDraft.mockReset().mockResolvedValue({});
+  router.push.mockClear();
+  router.replace.mockClear();
+  params.current = {};
+});
 
 afterEach(() => {
   cleanup();
-  router.push.mockClear();
 });
 
 describe("business registration mobile routes", () => {
-  it("renders the category screen and navigates to subcategory or details", () => {
+  it("renders the category screen and navigates to subcategory or details", async () => {
     render(<BusinessRegistrationCategoryRoute />);
 
-    expect(screen.getByTestId("category-screen").getAttribute("data-variant")).toBe("mobile");
+    const screenNode = await screen.findByTestId("category-screen");
+
+    expect(screenNode.getAttribute("data-variant")).toBe("mobile");
 
     fireEvent.click(screen.getByText("open-subcategory"));
     fireEvent.click(screen.getByText("open-professional"));
@@ -117,15 +377,91 @@ describe("business registration mobile routes", () => {
       ["/owner/register/subcategory?category=professional"],
       ["/owner/register/details?category=food"],
     ]);
+    await waitFor(
+      () => expect(savedDraft()).toMatchObject({ classification: { category: "food" } }),
+      { timeout: 2000 },
+    );
   });
 
-  it("renders the subcategory screen for both categories", () => {
+  it("hydrates the category screen from the draft and saves draft changes", async () => {
+    api.fetchBusinessDraft.mockResolvedValueOnce({
+      classification: {
+        category: "other",
+        subcategory: null,
+        categoryOther: "Librería",
+        subcategoryOther: null,
+      },
+      details: {
+        name: "",
+        phone: "",
+        whatsapp: "",
+        address: "",
+        hours: "",
+        delivery: false,
+        ownsMedia: false,
+      },
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    });
+
+    render(<BusinessRegistrationCategoryRoute />);
+
+    const screenNode = await screen.findByTestId("category-screen");
+
+    expect(screenNode.getAttribute("data-initial-category")).toBe("other");
+    expect(screenNode.getAttribute("data-initial-other")).toBe("Librería");
+
+    fireEvent.click(screen.getByText("draft-category"));
+
+    await waitFor(
+      () =>
+        expect(savedDraft()).toMatchObject({
+          classification: { category: "other", categoryOther: "Librería" },
+        }),
+      { timeout: 2000 },
+    );
+  });
+
+  it("keeps the saved subtype when continuing from the category step for the same category", async () => {
+    api.fetchBusinessDraft.mockResolvedValueOnce({
+      classification: {
+        category: "trades",
+        subcategory: "electrician",
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        name: "",
+        phone: "",
+        whatsapp: "",
+        address: "",
+        hours: "",
+        delivery: false,
+        ownsMedia: false,
+      },
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    });
+
+    render(<BusinessRegistrationCategoryRoute />);
+    await screen.findByTestId("category-screen");
+
+    fireEvent.click(screen.getByText("open-subcategory"));
+
+    await waitFor(
+      () =>
+        expect(savedDraft()).toMatchObject({
+          classification: { category: "trades", subcategory: "electrician" },
+        }),
+      { timeout: 2000 },
+    );
+  });
+
+  it("renders the subcategory screen for both categories", async () => {
     params.current = { category: "professional" };
     const { rerender } = render(<BusinessRegistrationSubcategoryRoute />);
 
-    expect(screen.getByTestId("subcategory-screen").getAttribute("data-category")).toBe(
-      "professional",
-    );
+    const professional = await screen.findByTestId("subcategory-screen");
+
+    expect(professional.getAttribute("data-category")).toBe("professional");
 
     fireEvent.click(screen.getByText("submit-subcategory"));
 
@@ -139,16 +475,176 @@ describe("business registration mobile routes", () => {
     expect(screen.getByTestId("subcategory-screen").getAttribute("data-category")).toBe("trades");
   });
 
-  it("falls back to trades when the query has no valid category", () => {
-    params.current = {};
+  it("hydrates the subcategory screen from a matching draft and saves changes", async () => {
+    params.current = { category: "trades" };
+    api.fetchBusinessDraft.mockResolvedValueOnce({
+      classification: {
+        category: "trades",
+        subcategory: "other-trade",
+        categoryOther: null,
+        subcategoryOther: "Herrería",
+      },
+      details: {
+        name: "",
+        phone: "",
+        whatsapp: "",
+        address: "",
+        hours: "",
+        delivery: false,
+        ownsMedia: false,
+      },
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    });
+
     render(<BusinessRegistrationSubcategoryRoute />);
 
-    expect(screen.getByTestId("subcategory-screen").getAttribute("data-category")).toBe("trades");
+    const screenNode = await screen.findByTestId("subcategory-screen");
+
+    expect(screenNode.getAttribute("data-initial-subcategory")).toBe("other-trade");
+    expect(screenNode.getAttribute("data-initial-other")).toBe("Herrería");
+
+    fireEvent.click(screen.getByText("draft-subcategory"));
+
+    await waitFor(
+      () =>
+        expect(savedDraft()).toMatchObject({
+          classification: {
+            category: "trades",
+            subcategory: "other-trade",
+            subcategoryOther: "Herrería",
+          },
+        }),
+      { timeout: 2000 },
+    );
   });
 
-  it("renders the business details screen", () => {
+  it("returns to the category form when the query has no valid category", async () => {
+    render(<BusinessRegistrationSubcategoryRoute />);
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/owner/register"));
+    expect(screen.queryByTestId("subcategory-screen")).toBeNull();
+  });
+
+  it("renders the business details screen and saves changes and submits", async () => {
+    params.current = {
+      category: "trades",
+      subcategory: "electrician",
+    };
+    api.fetchBusinessDraft.mockResolvedValueOnce({
+      classification: {
+        category: "food",
+        subcategory: null,
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        name: "Casa Rosa",
+        phone: "",
+        whatsapp: "",
+        address: "",
+        hours: "",
+        delivery: false,
+        ownsMedia: false,
+      },
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    });
+
     render(<BusinessRegistrationDetailsRoute />);
 
-    expect(screen.getByTestId("details-screen").getAttribute("data-variant")).toBe("mobile");
+    const screenNode = await screen.findByTestId("details-screen");
+
+    expect(screenNode.getAttribute("data-variant")).toBe("mobile");
+    expect(screenNode.getAttribute("data-name")).toBe("Casa Rosa");
+
+    await waitFor(
+      () =>
+        expect(savedDraft()).toMatchObject({
+          classification: { category: "trades", subcategory: "electrician" },
+          details: { name: "Casa Rosa" },
+        }),
+      { timeout: 2000 },
+    );
+
+    fireEvent.click(screen.getByText("draft-details"));
+    fireEvent.click(screen.getByText("submit-details"));
+
+    await waitFor(
+      () =>
+        expect(savedDraft()).toMatchObject({
+          details: {
+            name: "Casa Rosa",
+            phone: "487 107 8749",
+            delivery: true,
+            ownsMedia: true,
+          },
+        }),
+      { timeout: 2000 },
+    );
+  });
+
+  it("returns to the incomplete form when details are opened without a complete classification", async () => {
+    render(<BusinessRegistrationDetailsRoute />);
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/owner/register"));
+    expect(screen.queryByTestId("details-screen")).toBeNull();
+  });
+
+  it("allows navigating to completed forms from the tabs and blocks incomplete targets", async () => {
+    api.fetchBusinessDraft.mockResolvedValueOnce({
+      classification: {
+        category: "other",
+        subcategory: null,
+        categoryOther: "Librería",
+        subcategoryOther: null,
+      },
+      details: {
+        name: "",
+        phone: "",
+        whatsapp: "",
+        address: "",
+        hours: "",
+        delivery: false,
+        ownsMedia: false,
+      },
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    });
+
+    render(<BusinessRegistrationCategoryRoute />);
+    await screen.findByTestId("category-screen");
+
+    fireEvent.click(screen.getByText("select-details-tab"));
+
+    expect(router.push).toHaveBeenCalledWith(
+      "/owner/register/details?category=other&categoryOther=Librer%C3%ADa",
+    );
+  });
+
+  it("navigates back to a completed subcategory form from the details tab bar", async () => {
+    params.current = { category: "trades", subcategory: "electrician" };
+    api.fetchBusinessDraft.mockResolvedValueOnce({
+      classification: {
+        category: "trades",
+        subcategory: "electrician",
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        name: "Casa Rosa",
+        phone: "",
+        whatsapp: "",
+        address: "",
+        hours: "",
+        delivery: false,
+        ownsMedia: false,
+      },
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    });
+
+    render(<BusinessRegistrationDetailsRoute />);
+    await screen.findByTestId("details-screen");
+
+    fireEvent.click(screen.getByText("select-subcategory-tab"));
+
+    expect(router.push).toHaveBeenCalledWith("/owner/register/subcategory?category=trades");
   });
 });

@@ -3,6 +3,7 @@ import { defineConfig } from "vitest/config";
 
 const webRoot = fileURLToPath(new URL("./", import.meta.url));
 const uiRoot = fileURLToPath(new URL("../../packages/ui/src", import.meta.url));
+const apiSrc = fileURLToPath(new URL("../../packages/api/src", import.meta.url));
 
 export default defineConfig({
   oxc: { jsx: { runtime: "automatic" } },
@@ -25,6 +26,11 @@ export default defineConfig({
       },
       { find: "@aqui-suena/ui", replacement: uiRoot },
       { find: "@aqui-suena/web", replacement: webRoot },
+      {
+        find: "@aqui-suena/api/categories",
+        replacement: `${apiSrc}/domain/directory/contracts/categories.ts`,
+      },
+      { find: "@aqui-suena/api", replacement: apiSrc },
     ],
   },
   test: {

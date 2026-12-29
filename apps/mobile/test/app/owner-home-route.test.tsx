@@ -12,6 +12,10 @@ const session = vi.hoisted(() => ({
   signOut: vi.fn(async () => {}),
 }));
 
+const api = vi.hoisted(() => ({
+  fetchBusinessDraft: vi.fn(),
+}));
+
 vi.mock("expo-router", () => ({
   useRouter: () => router,
 }));
@@ -19,6 +23,8 @@ vi.mock("expo-router", () => ({
 vi.mock("@aqui-suena/ui/auth", () => ({
   useAuthSession: () => session,
 }));
+
+vi.mock("@aqui-suena/api/client/business-draft", () => api);
 
 vi.mock("@aqui-suena/mobile/components/auth-route-shell", () => ({
   AuthRouteShell: ({ children }: { children: (variant: "mobile") => React.ReactNode }) =>
@@ -59,6 +65,7 @@ beforeEach(() => {
   router.replace.mockClear();
   session.status = "authenticated";
   session.signOut.mockReset().mockResolvedValue(undefined);
+  api.fetchBusinessDraft.mockReset().mockResolvedValue(null);
 });
 
 describe("OwnerHomeRoute", () => {
@@ -80,12 +87,53 @@ describe("OwnerHomeRoute", () => {
     expect(router.replace).toHaveBeenCalledWith("/login");
   });
 
-  it("opens business registration", () => {
+  it("opens business registration when there is no draft", async () => {
     render(<OwnerHomeRoute />);
 
     fireEvent.click(screen.getByText("register"));
 
-    expect(router.push).toHaveBeenCalledWith("/owner/register");
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/owner/register"));
+  });
+
+  it("resumes the saved server draft at the deepest valid step", async () => {
+    api.fetchBusinessDraft.mockResolvedValueOnce({
+      classification: {
+        category: "trades",
+        subcategory: "electrician",
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        name: "Casa Rosa",
+        phone: "",
+        whatsapp: "",
+        address: "",
+        hours: "",
+        delivery: false,
+        ownsMedia: false,
+      },
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    });
+
+    render(<OwnerHomeRoute />);
+
+    fireEvent.click(screen.getByText("register"));
+
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith(
+        "/owner/register/details?category=trades&subcategory=electrician",
+      ),
+    );
+  });
+
+  it("falls back to the category step when the draft cannot be read", async () => {
+    api.fetchBusinessDraft.mockRejectedValueOnce(new Error("network"));
+
+    render(<OwnerHomeRoute />);
+
+    fireEvent.click(screen.getByText("register"));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/owner/register"));
   });
 
   it("signs out and returns to the landing", async () => {

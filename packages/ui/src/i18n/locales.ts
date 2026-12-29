@@ -226,6 +226,8 @@ export type Dictionary = {
   readonly businessStepTrade: string;
   readonly businessStepProfessional: string;
   readonly businessStepBusiness: string;
+  readonly businessStepPlan: string;
+  readonly businessStepPublish: string;
   readonly businessCategoryTitle: string;
   readonly businessCategoryIntro: string;
   readonly businessCategoryHint: (value: string) => string;
@@ -659,6 +661,8 @@ export const es: Dictionary = {
   businessStepTrade: "Oficio",
   businessStepProfessional: "Asesoría",
   businessStepBusiness: "Tu negocio",
+  businessStepPlan: "Plan",
+  businessStepPublish: "Publicar",
   businessCategoryTitle: "¿Qué vendes u ofreces?",
   businessCategoryIntro:
     "Tu giro define los campos que podrás llenar en tus productos o servicios.",
@@ -931,6 +935,8 @@ export const en: Dictionary = {
   businessStepTrade: "Trade",
   businessStepProfessional: "Professional service",
   businessStepBusiness: "Your business",
+  businessStepPlan: "Plan",
+  businessStepPublish: "Publish",
   businessCategoryTitle: "What do you sell or offer?",
   businessCategoryIntro:
     "Your category defines the fields you can fill in for your products or services.",
