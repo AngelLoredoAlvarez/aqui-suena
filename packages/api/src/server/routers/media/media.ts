@@ -24,13 +24,13 @@ import { PAGE_LIMIT_DEFAULT } from "@aqui-suena/api/shared/pagination/page";
 import { TRPCError } from "@trpc/server";
 import * as v from "valibot";
 
-const mediaKind = v.picklist(["product-photo", "flyer", "spot-audio", "avatar"]);
+const mediaKind = v.picklist(["product-photo", "flyer", "spot-audio", "cover"]);
 
 const presignInput = v.object({
   kind: mediaKind,
   contentType: v.string(),
   sizeBytes: v.number(),
-  businessId: v.optional(v.pipe(v.string(), v.minLength(1))),
+  businessId: v.pipe(v.string(), v.minLength(1)),
 });
 
 const confirmInput = v.object({
@@ -64,7 +64,7 @@ export type MediaRouterDeps = {
   readonly moderationAbuse?: Pick<ModerationAbuseCounter, "record">;
 };
 
-const IMAGE_KINDS = new Set(["product-photo", "flyer", "avatar"]);
+const IMAGE_KINDS = new Set(["product-photo", "flyer", "cover"]);
 
 export function createMediaRouter(deps: MediaRouterDeps) {
   const { media: repository, business, subscription, storage } = deps;
@@ -108,9 +108,7 @@ export function createMediaRouter(deps: MediaRouterDeps) {
       const activeStorage = requireStorage(storage);
       const scope = resolveMediaScope(input.kind, input.businessId);
 
-      if (scope.type === "business") {
-        await assertBusinessOwned(business, ctx.user.accountId, scope.businessId);
-      }
+      await assertBusinessOwned(business, ctx.user.accountId, scope.businessId);
 
       const plan = resolvePlan(await subscription.getActive(ctx.user.accountId));
       assertCanUploadMedia(plan, input.kind);
@@ -120,7 +118,7 @@ export function createMediaRouter(deps: MediaRouterDeps) {
         contentType: input.contentType,
         sizeBytes: input.sizeBytes,
         ownerId: ctx.user.accountId,
-        businessId: input.businessId,
+        businessId: scope.businessId,
       });
       return { key, uploadUrl };
     }),
@@ -142,9 +140,7 @@ export function createMediaRouter(deps: MediaRouterDeps) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Object not found" });
       }
 
-      if (parsed.scope.type === "business") {
-        await assertBusinessOwned(business, ctx.user.accountId, parsed.scope.businessId);
-      }
+      await assertBusinessOwned(business, ctx.user.accountId, parsed.scope.businessId);
 
       const meta = await activeStorage.readObject(input.key);
 
@@ -176,7 +172,7 @@ export function createMediaRouter(deps: MediaRouterDeps) {
         throw error;
       }
 
-      const businessId = parsed.scope.type === "business" ? parsed.scope.businessId : null;
+      const businessId = parsed.scope.businessId;
       const existing = await repository.findByR2Key(input.key);
 
       if (existing !== null) {

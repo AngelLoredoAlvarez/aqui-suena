@@ -62,6 +62,29 @@ describe("D1PhotoRepository", () => {
     expect(page.items[0]?.businessId).toBe("biz-1");
   });
 
+  it("finds the photo of a business by kind", async () => {
+    const fake = new FakeD1Database(() => ({
+      first: { ...sampleRow, work_entry_id: null, product_id: null, kind: "cover" },
+    }));
+
+    const repository = new D1PhotoRepository(fake.db);
+
+    const photo = await repository.findByBusinessAndKind("biz-1", "cover");
+
+    expect(photo?.id).toBe("ph-1");
+    expect(photo?.kind).toBe("cover");
+    expect(fake.statements[0]?.sql).toContain("WHERE business_id = ? AND kind = ?");
+    expect(fake.statements[0]?.sql).toContain("LIMIT 1");
+    expect(fake.statements[0]?.params).toEqual(["biz-1", "cover"]);
+  });
+
+  it("returns null when a business has no photo of the requested kind", async () => {
+    const fake = new FakeD1Database(() => ({ first: null }));
+    const repository = new D1PhotoRepository(fake.db);
+
+    expect(await repository.findByBusinessAndKind("biz-1", "cover")).toBeNull();
+  });
+
   it("lists all photos for a business without paging", async () => {
     const fake = new FakeD1Database(() => ({ all: [sampleRow] }));
     const repository = new D1PhotoRepository(fake.db);
@@ -113,6 +136,38 @@ describe("D1PhotoRepository", () => {
         kind: "logo",
         mediaId: "med-1",
       }),
+    ).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it("maps a duplicate business cover to CONFLICT", async () => {
+    const fake = new FakeD1Database(() => {
+      throw new Error("UNIQUE constraint failed: photos.business_id");
+    });
+
+    const repository = new D1PhotoRepository(fake.db);
+
+    await expect(
+      repository.create({
+        businessId: "biz-1",
+        workEntryId: null,
+        productId: null,
+        kind: "cover",
+        mediaId: "med-cover",
+      }),
+    ).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it("maps a duplicate cover when updating a photo to the cover kind", async () => {
+    const fake = new FakeD1Database(({ sql }) => {
+      if (sql.startsWith("SELECT")) return { first: sampleRow };
+
+      throw new Error("UNIQUE constraint failed: photos.business_id");
+    });
+
+    const repository = new D1PhotoRepository(fake.db);
+
+    await expect(
+      repository.update("ph-1", { kind: "cover", mediaId: "med-cover" }),
     ).rejects.toBeInstanceOf(ConflictError);
   });
 

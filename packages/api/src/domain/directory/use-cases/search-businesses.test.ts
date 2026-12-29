@@ -327,7 +327,7 @@ describe("searchBusinesses", () => {
             id: "med-logo",
             ownerId: "acc-casa",
             businessId: "casa",
-            kind: "avatar",
+            kind: "product-photo",
             r2Key: "media/v1/acc-casa/businesses/casa/logo.jpg",
             mime: "image/jpeg",
             size: 1,

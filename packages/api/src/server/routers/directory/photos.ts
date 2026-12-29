@@ -7,6 +7,7 @@ import {
 } from "@aqui-suena/api/domain/directory/model/media-attachment";
 import { resolveMediaUrl } from "@aqui-suena/api/domain/directory/model/media-url";
 import type { Photo, PhotoRepository } from "@aqui-suena/api/domain/directory/model/photo";
+import { setBusinessCover } from "@aqui-suena/api/domain/directory/use-cases/set-business-cover";
 import type { MediaRepository } from "@aqui-suena/api/domain/media/media";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
 import {
@@ -25,7 +26,7 @@ import {
 } from "@aqui-suena/api/server/routers/directory/media-ingest-trigger";
 import { idInput, requireFound } from "@aqui-suena/api/server/trpc/errors";
 import { protectedProcedure, publicProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
-import { ConflictError, NotFoundError } from "@aqui-suena/api/shared/domain-error";
+import { ConflictError, NotFoundError, ValidationError } from "@aqui-suena/api/shared/domain-error";
 import { offsetPageEntries } from "@aqui-suena/api/shared/pagination/input";
 import * as v from "valibot";
 
@@ -36,6 +37,11 @@ const createPhotoInput = v.object({
   workEntryId: v.nullable(v.string()),
   productId: v.nullable(v.string()),
   kind: photoKind,
+  mediaId: v.pipe(v.string(), v.minLength(1)),
+});
+
+const setCoverInput = v.object({
+  businessId: v.pipe(v.string(), v.minLength(1)),
   mediaId: v.pipe(v.string(), v.minLength(1)),
 });
 
@@ -127,6 +133,21 @@ export function createPhotosRouter(deps: PhotosRouterDeps) {
       return toView(created);
     }),
 
+    setCover: protectedProcedure.input(setCoverInput).mutation(async ({ input, ctx }) => {
+      await assertBusinessOwned(business, ctx.user.accountId, input.businessId);
+
+      const cover = await setBusinessCover(
+        { photos: repository, media, storage },
+        {
+          accountId: ctx.user.accountId,
+          businessId: input.businessId,
+          mediaId: input.mediaId,
+        },
+      );
+
+      return toView(cover);
+    }),
+
     update: protectedProcedure.input(updatePhotoInput).mutation(async ({ input, ctx }) => {
       const { id, ...rest } = input;
 
@@ -139,6 +160,10 @@ export function createPhotosRouter(deps: PhotosRouterDeps) {
       );
 
       const current = requireFound(await repository.getById(id), "Photo not found");
+
+      if (current.kind === "cover") {
+        throw new ValidationError("Covers are managed through photos.setCover");
+      }
 
       const nextKind = rest.kind ?? current.kind;
 

@@ -6,7 +6,6 @@ import {
 
 const KEY_PREFIX = "media";
 const KEY_VERSION = "v1";
-const ACCOUNT_KINDS: readonly MediaKind[] = ["avatar"];
 const SEGMENT_PATTERN = /^[A-Za-z0-9_.-]+$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const OBJECT_NAME_PATTERN =
@@ -19,8 +18,7 @@ const EXTENSIONS: Record<string, string> = {
   "audio/mpeg": "mp3",
 };
 
-export type MediaScope =
-  { readonly type: "account" } | { readonly type: "business"; readonly businessId: string };
+export type MediaScope = { readonly type: "business"; readonly businessId: string };
 
 export type ParsedMediaKey = {
   readonly accountId: string;
@@ -34,7 +32,7 @@ export type BuildMediaKeyInput = {
   readonly accountId: string;
   readonly kind: MediaKind;
   readonly contentType: string;
-  readonly businessId?: string;
+  readonly businessId: string;
   readonly objectId?: string;
 };
 
@@ -77,14 +75,6 @@ export function resolveMediaScope(kind: MediaKind, businessId: string | undefine
     throw new MediaValidationError(`Unknown media kind: ${String(kind)}`);
   }
 
-  if (ACCOUNT_KINDS.includes(kind)) {
-    if (businessId !== undefined) {
-      throw new MediaValidationError(`${kind} is account media and cannot carry a businessId`);
-    }
-
-    return { type: "account" };
-  }
-
   if (businessId === undefined || businessId.length === 0) {
     throw new MediaValidationError(`${kind} requires a businessId`);
   }
@@ -105,9 +95,7 @@ export function buildMediaKey(input: BuildMediaKeyInput): string {
     throw new MediaValidationError("objectId must be a UUID");
   }
 
-  const scopeSegment = scope.type === "account" ? "account" : `businesses/${scope.businessId}`;
-
-  return `${KEY_PREFIX}/${KEY_VERSION}/${input.accountId}/${scopeSegment}/${input.kind}/${objectId}.${extension}`;
+  return `${KEY_PREFIX}/${KEY_VERSION}/${input.accountId}/businesses/${scope.businessId}/${input.kind}/${objectId}.${extension}`;
 }
 
 function isExtensionAllowed(kind: MediaKind, extension: string): boolean {
@@ -119,35 +107,17 @@ function isExtensionAllowed(kind: MediaKind, extension: string): boolean {
 function parseScope(segments: string[]): ParsedMediaKey | null {
   const accountId = segments[2];
 
-  const scopeTag = segments[3];
-
   if (!isSegment(accountId)) return null;
 
-  if (scopeTag === "account") {
-    if (segments.length !== 6) return null;
+  if (segments[3] !== "businesses" || segments.length !== 7) return null;
 
-    const kind = segments[4];
+  const businessId = segments[4];
+  const kind = segments[5];
+  const file = segments[6];
 
-    const file = segments[5];
+  if (!isSegment(businessId) || kind === undefined || file === undefined) return null;
 
-    return kind === undefined || file === undefined
-      ? null
-      : parseObject({ accountId, scope: { type: "account" }, kind, file });
-  }
-
-  if (scopeTag === "businesses") {
-    if (segments.length !== 7) return null;
-
-    const businessId = segments[4];
-    const kind = segments[5];
-    const file = segments[6];
-
-    if (!isSegment(businessId) || kind === undefined || file === undefined) return null;
-
-    return parseObject({ accountId, scope: { type: "business", businessId }, kind, file });
-  }
-
-  return null;
+  return parseObject({ accountId, scope: { type: "business", businessId }, kind, file });
 }
 
 function parseObject(input: {
@@ -157,10 +127,6 @@ function parseObject(input: {
   file: string;
 }): ParsedMediaKey | null {
   if (!isMediaKind(input.kind)) return null;
-
-  const accountScoped = input.scope.type === "account";
-
-  if (ACCOUNT_KINDS.includes(input.kind) !== accountScoped) return null;
 
   const match = OBJECT_NAME_PATTERN.exec(input.file);
 

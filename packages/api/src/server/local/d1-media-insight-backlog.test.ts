@@ -101,11 +101,11 @@ function seed(db: DatabaseSync): void {
   );
 
   insertMedia.run(
-    "med-avatar",
+    "med-cover",
     "acc-1",
     "biz-visible",
-    "avatar",
-    "media/avatar.jpg",
+    "cover",
+    "media/cover.jpg",
     "image/jpeg",
     100,
     4,

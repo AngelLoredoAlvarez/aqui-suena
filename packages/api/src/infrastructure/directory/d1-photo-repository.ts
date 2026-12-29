@@ -2,6 +2,7 @@ import type {
   CreatePhotoInput,
   ListPhotosByBusinessInput,
   Photo,
+  PhotoKind,
   PhotoRepository,
   UpdatePhotoInput,
 } from "@aqui-suena/api/domain/directory/model/photo";
@@ -15,6 +16,15 @@ function isDuplicateMedia(error: unknown): boolean {
     error instanceof Error &&
     error.message.includes("UNIQUE constraint failed") &&
     error.message.includes("photos.media_id")
+  );
+}
+
+function isDuplicateCover(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    error.message.includes("UNIQUE constraint failed") &&
+    (error.message.includes("photos.business_id") ||
+      error.message.includes("photos_business_cover_unique"))
   );
 }
 
@@ -49,6 +59,21 @@ export class D1PhotoRepository implements PhotoRepository {
         "SELECT id, business_id, work_entry_id, product_id, kind, media_id, url, created_at FROM photos WHERE media_id = ?",
       )
       .bind(mediaId)
+      .first();
+
+    return row ? this.mapRow(row as PhotoRow) : null;
+  }
+
+  async findByBusinessAndKind(businessId: string, kind: PhotoKind): Promise<Photo | null> {
+    const row = await this.db
+      .prepare(
+        `SELECT id, business_id, work_entry_id, product_id, kind, media_id, url, created_at
+        FROM photos
+        WHERE business_id = ? AND kind = ?
+        ORDER BY created_at, id
+        LIMIT 1`,
+      )
+      .bind(businessId, kind)
       .first();
 
     return row ? this.mapRow(row as PhotoRow) : null;
@@ -160,6 +185,10 @@ export class D1PhotoRepository implements PhotoRepository {
     } catch (error) {
       if (isDuplicateMedia(error)) {
         throw new ConflictError("Media is already attached");
+      }
+
+      if (isDuplicateCover(error)) {
+        throw new ConflictError("Business already has a cover");
       }
 
       throw error;

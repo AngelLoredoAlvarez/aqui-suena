@@ -9,16 +9,16 @@ const UPGRADE = {
 } as const;
 
 describe("canUploadMedia", () => {
-  it("allows account avatars on every plan", () => {
-    expect(canUploadMedia("community", "avatar")).toEqual({ allowed: true });
-    expect(canUploadMedia("trades", "avatar")).toEqual({ allowed: true });
-    expect(canUploadMedia("commerce", "avatar")).toEqual({ allowed: true });
-  });
-
   it("allows flyers on every plan", () => {
     expect(canUploadMedia("community", "flyer")).toEqual({ allowed: true });
     expect(canUploadMedia("trades", "flyer")).toEqual({ allowed: true });
     expect(canUploadMedia("commerce", "flyer")).toEqual({ allowed: true });
+  });
+
+  it("allows business covers on every plan", () => {
+    expect(canUploadMedia("community", "cover")).toEqual({ allowed: true });
+    expect(canUploadMedia("trades", "cover")).toEqual({ allowed: true });
+    expect(canUploadMedia("commerce", "cover")).toEqual({ allowed: true });
   });
 
   it("gates product photos behind a full-media plan", () => {

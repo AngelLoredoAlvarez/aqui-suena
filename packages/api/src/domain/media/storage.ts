@@ -5,7 +5,7 @@ export interface PresignUploadInput {
   contentType: string;
   sizeBytes: number;
   ownerId: string;
-  businessId?: string;
+  businessId: string;
 }
 
 export interface PresignUploadResult {

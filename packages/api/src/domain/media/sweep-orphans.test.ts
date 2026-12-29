@@ -18,7 +18,7 @@ function setup() {
 describe("SweepMediaOrphans", () => {
   it("deletes an unreferenced object older than the retention window", async () => {
     const { storage, sweep } = setup();
-    const key = "media/v1/acc-1/account/avatar/orphan.png";
+    const key = "media/v1/acc-1/businesses/biz-1/cover/orphan.png";
     storage.confirm(key, 512, "image/png", OLD);
 
     expect(await sweep.execute(NOW)).toEqual({ deleted: 1 });
@@ -27,13 +27,13 @@ describe("SweepMediaOrphans", () => {
 
   it("keeps a referenced object regardless of age", async () => {
     const { media, storage, sweep } = setup();
-    const key = "media/v1/acc-1/account/avatar/kept.png";
+    const key = "media/v1/acc-1/businesses/biz-1/cover/kept.png";
     storage.confirm(key, 512, "image/png", OLD);
 
     await media.create({
       ownerId: "acc-1",
-      businessId: null,
-      kind: "avatar",
+      businessId: "biz-1",
+      kind: "cover",
       r2Key: key,
       mime: "image/png",
       size: 512,
@@ -45,7 +45,7 @@ describe("SweepMediaOrphans", () => {
 
   it("keeps a recent unreferenced object while its upload can still be confirmed", async () => {
     const { storage, sweep } = setup();
-    storage.confirm("media/v1/acc-1/account/avatar/recent.png", 512, "image/png", NEW);
+    storage.confirm("media/v1/acc-1/businesses/biz-1/cover/recent.png", 512, "image/png", NEW);
 
     expect(await sweep.execute(NOW)).toEqual({ deleted: 0 });
     expect(await storage.list("media/")).toHaveLength(1);

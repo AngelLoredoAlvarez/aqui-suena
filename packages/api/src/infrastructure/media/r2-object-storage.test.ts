@@ -26,25 +26,23 @@ describe("R2ObjectStorage", () => {
     expect(receivers).toEqual([undefined, undefined]);
   });
 
-  it("presigns a PUT url for an account key with SigV4 params", async () => {
+  it("rejects the removed avatar kind before signing", async () => {
     const fakeFetch: typeof fetch = async () => new Response(null, { status: 200 });
 
     const storage = new R2ObjectStorage({ ...baseOptions, fetchFn: fakeFetch });
 
-    const result = await storage.presignUpload({
-      kind: "avatar",
-      contentType: "image/png",
-      sizeBytes: 512,
-      ownerId: "acc-1",
-    });
-
-    expect(result.key).toMatch(/^media\/v1\/acc-1\/account\/avatar\/[0-9a-f-]{36}\.png$/);
-    expect(result.uploadUrl).toContain("X-Amz-Algorithm=AWS4-HMAC-SHA256");
-    expect(result.uploadUrl).toContain("X-Amz-Expires=300");
-    expect(result.uploadUrl).toContain("X-Amz-Signature=");
+    await expect(
+      storage.presignUpload({
+        kind: "avatar" as never,
+        contentType: "image/png",
+        sizeBytes: 512,
+        ownerId: "acc-1",
+        businessId: "biz-1",
+      }),
+    ).rejects.toThrow();
   });
 
-  it("presigns a PUT url for a business key", async () => {
+  it("presigns a PUT url for a business key with SigV4 params", async () => {
     const fakeFetch: typeof fetch = async () => new Response(null, { status: 200 });
 
     const storage = new R2ObjectStorage({ ...baseOptions, fetchFn: fakeFetch });
@@ -58,9 +56,12 @@ describe("R2ObjectStorage", () => {
     });
 
     expect(result.key).toMatch(/^media\/v1\/acc-1\/businesses\/biz-1\/flyer\/[0-9a-f-]{36}\.jpg$/);
+    expect(result.uploadUrl).toContain("X-Amz-Algorithm=AWS4-HMAC-SHA256");
+    expect(result.uploadUrl).toContain("X-Amz-Expires=300");
+    expect(result.uploadUrl).toContain("X-Amz-Signature=");
   });
 
-  it("rejects a business kind without a business id before signing", async () => {
+  it("rejects a kind without a business id before signing", async () => {
     const fakeFetch: typeof fetch = async () => new Response(null, { status: 200 });
 
     const storage = new R2ObjectStorage({ ...baseOptions, fetchFn: fakeFetch });
@@ -71,6 +72,7 @@ describe("R2ObjectStorage", () => {
         contentType: "image/jpeg",
         sizeBytes: 512,
         ownerId: "acc-1",
+        businessId: "",
       }),
     ).rejects.toThrow(/requires a businessId/);
   });
@@ -82,10 +84,11 @@ describe("R2ObjectStorage", () => {
 
     await expect(
       storage.presignUpload({
-        kind: "avatar",
+        kind: "flyer",
         contentType: "image/gif",
         sizeBytes: 512,
         ownerId: "acc-1",
+        businessId: "biz-1",
       }),
     ).rejects.toThrow();
   });
@@ -99,9 +102,9 @@ describe("R2ObjectStorage", () => {
 
     const storage = new R2ObjectStorage({ ...baseOptions, fetchFn: fakeFetch });
 
-    const meta = await storage.head("avatar/acc-1/1");
+    const meta = await storage.head("flyer/acc-1/1");
 
-    expect(meta).toEqual({ key: "avatar/acc-1/1", size: 512, contentType: "image/png" });
+    expect(meta).toEqual({ key: "flyer/acc-1/1", size: 512, contentType: "image/png" });
   });
 
   it("head returns null on 404", async () => {
@@ -116,7 +119,7 @@ describe("R2ObjectStorage", () => {
     const fakeFetch: typeof fetch = async () => new Response(null, { status: 200 });
 
     const storage = new R2ObjectStorage({ ...baseOptions, fetchFn: fakeFetch });
-    const key = "media/v1/acc-1/account/avatar/key.png";
+    const key = "media/v1/acc-1/businesses/biz-1/flyer/key.png";
 
     const url = await storage.signedUrl(key);
     const put = await presignR2ObjectUrl(baseOptions, "PUT", key);
@@ -136,8 +139,8 @@ describe("R2ObjectStorage", () => {
 
     const storage = new R2ObjectStorage({ ...baseOptions, fetchFn: fakeFetch });
 
-    expect(await storage.readObject("media/v1/acc-1/account/avatar/key.png")).toEqual({
-      key: "media/v1/acc-1/account/avatar/key.png",
+    expect(await storage.readObject("media/v1/acc-1/businesses/biz-1/flyer/key.png")).toEqual({
+      key: "media/v1/acc-1/businesses/biz-1/flyer/key.png",
       size: 4,
       contentType: "image/png",
       bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
@@ -169,7 +172,7 @@ describe("R2ObjectStorage", () => {
 
     const storage = new R2ObjectStorage({ ...baseOptions, fetchFn: fakeFetch });
 
-    await storage.delete("avatar/acc-1/1");
+    await storage.delete("flyer/acc-1/1");
 
     expect(method).toBe("DELETE");
   });
@@ -189,7 +192,7 @@ describe("R2ObjectStorage", () => {
       <ListBucketResult>
         <IsTruncated>true</IsTruncated>
         <Contents>
-          <Key>media/v1/acc-1/account/avatar/one.png</Key>
+          <Key>media/v1/acc-1/businesses/biz-1/flyer/one.png</Key>
           <LastModified>2026-01-01T00:00:00.000Z</LastModified>
         </Contents>
         <NextContinuationToken>next</NextContinuationToken>
@@ -198,7 +201,7 @@ describe("R2ObjectStorage", () => {
       <ListBucketResult>
         <IsTruncated>false</IsTruncated>
         <Contents>
-          <Key>media/v1/acc-1/account/avatar/two.png</Key>
+          <Key>media/v1/acc-1/businesses/biz-1/flyer/two.png</Key>
           <LastModified>2026-01-02T00:00:00.000Z</LastModified>
         </Contents>
       </ListBucketResult>`,
@@ -215,11 +218,11 @@ describe("R2ObjectStorage", () => {
 
     expect(objects).toEqual([
       {
-        key: "media/v1/acc-1/account/avatar/one.png",
+        key: "media/v1/acc-1/businesses/biz-1/flyer/one.png",
         lastModified: new Date("2026-01-01T00:00:00.000Z"),
       },
       {
-        key: "media/v1/acc-1/account/avatar/two.png",
+        key: "media/v1/acc-1/businesses/biz-1/flyer/two.png",
         lastModified: new Date("2026-01-02T00:00:00.000Z"),
       },
     ]);

@@ -123,7 +123,7 @@ describe("GET /images/*", () => {
   });
 
   it("answers 404 when the row kind is not flyer under a flyer path", async () => {
-    const { app, key } = await setup({ rowKind: "avatar" });
+    const { app, key } = await setup({ rowKind: "cover" });
 
     expectNotFound(await get(app, key));
   });
@@ -170,7 +170,7 @@ describe("GET /images/*", () => {
       `${key}/extra`,
       `${key}/`,
       "cfdi/2026/invoice.pdf",
-      `media/v1/acc-1/account/avatar/${FILE_ID}.jpg`,
+      `media/v1/acc-1/account/flyer/${FILE_ID}.jpg`,
       `media/v1/acc-1/businesses/%2e%2e/flyer/${FILE_ID}.jpg`,
     ];
 

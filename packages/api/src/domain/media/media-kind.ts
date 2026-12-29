@@ -1,6 +1,6 @@
 import { ValidationError } from "@aqui-suena/api/shared/domain-error";
 
-export type MediaKind = "product-photo" | "flyer" | "spot-audio" | "avatar";
+export type MediaKind = "product-photo" | "flyer" | "spot-audio" | "cover";
 
 export interface MediaLimits {
   maxSizeBytes: number;
@@ -24,8 +24,8 @@ export const MEDIA_LIMITS: Record<MediaKind, MediaLimits> = {
     maxSizeBytes: 5 * 1024 * 1024,
     allowedMimeTypes: ["audio/mpeg"],
   },
-  avatar: {
-    maxSizeBytes: 500 * 1024,
+  cover: {
+    maxSizeBytes: 2 * 1024 * 1024,
     allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
   },
 };

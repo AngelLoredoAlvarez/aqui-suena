@@ -10,9 +10,9 @@ const options = {
 
 describe("presignR2ObjectUrl", () => {
   it("signs the key with the expected SigV4 parameters", async () => {
-    const url = await presignR2ObjectUrl(options, "PUT", "avatar/acc-1/1");
+    const url = await presignR2ObjectUrl(options, "PUT", "flyer/acc-1/1");
 
-    expect(url).toContain("https://acct123.r2.cloudflarestorage.com/my-bucket/avatar/acc-1/1");
+    expect(url).toContain("https://acct123.r2.cloudflarestorage.com/my-bucket/flyer/acc-1/1");
     expect(url).toContain("X-Amz-Algorithm=AWS4-HMAC-SHA256");
     expect(url).toContain("X-Amz-Expires=300");
     expect(url).toContain("X-Amz-SignedHeaders=host");

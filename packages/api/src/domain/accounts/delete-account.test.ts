@@ -31,9 +31,9 @@ function makeMedia(id: string): Media {
   return {
     id,
     ownerId: "acc-1",
-    businessId: null,
-    kind: "avatar",
-    r2Key: `avatar/acc-1/${id}`,
+    businessId: "b1",
+    kind: "flyer",
+    r2Key: `flyer/acc-1/${id}`,
     mime: "image/png",
     size: 70,
     createdAt: new Date("2026-01-01"),
@@ -196,7 +196,7 @@ describe("DeleteAccount", () => {
 
   it("purges objects left under the account prefixes without a row", async () => {
     const storage = new InMemoryObjectStorage();
-    storage.confirm("media/v1/acc-1/account/avatar/orphan.png", 1, "image/png");
+    storage.confirm("media/v1/acc-1/businesses/b1/flyer/orphan.png", 1, "image/png");
     storage.confirm("flyer/acc-1/orphan.jpg", 1, "image/jpeg");
     storage.confirm("media/v1/acc-2/keep.png", 1, "image/png");
 

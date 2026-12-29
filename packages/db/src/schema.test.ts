@@ -322,6 +322,20 @@ describe("photos", () => {
     );
   });
 
+  it("allows at most one cover photo per business through a partial unique index", () => {
+    const config = getTableConfig(photos);
+
+    const coverIndex = config.indexes.find(
+      (entry) => entry.config.name === "photos_business_cover_unique",
+    )?.config;
+
+    expect(coverIndex?.unique).toBe(true);
+    expect(coverIndex?.columns.map((column) => ("name" in column ? column.name : "sql"))).toEqual([
+      "business_id",
+    ]);
+    expect(coverIndex?.where).toBeDefined();
+  });
+
   it("links a photo to media and keeps the legacy url optional", () => {
     const config = getTableConfig(photos);
     const mediaId = config.columns.find((column) => column.name === "media_id");
