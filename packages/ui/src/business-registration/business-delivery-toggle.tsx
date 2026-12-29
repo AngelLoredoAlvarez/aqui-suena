@@ -1,4 +1,5 @@
-import { Button, Text, XStack, YStack } from "tamagui";
+import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
+import { Button, XStack, YStack } from "tamagui";
 
 export function BusinessDeliveryToggle({
   testID,
@@ -13,9 +14,9 @@ export function BusinessDeliveryToggle({
 }) {
   return (
     <XStack width="100%" items="center" justify="space-between" gap={12} minH={44}>
-      <Text color="text" fontSize={14} fontWeight="700">
-        {label}
-      </Text>
+      <XStack flex={1} minW={0}>
+        <FittedText text={label} maxFontSize={14} minFontSize={10} color="text" fontWeight="700" />
+      </XStack>
       <Button
         testID={testID}
         type="button"

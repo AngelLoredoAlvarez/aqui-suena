@@ -25,4 +25,9 @@ describe("fitNameFontSize", () => {
   it("keeps the base size when the width is unknown", () => {
     expect(fitNameFontSize("Comida Casera con Sabor a Perú", undefined, 24)).toBe(24);
   });
+
+  it("scales the available width by the allowed line count", () => {
+    expect(fitNameFontSize("x".repeat(40), 244, 14, 10, 1)).toBe(11);
+    expect(fitNameFontSize("x".repeat(40), 244, 14, 10, 2)).toBe(14);
+  });
 });

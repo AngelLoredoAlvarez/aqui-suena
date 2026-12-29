@@ -1,4 +1,5 @@
 import { Icon } from "@aqui-suena/ui/shared";
+import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
 import { Button, Text, YStack } from "tamagui";
 
 export function BusinessCheckbox({
@@ -46,9 +47,14 @@ export function BusinessCheckbox({
         >
           {checked ? <Icon name="check" size={16} tone="onAccent" /> : null}
         </YStack>
-        <Text flex={1} color="text" fontSize={13} lineHeight={1.4}>
-          {label}
-        </Text>
+        <FittedText
+          text={label}
+          maxFontSize={13}
+          minFontSize={10}
+          color="text"
+          numberOfLines={4}
+          lineHeight={1.4}
+        />
       </Button>
       {error ? (
         <Text color="error" fontSize={12}>

@@ -1,4 +1,5 @@
 import { AuthRouteShell } from "@aqui-suena/mobile/components/auth-route-shell";
+import { pickBusinessMedia } from "@aqui-suena/mobile/lib/business-media";
 import {
   BusinessDetailsScreen,
   businessRegistrationClassificationComplete,
@@ -61,6 +62,8 @@ export default function BusinessRegistrationDetailsRoute() {
             onSelectStep={(tab) => router.push(tab.target)}
             onDraftChange={(value) => updateDetails(value)}
             onSubmit={(value) => updateDetails(value)}
+            onPickLogo={pickBusinessMedia}
+            onPickCover={pickBusinessMedia}
           />
         ) : null
       }

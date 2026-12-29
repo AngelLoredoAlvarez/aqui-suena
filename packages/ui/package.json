@@ -11,6 +11,8 @@
     "./auth": "./src/auth/index.ts",
     "./business-registration": "./src/business-registration/index.ts",
     "./business-registration/draft": "./src/business-registration/draft.ts",
+    "./business-registration/media": "./src/business-registration/media.ts",
+    "./business-registration/media-constraints": "./src/business-registration/media-constraints.ts",
     "./business-registration/routes": "./src/business-registration/routes.ts",
     "./business-registration/step-navigation": "./src/business-registration/step-navigation.ts",
     "./business-registration/use-business-registration-draft": "./src/business-registration/use-business-registration-draft.ts",
@@ -46,6 +48,7 @@
     "./state": "./src/state/index.ts",
     "./state/theme": "./src/state/theme.ts",
     "./shared": "./src/shared/index.ts",
+    "./shared/image-fit": "./src/shared/image-fit.ts",
     "./shared/labs-mark": {
       "react-native": "./src/shared/labs-mark.native.tsx",
       "default": "./src/shared/labs-mark.tsx"

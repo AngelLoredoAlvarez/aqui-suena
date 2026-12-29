@@ -3,6 +3,7 @@
 import { BusinessCategoryScreen } from "@aqui-suena/ui/business-registration/business-category-screen";
 import { BusinessDetailsScreen } from "@aqui-suena/ui/business-registration/business-details-screen";
 import { BusinessSubcategoryScreen } from "@aqui-suena/ui/business-registration/business-subcategory-screen";
+import { businessRegistrationMediaLayout } from "@aqui-suena/ui/business-registration/media";
 import {
   businessDetailsPath,
   businessRegistrationBackPath,
@@ -19,7 +20,7 @@ import {
 } from "@aqui-suena/ui/business-registration/step-navigation";
 import { en } from "@aqui-suena/ui/i18n/locales";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(cleanup);
@@ -607,8 +608,9 @@ describe("BusinessSubcategoryScreen", () => {
 
 describe("BusinessDetailsScreen", () => {
   it("renders all business data fields and the logo and cover pickers", () => {
-    const onPickLogo = vi.fn();
-    const onPickCover = vi.fn();
+    const onPickLogo = vi.fn(async () => null);
+    const onPickCover = vi.fn(async () => null);
+
     renderWithProviders(
       <BusinessDetailsScreen
         variant="mobile"
@@ -632,6 +634,161 @@ describe("BusinessDetailsScreen", () => {
 
     fireEvent.click(screen.getByTestId("business-cover-upload"));
     expect(onPickCover).toHaveBeenCalledOnce();
+  });
+
+  it("sizes the media inputs like the business detail screen on each variant", () => {
+    expect(businessRegistrationMediaLayout("mobile")).toEqual({
+      logoSize: 72,
+      logoRounded: 20,
+      coverHeight: 84,
+    });
+    expect(businessRegistrationMediaLayout("tablet")).toEqual({
+      logoSize: 80,
+      logoRounded: 20,
+      coverHeight: 108,
+    });
+    expect(businessRegistrationMediaLayout("web")).toEqual({
+      logoSize: 96,
+      logoRounded: 24,
+      coverHeight: 156,
+    });
+
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" />);
+    const mediaOverlay = screen.getByTestId("business-media-overlay");
+    const logoOverlay = screen.getByTestId("business-logo-overlay");
+    const logoInput = screen.getByTestId("business-logo-upload");
+    const coverInput = screen.getByTestId("business-cover-upload");
+
+    expect(getComputedStyle(mediaOverlay).position).toBe("relative");
+    expect(getComputedStyle(mediaOverlay).width).toBe("100%");
+    expect(getComputedStyle(logoOverlay).position).toBe("absolute");
+    expect(logoOverlay.contains(logoInput)).toBe(true);
+    expect(mediaOverlay.contains(coverInput)).toBe(true);
+    expect(getComputedStyle(logoInput).width).toBe("72px");
+    expect(getComputedStyle(logoInput).height).toBe("72px");
+    expect(getComputedStyle(coverInput).width).toBe("100%");
+    expect(getComputedStyle(coverInput).height).toBe("84px");
+    cleanup();
+
+    renderWithProviders(<BusinessDetailsScreen variant="web" />);
+    expect(getComputedStyle(screen.getByTestId("business-logo-upload")).width).toBe("96px");
+    expect(getComputedStyle(screen.getByTestId("business-logo-upload")).height).toBe("96px");
+    expect(getComputedStyle(screen.getByTestId("business-cover-upload")).height).toBe("156px");
+  });
+
+  it("keeps the legal notice and its terms and privacy links visible below the checkbox", () => {
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" />);
+
+    const legal = screen.getByTestId("business-legal-text");
+
+    expect(getComputedStyle(legal).flexGrow).toBe("0");
+    expect(screen.getByText(en.termsAndConditions)).not.toBeNull();
+    expect(screen.getByText(en.privacyNotice)).not.toBeNull();
+  });
+
+  it("fits every registration label to narrow screen widths", () => {
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 60 } as DOMRect);
+
+    try {
+      renderWithProviders(<BusinessDetailsScreen variant="mobile" />);
+    } finally {
+      rectSpy.mockRestore();
+    }
+
+    expect(
+      getComputedStyle(screen.getByText(en.businessStepLabel(2, en.businessStepBusiness))).fontSize,
+    ).toBe("9px");
+    expect(getComputedStyle(screen.getByText(en.businessCoverUpload)).fontSize).toBe("9px");
+    expect(getComputedStyle(screen.getByText(en.delivery)).fontSize).toBe("10px");
+    expect(getComputedStyle(screen.getByText(en.businessOwnershipDeclaration)).fontSize).toBe(
+      "10px",
+    );
+    expect(getComputedStyle(screen.getByText(en.businessNameLabel)).fontSize).toBe("10px");
+  });
+
+  it("centers the logo vertically over the cover on mobile while keeping it bottom-left on wider views", () => {
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" />);
+    expect(getComputedStyle(screen.getByTestId("business-logo-overlay")).top).toBe("6px");
+    expect(getComputedStyle(screen.getByTestId("business-logo-overlay")).left).toBe("8px");
+    cleanup();
+
+    renderWithProviders(<BusinessDetailsScreen variant="web" />);
+
+    const webLogoOverlay = getComputedStyle(screen.getByTestId("business-logo-overlay"));
+
+    expect(webLogoOverlay.bottom).toBe("8px");
+    expect(webLogoOverlay.top).not.toBe("6px");
+  });
+
+  it("renders icon placeholders for the logo and cover inputs", () => {
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" />);
+
+    const logoInput = screen.getByTestId("business-logo-upload");
+    const coverInput = screen.getByTestId("business-cover-upload");
+
+    expect(logoInput.querySelector("svg")).not.toBeNull();
+    expect(screen.queryByText(en.businessLogoUpload)).toBeNull();
+    expect(coverInput.querySelector("svg")).not.toBeNull();
+    expect(screen.getByText(en.businessCoverUpload)).not.toBeNull();
+  });
+
+  it("shows the selected logo and cover previews inside the media inputs", async () => {
+    const onPickLogo = vi.fn(async () => ({
+      uri: "data:image/webp;base64,LOGO",
+      mimeType: "image/webp",
+    }));
+
+    const onPickCover = vi.fn(async () => ({
+      uri: "data:image/webp;base64,COVER",
+      mimeType: "image/webp",
+    }));
+
+    renderWithProviders(
+      <BusinessDetailsScreen variant="mobile" onPickLogo={onPickLogo} onPickCover={onPickCover} />,
+    );
+
+    expect(screen.getByTestId("business-logo-upload").querySelector("svg")).not.toBeNull();
+    expect(screen.getByText(en.businessCoverUpload)).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-logo-upload"));
+    fireEvent.click(screen.getByTestId("business-cover-upload"));
+
+    await waitFor(() => {
+      const logoImage = screen.getByTestId("business-logo-upload").querySelector("img");
+
+      expect(logoImage?.getAttribute("src")).toBe("data:image/webp;base64,LOGO");
+      expect(logoImage?.getAttribute("alt")).toBe(en.businessLogoUpload);
+    });
+
+    await waitFor(() => {
+      const coverImage = screen.getByTestId("business-cover-upload").querySelector("img");
+
+      expect(coverImage?.getAttribute("src")).toBe("data:image/webp;base64,COVER");
+      expect(coverImage?.getAttribute("alt")).toBe(en.businessCoverUpload);
+    });
+  });
+
+  it("keeps the placeholder when the picker is cancelled and reports picker failures", async () => {
+    const onPickLogo = vi.fn(async () => null);
+
+    const onPickCover = vi.fn(async () => {
+      throw new Error("picker failed");
+    });
+
+    renderWithProviders(
+      <BusinessDetailsScreen variant="mobile" onPickLogo={onPickLogo} onPickCover={onPickCover} />,
+    );
+
+    fireEvent.click(screen.getByTestId("business-logo-upload"));
+    await waitFor(() => expect(onPickLogo).toHaveBeenCalledOnce());
+    expect(screen.getByTestId("business-logo-upload").querySelector("svg")).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-cover-upload"));
+
+    expect(await screen.findByText(en.businessMediaUploadError)).not.toBeNull();
+    expect(screen.getByText(en.businessCoverUpload)).not.toBeNull();
   });
 
   it("validates required fields, phone format and ownership", () => {
