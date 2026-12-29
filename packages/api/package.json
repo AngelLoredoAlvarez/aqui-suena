@@ -35,15 +35,15 @@
     "deploy:worker": "wrangler deploy"
   },
   "dependencies": {
-    "@hono/trpc-server": "^0.4.2",
+    "@hono/trpc-server": "^0.4.4",
     "@supabase/supabase-js": "^2.121.0",
     "@trpc/server": "11.37.2",
     "hono": "^4.13.28",
     "valibot": "^1.6.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261217.1",
-    "@hono/node-server": "^2.1.13",
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@hono/node-server": "^2.2.0",
     "@trpc/client": "11.37.2",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
