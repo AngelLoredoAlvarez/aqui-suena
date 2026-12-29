@@ -143,7 +143,7 @@ the directory/carousel is used, and no station screen is introduced.
 - Left column (300 px): search field with a 300 ms debounce and a clear action,
   a chip for every taxonomy category plus open/delivery in a single horizontally
   scrollable row, "Negocios" list of unique sponsored businesses (initials
-  avatar, full name, localized category chip and open/closed badge on one
+  logo block, full name, localized category chip and open/closed badge on one
   vertically centered row; the name shrinks its font size to fit the available
   width). With a term, the field queries `search.businesses` and
   replaces the sponsored list with the results: the name highlights the match,

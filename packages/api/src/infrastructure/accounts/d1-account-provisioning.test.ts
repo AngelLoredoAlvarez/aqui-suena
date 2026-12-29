@@ -146,7 +146,7 @@ describe("account provisioning against real SQLite", () => {
           `INSERT INTO media (id, owner_id, kind, r2_key, mime, size, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run("m1", "acc-new", "avatar", "avatar/acc-new/1", "image/png", 70, 0),
+        .run("m1", "acc-new", "flyer", "flyer/acc-new/1", "image/png", 70, 0),
     ).not.toThrow();
   });
 });

@@ -2,9 +2,11 @@ import type {
   CreatePhotoInput,
   ListPhotosByBusinessInput,
   Photo,
+  PhotoKind,
   PhotoRepository,
   UpdatePhotoInput,
 } from "@aqui-suena/api/domain/directory/model/photo";
+import { ConflictError } from "@aqui-suena/api/shared/domain-error";
 import { type CursorPoint, toEpochSeconds } from "@aqui-suena/api/shared/pagination/cursor";
 import { paginateOffsetRows } from "@aqui-suena/api/shared/pagination/offset";
 import type { OffsetPage } from "@aqui-suena/api/shared/pagination/page";
@@ -24,6 +26,24 @@ export class InMemoryPhotoRepository implements PhotoRepository {
     return this.photos.find((photo) => photo.mediaId === mediaId) ?? null;
   }
 
+  async findByBusinessAndKind(businessId: string, kind: PhotoKind): Promise<Photo | null> {
+    return (
+      this.photos.find((photo) => photo.businessId === businessId && photo.kind === kind) ?? null
+    );
+  }
+
+  private assertSingleCover(businessId: string, kind: PhotoKind, ignoreId?: string): void {
+    if (kind !== "cover") return;
+
+    const existing = this.photos.find(
+      (photo) => photo.businessId === businessId && photo.kind === "cover" && photo.id !== ignoreId,
+    );
+
+    if (existing !== undefined) {
+      throw new ConflictError("Business already has a cover");
+    }
+  }
+
   async listByBusiness(input: ListPhotosByBusinessInput): Promise<OffsetPage<Photo>> {
     const owned = this.photos.filter((photo) => photo.businessId === input.businessId);
 
@@ -35,6 +55,8 @@ export class InMemoryPhotoRepository implements PhotoRepository {
   }
 
   async create(input: CreatePhotoInput): Promise<Photo> {
+    this.assertSingleCover(input.businessId, input.kind);
+
     const photo: Photo = {
       id: crypto.randomUUID(),
       businessId: input.businessId,
@@ -64,6 +86,8 @@ export class InMemoryPhotoRepository implements PhotoRepository {
       kind: input.kind ?? current.kind,
       mediaId: input.mediaId ?? current.mediaId,
     };
+
+    this.assertSingleCover(updated.businessId, updated.kind, updated.id);
 
     this.photos[index] = updated;
 

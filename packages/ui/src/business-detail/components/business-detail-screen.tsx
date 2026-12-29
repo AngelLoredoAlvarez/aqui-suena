@@ -1,3 +1,4 @@
+import { businessCoverHeight } from "@aqui-suena/ui/business-detail/components/business-cover";
 import {
   type BusinessDetailVariant,
   BusinessDetailView,
@@ -52,6 +53,7 @@ export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVar
   const compact = variant === "web" && isXl && viewportHeight > 0 && viewportHeight < 840;
   const spacious = isXl && !compact;
   const logoSize = businessLogoSize({ variant, spacious });
+  const coverHeight = businessCoverHeight({ variant: "web", spacious });
   const cardPadding = spacious ? 20 : 16;
   const contentGap = spacious ? 10 : 8;
   const layoutGap = spacious ? 20 : 12;
@@ -81,6 +83,7 @@ export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVar
             rounded={28}
             overflow="hidden"
           >
+            <Skeleton testID="business-detail-cover-skeleton" height={coverHeight} rounded={18} />
             <XStack gap={12} items="center">
               <Skeleton width={logoSize} height={logoSize} rounded={logoSize >= 88 ? 24 : 20} />
               <YStack flex={1} minW={0} gap={6}>
@@ -155,6 +158,11 @@ export function BusinessDetailSkeleton({ variant }: { variant: BusinessDetailVar
         <YStack self="center">
           <Skeleton width={40} height={5} rounded={9} />
         </YStack>
+        <Skeleton
+          testID="business-detail-cover-skeleton"
+          height={businessCoverHeight({ variant: "mobile", spacious: false })}
+          rounded={18}
+        />
         <XStack gap={12} items="center">
           <Skeleton width={logoSize} height={logoSize} rounded={20} />
           <YStack flex={1} minW={0} gap={6}>

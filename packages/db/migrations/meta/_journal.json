@@ -190,6 +190,13 @@
       "when": 1798573540121,
       "tag": "0027_curious_typhoid_mary",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1798577607556,
+      "tag": "0028_open_big_bertha",
+      "breakpoints": true
     }
   ]
 }

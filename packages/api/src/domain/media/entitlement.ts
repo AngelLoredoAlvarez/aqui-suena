@@ -8,8 +8,8 @@ import {
 import { UpgradeRequired } from "@aqui-suena/api/shared/domain-error";
 
 const TIER_KINDS: Record<MediaTier, readonly MediaKind[]> = {
-  "flyer+logo": ["flyer"],
-  full: ["flyer", "product-photo"],
+  "flyer+logo": ["flyer", "cover"],
+  full: ["flyer", "product-photo", "cover"],
 };
 
 export type MediaUploadPermission =
@@ -17,10 +17,6 @@ export type MediaUploadPermission =
   | { readonly allowed: false; readonly code: "UPGRADE_REQUIRED"; readonly hint: string };
 
 export function canUploadMedia(plan: PlanId, kind: MediaKind): MediaUploadPermission {
-  if (kind === "avatar") {
-    return { allowed: true };
-  }
-
   if (kind === "spot-audio") {
     return getEntitlements(plan).spotEligible
       ? { allowed: true }

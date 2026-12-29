@@ -33,19 +33,18 @@ Test runner: `pnpm --filter @aqui-suena/api test`; `pnpm --filter @aqui-suena/db
 ## Specs
 
 - **S1 — Key grammar.** Every owner upload uses
-  `media/v1/{accountId}/{scope}/{kind}/{uuid}.{ext}`. `scope` is
-  `businesses/{businessId}` for business media or `account` for account-level
-  media. `kind` is one of `product-photo`, `flyer`, `spot-audio`, `avatar`.
+  `media/v1/{accountId}/businesses/{businessId}/{kind}/{uuid}.{ext}`.
+  `kind` is one of `product-photo`, `flyer`, `spot-audio`, `cover`.
   `ext` derives from the validated content type (`jpg`, `png`, `webp`, `mp3`).
-- **S2 — Server-generated keys.** The client sends `businessId` (except for
-  account media), `kind`, `contentType` and `size`; the server validates plan
+- **S2 — Server-generated keys.** The client sends `businessId` (required for
+  every kind), `kind`, `contentType` and `size`; the server validates plan
   entitlement and business ownership before signing, and `confirm` revalidates
   the full prefix, the business ownership, the kind segment and the real object
   metadata. A client never chooses a key.
 - **S3 — Idempotent confirm.** `media.r2Key` is unique. Confirming the same
   object twice returns the existing row instead of creating a duplicate.
 - **S4 — Immutable keys.** Every upload writes a new UUID key and never
-  overwrites one. Replacing a photo, flyer or avatar writes a new object,
+  overwrites one. Replacing a photo, flyer or cover writes a new object,
   updates D1 and then deletes the old object. Content-addressed keys and
   deduplication are explicitly out of scope for V1 (see Decisions).
 - **S5 — D1 is the source of truth.** Ownership, links and quotas live in D1.
@@ -60,8 +59,8 @@ Test runner: `pnpm --filter @aqui-suena/api test`; `pnpm --filter @aqui-suena/db
   than 24 hours; account deletion also lists the new and legacy account prefixes
   as a fail-safe; object deletes tolerate `404`.
 - **S7 — Serving.** The bucket stays private. A signed read endpoint authorizes
-  per kind: owner-only for avatars, readable for media attached to a published
-  listing. Keys are immutable, so responses can cache aggressively. A public
+  per kind: owner-only for owner-scoped reads, readable for media attached to a
+  published listing. Keys are immutable, so responses can cache aggressively. A public
   custom domain or Worker proxy is a later decision. **T4/T6 landing:** the
   signed endpoint stays owner-only; public reads are signed per request inside
   the directory and ads endpoints when the media is attached to a visible
@@ -84,7 +83,7 @@ Examples:
 media/v1/acc_123/businesses/biz_456/product-photo/9f2c...e1.webp
 media/v1/acc_123/businesses/biz_456/flyer/1a7d...c9.jpg
 media/v1/acc_123/businesses/biz_456/spot-audio/7d3e...b2.mp3
-media/v1/acc_123/account/avatar/3c8f...a4.png
+media/v1/acc_123/businesses/biz_456/cover/8f4a...d1.webp
 ```
 
 Order rationale:
@@ -110,10 +109,8 @@ Order rationale:
 - **`v1` prefix.** The layout is changing now (business scope, extension), so
   the new generation is marked explicitly. A future `v2` can be migrated by
   prefix; a rollback keeps `v1` objects readable by their stored keys.
-- **Explicit `account` scope.** Avoids collisions with business ids and makes
-  account-level media (avatars) explicit.
-- **Media entitlement mapping (T3).** Account avatars are not a business
-  entitlement, so every plan can upload them. Every tier includes flyers.
+- **Media entitlement mapping (T3).** Every tier includes flyers and business
+  covers.
   `product-photo` requires the `full` media tier (paid plans).
   `spot-audio` is exclusive to Comercios & Catálogo (the top, most expensive
   plan) and requires `spotEligible`, which stays off until it launches, so no
@@ -230,8 +227,8 @@ Order rationale:
   local run: db 32/32. Merged as PR #87 (commit `dc206eb`).
 - 2026-11-20: T2 implemented on `feat/owner-media-r2-t2`. New module
   `packages/api/src/domain/media/key.ts` builds and parses
-  `media/v1/{accountId}/{scope}/{kind}/{uuid}.{ext}` with account scope for
-  avatars and business scope for the other kinds. The kind rules moved to
+  `media/v1/{accountId}/businesses/{businessId}/{kind}/{uuid}.{ext}` with
+  business scope for every kind. The kind rules moved to
   `media-kind.ts` so `storage.ts` and the key module do not form a cycle;
   `storage.ts` re-exports them. `presignUpload` accepts an optional `businessId`,
   builds the key server-side and both adapters share the builder. `confirm`
@@ -255,9 +252,9 @@ Order rationale:
   (`assertBusinessOwned`, NOT_FOUND for foreign or missing) and enforce the plan
   media entitlement (`assertCanUploadMedia`, FORBIDDEN
   `UPGRADE_REQUIRED: billing.upgradeRequired.mediaUpload`). The pure rule lives
-  in `domain/media/entitlement.ts` and maps the existing tiers: avatars are
-  account-level for every plan, flyers for every tier, `product-photo` only for
-  the `full` tier, and `spot-audio` exclusive to Comercios & Catálogo only when
+  in `domain/media/entitlement.ts` and maps the existing tiers: flyers and
+  covers for every tier, `product-photo` only for the `full` tier, and
+  `spot-audio` exclusive to Comercios & Catálogo only when
   `spotEligible` is on (currently off everywhere). The media router now takes a dependency object with the
   media, business and subscription repositories plus storage. RED evidence: the
   entitlement module was missing and the router suite failed before the new
@@ -336,7 +333,7 @@ Order rationale:
   redeployed (version `c655ea10`), health reports media configured, and the R2
   CORS rules from `packages/api/r2-cors.json` were applied to
   `aqui-suena-media-staging`. An authenticated API probe ran 27/27 checks:
-  provisioning, business creation, avatar presign/PUT/confirm/list/signed
+  provisioning, business creation, media presign/PUT/confirm/list/signed
   read/delete, magic-byte and GPS-EXIF rejection, flyer attach/public
   read/carousel/replace/delete, community product-photo rejection, a seeded
   paid subscription enabling product-photo attach, duplicate attach CONFLICT,

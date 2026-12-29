@@ -49,7 +49,12 @@ describe("createAppRouter media storage", () => {
     const caller = router.createCaller({ user: { id: "u1", accountId: "acc-1" } });
 
     await expect(
-      caller.media.presignUpload({ kind: "avatar", contentType: "image/png", sizeBytes: 512 }),
+      caller.media.presignUpload({
+        kind: "flyer",
+        contentType: "image/png",
+        sizeBytes: 512,
+        businessId: "biz-1",
+      }),
     ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
   });
 });

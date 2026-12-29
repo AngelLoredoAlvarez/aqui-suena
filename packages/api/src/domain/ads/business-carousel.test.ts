@@ -124,7 +124,7 @@ describe("getBusinessCarousel", () => {
       id: "med-logo",
       ownerId: "acc-1",
       businessId: "b-1",
-      kind: "avatar",
+      kind: "product-photo",
       r2Key: "media/v1/acc/businesses/b-1/logo.jpg",
       mime: "image/jpeg",
       size: 1,

@@ -7,17 +7,17 @@ describe("InMemoryMediaRepository", () => {
 
     const created = await repo.create({
       ownerId: "acc-1",
-      businessId: null,
-      kind: "avatar",
-      r2Key: "avatar/acc-1/1",
-      mime: "image/png",
+      businessId: "biz-1",
+      kind: "flyer",
+      r2Key: "media/v1/acc-1/businesses/biz-1/flyer/1.jpg",
+      mime: "image/jpeg",
       size: 512,
     });
 
     expect(created.id).toBeTruthy();
     expect(created.createdAt).toBeInstanceOf(Date);
-    expect(created.r2Key).toBe("avatar/acc-1/1");
-    expect(created.businessId).toBeNull();
+    expect(created.r2Key).toBe("media/v1/acc-1/businesses/biz-1/flyer/1.jpg");
+    expect(created.businessId).toBe("biz-1");
   });
 
   it("lists only the owner's media ordered by createdAt, id", async () => {
@@ -25,30 +25,30 @@ describe("InMemoryMediaRepository", () => {
       {
         id: "m-2",
         ownerId: "acc-1",
-        businessId: null,
-        kind: "avatar",
+        businessId: "biz-1",
+        kind: "flyer",
         r2Key: "k2",
-        mime: "image/png",
+        mime: "image/jpeg",
         size: 1,
         createdAt: new Date("2024-01-02T00:00:00Z"),
       },
       {
         id: "m-1",
         ownerId: "acc-1",
-        businessId: null,
-        kind: "avatar",
+        businessId: "biz-1",
+        kind: "flyer",
         r2Key: "k1",
-        mime: "image/png",
+        mime: "image/jpeg",
         size: 1,
         createdAt: new Date("2024-01-01T00:00:00Z"),
       },
       {
         id: "m-foreign",
         ownerId: "acc-2",
-        businessId: null,
-        kind: "avatar",
+        businessId: "biz-1",
+        kind: "flyer",
         r2Key: "k3",
-        mime: "image/png",
+        mime: "image/jpeg",
         size: 1,
         createdAt: new Date("2024-01-01T00:00:00Z"),
       },
@@ -64,20 +64,20 @@ describe("InMemoryMediaRepository", () => {
       {
         id: "m-1",
         ownerId: "acc-1",
-        businessId: null,
-        kind: "avatar",
+        businessId: "biz-1",
+        kind: "flyer",
         r2Key: "k1",
-        mime: "image/png",
+        mime: "image/jpeg",
         size: 1,
         createdAt: new Date("2024-01-01T00:00:00Z"),
       },
       {
         id: "m-2",
         ownerId: "acc-1",
-        businessId: null,
-        kind: "avatar",
+        businessId: "biz-1",
+        kind: "flyer",
         r2Key: "k2",
-        mime: "image/png",
+        mime: "image/jpeg",
         size: 1,
         createdAt: new Date("2024-01-02T00:00:00Z"),
       },
@@ -94,10 +94,10 @@ describe("InMemoryMediaRepository", () => {
       {
         id: "m-1",
         ownerId: "acc-1",
-        businessId: null,
-        kind: "avatar",
+        businessId: "biz-1",
+        kind: "flyer",
         r2Key: "k1",
-        mime: "image/png",
+        mime: "image/jpeg",
         size: 1,
         createdAt: new Date("2024-01-01T00:00:00Z"),
       },
@@ -120,10 +120,10 @@ describe("InMemoryMediaRepository", () => {
 
     const created = await repo.create({
       ownerId: "acc-1",
-      businessId: null,
-      kind: "avatar",
+      businessId: "biz-1",
+      kind: "flyer",
       r2Key: "k1",
-      mime: "image/png",
+      mime: "image/jpeg",
       size: 1,
     });
 
@@ -157,9 +157,9 @@ describe("InMemoryMediaRepository", () => {
 
     const created = await repo.create({
       ownerId: "acc-1",
-      businessId: null,
-      kind: "avatar",
-      r2Key: "media/v1/acc-1/account/avatar/key.png",
+      businessId: "biz-1",
+      kind: "cover",
+      r2Key: "media/v1/acc-1/businesses/biz-1/cover/key.png",
       mime: "image/png",
       size: 1,
     });
@@ -202,20 +202,20 @@ describe("InMemoryMediaRepository", () => {
       {
         id: "m-1",
         ownerId: "acc-1",
-        businessId: null,
-        kind: "avatar",
+        businessId: "biz-1",
+        kind: "flyer",
         r2Key: "k1",
-        mime: "image/png",
+        mime: "image/jpeg",
         size: 1,
         createdAt: new Date("2024-01-01T00:00:00Z"),
       },
       {
         id: "m-2",
         ownerId: "acc-2",
-        businessId: null,
-        kind: "avatar",
+        businessId: "biz-2",
+        kind: "flyer",
         r2Key: "k2",
-        mime: "image/png",
+        mime: "image/jpeg",
         size: 1,
         createdAt: new Date("2024-01-02T00:00:00Z"),
       },

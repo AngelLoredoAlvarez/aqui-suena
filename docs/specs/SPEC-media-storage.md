@@ -1,10 +1,10 @@
 # Spec: media-storage — Aquí Suena (by 17Labs)
 
-> **Status: partial (2026-11-24).** Backend complete: `ObjectStorage` port, `R2ObjectStorage` presigned uploads, D1 media repository, `media` router and explicit `503` when unconfigured; the flow (presign → direct R2 upload → `confirm` → `delete`) is verified end to end on staging. The D1 foundation for owner media landed: `media.business_id` (nullable, FK to `businesses`, no cascade) and a unique index on `media.r2_key` (migration `0014_little_shadowcat`). New uploads use the `media/v1/{accountId}/{scope}/{kind}/{uuid}.{ext}` layout, generated server-side; `presignUpload` and `confirm` enforce business ownership and the plan media entitlement; `confirm` parses the grammar, validates account/kind/extension and returns the existing row when the same object is confirmed twice. `media.signedUrl` returns a short-lived signed GET for the owner; public listing reads are signed per request inside the directory; ads flyers use the stable `/images/{r2Key}` URL described below. Lifecycle is in place: a daily cron purges businesses past their 90-day retention (objects before rows) and sweeps unreferenced uploads older than 24 hours, while account deletion purges the account prefixes as a fail-safe. `photos` and `flyers` link to `media` through nullable `media_id` columns (legacy `url` values stay readable). Content hardening is in place: `confirm` reads the object, verifies magic bytes, rejects JPEGs that carry GPS EXIF and enforces the 30-second MP3 limit; the R2 CORS rules are versioned in `packages/api/r2-cors.json`. Full EXIF stripping is deferred because it needs an image re-encode; paid pipelines are excluded by the zero-cost rule. The staging round trip is verified end to end (27/27 checks: presign, PUT, confirm, owner and public reads, replace, delete, account deletion), and the retention purge was verified with a synthetic expired business. Missing: the shared upload picker, responsive image variants (WebP/AVIF, `srcset`), and the offline service-worker cache. Native rendering now goes through expo-image with a stable cache key derived from the immutable object path, while the signed URL keeps its 300-second lifetime. Landing flyers also have a stable `GET /images/{r2Key}` public URL with a one-day browser cache; the route only serves flyer media attached to a visible business. Legacy flat keys remain valid for reads and deletes, but `confirm` accepts only v1 keys. The same bucket also holds stamped CFDI documents under the `cfdi/` prefix; those are fiscal archives written by the billing context, not media, and the media key layout never overlaps them.
+> **Status: partial (2026-11-24).** Backend complete: `ObjectStorage` port, `R2ObjectStorage` presigned uploads, D1 media repository, `media` router and explicit `503` when unconfigured; the flow (presign → direct R2 upload → `confirm` → `delete`) is verified end to end on staging. The D1 foundation for owner media landed: `media.business_id` (nullable, FK to `businesses`, no cascade) and a unique index on `media.r2_key` (migration `0014_little_shadowcat`). New uploads use the `media/v1/{accountId}/{scope}/{kind}/{uuid}.{ext}` layout, generated server-side; `presignUpload` and `confirm` enforce business ownership and the plan media entitlement; `confirm` parses the grammar, validates account/kind/extension and returns the existing row when the same object is confirmed twice. `media.signedUrl` returns a short-lived signed GET for the owner; public listing reads are signed per request inside the directory; ads flyers use the stable `/images/{r2Key}` URL described below. Lifecycle is in place: a daily cron purges businesses past their 90-day retention (objects before rows) and sweeps unreferenced uploads older than 24 hours, while account deletion purges the account prefixes as a fail-safe. `photos` and `flyers` link to `media` through nullable `media_id` columns (legacy `url` values stay readable). Content hardening is in place: `confirm` reads the object, verifies magic bytes, rejects JPEGs that carry GPS EXIF and enforces the 30-second MP3 limit; the R2 CORS rules are versioned in `packages/api/r2-cors.json`. Full EXIF stripping is deferred because it needs an image re-encode; paid pipelines are excluded by the zero-cost rule. The staging round trip is verified end to end (27/27 checks: presign, PUT, confirm, owner and public reads, replace, delete, account deletion), and the retention purge was verified with a synthetic expired business. Missing: the shared upload picker, responsive image variants (WebP/AVIF, `srcset`), and the offline service-worker cache. Native rendering now goes through expo-image with a stable cache key derived from the immutable object path, while the signed URL keeps its 300-second lifetime. Landing flyers also have a stable `GET /images/{r2Key}` public URL with a one-day browser cache; the route only serves flyer media attached to a visible business. Legacy flat keys remain valid for reads and deletes, but `confirm` accepts only v1 keys. The same bucket also holds stamped CFDI documents under the `cfdi/` prefix; those are fiscal archives written by the billing context, not media, and the media key layout never overlaps them. Businesses also have a business-scoped `cover` media kind (JPEG/PNG/WebP up to 2 MiB, available on every plan, business key under `.../cover/{uuid}.{ext}`, moderated and validated like the other image kinds); `photos.setCover` attaches it as the business's single cover photo (`kind: "cover"`), replacing the previous media row and object without cooldown; migration `0028` adds the partial unique index that keeps one cover per business. Account-scoped media (the former `avatar` kind) was removed: every media kind is business-scoped and every upload carries a `businessId`; legacy account keys are rejected by `confirm`, while stored `r2Key` values remain readable and deletable.
 
 ## Objective
 
-Centralize all media (product photos, sponsor flyers, spot audio, owner avatars) on Cloudflare R2 with free-tier limits, and optimize image delivery to the listener and owner apps without interrupting playback. Users: owners upload via owner-portal; listeners read via ads-display and business-directory. Success = fast, cheap, secure media across web and native with no third-party provider dependency.
+Centralize all media (product photos, sponsor flyers, spot audio, business covers) on Cloudflare R2 with free-tier limits, and optimize image delivery to the listener and owner apps without interrupting playback. Users: owners upload via owner-portal; listeners read via ads-display and business-directory. Success = fast, cheap, secure media across web and native with no third-party provider dependency.
 
 ## Tech Stack
 
@@ -54,13 +54,13 @@ speed never justifies a recurring charge.
 - Egress: free (R2 has no egress fees).
 - Per-file limits (enforced client-side + server-side):
   - Product photos: max 2MB, JPG/PNG/WebP, auto-compressed client-side.
+  - Business covers: max 2MB, JPG/PNG/WebP, auto-compressed client-side.
   - Sponsor flyers: max 1MB, JPG/PNG/WebP.
   - Spot audio: max 30s MP3, loudness normalized at upload; the 30s limit is enforced at `confirm` from the stored bytes.
-  - Owner avatars: max 500KB, JPG/PNG/WebP.
 
 ## Upload Flow
 
-1. Client requests a presigned PUT URL from `media.presignUpload` (tRPC, auth required) with `kind`, `contentType`, `sizeBytes` and, for business media, `businessId` (never for an avatar).
+1. Client requests a presigned PUT URL from `media.presignUpload` (tRPC, auth required) with `kind`, `contentType`, `sizeBytes` and `businessId`.
 2. Server validates the type/size limits and the scope, checks that the business belongs to the authenticated account and that the plan allows the kind (otherwise `NOT_FOUND` or `FORBIDDEN: UPGRADE_REQUIRED`), generates the `media/v1/...` key server-side (UUID and extension included), and returns the presigned URL.
 3. Client uploads directly to R2 (no server proxy, saves bandwidth).
 4. Client calls `media.confirm` with the key and the declared kind/type/size. The server parses the v1 grammar, requires the account and kind to match the authenticated user, revalidates business ownership and the plan entitlement, requires the key extension to match the declared content type (otherwise `NOT_FOUND`), compares the declared values with the object's real metadata (`BAD_REQUEST` on mismatch), revalidates the real type/size against the kind limits, reads the stored bytes to verify magic bytes, rejects JPEGs carrying GPS EXIF and enforces the 30-second MP3 limit, and stores only the stored metadata. Confirming the same object again returns the existing row instead of creating a duplicate.
@@ -84,28 +84,26 @@ HEAD and DELETE.
 
 ## Key layout (2026-11-20)
 
-New owner uploads use `media/v1/{accountId}/{scope}/{kind}/{uuid}.{ext}`, where
-`scope` is `businesses/{businessId}` for business media or `account` for
-account-level media. The layout is versioned because it changed; `media.r2Key`
-stays absolute, so old keys remain valid and a future `v2` can coexist without
-moving objects. Business ownership and plan entitlement are enforced at presign
-and confirm; `media.signedUrl` signs owner reads, while public listing reads and
+New owner uploads use `media/v1/{accountId}/businesses/{businessId}/{kind}/{uuid}.{ext}`.
+The layout is versioned because it changed; `media.r2Key` stays absolute, so old
+keys remain valid and a future `v2` can coexist without moving objects. Business
+ownership and plan entitlement are enforced at presign and confirm;
+`media.signedUrl` signs owner reads, while public listing reads and
 deletion/retention remain specified with their slices in
 `odd/tasks/feat-owner-media-r2.md`.
 
 The builder and parser live in `packages/api/src/domain/media/key.ts` as pure
 functions. A client never chooses a key: it only chooses the kind, content type,
-size and (for business media) the business id. Avatars are always account-scoped
-and reject a `businessId`; the other kinds require one.
+size and the business id. Every kind is business-scoped and requires a
+`businessId`; the former account scope was removed with the avatar kind.
 
 ### Plan entitlements (T3)
 
 `packages/api/src/domain/media/entitlement.ts` maps the existing plan tiers to
-media kinds: avatars are account-level and available to every plan; every tier
-includes flyers; `product-photo` requires the `full` media tier (paid plans);
-`spot-audio` is exclusive to Comercios & Catálogo (the top, most expensive
-plan) and requires `spotEligible`, which stays off until it launches. A rejected
-upload answers `FORBIDDEN` with
+media kinds: every tier includes flyers and business covers; `product-photo`
+requires the `full` media tier (paid plans); `spot-audio` is exclusive to
+Comercios & Catálogo (the top, most expensive plan) and requires `spotEligible`,
+which stays off until it launches. A rejected upload answers `FORBIDDEN` with
 `UPGRADE_REQUIRED: billing.upgradeRequired.mediaUpload`.
 
 ### Data model landed by T1
@@ -114,9 +112,10 @@ Migration `0014_little_shadowcat` adds the storage foundation without touching
 existing rows:
 
 - `media.business_id` is nullable and references `businesses(id)` with no
-  cascade. Account-level media (avatars) keeps `NULL`; business media carries
-  the owning business. Deleting a business requires deleting its media objects
-  and rows explicitly first, so no object is orphaned behind a cascaded row.
+  cascade. Every current media kind is business-scoped and new rows carry the
+  owning business; the column stays nullable only for legacy unscoped rows.
+  Deleting a business requires deleting its media objects and rows explicitly
+  first, so no object is orphaned behind a cascaded row.
 - `media.r2_key` has a unique index (`media_r2_key_unique`). It is what makes
   idempotent `confirm` possible: the same object cannot produce two rows.
 - Old flat keys such as `product-photo/acc_123/9f2c...` stay valid and are
@@ -138,12 +137,19 @@ existing rows:
 `ON DELETE CASCADE`; `url` is now nullable and a check constraint requires at
 least one of the two. Existing rows keep their legacy URL with a null media id.
 Writes require a media id: the row is validated against the owner, the business
-and the expected kind (`product-photo` for photos, `flyer` for flyers), and the
-old media is deleted after a replacement. A media row attaches to at most one
-listing row; attaching it again answers `CONFLICT`, and unique indexes on
-`photos.media_id`/`flyers.media_id` (migration `0016_tense_hellfire_club`) make
-that rule hold under concurrent requests. Deleting a photo or flyer deletes its
-media row and object. Deleting media cascades the attachment row.
+and the expected kind (`product-photo` for logo/product/work photos, `cover` for
+cover photos, `flyer` for flyers), and the old media is deleted after a
+replacement. A media row attaches to at most one listing row; attaching it again
+answers `CONFLICT`, and unique indexes on `photos.media_id`/`flyers.media_id`
+(migration `0016_tense_hellfire_club`) make that rule hold under concurrent
+requests. Deleting a photo or flyer deletes its media row and object. Deleting
+media cascades the attachment row. A business has at most one cover photo: a
+partial unique index on `photos(business_id) WHERE kind = 'cover'` (migration
+`0028_open_big_bertha`) enforces it, `photos.setCover` updates the existing
+cover row or creates the first one and deletes the replaced media row and
+object, re-attaching the current cover media is an idempotent no-op, and covers
+do not consume the plan photo quota. Cover uploads follow the same presign,
+direct PUT, confirm, validation and moderation path as other images.
 
 Public reads resolve the media link at request time: the directory and ads
 endpoints sign the object key when the row has media and the business is
@@ -173,7 +179,7 @@ zero-cost rule. The R2 bucket CORS rules live in
 Public listing media may feed the support assistant's multimodal index: the bytes
 stay in R2, OCR text/insight rows go to D1, and `@cf/google/embeddinggemma-2`
 vectors (512 dimensions) go to a dedicated Vectorize index. Only public listing
-media is indexed; owner-private, hidden, avatar and spot audio media never enter
+media is indexed; owner-private, hidden, logo, cover and spot audio media never enter
 the shared index. The design, free-tier budget and privacy rules live in
 `SPEC-support-chatbot.md`; no paid AI Search, Cloudflare Images or paid-billing
 model is allowed.
@@ -274,11 +280,11 @@ Server-generated key with validation:
 // packages/api/src/domain/media/key.ts
 buildMediaKey({
   accountId,
-  businessId, // omitted for account media (avatars)
+  businessId,
   kind,
   contentType,
 });
-// media/v1/{accountId}/{scope}/{kind}/{uuid}.{ext}
+// media/v1/{accountId}/businesses/{businessId}/{kind}/{uuid}.{ext}
 ```
 
 The builder validates the kind, its allowed content types and the scope, and generates the UUID. The client never supplies a key.
@@ -312,5 +318,4 @@ Conventions: media keys are unique and immutable (UUID), never overwritten; the 
 
 - Should we use a free derivative pipeline (client-generated thumbnails or Worker WASM) for `srcset`, or keep the original with lazy loading? Paid Cloudflare Image Resizing/Images is excluded by the zero-cost rule; benchmark CPU and object size before choosing the free option.
 - R2 custom domain vs Worker proxy for serving? (Recommendation: Worker proxy for dev/staging, custom domain later — both free.)
-- Should avatars be stored in R2 or Supabase Storage? (Recommendation: R2 for consistency.)
 - Owner upload lifecycle: quotas and concurrency, bucket CORS, orphan sweeps and variant naming are tracked in `odd/tasks/feat-owner-media-r2.md`.

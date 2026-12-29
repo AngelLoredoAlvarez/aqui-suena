@@ -831,7 +831,7 @@ the Cloudflare free tier and to keep private media out of the shared index.
 
 - **Index public listing media only.** An image enters the media index when it is
   attached to a visible listing. Owner-private, hidden or unpublished media is
-  read from D1 at answer time and never embedded; avatars and spot audio are not
+  read from D1 at answer time and never embedded; logos, covers and spot audio are not
   indexed.
 - **Use `@cf/google/embeddinggemma-2` multimodal embeddings in a dedicated
   `media-catalog` Vectorize index at 512 dimensions.** It maps text and images
@@ -892,7 +892,7 @@ the Cloudflare free tier and to keep private media out of the shared index.
 
 Guardrails: a D1 daily neuron counter with a hard cutoff (for example 8,000/day,
 leaving room for chat), batch/backfill throttling, skip unchanged hashes, no
-indexing of avatars/audio, and a circuit breaker that falls back to D1/text
+indexing of logos/covers/audio, and a circuit breaker that falls back to D1/text
 answers when Vectorize or Workers AI is unavailable. Implemented by the T8
 `AiBudgetPolicy`: the `ai_usage` ledger admits each call atomically against a
 daily and monthly neuron budget, fail-closed configuration blocks AI when

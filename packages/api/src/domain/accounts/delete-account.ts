@@ -23,7 +23,7 @@ export type DeleteAccountDependencies = {
 };
 
 const MEDIA_PAGE_SIZE = 100;
-const LEGACY_MEDIA_PREFIXES = ["avatar", "flyer", "product-photo", "spot-audio"] as const;
+const LEGACY_MEDIA_PREFIXES = ["flyer", "product-photo", "spot-audio"] as const;
 
 function accountMediaPrefixes(accountId: string): string[] {
   return [

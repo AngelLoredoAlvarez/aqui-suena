@@ -143,7 +143,7 @@ input gets a deterministic refusal and consumes no AI budget.
 
 Two paths share the same moderation port:
 
-1. **Owner uploads** (flyers, product photos, avatars): moderate in
+1. **Owner uploads** (flyers, product photos, covers): moderate in
    `media.confirm`, after reading the R2 object and validating its magic bytes,
    before creating the `media` row. If flagged, delete the R2 object, do not
    create the row, answer with a generic policy error, and count the attempt by

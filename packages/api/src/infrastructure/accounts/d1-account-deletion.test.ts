@@ -167,8 +167,8 @@ function seed(database: DatabaseSync): void {
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     "m1",
     "acc-1",
-    "avatar",
-    "avatar/acc-1/m1",
+    "flyer",
+    "flyer/acc-1/m1",
     "image/png",
     70,
     now,
@@ -271,7 +271,7 @@ describe("account deletion against real SQLite", () => {
     expect(count(database, "businesses")).toBe(0);
     expect(count(database, "products")).toBe(0);
     expect(count(database, "media")).toBe(0);
-    expect(deletedObjects).toEqual(["avatar/acc-1/m1", "flyer/acc-1/m2"]);
+    expect(deletedObjects).toEqual(["flyer/acc-1/m1", "flyer/acc-1/m2"]);
     expect(count(database, "subscriptions")).toBe(1);
     expect(count(database, "payments")).toBe(1);
     expect(count(database, "cfdi_invoices")).toBe(1);

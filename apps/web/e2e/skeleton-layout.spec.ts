@@ -97,21 +97,21 @@ test.describe("skeleton layout", () => {
       const card = document.querySelector('[data-testid="business-detail-skeleton-card"]');
       const catalog = document.querySelector(".skeleton-bd-catalog");
       const handle = document.querySelector(".skeleton-bd-handle");
-      const avatar = document.querySelector(".skeleton-bd-avatar");
+      const logo = document.querySelector(".skeleton-bd-logo");
 
-      if (card === null || catalog === null || handle === null || avatar === null) return null;
+      if (card === null || catalog === null || handle === null || logo === null) return null;
 
       return {
         cardWidth: card.getBoundingClientRect().width,
         catalogDisplay: getComputedStyle(catalog).display,
         handleDisplay: getComputedStyle(handle).display,
-        avatarWidth: avatar.getBoundingClientRect().width,
+        logoWidth: logo.getBoundingClientRect().width,
       };
     });
     expect(business?.cardWidth).toBeCloseTo(380, 0);
     expect(business?.catalogDisplay).toBe("flex");
     expect(business?.handleDisplay).toBe("none");
-    expect(business?.avatarWidth).toBeCloseTo(80, 0);
+    expect(business?.logoWidth).toBeCloseTo(80, 0);
 
     await desktopPage.goto("/product?id=abc");
 
@@ -167,19 +167,19 @@ test.describe("skeleton layout", () => {
     const mobileBusiness = await mobilePage.evaluate(() => {
       const catalog = document.querySelector(".skeleton-bd-catalog");
       const handle = document.querySelector(".skeleton-bd-handle");
-      const avatar = document.querySelector(".skeleton-bd-avatar");
+      const logo = document.querySelector(".skeleton-bd-logo");
 
-      if (catalog === null || handle === null || avatar === null) return null;
+      if (catalog === null || handle === null || logo === null) return null;
 
       return {
         catalogDisplay: getComputedStyle(catalog).display,
         handleDisplay: getComputedStyle(handle).display,
-        avatarWidth: avatar.getBoundingClientRect().width,
+        logoWidth: logo.getBoundingClientRect().width,
       };
     });
     expect(mobileBusiness?.catalogDisplay).toBe("none");
     expect(mobileBusiness?.handleDisplay).toBe("flex");
-    expect(mobileBusiness?.avatarWidth).toBeCloseTo(72, 0);
+    expect(mobileBusiness?.logoWidth).toBeCloseTo(72, 0);
 
     await mobilePage.goto("/product?id=abc");
 

@@ -65,10 +65,15 @@ function setup(
     ingest?: { execute(input: { mediaId: string }): Promise<IngestMediaInsightResult> };
     background?: BackgroundTasks;
     subscriptions?: Subscription[];
+    media?: Media[];
   } = {},
 ) {
   const repository = new InMemoryPhotoRepository(photos);
-  const media = new InMemoryMediaRepository([makeMedia("med-1"), makeMedia("med-2")]);
+  const media = new InMemoryMediaRepository([
+    makeMedia("med-1"),
+    makeMedia("med-2"),
+    ...(options.media ?? []),
+  ]);
   const storage = new InMemoryObjectStorage();
 
   const router = createPhotosRouter({
@@ -499,5 +504,158 @@ describe("photos router", () => {
 
     expect(background.tasks).toEqual([]);
     expect(ingest.mediaIds).toEqual([]);
+  });
+
+  it("creates a business cover from a cover media row", async () => {
+    const { caller, media } = setup([], [business], {
+      media: [makeMedia("med-cover-1", "cover")],
+    });
+
+    const cover = await caller.setCover({ businessId: "biz-1", mediaId: "med-cover-1" });
+
+    expect(cover.kind).toBe("cover");
+    expect(cover.businessId).toBe("biz-1");
+    expect(cover.workEntryId).toBeNull();
+    expect(cover.productId).toBeNull();
+    expect(cover.mediaId).toBe("med-cover-1");
+    expect(cover.url).toBe(
+      "https://fake.r2/media/v1/acc-1/businesses/biz-1/cover/med-cover-1.jpg?signed=1",
+    );
+    expect(await media.getById("med-cover-1")).not.toBeNull();
+
+    const listed = await caller.listByBusiness({ businessId: "biz-1" });
+
+    expect(listed.items).toHaveLength(1);
+    expect(listed.items[0]?.kind).toBe("cover");
+    expect(listed.items[0]?.url).toBe(cover.url);
+  });
+
+  it("replaces the business cover and deletes the previous media and object", async () => {
+    const { caller, media, storage } = setup([], [business], {
+      media: [makeMedia("med-cover-1", "cover"), makeMedia("med-cover-2", "cover")],
+    });
+
+    const previousKey = "media/v1/acc-1/businesses/biz-1/cover/med-cover-1.jpg";
+
+    storage.confirm(previousKey, 1, "image/jpeg");
+
+    const created = await caller.setCover({ businessId: "biz-1", mediaId: "med-cover-1" });
+    const replaced = await caller.setCover({ businessId: "biz-1", mediaId: "med-cover-2" });
+
+    expect(replaced.id).toBe(created.id);
+    expect(replaced.mediaId).toBe("med-cover-2");
+    expect(replaced.url).toBe(
+      "https://fake.r2/media/v1/acc-1/businesses/biz-1/cover/med-cover-2.jpg?signed=1",
+    );
+    expect(await media.getById("med-cover-1")).toBeNull();
+    expect(await storage.head(previousKey)).toBeNull();
+    expect((await caller.listByBusiness({ businessId: "biz-1" })).items).toHaveLength(1);
+  });
+
+  it("replaces the cover repeatedly without a cooldown", async () => {
+    const { caller } = setup([], [business], {
+      media: [
+        makeMedia("med-cover-1", "cover"),
+        makeMedia("med-cover-2", "cover"),
+        makeMedia("med-cover-3", "cover"),
+      ],
+    });
+
+    const first = await caller.setCover({ businessId: "biz-1", mediaId: "med-cover-1" });
+    const second = await caller.setCover({ businessId: "biz-1", mediaId: "med-cover-2" });
+    const third = await caller.setCover({ businessId: "biz-1", mediaId: "med-cover-3" });
+
+    expect(second.id).toBe(first.id);
+    expect(third.id).toBe(first.id);
+    expect(third.mediaId).toBe("med-cover-3");
+    expect((await caller.listByBusiness({ businessId: "biz-1" })).items).toHaveLength(1);
+  });
+
+  it("keeps the current cover when the same media is set again", async () => {
+    const { caller, media } = setup([], [business], {
+      media: [makeMedia("med-cover-1", "cover")],
+    });
+
+    const first = await caller.setCover({ businessId: "biz-1", mediaId: "med-cover-1" });
+    const again = await caller.setCover({ businessId: "biz-1", mediaId: "med-cover-1" });
+
+    expect(again.id).toBe(first.id);
+    expect(again.mediaId).toBe("med-cover-1");
+    expect(await media.getById("med-cover-1")).not.toBeNull();
+  });
+
+  it("lets a Comunidad business set a cover while its photo quota is used", async () => {
+    const logo: Photo = {
+      ...sample,
+      id: "ph-logo",
+      kind: "logo",
+      mediaId: null,
+      url: "https://example.com/logo.jpg",
+    };
+
+    const { caller } = setup([logo], [business], {
+      subscriptions: [subscriptionFor("community")],
+      media: [makeMedia("med-cover-1", "cover")],
+    });
+
+    const cover = await caller.setCover({ businessId: "biz-1", mediaId: "med-cover-1" });
+
+    expect(cover.kind).toBe("cover");
+    expect((await caller.listByBusiness({ businessId: "biz-1" })).items).toHaveLength(2);
+  });
+
+  it("rejects setting a cover for a business owned by another account", async () => {
+    const { caller } = setup([], [{ ...business, accountId: "acc-2" }], {
+      media: [makeMedia("med-cover-1", "cover")],
+    });
+
+    await expect(
+      caller.setCover({ businessId: "biz-1", mediaId: "med-cover-1" }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("rejects media of another kind for the cover", async () => {
+    const { caller } = setup();
+
+    await expect(caller.setCover({ businessId: "biz-1", mediaId: "med-1" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+  });
+
+  it("rejects cover media already attached to another photo", async () => {
+    const attached: Photo = { ...sample, id: "ph-other", kind: "product", mediaId: "med-cover-1" };
+
+    const { caller } = setup([attached], [business], {
+      media: [makeMedia("med-cover-1", "cover")],
+    });
+
+    await expect(
+      caller.setCover({ businessId: "biz-1", mediaId: "med-cover-1" }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+  });
+
+  it("does not let the generic update endpoint change a cover", async () => {
+    const cover: Photo = { ...sample, id: "ph-cover", kind: "cover", mediaId: null };
+    const { caller } = setup([cover], [business]);
+
+    await expect(caller.update({ id: "ph-cover", kind: "logo" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+  });
+
+  it("does not let the generic create endpoint create covers", async () => {
+    const { caller } = setup([], [business], {
+      media: [makeMedia("med-cover-1", "cover")],
+    });
+
+    await expect(
+      caller.create({
+        businessId: "biz-1",
+        workEntryId: null,
+        productId: null,
+        kind: "cover" as never,
+        mediaId: "med-cover-1",
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 });

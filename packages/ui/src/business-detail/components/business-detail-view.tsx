@@ -7,10 +7,15 @@ import type {
   WorkEntryView,
 } from "@aqui-suena/api/client/catalog";
 import {
+  BusinessCover,
+  businessCoverHeight,
+} from "@aqui-suena/ui/business-detail/components/business-cover";
+import {
   BusinessLogo,
   businessLogoSize,
 } from "@aqui-suena/ui/business-detail/components/business-logo";
 import {
+  businessCover,
   businessLogo,
   formatMoney,
   hourLines,
@@ -285,6 +290,7 @@ export function BusinessDetailView({
   const media = useMedia();
   const height = useViewportHeight();
   const logo = businessLogo(photos);
+  const cover = businessCover(photos);
   const isWideVariant = variant === "web";
   const isXl = media.xl;
   const compact = isWideVariant && isXl && height > 0 && height < 840;
@@ -298,6 +304,7 @@ export function BusinessDetailView({
   const spacious = isXl && !compact;
 
   const logoSize = businessLogoSize({ variant, spacious });
+  const coverHeight = businessCoverHeight({ variant, spacious });
   const cardPadding = spacious ? 20 : 16;
   const contentGap = spacious ? 10 : 8;
   const layoutGap = spacious ? 20 : 12;
@@ -558,6 +565,7 @@ export function BusinessDetailView({
           overflow="hidden"
         >
           <YStack width={40} height={5} shrink={0} self="center" bg="borderColor" rounded={9} />
+          <BusinessCover name={business.name} cover={cover} height={coverHeight} />
           {header}
           <YStack
             ref={contactScroll.hoverRef}
@@ -728,6 +736,7 @@ export function BusinessDetailView({
           rounded={28}
           overflow="hidden"
         >
+          <BusinessCover name={business.name} cover={cover} height={coverHeight} />
           {header}
           <YStack
             ref={contactScroll.hoverRef}

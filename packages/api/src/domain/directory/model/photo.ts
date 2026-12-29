@@ -1,6 +1,6 @@
 import type { OffsetPage } from "@aqui-suena/api/shared/pagination/page";
 
-export type PhotoKind = "logo" | "product" | "work";
+export type PhotoKind = "logo" | "cover" | "product" | "work";
 
 export type Photo = {
   id: string;
@@ -37,6 +37,7 @@ export type ListPhotosByBusinessInput = {
 export interface PhotoRepository {
   getById(id: string): Promise<Photo | null>;
   findByMediaId(mediaId: string): Promise<Photo | null>;
+  findByBusinessAndKind(businessId: string, kind: PhotoKind): Promise<Photo | null>;
   listByBusiness(input: ListPhotosByBusinessInput): Promise<OffsetPage<Photo>>;
   listAllByBusiness(businessId: string): Promise<Photo[]>;
   create(input: CreatePhotoInput): Promise<Photo>;

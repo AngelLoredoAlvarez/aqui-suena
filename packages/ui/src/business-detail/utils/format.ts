@@ -37,6 +37,14 @@ export function businessLogo(photos: readonly PhotoView[]): PhotoView | null {
   );
 }
 
+export function businessCover(photos: readonly PhotoView[]): PhotoView | null {
+  return (
+    photos.find(
+      (photo) => photo.kind === "cover" && photo.url !== null && photo.url.trim().length > 0,
+    ) ?? null
+  );
+}
+
 export function businessInitials(name: string): string {
   const words = name
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
@@ -66,7 +74,7 @@ export function productPhoto(photos: readonly PhotoView[], productId: string): P
   return (
     photos.find((photo) => photo.productId === productId) ??
     photos.find((photo) => photo.kind === "logo") ??
-    photos[0] ??
+    photos.find((photo) => photo.kind !== "cover") ??
     null
   );
 }

@@ -22,7 +22,7 @@ function seedAccountAndBusiness(database) {
     VALUES ('biz-1', 'acc-1', 'One', 'food', 'America/Mexico_City', 1, 1);
     INSERT INTO media (id, owner_id, kind, r2_key, mime, size, created_at)
     VALUES
-      ('med-1', 'acc-1', 'avatar', 'avatar/acc-1/a', 'image/png', 10, 1),
+      ('med-1', 'acc-1', 'flyer', 'flyer/acc-1/a', 'image/png', 10, 1),
       ('med-2', 'acc-1', 'product-photo', 'product-photo/acc-1/b', 'image/webp', 20, 2);
   `);
 }
@@ -64,7 +64,7 @@ describe("migration 0014", () => {
       .map((row) => [row.id, row.r2_key, row.business_id]);
 
     expect(rows).toEqual([
-      ["med-1", "avatar/acc-1/a", null],
+      ["med-1", "flyer/acc-1/a", null],
       ["med-2", "product-photo/acc-1/b", null],
     ]);
     expect(columns(database, "media").find((entry) => entry.name === "business_id")?.notnull).toBe(
@@ -82,7 +82,7 @@ describe("migration 0014", () => {
     expect(database.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
   });
 
-  it("accepts one business per row and a null business for account media", () => {
+  it("accepts one business per row and keeps nullable legacy rows", () => {
     const database = new DatabaseSync(":memory:");
 
     apply(database, migrationFiles());
@@ -116,7 +116,7 @@ describe("migration 0014", () => {
       database
         .prepare(
           `INSERT INTO media (id, owner_id, kind, r2_key, mime, size, created_at)
-          VALUES ('med-dup', 'acc-1', 'avatar', 'avatar/acc-1/a', 'image/png', 10, 4)`,
+          VALUES ('med-dup', 'acc-1', 'flyer', 'flyer/acc-1/a', 'image/png', 10, 4)`,
         )
         .run(),
     ).toThrow(/UNIQUE constraint failed/);
@@ -141,7 +141,7 @@ describe("migration 0014", () => {
     database
       .prepare(
         `INSERT INTO media (id, owner_id, kind, r2_key, mime, size, created_at)
-        VALUES ('med-dup', 'acc-1', 'avatar', 'avatar/acc-1/a', 'image/png', 10, 4)`,
+        VALUES ('med-dup', 'acc-1', 'flyer', 'flyer/acc-1/a', 'image/png', 10, 4)`,
       )
       .run();
 

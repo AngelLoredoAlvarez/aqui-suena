@@ -20,7 +20,7 @@ export const media = sqliteTable("media", {
     .notNull()
     .references(() => accounts.id),
   businessId: text("business_id").references(() => businesses.id),
-  kind: text("kind").notNull(), // "product-photo" | "flyer" | "spot-audio" | "avatar"
+  kind: text("kind").notNull(), // "product-photo" | "flyer" | "spot-audio" | "cover"
   r2Key: text("r2_key").notNull().unique(),
   mime: text("mime").notNull(),
   size: integer("size").notNull(),
@@ -38,7 +38,7 @@ export const photos = sqliteTable(
       .references(() => businesses.id, { onDelete: "cascade" }),
     workEntryId: text("work_entry_id").references(() => workEntries.id, { onDelete: "cascade" }),
     productId: text("product_id").references(() => products.id, { onDelete: "cascade" }),
-    kind: text("kind").notNull(), // "logo" | "product" | "work"
+    kind: text("kind").notNull(), // "logo" | "cover" | "product" | "work"
     mediaId: text("media_id").references(() => media.id, { onDelete: "cascade" }),
     url: text("url"),
     createdAt: integer("created_at", { mode: "timestamp" })
@@ -47,6 +47,9 @@ export const photos = sqliteTable(
   },
   (table) => [
     uniqueIndex("photos_media_id_unique").on(table.mediaId),
+    uniqueIndex("photos_business_cover_unique")
+      .on(table.businessId)
+      .where(sql`${table.kind} = 'cover'`),
     check("photos_media_or_url", sql`${table.mediaId} IS NOT NULL OR ${table.url} IS NOT NULL`),
   ],
 );

@@ -19,6 +19,7 @@ describe("validateMediaUpload", () => {
   it("rejects an unknown media kind", () => {
     expect(() => validateMediaUpload("video", "video/mp4", 1024)).toThrow(MediaValidationError);
     expect(() => validateMediaUpload("toString", "image/png", 1024)).toThrow(MediaValidationError);
+    expect(() => validateMediaUpload("avatar", "image/png", 1024)).toThrow(MediaValidationError);
   });
 
   it("rejects an unsupported content type", () => {
@@ -42,6 +43,17 @@ describe("validateMediaUpload", () => {
       ),
     ).toThrow(MediaValidationError);
   });
+
+  it("accepts cover images up to the cover limit and rejects larger or unsupported ones", () => {
+    expect(() => validateMediaUpload("cover", "image/webp", 1024)).not.toThrow();
+    expect(() =>
+      validateMediaUpload("cover", "image/jpeg", MEDIA_LIMITS.cover.maxSizeBytes),
+    ).not.toThrow();
+    expect(() =>
+      validateMediaUpload("cover", "image/jpeg", MEDIA_LIMITS.cover.maxSizeBytes + 1),
+    ).toThrow(MediaValidationError);
+    expect(() => validateMediaUpload("cover", "image/gif", 1024)).toThrow(MediaValidationError);
+  });
 });
 
 describe("MEDIA_LIMITS", () => {
@@ -59,8 +71,8 @@ describe("MEDIA_LIMITS", () => {
         maxSizeBytes: 5 * 1024 * 1024,
         allowedMimeTypes: ["audio/mpeg"],
       },
-      avatar: {
-        maxSizeBytes: 500 * 1024,
+      cover: {
+        maxSizeBytes: 2 * 1024 * 1024,
         allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
       },
     });

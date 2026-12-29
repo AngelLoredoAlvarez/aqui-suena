@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `photos_business_cover_unique` ON `photos` (`business_id`) WHERE "photos"."kind" = 'cover';

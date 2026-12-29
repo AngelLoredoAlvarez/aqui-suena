@@ -21,20 +21,21 @@ describe("InMemoryObjectStorage", () => {
     expect(storage.presigned).toHaveLength(1);
   });
 
-  it("presigns an account avatar under the v1 account prefix", async () => {
+  it("presigns a business cover under the v1 business prefix", async () => {
     const storage = new InMemoryObjectStorage();
 
     const result = await storage.presignUpload({
-      kind: "avatar",
+      kind: "cover",
       contentType: "image/png",
-      sizeBytes: 512,
+      sizeBytes: 1024,
       ownerId: "acc-1",
+      businessId: "biz-1",
     });
 
-    expect(result.key).toMatch(/^media\/v1\/acc-1\/account\/avatar\/[0-9a-f-]{36}\.png$/);
+    expect(result.key).toMatch(/^media\/v1\/acc-1\/businesses\/biz-1\/cover\/[0-9a-f-]{36}\.png$/);
   });
 
-  it("rejects a business kind without a business id before presigning", async () => {
+  it("rejects a kind without a business id before presigning", async () => {
     const storage = new InMemoryObjectStorage();
 
     await expect(
@@ -43,6 +44,7 @@ describe("InMemoryObjectStorage", () => {
         contentType: "image/jpeg",
         sizeBytes: 512,
         ownerId: "acc-1",
+        businessId: "",
       }),
     ).rejects.toThrow(MediaValidationError);
 
@@ -75,10 +77,11 @@ describe("InMemoryObjectStorage", () => {
     const storage = new InMemoryObjectStorage();
 
     const { key } = await storage.presignUpload({
-      kind: "avatar",
+      kind: "flyer",
       contentType: "image/png",
       sizeBytes: 512,
       ownerId: "acc-1",
+      businessId: "biz-1",
     });
 
     storage.confirm(key, 512, "image/png");
@@ -90,15 +93,16 @@ describe("InMemoryObjectStorage", () => {
 
   it("returns a signed read url for a stored key", async () => {
     const storage = new InMemoryObjectStorage();
+    const key = "media/v1/acc-1/businesses/biz-1/flyer/key.png";
 
-    expect(await storage.signedUrl("media/v1/acc-1/account/avatar/key.png")).toBe(
-      "https://fake.r2/media/v1/acc-1/account/avatar/key.png?signed=1",
+    expect(await storage.signedUrl(key)).toBe(
+      "https://fake.r2/media/v1/acc-1/businesses/biz-1/flyer/key.png?signed=1",
     );
   });
 
   it("lists stored objects under a prefix with their upload time", async () => {
     const storage = new InMemoryObjectStorage();
-    const key = "media/v1/acc-1/account/avatar/key.png";
+    const key = "media/v1/acc-1/businesses/biz-1/flyer/key.png";
     const storedAt = new Date("2026-01-01T00:00:00Z");
 
     storage.confirm(key, 512, "image/png", storedAt);

@@ -246,6 +246,7 @@ export type Dictionary = {
   readonly businessContinue: string;
   readonly businessNameLabel: string;
   readonly businessLogoUpload: string;
+  readonly businessCoverUpload: string;
   readonly businessOwnershipDeclaration: string;
   readonly businessLegalSeePrefix: string;
   readonly businessLegalConjunction: string;
@@ -684,6 +685,7 @@ export const es: Dictionary = {
   businessContinue: "Continuar",
   businessNameLabel: "Nombre del negocio",
   businessLogoUpload: "Subir foto o logo",
+  businessCoverUpload: "Subir portada",
   businessOwnershipDeclaration:
     "Declaro ser titular de estas imágenes o tener permiso para usarlas, y que no infringen derechos de terceros.",
   businessLegalSeePrefix: "Consulta los ",
@@ -958,6 +960,7 @@ export const en: Dictionary = {
   businessContinue: "Continue",
   businessNameLabel: "Business name",
   businessLogoUpload: "Upload photo or logo",
+  businessCoverUpload: "Upload cover",
   businessOwnershipDeclaration:
     "I declare that I own these images or have permission to use them, and that they do not infringe third-party rights.",
   businessLegalSeePrefix: "See the ",
