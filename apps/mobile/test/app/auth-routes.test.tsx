@@ -482,7 +482,7 @@ describe("mobile auth routes", () => {
     expect(router.push).toHaveBeenNthCalledWith(1, "/verify-email?email=hola%40example.com");
 
     await press("submit-register");
-    expect(router.push).toHaveBeenNthCalledWith(2, "/");
+    expect(router.push).toHaveBeenNthCalledWith(2, "/owner/register");
 
     await press("submit-register");
     expect(router.push).toHaveBeenCalledTimes(2);
@@ -544,7 +544,7 @@ describe("mobile auth routes", () => {
     expect(router.push).not.toHaveBeenCalled();
 
     await press("verify-code");
-    expect(router.push).toHaveBeenCalledWith("/");
+    expect(router.push).toHaveBeenCalledWith("/owner/register");
 
     await press("resend-code");
     expect(authState.resend).toHaveBeenCalledWith("hola@example.com");

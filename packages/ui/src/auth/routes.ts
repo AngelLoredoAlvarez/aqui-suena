@@ -5,6 +5,7 @@ import type {
   AuthUpdatePasswordError,
   AuthVerifyOtpResult,
 } from "@aqui-suena/ui/auth/types";
+import { businessRegistrationRoutes } from "@aqui-suena/ui/business-registration/routes";
 
 export const authRoutes = {
   signIn: "/login",
@@ -23,20 +24,22 @@ export function authEmailPath(route: string, email: string): string {
 
 const authLandingPath = "/";
 
+const authPostCreateAccountPath = businessRegistrationRoutes.category;
+
 export function authPostRegisterPath(result: AuthSignUpResult, email: string): string | null {
   if (result.status === "error") {
     return null;
   }
 
   if (result.status === "authenticated") {
-    return authLandingPath;
+    return authPostCreateAccountPath;
   }
 
   return authEmailPath(authRoutes.verifyEmail, email.trim());
 }
 
 export function authPostVerifyPath(result: AuthVerifyOtpResult): string | null {
-  return result.status === "verified" ? authLandingPath : null;
+  return result.status === "verified" ? authPostCreateAccountPath : null;
 }
 
 export function authPostOAuthPath(failure: AuthOAuthError | null): string | null {
