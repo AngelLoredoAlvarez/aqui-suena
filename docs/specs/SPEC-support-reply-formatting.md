@@ -115,7 +115,7 @@ The shared `SupportMessageText` component parses normalized text into blocks:
 - paragraph block: `<Text>` with the current typography and line height;
 - unordered list: one row per item with a fixed bullet column and a wrapping
   text column;
-- business list: one card per business, with the avatar and name on the header,
+- business list: one card per business, with the initials block and name on the header,
   each field on its own detail line, 20px between cards, and a smaller internal
   gap between the header and details. Cards align to the left edge and size to
   their content up to the bubble width; name, kind and detail text stay

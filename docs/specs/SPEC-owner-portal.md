@@ -1,6 +1,6 @@
 # Spec: owner-portal — Aquí Suena for Business (by 17Labs)
 
-> **Status: partial (2026-12-29).** The directory and billing procedures the portal consumes are implemented in `packages/api` — including plan entitlement enforcement, account deletion, CFDI issuing with email delivery, invoice history with signed downloads and cancellation with motives `01` (substitution), `02` and `03` — and lazy account provisioning means a first authenticated request already has its `accounts` row. The shared authentication presentation routes ship on web and mobile with a provider seam. The initial business registration capture screens ship in shared UI and at `/owner/register`, `/owner/register/subcategory` and `/owner/register/details` on web and mobile with account-scoped draft persistence in D1 (`SPEC-registration-draft.md`), and `/owner` renders the designed zero-business empty state or the account's business list. Server submission, plan selection, media upload, publishing and the full owner dashboard/billing views remain pending; the onboarding reminder contract is in `SPEC-onboarding-reminder.md`.
+> **Status: partial (2026-12-29).** The directory and billing procedures the portal consumes are implemented in `packages/api` — including plan entitlement enforcement, account deletion, CFDI issuing with email delivery, invoice history with signed downloads and cancellation with motives `01` (substitution), `02` and `03` — and lazy account provisioning means a first authenticated request already has its `accounts` row. The shared authentication presentation routes ship on web and mobile with a provider seam. The initial business registration capture screens ship in shared UI and at `/owner/register`, `/owner/register/subcategory` and `/owner/register/details` on web and mobile with account-scoped draft persistence in D1 (`SPEC-registration-draft.md`), and `/owner` renders the designed zero-business empty state or the account's business list. The business detail screen renders the business logo and cover image, and the owner media procedures support a single replaceable cover (`photos.setCover` + `cover` media kind); server submission, plan selection, media upload wiring, publishing and the full owner dashboard/billing views remain pending; the onboarding reminder contract is in `SPEC-onboarding-reminder.md`.
 
 ## Objective
 
@@ -48,12 +48,12 @@ packages/ui/src/listing-form.tsx                      → shared form (planned, 
 
 ## Business registration capture (initial slice, 2026-12-29)
 
-- Shared screens in `packages/ui/src/business-registration`: `BusinessCategoryScreen` (the ten taxonomy giros with their icons and the free-text "Otro" field), `BusinessSubcategoryScreen` (trades and professional-service subtypes with "Otro oficio" / "Otra asesoría" free text) and `BusinessDetailsScreen` (logo placeholder, business name, phone, WhatsApp, address, schedule, home-delivery toggle, image-ownership declaration and legal links).
+- Shared screens in `packages/ui/src/business-registration`: `BusinessCategoryScreen` (the ten taxonomy giros with their icons and the free-text "Otro" field), `BusinessSubcategoryScreen` (trades and professional-service subtypes with "Otro oficio" / "Otra asesoría" free text) and `BusinessDetailsScreen` (logo and cover placeholders, business name, phone, WhatsApp, address, schedule, home-delivery toggle, image-ownership declaration and legal links).
 - Responsive routes on web (`apps/web/app/owner/register/`) and mobile (`apps/mobile/app/owner/register/`): `/owner/register`, `/owner/register/subcategory?category=trades|professional` and `/owner/register/details?...`, rendered inside the shared auth shell and player dock.
 - Pure validation and query helpers in `packages/ui/src/business-registration/rules` and `routes.ts`; all copy ships in the es/en dictionaries, including category and subcategory hints.
 - Design source: `docs/designs/screens/{movil,tablet,web}/s05-registro-del-negocio-y-eleccion-de-plan.md` (screens 5.3–5.6 and their tablet/web equivalents; the business-profile selector 5.2 and plan steps 5.7–5.11 remain pending).
 - Account-scoped draft persistence for the classification and details fields ships in D1 through `businessDrafts.get` / `businessDrafts.save` (`SPEC-registration-draft.md`); the `/owner` CTA resumes the next incomplete step, each screen hydrates from the saved draft, the shared header back control navigates deterministically between the forms, and the top step tabs only open completed/available forms while direct incomplete-step URLs redirect to the first unfinished form.
-- Not wired yet: submitting the form to `businesses.create`, logo upload, plan selection, product/service/photo steps, publishing, payment and the full owner dashboard/billing views. `businesses.create` currently has no WhatsApp or free-text hours field, so the API contract needs a follow-up before submission.
+- Not wired yet: submitting the form to `businesses.create`, logo and cover upload from the placeholders, plan selection, product/service/photo steps, publishing, payment and the full owner dashboard/billing views. `businesses.create` currently has no WhatsApp or free-text hours field, so the API contract needs a follow-up before submission. The cover API is ready for that slice: `media.presignUpload`/`media.confirm` accept the `cover` kind and `photos.setCover` sets or replaces a business's single cover at any time.
 - Onboarding reminder: signed-in `/owner` shows the `MiNegocioVacio` state (or the account's business list) and eligible accounts receive one localized email 48 hours after account creation; see `SPEC-onboarding-reminder.md`.
 
 ## Media and document viewer (planned)
@@ -72,7 +72,9 @@ is the contract for that viewer.
   `media.list` + `media.signedUrl` for the owner's rows, and add an owner-scoped
   photo read if the gallery needs the photo metadata. Uploads use
   `media.presignUpload` → direct R2 PUT → `media.confirm` → `photos.create` with
-  `mediaId`.
+  `mediaId`. A business cover uses the same upload flow with kind `cover`
+  followed by `photos.setCover({ businessId, mediaId })`, which replaces the
+  business's single cover and deletes the previous media row and object.
 - **Flyers:** the same write flow through `flyers.create`. The public
   `flyers.list`/`flyers.getById` reads are visibility-filtered; the owner preview
   for a hidden business needs the owner-scoped path described above or the media
