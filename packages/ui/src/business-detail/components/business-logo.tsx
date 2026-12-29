@@ -30,9 +30,6 @@ export function BusinessLogo({
   rounded?: number;
   testID?: string;
 }) {
-  const inset = Math.round(size * 0.14);
-  const inner = size - inset * 2;
-
   return (
     <YStack
       testID={testID}
@@ -48,14 +45,7 @@ export function BusinessLogo({
       justify="center"
     >
       {logo?.url ? (
-        <OptimizedImage
-          src={logo.url}
-          alt={name}
-          width={inner}
-          height={inner}
-          objectFit="contain"
-          rounded={Math.max(8, rounded - 6)}
-        />
+        <OptimizedImage src={logo.url} alt={name} fill objectFit="contain" rounded={rounded} />
       ) : (
         <Text color="text" fontWeight="700" fontSize={Math.round(size * 0.34)} numberOfLines={1}>
           {businessInitials(name)}
