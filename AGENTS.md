@@ -9,6 +9,7 @@ This project uses the globally installed OpenCode skills. The local index is `.a
 - Follow the skill workflow strictly; do not partially apply it.
 - Never skip required steps such as spec, plan, or test when a skill demands them.
 - **Documentation maintenance is part of the work, not a follow-up:** whenever any update, improvement, fix, or feature is made, update the project's SPECs (`docs/specs/SPEC-*.md`) and `README.md` to reflect the change. Never leave specs or the README stale after a change.
+- **Read `CONSTRAINTS.md` before writing code. Do not weaken it to make a change pass.**
 
 ## Code Reuse (MANDATORY)
 
@@ -40,6 +41,31 @@ Map the user's intent to the matching skill automatically:
 
 - Landing `/` is the player + ads carousel on web and mobile, rendered from shared `@aqui-suena/ui` code.
 - No station screens exist by product decision: the player switches stations in place via its selector, never by navigating. No shared navigation package exists; routes live in the apps (Expo Router on mobile, Next App Router on web).
+
+## Performance guardrails (MANDATORY)
+
+These rules capture the web and test-suite performance work in `README.md`, `docs/specs/SPEC-landing.md` and `CONSTRAINTS.md`.
+
+### Web bundle and static export
+
+- Import shared packages through narrow subpaths on the landing and web shell: `@aqui-suena/api/client/<domain>` (never the root `@aqui-suena/api/client` barrel) and the narrow `@aqui-suena/ui` entry points. Keep route-specific panels (assistant, search, support chat, business/product/service detail) out of the landing first-load graph.
+- Import Tamagui config piecewise from the preset (`tokens`, `shorthands`, `fonts`, `media`, `settings`, `sizing`) and pin only the themes and tokens the app consumes. Never import `defaultConfig` or `@tamagui/config/v5` as a whole or spread the generated preset theme catalog. Keep the semantic interaction tokens (`background-hover`, `background-press`, `border-color-*`, `outline-color`, placeholder, shadow) intact; remove a token only after verifying no component reads it.
+- Load heavy, non-first-paint UI and clients on demand. `MenuDialog` uses `React.lazy` + `Suspense` (not `next/dynamic` unless it measures better), and the web Supabase auth client uses a dynamic import (immediately on auth routes, after first paint elsewhere).
+- Keep `scripts/prune-static-export.mjs` wired into the web build and its tests green; do not ship unreferenced duplicate metadata images under `_next/static/media`.
+- Keep the landing bootstrap and preconnect rules in `docs/specs/SPEC-landing.md`: the inline bootstrap runs only on `/`, consumes its payload once with fallback, preconnect hints are emitted only for an absolute API origin, and the first flyer uses `fetchpriority="high"` without full-size prefetching of adjacent flyers.
+- Temporary test streams stay 60 s, mono, 64 kbps AAC with `faststart`, generated through the pinned `ffmpeg-static` binary (never a system `ffmpeg`). Packaged desktop builds stream remotely and strip local audio from the Tauri export.
+- Any change touching `apps/web`, `packages/config`, `packages/api` client entries or shared UI must measure the static export and the landing initial JS/CSS; do not grow them without a measured justification. Record baselines in `CONSTRAINTS.md`.
+
+### Test-suite performance
+
+- In UI tests, use fake timers for debounce, scrollbar and timeout waits; never sleep real time. Prefer adding cases to an existing grouped jsdom test file when the subject matches (each new jsdom file pays Tamagui warm-up), and run native-only tests in the `node` environment without a `jsdom` directive.
+- API tests run with the threads pool and no module isolation. Module-level `vi.mock` must not depend on import order: reset the module registry and dynamically import the subject (`vi.resetModules()` with `vi.doMock`/dynamic import) in tests that mock cached modules, and verify with shuffled seeds.
+- Playwright e2e runs against the production build (`pnpm --filter web test:e2e`, which builds and starts `next start` on port 3100) with 3 workers, not `next dev`. After a reload, autoplay may be blocked by user-activation policy: tests must accept the tap-to-enable state and click to resume before asserting `Reproduciendo`. Navigate once per flow and resize the viewport instead of reloading per viewport; use `domcontentloaded` where assertions auto-wait, and kill any server started by a test explicitly because a wrapped `pnpm` kill leaves `next-server` behind.
+- Pre-hydration skeleton and layout tests must wait for `load` (or the relevant CSS/app readiness) before measuring; `domcontentloaded` alone races external CSS.
+
+### UI regressions fixed with the same work
+
+- Keep one shared mobile header and back control: do not add a second back button or fixed title bar above the shared header on mobile screens, and preserve the shared scrollbar and the 12 px gap before bottom actions.
 
 ## Artifact Language (MANDATORY)
 
