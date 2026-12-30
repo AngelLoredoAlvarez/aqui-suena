@@ -228,6 +228,7 @@ export type Dictionary = {
   readonly businessStepBusiness: string;
   readonly businessStepPlan: string;
   readonly businessStepPublish: string;
+  readonly businessStepFlyer: string;
   readonly businessSectionIdentity: string;
   readonly businessSectionDetails: string;
   readonly businessSectionHours: string;
@@ -292,6 +293,14 @@ export type Dictionary = {
   readonly businessLegalConjunction: string;
   readonly businessLegalSuffix: string;
   readonly businessOwnershipRequired: string;
+  readonly businessFlyerTitle: string;
+  readonly businessFlyerIntro: string;
+  readonly businessFlyerUpload: string;
+  readonly businessFlyerChangeImage: string;
+  readonly businessFlyerFormatHint: string;
+  readonly businessFlyerOwnershipDeclaration: string;
+  readonly businessFlyerRequired: string;
+  readonly businessFlyerSave: string;
   readonly businessPhoneInvalid: string;
   readonly businessWhatsappInvalid: string;
   readonly businessPlanTitle: string;
@@ -793,6 +802,7 @@ export const es: Dictionary = {
   businessStepBusiness: "Tu negocio",
   businessStepPlan: "Plan",
   businessStepPublish: "Publicar",
+  businessStepFlyer: "Flyer",
   businessSectionIdentity: "Logo y portada",
   businessSectionDetails: "Datos del negocio",
   businessSectionHours: "Horarios de atención",
@@ -863,6 +873,15 @@ export const es: Dictionary = {
   businessLegalConjunction: " y el ",
   businessLegalSuffix: ".",
   businessOwnershipRequired: "Acepta la declaración de titularidad.",
+  businessFlyerTitle: "Tu flyer",
+  businessFlyerIntro: "Sube el flyer de tu negocio. Así se verá en el carrusel.",
+  businessFlyerUpload: "Subir flyer",
+  businessFlyerChangeImage: "Cambiar imagen",
+  businessFlyerFormatHint: "Formato vertical recomendado. JPG o PNG.",
+  businessFlyerOwnershipDeclaration:
+    "Declaro ser titular de este flyer o tener permiso para usarlo, y que no infringe derechos de terceros.",
+  businessFlyerRequired: "Selecciona el flyer de tu negocio.",
+  businessFlyerSave: "Guardar flyer",
   businessPhoneInvalid: "Ingresa un teléfono válido de 7 a 10 dígitos.",
   businessWhatsappInvalid: "Ingresa un WhatsApp válido de 7 a 10 dígitos.",
   businessPlanTitle: "Elige tu plan",
@@ -1177,6 +1196,7 @@ export const en: Dictionary = {
   businessStepBusiness: "Your business",
   businessStepPlan: "Plan",
   businessStepPublish: "Publish",
+  businessStepFlyer: "Flyer",
   businessSectionIdentity: "Logo and cover",
   businessSectionDetails: "Business details",
   businessSectionHours: "Business hours",
@@ -1245,6 +1265,15 @@ export const en: Dictionary = {
   businessLegalConjunction: " and the ",
   businessLegalSuffix: ".",
   businessOwnershipRequired: "Accept the ownership declaration.",
+  businessFlyerTitle: "Your flyer",
+  businessFlyerIntro: "Upload your business flyer. This is how it will look in the carousel.",
+  businessFlyerUpload: "Upload flyer",
+  businessFlyerChangeImage: "Change image",
+  businessFlyerFormatHint: "Vertical format recommended. JPG or PNG.",
+  businessFlyerOwnershipDeclaration:
+    "I declare I own this flyer or have permission to use it, and that it does not infringe third-party rights.",
+  businessFlyerRequired: "Select your business flyer.",
+  businessFlyerSave: "Save flyer",
   businessPhoneInvalid: "Enter a valid phone number with 7 to 10 digits.",
   businessWhatsappInvalid: "Enter a valid WhatsApp number with 7 to 10 digits.",
   businessPlanTitle: "Choose your plan",

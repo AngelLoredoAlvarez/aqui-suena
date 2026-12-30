@@ -1,11 +1,11 @@
 import { type BusinessCategory, businessCategoryKind } from "@aqui-suena/api/categories";
 import type { AuthVariant } from "@aqui-suena/ui/auth/types";
-import { BusinessCheckbox } from "@aqui-suena/ui/business-registration/business-checkbox";
 import { BusinessContinueButton } from "@aqui-suena/ui/business-registration/business-continue-button";
 import { BusinessDeliveryOptions } from "@aqui-suena/ui/business-registration/business-delivery-options";
 import { BusinessField } from "@aqui-suena/ui/business-registration/business-field";
 import { BusinessFormSection } from "@aqui-suena/ui/business-registration/business-form-section";
 import { BusinessMediaInput } from "@aqui-suena/ui/business-registration/business-media-input";
+import { BusinessOwnershipCard } from "@aqui-suena/ui/business-registration/business-ownership-card";
 import { BusinessPhoneField } from "@aqui-suena/ui/business-registration/business-phone-field";
 import { BusinessScreenLayout } from "@aqui-suena/ui/business-registration/business-registration-layout";
 import { BusinessScheduleEditor } from "@aqui-suena/ui/business-registration/business-schedule-editor";
@@ -25,7 +25,6 @@ import {
 import type { BusinessRegistrationStepTab } from "@aqui-suena/ui/business-registration/step-navigation";
 import type { BusinessDetailsDraft } from "@aqui-suena/ui/business-registration/types";
 import { useLocale } from "@aqui-suena/ui/i18n";
-import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
 import { useState } from "react";
 import { Text, XStack, YStack } from "tamagui";
 
@@ -265,43 +264,6 @@ export function BusinessDetailsScreen({
         : dictionary.businessDeliveryConditionOtherRequired;
   }
 
-  const legalCopy = `${dictionary.businessLegalSeePrefix}${dictionary.termsAndConditions}${dictionary.businessLegalConjunction}${dictionary.privacyNotice}${dictionary.businessLegalSuffix}`;
-
-  const legalText = (
-    <FittedText
-      testID="business-legal-text"
-      text={legalCopy}
-      maxFontSize={12}
-      minFontSize={9}
-      color="muted"
-      numberOfLines={3}
-      lineHeight={1.5}
-      fill={false}
-    >
-      {dictionary.businessLegalSeePrefix}
-      <Text
-        role="link"
-        color="accent"
-        fontWeight="700"
-        textDecorationLine="underline"
-        onPress={onTerms}
-      >
-        {dictionary.termsAndConditions}
-      </Text>
-      {dictionary.businessLegalConjunction}
-      <Text
-        role="link"
-        color="accent"
-        fontWeight="700"
-        textDecorationLine="underline"
-        onPress={onPrivacy}
-      >
-        {dictionary.privacyNotice}
-      </Text>
-      {dictionary.businessLegalSuffix}
-    </FittedText>
-  );
-
   return (
     <BusinessScreenLayout
       variant={variant}
@@ -441,27 +403,16 @@ export function BusinessDetailsScreen({
           testID="business-section-permissions"
           title={dictionary.businessSectionPermissions}
         >
-          <YStack
-            width="100%"
-            gap={6}
-            p={12}
-            bg="surface2"
-            rounded={16}
-            borderWidth={1}
-            borderColor={ownershipError ? "error" : "surface2"}
-          >
-            <BusinessCheckbox
-              testID="business-ownership"
-              label={dictionary.businessOwnershipDeclaration}
-              checked={value.ownsMedia}
-              onToggle={() => update({ ownsMedia: !value.ownsMedia })}
-              align="flex-start"
-              error={ownershipError}
-            />
-            <YStack width="100%" pl={34}>
-              {legalText}
-            </YStack>
-          </YStack>
+          <BusinessOwnershipCard
+            testID="business-ownership"
+            legalTestID="business-legal-text"
+            label={dictionary.businessOwnershipDeclaration}
+            checked={value.ownsMedia}
+            onToggle={() => update({ ownsMedia: !value.ownsMedia })}
+            error={ownershipError}
+            onTerms={onTerms}
+            onPrivacy={onPrivacy}
+          />
         </BusinessFormSection>
 
         <BusinessContinueButton label={dictionary.businessContinue} onPress={submit} />

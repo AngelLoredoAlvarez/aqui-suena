@@ -51,7 +51,10 @@ export default function BusinessRegistrationPlanPage() {
             onSelectStep={(tab) => router.push(tab.target)}
             onCompare={() => router.push(businessRegistrationRoutes.planCompare)}
             onBillingPeriodChange={(billingPeriod) => updatePlan({ billingPeriod })}
-            onSubmit={({ planId, billingPeriod }) => updatePlan({ planId, billingPeriod })}
+            onSubmit={({ planId, billingPeriod }) => {
+              updatePlan({ planId, billingPeriod });
+              router.push(businessRegistrationRoutes.flyer);
+            }}
           />
         ) : null
       }

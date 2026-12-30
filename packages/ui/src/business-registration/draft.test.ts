@@ -2,6 +2,7 @@ import {
   createEmptyBusinessDraft,
   updateBusinessClassification,
   updateBusinessDetails,
+  updateBusinessFlyer,
   updateBusinessPlan,
 } from "@aqui-suena/ui/business-registration/draft";
 import {
@@ -41,7 +42,20 @@ describe("business registration draft model", () => {
         planId: null,
         billingPeriod: "annual",
       },
+      flyer: {
+        ownsMedia: false,
+      },
     });
+  });
+
+  it("updates the flyer ownership declaration without losing other steps", () => {
+    const draft = updateBusinessFlyer(
+      updateBusinessDetails(createEmptyBusinessDraft(), { name: "Casa Rosa" }),
+      { ownsMedia: true },
+    );
+
+    expect(draft.flyer).toEqual({ ownsMedia: true });
+    expect(draft.details.name).toBe("Casa Rosa");
   });
 
   it("updates the billing period and selected plan without losing other steps", () => {

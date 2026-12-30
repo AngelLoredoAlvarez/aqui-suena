@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import BusinessRegistrationDetailsRoute from "@aqui-suena/mobile/app/owner/register/details";
+import BusinessRegistrationFlyerRoute from "@aqui-suena/mobile/app/owner/register/flyer";
 import BusinessRegistrationCategoryRoute from "@aqui-suena/mobile/app/owner/register/index";
 import BusinessRegistrationPlanCompareRoute from "@aqui-suena/mobile/app/owner/register/plan/compare";
 import BusinessRegistrationPlanRoute from "@aqui-suena/mobile/app/owner/register/plan/index";
@@ -47,6 +48,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
     details: "/owner/register/details",
     plan: "/owner/register/plan",
     planCompare: "/owner/register/plan/compare",
+    flyer: "/owner/register/flyer",
   };
 
   type MockClassification = {
@@ -153,10 +155,32 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       completed: completeDetails && Boolean(plan?.planId),
     });
 
+    const flyerEnabled = completeDetails && Boolean(plan?.planId);
+
+    tabs.push({
+      id: "flyer",
+      target: flyerEnabled ? routes.flyer : "",
+      enabled: flyerEnabled,
+      current: activeStep === "flyer",
+      completed: false,
+    });
+
+    tabs.push({
+      id: "publish",
+      target: "",
+      enabled: false,
+      current: activeStep === "publish",
+      completed: false,
+    });
+
     return tabs;
   };
 
-  const resumePath = (classification: MockClassification, details?: MockDetails) => {
+  const resumePath = (
+    classification: MockClassification,
+    details?: MockDetails,
+    plan?: { planId: string | null },
+  ) => {
     const complete = classificationComplete(classification);
 
     if (classification.category === null || classification.category === "other") {
@@ -167,10 +191,18 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       if (!complete) {
         return `/owner/register/subcategory?category=${classification.category}`;
       }
-      return detailsComplete(details) ? routes.plan : detailsPath(classification);
+      if (detailsComplete(details)) {
+        return plan?.planId ? routes.flyer : routes.plan;
+      }
+
+      return detailsPath(classification);
     }
 
-    return detailsComplete(details) ? routes.plan : detailsPath(classification);
+    if (detailsComplete(details)) {
+      return plan?.planId ? routes.flyer : routes.plan;
+    }
+
+    return detailsPath(classification);
   };
 
   return {
@@ -459,6 +491,68 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
           .filter(([, value]) => value !== null && value !== undefined)
           .map(([key, value]) => [key, String(value)]),
       ).toString()}`,
+    businessRegistrationPlanComplete: (plan?: { planId: string | null }) => Boolean(plan?.planId),
+    BusinessFlyerScreen: ({
+      variant,
+      initialOwnsMedia,
+      onPickFlyer,
+      onDraftChange,
+      onSubmit,
+      tabs,
+      onSelectStep,
+    }: {
+      variant: string;
+      initialOwnsMedia?: boolean;
+      onPickFlyer?: () => Promise<unknown>;
+      onDraftChange?: (value: { ownsMedia: boolean }) => void;
+      onSubmit?: (value: { flyer: { uri: string; mimeType: string }; ownsMedia: boolean }) => void;
+      tabs?: readonly { id: string; target: string; enabled: boolean }[];
+      onSelectStep?: (tab: { id: string; target: string; enabled: boolean }) => void;
+    }) =>
+      React.createElement(
+        "div",
+        {
+          "data-testid": "flyer-screen",
+          "data-variant": variant,
+          "data-initial-owns-media": String(Boolean(initialOwnsMedia)),
+        },
+        React.createElement(
+          "button",
+          { type: "button", onClick: () => void onPickFlyer?.() },
+          "pick-flyer",
+        ),
+        React.createElement(
+          "button",
+          { type: "button", onClick: () => onDraftChange?.({ ownsMedia: true }) },
+          "draft-flyer",
+        ),
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            onClick: () =>
+              onSubmit?.({
+                flyer: { uri: "data:image/webp;base64,FLYER", mimeType: "image/webp" },
+                ownsMedia: true,
+              }),
+          },
+          "submit-flyer",
+        ),
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              const flyerTab = tabs?.find((tab) => tab.id === "flyer");
+
+              if (flyerTab !== undefined) {
+                onSelectStep?.(flyerTab);
+              }
+            },
+          },
+          "select-flyer-tab",
+        ),
+      ),
     businessSubcategoryPath: (category: string) =>
       `/owner/register/subcategory?category=${category}`,
     parseBusinessClassificationParams: (value: Record<string, string | undefined>) => {
@@ -902,6 +996,7 @@ describe("business registration mobile routes", () => {
         }),
       { timeout: 2000 },
     );
+    expect(router.push).toHaveBeenCalledWith("/owner/register/flyer");
 
     fireEvent.click(screen.getByText("select-details-tab"));
 
@@ -1032,5 +1127,118 @@ describe("business registration mobile routes", () => {
       expect(router.replace).toHaveBeenCalledWith("/owner/register/details?category=food"),
     );
     expect(screen.queryByTestId("plan-screen")).toBeNull();
+  });
+
+  it("renders the flyer route, hydrates the declaration and persists changes", async () => {
+    api.fetchBusinessDraft.mockResolvedValueOnce({
+      classification: {
+        category: "food",
+        subcategory: null,
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        name: "Casa Rosa",
+        phone: "4871078749",
+        whatsapp: "",
+        address: "Calle Hidalgo 214",
+        phoneCountry: "MX",
+        whatsappCountry: "MX",
+        weeklyHours: [],
+        specialHours: [],
+        delivery: false,
+        deliveryPricing: "free" as const,
+        deliveryConditions: [],
+        deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
+        ownsMedia: true,
+      },
+      plan: {
+        planId: "commerce",
+        billingPeriod: "annual",
+      },
+      flyer: {
+        ownsMedia: false,
+      },
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    });
+
+    render(<BusinessRegistrationFlyerRoute />);
+
+    const screenNode = await screen.findByTestId("flyer-screen");
+
+    expect(screenNode.getAttribute("data-variant")).toBe("mobile");
+    expect(screenNode.getAttribute("data-initial-owns-media")).toBe("false");
+
+    fireEvent.click(screen.getByText("pick-flyer"));
+
+    expect(media.pickBusinessMedia).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByText("draft-flyer"));
+
+    await waitFor(
+      () =>
+        expect(savedDraft()).toMatchObject({
+          flyer: { ownsMedia: true },
+        }),
+      { timeout: 2000 },
+    );
+
+    fireEvent.click(screen.getByText("submit-flyer"));
+
+    await waitFor(
+      () =>
+        expect(savedDraft()).toMatchObject({
+          plan: { planId: "commerce", billingPeriod: "annual" },
+          flyer: { ownsMedia: true },
+        }),
+      { timeout: 2000 },
+    );
+
+    fireEvent.click(screen.getByText("select-flyer-tab"));
+
+    expect(router.push).toHaveBeenCalledWith("/owner/register/flyer");
+  });
+
+  it("redirects the flyer route to the plan step when no plan is selected", async () => {
+    api.fetchBusinessDraft.mockResolvedValueOnce({
+      classification: {
+        category: "food",
+        subcategory: null,
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        name: "Casa Rosa",
+        phone: "4871078749",
+        whatsapp: "",
+        address: "Calle Hidalgo 214",
+        phoneCountry: "MX",
+        whatsappCountry: "MX",
+        weeklyHours: [],
+        specialHours: [],
+        delivery: false,
+        deliveryPricing: "free" as const,
+        deliveryConditions: [],
+        deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
+        ownsMedia: true,
+      },
+      plan: {
+        planId: null,
+        billingPeriod: "annual",
+      },
+      flyer: {
+        ownsMedia: false,
+      },
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    });
+
+    render(<BusinessRegistrationFlyerRoute />);
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/owner/register/plan"));
+    expect(screen.queryByTestId("flyer-screen")).toBeNull();
   });
 });

@@ -16,7 +16,7 @@ import type {
 } from "@aqui-suena/ui/business-registration/types";
 
 export type BusinessRegistrationStepId =
-  "category" | "subcategory" | "details" | "plan" | "publish";
+  "category" | "subcategory" | "details" | "plan" | "flyer" | "publish";
 
 export type BusinessRegistrationStepTab = {
   readonly id: BusinessRegistrationStepId;
@@ -125,6 +125,8 @@ export function businessRegistrationStepTabs({
     completed: detailsComplete,
   });
 
+  const flyerEnabled = detailsComplete && businessRegistrationPlanComplete(plan);
+
   tabs.push(
     {
       id: "plan",
@@ -134,10 +136,17 @@ export function businessRegistrationStepTabs({
       completed: detailsComplete && businessRegistrationPlanComplete(plan),
     },
     {
+      id: "flyer",
+      target: flyerEnabled ? businessRegistrationRoutes.flyer : "",
+      enabled: flyerEnabled,
+      current: activeStep === "flyer",
+      completed: false,
+    },
+    {
       id: "publish",
       target: "",
       enabled: false,
-      current: false,
+      current: activeStep === "publish",
       completed: false,
     },
   );

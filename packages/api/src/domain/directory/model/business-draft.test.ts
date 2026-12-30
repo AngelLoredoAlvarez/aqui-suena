@@ -24,6 +24,10 @@ const plan = {
   billingPeriod: "monthly" as const,
 };
 
+const flyer = {
+  ownsMedia: false,
+} as const;
+
 describe("normalizeBusinessDraft", () => {
   it("keeps a consistent classification", () => {
     expect(
@@ -36,6 +40,7 @@ describe("normalizeBusinessDraft", () => {
         },
         details: { ...emptyDetails, name: "Casa Rosa" },
         plan,
+        flyer,
       }),
     ).toEqual({
       classification: {
@@ -46,6 +51,7 @@ describe("normalizeBusinessDraft", () => {
       },
       details: { ...emptyDetails, name: "Casa Rosa" },
       plan,
+      flyer,
     });
   });
 
@@ -60,6 +66,7 @@ describe("normalizeBusinessDraft", () => {
         },
         details: emptyDetails,
         plan,
+        flyer,
       }).classification,
     ).toEqual({
       category: "trades",
@@ -78,6 +85,7 @@ describe("normalizeBusinessDraft", () => {
         },
         details: emptyDetails,
         plan,
+        flyer,
       }).classification,
     ).toEqual({
       category: "food",
@@ -96,6 +104,7 @@ describe("normalizeBusinessDraft", () => {
         },
         details: emptyDetails,
         plan,
+        flyer,
       }).classification,
     ).toEqual({
       category: null,
@@ -114,6 +123,7 @@ describe("normalizeBusinessDraft", () => {
         },
         details: emptyDetails,
         plan,
+        flyer,
       }).classification,
     ).toEqual({
       category: "trades",
@@ -137,6 +147,7 @@ describe("normalizeBusinessDraft", () => {
         offers24hService: true,
       },
       plan,
+      flyer,
     });
 
     expect(service.details.offersEmergency24h).toBe(true);
@@ -155,6 +166,7 @@ describe("normalizeBusinessDraft", () => {
         offers24hService: true,
       },
       plan,
+      flyer,
     });
 
     expect(commerce.details.offersEmergency24h).toBe(false);
@@ -173,9 +185,26 @@ describe("normalizeBusinessDraft", () => {
         offers24hService: true,
       },
       plan,
+      flyer,
     });
 
     expect(other.details.offersEmergency24h).toBe(false);
     expect(other.details.offers24hService).toBe(false);
+  });
+
+  it("keeps the flyer ownership declaration in the flyer section", () => {
+    const normalized = normalizeBusinessDraft({
+      classification: {
+        category: "food",
+        subcategory: null,
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: emptyDetails,
+      plan,
+      flyer: { ownsMedia: true },
+    });
+
+    expect(normalized.flyer).toEqual({ ownsMedia: true });
   });
 });

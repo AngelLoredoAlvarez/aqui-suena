@@ -49,11 +49,12 @@ type DraftRow = {
   readonly offers_24h_service: number;
   readonly plan_id: string | null;
   readonly billing_period: string | null;
+  readonly flyer_owns_media: number;
   readonly updated_at: number;
 };
 
 const DRAFT_COLUMNS =
-  "category, subcategory, category_other, subcategory_other, name, phone, phone_country, whatsapp, whatsapp_country, address, weekly_hours, special_hours, delivery, delivery_pricing, delivery_conditions, delivery_condition_other, owns_media, offers_emergency_24h, offers_24h_service, plan_id, billing_period, updated_at";
+  "category, subcategory, category_other, subcategory_other, name, phone, phone_country, whatsapp, whatsapp_country, address, weekly_hours, special_hours, delivery, delivery_pricing, delivery_conditions, delivery_condition_other, owns_media, offers_emergency_24h, offers_24h_service, plan_id, billing_period, flyer_owns_media, updated_at";
 
 function parseJsonField<T>(
   raw: string | null,
@@ -138,6 +139,18 @@ function parseBillingPeriod(raw: string | null): BusinessBillingPeriod {
   return parsed.output;
 }
 
+function parseBooleanFlag(raw: unknown, field: string): boolean {
+  if (raw === 1) {
+    return true;
+  }
+
+  if (raw === 0) {
+    return false;
+  }
+
+  throw new DataIntegrityError(field, raw);
+}
+
 export class D1BusinessDraftRepository implements BusinessDraftRepository {
   constructor(private readonly db: D1Database) {}
 
@@ -160,8 +173,8 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
         subcategory_other, name, phone, phone_country, whatsapp, whatsapp_country, address,
         weekly_hours, special_hours, delivery, delivery_pricing, delivery_conditions,
         delivery_condition_other, owns_media, offers_emergency_24h, offers_24h_service, plan_id,
-        billing_period, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        billing_period, flyer_owns_media, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(account_id) DO UPDATE SET
           category = excluded.category,
           subcategory = excluded.subcategory,
@@ -184,6 +197,7 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
           offers_24h_service = excluded.offers_24h_service,
           plan_id = excluded.plan_id,
           billing_period = excluded.billing_period,
+          flyer_owns_media = excluded.flyer_owns_media,
           updated_at = excluded.updated_at`,
       )
       .bind(
@@ -209,6 +223,7 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
         input.details.offers24hService ? 1 : 0,
         input.plan.planId,
         input.plan.billingPeriod,
+        input.flyer.ownsMedia ? 1 : 0,
         timestamp,
       )
       .run();
@@ -217,6 +232,7 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
       classification: { ...input.classification },
       details: { ...input.details },
       plan: { ...input.plan },
+      flyer: { ...input.flyer },
       updatedAt: fromEpoch(timestamp) ?? now,
     };
   }
@@ -266,6 +282,9 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
         offers24hService: row.offers_24h_service === 1,
       },
       plan: this.mapPlan(row),
+      flyer: {
+        ownsMedia: parseBooleanFlag(row.flyer_owns_media, "ownsMedia"),
+      },
       updatedAt: fromEpoch(row.updated_at) ?? new Date(0),
     };
   }

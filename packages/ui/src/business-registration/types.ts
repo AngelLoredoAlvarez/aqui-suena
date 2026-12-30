@@ -62,6 +62,15 @@ export type BusinessPlanDraft = {
   readonly billingPeriod: BusinessBillingPeriod;
 };
 
+export type BusinessFlyerDraft = {
+  readonly ownsMedia: boolean;
+};
+
+export type BusinessFlyerFieldErrors = {
+  flyer?: "required";
+  ownsMedia?: "required";
+};
+
 export type BusinessCategoryStepErrors = {
   category?: "required";
   subcategory?: "required";

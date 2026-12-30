@@ -2,6 +2,7 @@ import type { AuthVariant } from "@aqui-suena/ui/auth/types";
 import {
   type BusinessMediaKind,
   type BusinessMediaSelection,
+  businessFlyerMediaLayout,
   businessRegistrationMediaLayout,
 } from "@aqui-suena/ui/business-registration/media";
 import { OptimizedImage } from "@aqui-suena/ui/optimized-image";
@@ -47,13 +48,15 @@ export function BusinessMediaInput({
 }) {
   const layout = businessRegistrationMediaLayout(variant);
   const isLogo = kind === "logo";
-  const height = isLogo ? layout.logoSize : layout.coverHeight;
-  const rounded = isLogo ? layout.logoRounded : 18;
+  const isFlyer = kind === "flyer";
+  const flyerLayout = isFlyer ? businessFlyerMediaLayout(variant) : null;
+  const height = isLogo ? layout.logoSize : (flyerLayout?.height ?? layout.coverHeight);
+  const rounded = isLogo ? layout.logoRounded : (flyerLayout?.rounded ?? 18);
   const hasPreview = preview !== null;
   let borderWidth = 2;
 
   if (hasPreview) {
-    borderWidth = isLogo ? 1 : 0;
+    borderWidth = isLogo || isFlyer ? 1 : 0;
   }
 
   return (
@@ -62,7 +65,7 @@ export function BusinessMediaInput({
       type="button"
       aria-label={label}
       onPress={onPress}
-      width={isLogo ? layout.logoSize : "100%"}
+      width={isLogo ? layout.logoSize : (flyerLayout?.width ?? "100%")}
       height={height}
       minH={height}
       p={hasPreview ? 0 : 6}

@@ -76,8 +76,13 @@ export const businessDraftPlanSchema = v.object({
   billingPeriod: businessBillingPeriodSchema,
 });
 
+export const businessDraftFlyerSchema = v.object({
+  ownsMedia: v.boolean(),
+});
+
 export const saveBusinessDraftInputSchema = v.object({
   classification: businessDraftClassificationSchema,
   details: businessDraftDetailsSchema,
   plan: businessDraftPlanSchema,
+  flyer: businessDraftFlyerSchema,
 });

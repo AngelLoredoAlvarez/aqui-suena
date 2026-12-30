@@ -3,9 +3,13 @@
 import { BusinessCategoryScreen } from "@aqui-suena/ui/business-registration/business-category-screen";
 import { BusinessComparePlansScreen } from "@aqui-suena/ui/business-registration/business-compare-plans-screen";
 import { BusinessDetailsScreen } from "@aqui-suena/ui/business-registration/business-details-screen";
+import { BusinessFlyerScreen } from "@aqui-suena/ui/business-registration/business-flyer-screen";
 import { BusinessPlanScreen } from "@aqui-suena/ui/business-registration/business-plan-screen";
 import { BusinessSubcategoryScreen } from "@aqui-suena/ui/business-registration/business-subcategory-screen";
-import { businessRegistrationMediaLayout } from "@aqui-suena/ui/business-registration/media";
+import {
+  businessFlyerMediaLayout,
+  businessRegistrationMediaLayout,
+} from "@aqui-suena/ui/business-registration/media";
 import {
   businessDetailsPath,
   businessRegistrationBackPath,
@@ -14,6 +18,7 @@ import {
   businessSubcategoryPath,
   parseBusinessClassificationParams,
 } from "@aqui-suena/ui/business-registration/routes";
+import { validateBusinessFlyer } from "@aqui-suena/ui/business-registration/rules/business-flyer-validation";
 import {
   validateBusinessCategorySelection,
   validateBusinessDetails,
@@ -299,6 +304,19 @@ describe("business registration validation", () => {
       }),
     ).toEqual({ deliveryConditions: "invalid" });
   });
+  it("requires the flyer image and ownership declaration", () => {
+    expect(validateBusinessFlyer({ hasFlyer: false, ownsMedia: false })).toEqual({
+      flyer: "required",
+      ownsMedia: "required",
+    });
+    expect(validateBusinessFlyer({ hasFlyer: true, ownsMedia: false })).toEqual({
+      ownsMedia: "required",
+    });
+    expect(validateBusinessFlyer({ hasFlyer: false, ownsMedia: true })).toEqual({
+      flyer: "required",
+    });
+    expect(validateBusinessFlyer({ hasFlyer: true, ownsMedia: true })).toEqual({});
+  });
 });
 
 describe("business registration routes", () => {
@@ -306,6 +324,7 @@ describe("business registration routes", () => {
     expect(businessSubcategoryPath("trades")).toBe("/owner/register/subcategory?category=trades");
     expect(businessRegistrationRoutes.plan).toBe("/owner/register/plan");
     expect(businessRegistrationRoutes.planCompare).toBe("/owner/register/plan/compare");
+    expect(businessRegistrationRoutes.flyer).toBe("/owner/register/flyer");
     expect(
       businessDetailsPath({
         category: "trades",
@@ -354,6 +373,18 @@ describe("business registration routes", () => {
     expect(businessRegistrationResumePath(classification, completeDetails)).toBe(
       "/owner/register/plan",
     );
+    expect(
+      businessRegistrationResumePath(classification, completeDetails, {
+        planId: "trades",
+        billingPeriod: "annual",
+      }),
+    ).toBe("/owner/register/flyer");
+    expect(
+      businessRegistrationResumePath(classification, completeDetails, {
+        planId: null,
+        billingPeriod: "annual",
+      }),
+    ).toBe("/owner/register/plan");
     expect(businessRegistrationResumePath(classification, { ...completeDetails, name: "" })).toBe(
       "/owner/register/details?category=trades&subcategory=electrician",
     );
@@ -390,6 +421,9 @@ describe("business registration routes", () => {
       "/owner/register/plan",
     );
     expect(businessRegistrationBackPath({ pathname: "/owner/register/plan/compare/" })).toBe(
+      "/owner/register/plan",
+    );
+    expect(businessRegistrationBackPath({ pathname: "/owner/register/flyer" })).toBe(
       "/owner/register/plan",
     );
     expect(
@@ -481,6 +515,7 @@ describe("business registration step navigation", () => {
       ["category", true],
       ["details", false],
       ["plan", false],
+      ["flyer", false],
       ["publish", false],
     ]);
 
@@ -514,6 +549,13 @@ describe("business registration step navigation", () => {
       },
       {
         id: "plan",
+        target: "",
+        enabled: false,
+        current: false,
+        completed: false,
+      },
+      {
+        id: "flyer",
         target: "",
         enabled: false,
         current: false,
@@ -567,6 +609,10 @@ describe("business registration step navigation", () => {
       current: false,
       completed: false,
       target: "/owner/register/plan",
+    });
+    expect(completeTabs.find((tab) => tab.id === "flyer")).toMatchObject({
+      enabled: false,
+      target: "",
     });
     expect(completeTabs.find((tab) => tab.id === "publish")).toMatchObject({
       enabled: false,
@@ -625,6 +671,85 @@ describe("business registration step navigation", () => {
       completed: true,
       target: "/owner/register/plan",
     });
+    expect(tabs.find((tab) => tab.id === "flyer")).toMatchObject({
+      enabled: true,
+      current: false,
+      completed: false,
+      target: "/owner/register/flyer",
+    });
+    expect(tabs.find((tab) => tab.id === "publish")).toMatchObject({
+      enabled: false,
+      current: false,
+      completed: false,
+      target: "",
+    });
+
+    const flyerTabs = businessRegistrationStepTabs({
+      classification,
+      details: completeDetails,
+      plan: { planId: "commerce", billingPeriod: "monthly" },
+      activeStep: "flyer",
+    });
+
+    expect(flyerTabs.find((tab) => tab.id === "flyer")).toMatchObject({
+      enabled: true,
+      current: true,
+      completed: false,
+      target: "/owner/register/flyer",
+    });
+    expect(flyerTabs.find((tab) => tab.id === "publish")).toMatchObject({
+      enabled: false,
+      current: false,
+      target: "",
+    });
+  });
+
+  it("lets a selected plan open the flyer tab and navigate", () => {
+    const classification = {
+      ...emptyClassification,
+      category: "food" as const,
+    };
+
+    const details = {
+      name: "Casa Rosa",
+      phone: "4871078749",
+      phoneCountry: "MX",
+      whatsapp: "",
+      whatsappCountry: "MX",
+      address: "Calle Hidalgo 214",
+      weeklyHours: [],
+      specialHours: [],
+      delivery: false,
+      deliveryPricing: "free" as const,
+      deliveryConditions: [],
+      deliveryConditionOther: "",
+      offersEmergency24h: false,
+      offers24hService: false,
+      ownsMedia: true,
+    };
+
+    const tabs = businessRegistrationStepTabs({
+      classification,
+      details,
+      plan: { planId: "commerce", billingPeriod: "annual" },
+      activeStep: "plan",
+    });
+
+    const onSelectStep = vi.fn();
+
+    renderWithProviders(
+      <BusinessPlanScreen
+        variant="mobile"
+        category="food"
+        initialBillingPeriod="annual"
+        tabs={tabs}
+        onSelectStep={onSelectStep}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("business-step-tab-flyer"));
+
+    expect(onSelectStep).toHaveBeenCalledWith(tabs.find((tab) => tab.id === "flyer"));
   });
 
   it("renders clickable top tabs for enabled forms and blocks disabled ones", () => {
@@ -1258,6 +1383,21 @@ describe("BusinessDetailsScreen", () => {
       logoSize: 96,
       logoRounded: 24,
       coverHeight: 156,
+    });
+    expect(businessFlyerMediaLayout("mobile")).toEqual({
+      width: "100%",
+      height: 480,
+      rounded: 24,
+    });
+    expect(businessFlyerMediaLayout("tablet")).toEqual({
+      width: 260,
+      height: 420,
+      rounded: 24,
+    });
+    expect(businessFlyerMediaLayout("web")).toEqual({
+      width: 347,
+      height: 560,
+      rounded: 24,
     });
 
     renderWithProviders(<BusinessDetailsScreen variant="mobile" />);
@@ -1956,6 +2096,148 @@ describe("BusinessDetailsScreen", () => {
       offers24hService: false,
       ownsMedia: true,
     });
+  });
+});
+
+describe("BusinessFlyerScreen", () => {
+  const flyer = {
+    uri: "data:image/webp;base64,FLYER",
+    mimeType: "image/webp",
+  };
+  const replacement = {
+    uri: "data:image/webp;base64,REPLACEMENT",
+    mimeType: "image/webp",
+  };
+
+  it("renders the flyer copy, placeholder, ownership declaration and legal links", () => {
+    const onTerms = vi.fn();
+    const onPrivacy = vi.fn();
+
+    renderWithProviders(
+      <BusinessFlyerScreen variant="mobile" onTerms={onTerms} onPrivacy={onPrivacy} />,
+    );
+
+    expect(screen.getByText(en.businessFlyerTitle)).not.toBeNull();
+    expect(screen.getByText(en.businessFlyerIntro)).not.toBeNull();
+    expect(screen.getByText(en.businessFlyerFormatHint)).not.toBeNull();
+    expect(screen.getByText("Step 4 of 4 · Flyer")).not.toBeNull();
+    expect(screen.getByTestId("business-flyer-upload").querySelector("svg")).not.toBeNull();
+    expect(screen.getByTestId("business-flyer-change").textContent).toContain(
+      en.businessFlyerUpload,
+    );
+    expect(screen.getByTestId("business-flyer-ownership").getAttribute("aria-checked")).toBe(
+      "false",
+    );
+    expect(screen.getByTestId("business-flyer-legal-text").textContent).toContain(
+      en.termsAndConditions,
+    );
+    expect(screen.getByTestId("business-flyer-submit").textContent).toContain(en.businessFlyerSave);
+
+    fireEvent.click(screen.getByText(en.termsAndConditions));
+    fireEvent.click(screen.getByText(en.privacyNotice));
+
+    expect(onTerms).toHaveBeenCalledOnce();
+    expect(onPrivacy).toHaveBeenCalledOnce();
+  });
+
+  it("picks a flyer, shows the preview and replaces it with another image", async () => {
+    const onPickFlyer = vi.fn().mockResolvedValueOnce(flyer).mockResolvedValueOnce(replacement);
+
+    renderWithProviders(<BusinessFlyerScreen variant="mobile" onPickFlyer={onPickFlyer} />);
+
+    fireEvent.click(screen.getByTestId("business-flyer-upload"));
+
+    await waitFor(() =>
+      expect(
+        screen.getByTestId("business-flyer-upload").querySelector("img")?.getAttribute("src"),
+      ).toBe(flyer.uri),
+    );
+    expect(screen.getByTestId("business-flyer-change").textContent).toContain(
+      en.businessFlyerChangeImage,
+    );
+
+    fireEvent.click(screen.getByTestId("business-flyer-change"));
+
+    await waitFor(() =>
+      expect(
+        screen.getByTestId("business-flyer-upload").querySelector("img")?.getAttribute("src"),
+      ).toBe(replacement.uri),
+    );
+    expect(onPickFlyer).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the placeholder when the picker is cancelled and reports picker failures", async () => {
+    const onPickFlyer = vi
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(new Error("picker failed"));
+
+    renderWithProviders(<BusinessFlyerScreen variant="mobile" onPickFlyer={onPickFlyer} />);
+
+    fireEvent.click(screen.getByTestId("business-flyer-upload"));
+
+    await waitFor(() => expect(onPickFlyer).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId("business-flyer-upload").querySelector("svg")).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-flyer-change"));
+
+    expect(await screen.findByText(en.businessMediaUploadError)).not.toBeNull();
+    expect(screen.getByTestId("business-flyer-upload").querySelector("svg")).not.toBeNull();
+  });
+
+  it("requires the flyer image and ownership declaration before submitting", async () => {
+    const onSubmit = vi.fn();
+    const onDraftChange = vi.fn();
+    const onPickFlyer = vi.fn(async () => flyer);
+
+    renderWithProviders(
+      <BusinessFlyerScreen
+        variant="mobile"
+        onPickFlyer={onPickFlyer}
+        onDraftChange={onDraftChange}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("business-flyer-submit"));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText(en.businessFlyerRequired)).not.toBeNull();
+    expect(screen.getByText(en.businessOwnershipRequired)).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-flyer-upload"));
+
+    await waitFor(() => expect(onPickFlyer).toHaveBeenCalledOnce());
+    await waitFor(() => expect(screen.queryByText(en.businessFlyerRequired)).toBeNull());
+    expect(screen.getByText(en.businessOwnershipRequired)).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-flyer-ownership"));
+
+    expect(onDraftChange).toHaveBeenLastCalledWith({ ownsMedia: true });
+    expect(screen.getByTestId("business-flyer-ownership").getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    expect(screen.queryByText(en.businessOwnershipRequired)).toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-flyer-submit"));
+
+    expect(onSubmit).toHaveBeenCalledWith({ flyer, ownsMedia: true });
+  });
+
+  it("hydrates the ownership declaration and renders the filled flyer", () => {
+    renderWithProviders(
+      <BusinessFlyerScreen variant="tablet" initialFlyer={flyer} initialOwnsMedia />,
+    );
+
+    expect(screen.getByTestId("business-flyer-ownership").getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    expect(
+      screen.getByTestId("business-flyer-upload").querySelector("img")?.getAttribute("src"),
+    ).toBe(flyer.uri);
+    expect(screen.getByTestId("business-flyer-change").textContent).toContain(
+      en.businessFlyerChangeImage,
+    );
   });
 });
 

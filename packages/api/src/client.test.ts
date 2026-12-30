@@ -399,6 +399,9 @@ describe("business draft client", () => {
       planId: "trades" as const,
       billingPeriod: "monthly" as const,
     },
+    flyer: {
+      ownsMedia: true,
+    },
     updatedAt: "2026-12-29T12:00:00.000Z",
   };
 
@@ -437,6 +440,7 @@ describe("business draft client", () => {
         classification: DRAFT.classification as never,
         details: DRAFT.details,
         plan: DRAFT.plan,
+        flyer: DRAFT.flyer,
       },
       "https://api.example.com",
     );
@@ -452,7 +456,20 @@ describe("business draft client", () => {
       classification: DRAFT.classification,
       details: DRAFT.details,
       plan: DRAFT.plan,
+      flyer: DRAFT.flyer,
     });
+  });
+
+  it("rejects a draft with an invalid flyer section", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(
+        makeTrpcResponse({ ...DRAFT, flyer: { ownsMedia: "yes" } }),
+      ) as typeof fetch;
+
+    const { fetchBusinessDraft } = await import("@aqui-suena/api/client/business-draft");
+
+    await expect(fetchBusinessDraft("https://api.example.com")).rejects.toThrow();
   });
 
   it("rejects a draft with an invalid plan selection", async () => {

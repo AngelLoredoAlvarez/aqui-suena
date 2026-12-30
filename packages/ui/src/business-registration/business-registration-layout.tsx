@@ -50,6 +50,10 @@ export function BusinessScreenLayout({
       return dictionary.businessStepBusiness;
     }
 
+    if (tab.id === "flyer") {
+      return dictionary.businessStepFlyer;
+    }
+
     return tab.id === "plan" ? dictionary.businessStepPlan : dictionary.businessStepPublish;
   };
 

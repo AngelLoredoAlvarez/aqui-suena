@@ -16,6 +16,7 @@ export class InMemoryBusinessDraftRepository implements BusinessDraftRepository 
       classification: { ...input.classification },
       details: { ...input.details },
       plan: { ...input.plan },
+      flyer: { ...input.flyer },
       updatedAt: new Date(),
     };
 
