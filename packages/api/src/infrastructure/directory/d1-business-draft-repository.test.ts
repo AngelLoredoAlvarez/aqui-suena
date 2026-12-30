@@ -39,6 +39,8 @@ const INPUT = {
     deliveryConditions: ["distance", "other"] as const,
     deliveryConditionOther: "Pedidos foráneos",
     ownsMedia: true,
+    offersEmergency24h: true,
+    offers24hService: true,
   },
   plan: {
     planId: "trades" as const,
@@ -73,6 +75,8 @@ describe("D1BusinessDraftRepository", () => {
         delivery_conditions: null,
         delivery_condition_other: null,
         owns_media: 1,
+        offers_emergency_24h: 1,
+        offers_24h_service: 0,
         plan_id: "trades",
         billing_period: "monthly",
         updated_at: toEpoch(SAVED_AT),
@@ -100,6 +104,8 @@ describe("D1BusinessDraftRepository", () => {
         deliveryConditions: [],
         deliveryConditionOther: "",
         ownsMedia: true,
+        offersEmergency24h: true,
+        offers24hService: false,
       },
       plan: {
         planId: "trades",
@@ -129,6 +135,8 @@ describe("D1BusinessDraftRepository", () => {
         delivery_conditions: null,
         delivery_condition_other: null,
         owns_media: 0,
+        offers_emergency_24h: 0,
+        offers_24h_service: 0,
         plan_id: null,
         billing_period: null,
         updated_at: toEpoch(SAVED_AT),
@@ -160,6 +168,8 @@ describe("D1BusinessDraftRepository", () => {
       delivery_conditions: null,
       delivery_condition_other: null,
       owns_media: 0,
+      offers_emergency_24h: 0,
+      offers_24h_service: 0,
       plan_id: "enterprise",
       billing_period: "annual",
       updated_at: toEpoch(SAVED_AT),
@@ -200,6 +210,8 @@ describe("D1BusinessDraftRepository", () => {
         delivery_conditions: null,
         delivery_condition_other: null,
         owns_media: 0,
+        offers_emergency_24h: 0,
+        offers_24h_service: 0,
         plan_id: null,
         billing_period: "annual",
         updated_at: toEpoch(SAVED_AT),
@@ -222,6 +234,8 @@ describe("D1BusinessDraftRepository", () => {
     expect(sql).toContain("INSERT INTO business_drafts");
     expect(sql).toContain("ON CONFLICT(account_id) DO UPDATE SET");
     expect(sql).toContain("owns_media = excluded.owns_media");
+    expect(sql).toContain("offers_emergency_24h = excluded.offers_emergency_24h");
+    expect(sql).toContain("offers_24h_service = excluded.offers_24h_service");
     expect(sql).toContain("plan_id = excluded.plan_id");
     expect(sql).toContain("billing_period = excluded.billing_period");
     expect(fake.statements[0]?.params).toEqual([
@@ -242,6 +256,8 @@ describe("D1BusinessDraftRepository", () => {
       "paid",
       JSON.stringify(INPUT.details.deliveryConditions),
       "Pedidos foráneos",
+      1,
+      1,
       1,
       "trades",
       "annual",
@@ -288,6 +304,8 @@ const REAL_DDL = `
     delivery_conditions TEXT,
     delivery_condition_other TEXT,
     owns_media INTEGER DEFAULT 0 NOT NULL,
+    offers_emergency_24h INTEGER DEFAULT 0 NOT NULL,
+    offers_24h_service INTEGER DEFAULT 0 NOT NULL,
     plan_id TEXT,
     billing_period TEXT DEFAULT 'annual' NOT NULL,
     updated_at INTEGER NOT NULL

@@ -1,9 +1,8 @@
 import {
   type BusinessCategory,
   type BusinessSubcategory,
-  isBusinessCategory,
-  isBusinessSubcategory,
-  isOtherSubcategory,
+  isRegistrationBusinessCategory,
+  isRegistrationBusinessSubcategory,
   isSubcategoryOf,
 } from "@aqui-suena/api/categories";
 import { validateBusinessDetails } from "@aqui-suena/ui/business-registration/rules/business-registration-validation";
@@ -62,8 +61,8 @@ export function businessRegistrationBackPath({
       return businessDetailsPath({
         category: classification.category,
         subcategory: classification.subcategory ?? null,
-        categoryOther: classification.categoryOther ?? null,
-        subcategoryOther: classification.subcategoryOther ?? null,
+        categoryOther: null,
+        subcategoryOther: null,
       });
     }
 
@@ -83,7 +82,7 @@ export function businessRegistrationResumePath(
 ): string {
   const { category } = classification;
 
-  if (category === null) {
+  if (category === null || !isRegistrationBusinessCategory(category)) {
     return businessRegistrationRoutes.category;
   }
 
@@ -92,17 +91,12 @@ export function businessRegistrationResumePath(
 
     const complete =
       subcategory !== null &&
-      isSubcategoryOf(category, subcategory) &&
-      (!isOtherSubcategory(subcategory) ||
-        (classification.subcategoryOther?.trim().length ?? 0) > 0);
+      isRegistrationBusinessSubcategory(subcategory) &&
+      isSubcategoryOf(category, subcategory);
 
     if (!complete) {
       return businessSubcategoryPath(category);
     }
-  }
-
-  if (category === "other" && (classification.categoryOther?.trim().length ?? 0) === 0) {
-    return businessRegistrationRoutes.category;
   }
 
   if (details !== undefined && Object.keys(validateBusinessDetails(details)).length === 0) {
@@ -115,10 +109,13 @@ export function businessRegistrationResumePath(
 export function businessDetailsPath(selection: BusinessClassificationDraft): string {
   const params = new URLSearchParams();
 
-  appendParam(params, "category", selection.category);
-  appendParam(params, "subcategory", selection.subcategory);
-  appendParam(params, "categoryOther", selection.categoryOther);
-  appendParam(params, "subcategoryOther", selection.subcategoryOther);
+  if (selection.category !== null && isRegistrationBusinessCategory(selection.category)) {
+    appendParam(params, "category", selection.category);
+  }
+
+  if (selection.subcategory !== null && isRegistrationBusinessSubcategory(selection.subcategory)) {
+    appendParam(params, "subcategory", selection.subcategory);
+  }
 
   const query = params.toString();
 
@@ -139,13 +136,13 @@ export function parseBusinessClassificationParams(
 ): BusinessClassificationDraft {
   const rawCategory = firstParam(params.category);
   const category: BusinessCategory | null =
-    rawCategory !== null && isBusinessCategory(rawCategory) ? rawCategory : null;
+    rawCategory !== null && isRegistrationBusinessCategory(rawCategory) ? rawCategory : null;
 
   const rawSubcategory = firstParam(params.subcategory);
   const parsedSubcategory: BusinessSubcategory | null =
     category !== null &&
     rawSubcategory !== null &&
-    isBusinessSubcategory(rawSubcategory) &&
+    isRegistrationBusinessSubcategory(rawSubcategory) &&
     isSubcategoryOf(category, rawSubcategory)
       ? rawSubcategory
       : null;
@@ -153,7 +150,7 @@ export function parseBusinessClassificationParams(
   return {
     category,
     subcategory: parsedSubcategory,
-    categoryOther: firstParam(params.categoryOther),
-    subcategoryOther: firstParam(params.subcategoryOther),
+    categoryOther: null,
+    subcategoryOther: null,
   };
 }

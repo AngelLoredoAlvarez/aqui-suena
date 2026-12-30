@@ -33,6 +33,8 @@ describe("business registration draft model", () => {
         deliveryPricing: "free",
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: false,
       },
       plan: {
@@ -61,24 +63,17 @@ describe("business registration draft model", () => {
   it("clears incompatible classification values when the category or subtype changes", () => {
     const trades = updateBusinessClassification(createEmptyBusinessDraft(), {
       category: "trades",
-      subcategory: "other-trade",
-      subcategoryOther: "Herrería",
+      subcategory: "electrician",
     });
 
     expect(trades.classification).toEqual({
       category: "trades",
-      subcategory: "other-trade",
-      categoryOther: null,
-      subcategoryOther: "Herrería",
-    });
-
-    const electrician = updateBusinessClassification(trades, {
       subcategory: "electrician",
+      categoryOther: null,
+      subcategoryOther: null,
     });
 
-    expect(electrician.classification.subcategoryOther).toBeNull();
-
-    const food = updateBusinessClassification(electrician, { category: "food" });
+    const food = updateBusinessClassification(trades, { category: "food" });
 
     expect(food.classification).toEqual({
       category: "food",
@@ -86,18 +81,83 @@ describe("business registration draft model", () => {
       categoryOther: null,
       subcategoryOther: null,
     });
+  });
 
-    const other = updateBusinessClassification(food, {
+  it("drops legacy custom categories and subcategories from the draft", () => {
+    const other = updateBusinessClassification(createEmptyBusinessDraft(), {
       category: "other",
       categoryOther: "Librería",
     });
 
     expect(other.classification).toEqual({
-      category: "other",
+      category: null,
       subcategory: null,
-      categoryOther: "Librería",
+      categoryOther: null,
       subcategoryOther: null,
     });
+
+    const trade = updateBusinessClassification(createEmptyBusinessDraft(), {
+      category: "trades",
+      subcategory: "other-trade",
+      subcategoryOther: "Herrería",
+    });
+
+    expect(trade.classification).toEqual({
+      category: "trades",
+      subcategory: null,
+      categoryOther: null,
+      subcategoryOther: null,
+    });
+
+    const professional = updateBusinessClassification(createEmptyBusinessDraft(), {
+      category: "professional",
+      subcategory: "other-professional",
+      subcategoryOther: "Arquitectura",
+    });
+
+    expect(professional.classification).toEqual({
+      category: "professional",
+      subcategory: null,
+      categoryOther: null,
+      subcategoryOther: null,
+    });
+  });
+
+  it("keeps each 24-hour service flag only for its matching giro kind", () => {
+    const service = updateBusinessClassification(createEmptyBusinessDraft(), {
+      category: "trades",
+    });
+
+    const emergency = updateBusinessDetails(service, {
+      offersEmergency24h: true,
+      offers24hService: true,
+    });
+
+    expect(emergency.details.offersEmergency24h).toBe(true);
+    expect(emergency.details.offers24hService).toBe(false);
+
+    const commerce = updateBusinessDetails(
+      updateBusinessClassification(createEmptyBusinessDraft(), { category: "food" }),
+      { offersEmergency24h: true, offers24hService: true },
+    );
+
+    expect(commerce.details.offersEmergency24h).toBe(false);
+    expect(commerce.details.offers24hService).toBe(true);
+
+    const other = updateBusinessDetails(
+      updateBusinessClassification(createEmptyBusinessDraft(), {
+        category: "other",
+        categoryOther: "Librería",
+      }),
+      { offersEmergency24h: true, offers24hService: true },
+    );
+
+    expect(other.details.offersEmergency24h).toBe(false);
+    expect(other.details.offers24hService).toBe(false);
+
+    const switched = updateBusinessClassification(emergency, { category: "food" });
+
+    expect(switched.details.offersEmergency24h).toBe(false);
   });
 
   it("drops a subtype that does not belong to the selected category", () => {
@@ -133,6 +193,8 @@ describe("business registration draft model", () => {
       deliveryPricing: "free",
       deliveryConditions: [],
       deliveryConditionOther: "",
+      offersEmergency24h: false,
+      offers24hService: false,
       ownsMedia: false,
     });
   });
@@ -147,7 +209,7 @@ describe("businessRegistrationResumePath", () => {
       businessRegistrationResumePath({
         category: "other",
         subcategory: null,
-        categoryOther: "  ",
+        categoryOther: "Librería",
         subcategoryOther: null,
       }),
     ).toBe("/owner/register");
@@ -167,7 +229,7 @@ describe("businessRegistrationResumePath", () => {
         category: "professional",
         subcategory: "other-professional",
         categoryOther: null,
-        subcategoryOther: " ",
+        subcategoryOther: "Arquitectura",
       }),
     ).toBe(businessSubcategoryPath("professional"));
   });
@@ -200,21 +262,6 @@ describe("businessRegistrationResumePath", () => {
         category: "trades",
         subcategory: "electrician",
         categoryOther: null,
-        subcategoryOther: null,
-      }),
-    );
-    expect(
-      businessRegistrationResumePath({
-        category: "other",
-        subcategory: null,
-        categoryOther: "Librería",
-        subcategoryOther: null,
-      }),
-    ).toBe(
-      businessDetailsPath({
-        category: "other",
-        subcategory: null,
-        categoryOther: "Librería",
         subcategoryOther: null,
       }),
     );

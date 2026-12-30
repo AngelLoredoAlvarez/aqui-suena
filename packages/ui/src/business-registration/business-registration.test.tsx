@@ -55,18 +55,15 @@ describe("business registration validation", () => {
     ).toEqual({});
   });
 
-  it("requires the free-text category when choosing other", () => {
-    const base = {
-      category: "other" as const,
-      subcategory: null,
-      categoryOther: "   ",
-      subcategoryOther: null,
-    };
-
-    expect(validateBusinessCategorySelection(base)).toEqual({ categoryOther: "required" });
-    expect(validateBusinessCategorySelection({ ...base, categoryOther: "  Librería  " })).toEqual(
-      {},
-    );
+  it("rejects the legacy custom category even with free text", () => {
+    expect(
+      validateBusinessCategorySelection({
+        category: "other",
+        subcategory: null,
+        categoryOther: "Librería",
+        subcategoryOther: null,
+      }),
+    ).toEqual({ category: "required" });
   });
 
   it("requires a subcategory for trades and professional services", () => {
@@ -89,24 +86,24 @@ describe("business registration validation", () => {
     ).toEqual({ subcategory: "required" });
   });
 
-  it("requires the free-text subcategory for the other options", () => {
+  it("rejects the legacy custom subcategories", () => {
     expect(
       validateBusinessCategorySelection({
         category: "trades",
         subcategory: "other-trade",
         categoryOther: null,
-        subcategoryOther: " ",
+        subcategoryOther: "Herrería",
       }),
-    ).toEqual({ subcategoryOther: "required" });
+    ).toEqual({ subcategory: "required" });
 
     expect(
       validateBusinessCategorySelection({
         category: "professional",
         subcategory: "other-professional",
         categoryOther: null,
-        subcategoryOther: "  Arquitectura  ",
+        subcategoryOther: "Arquitectura",
       }),
-    ).toEqual({});
+    ).toEqual({ subcategory: "required" });
   });
 
   it("requires the business name, phone, address and ownership declaration", () => {
@@ -124,6 +121,8 @@ describe("business registration validation", () => {
         deliveryPricing: "free",
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: false,
       }),
     ).toEqual({
@@ -149,6 +148,8 @@ describe("business registration validation", () => {
         deliveryPricing: "free",
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: true,
       }),
     ).toEqual({ phone: "invalid", whatsapp: "invalid" });
@@ -169,6 +170,8 @@ describe("business registration validation", () => {
         deliveryPricing: "free",
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: true,
       }),
     ).toEqual({ name: "invalid" });
@@ -204,6 +207,8 @@ describe("business registration validation", () => {
         deliveryPricing: "paid",
         deliveryConditions: ["distance", "other"],
         deliveryConditionOther: "Pedidos foráneos",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: true,
       }),
     ).toEqual({});
@@ -229,6 +234,8 @@ describe("business registration validation", () => {
         | "other"
       )[],
       deliveryConditionOther: "",
+      offersEmergency24h: false,
+      offers24hService: false,
       ownsMedia: true,
     };
 
@@ -302,13 +309,20 @@ describe("business registration routes", () => {
     expect(
       businessDetailsPath({
         category: "trades",
-        subcategory: "other-trade",
+        subcategory: "electrician",
         categoryOther: null,
-        subcategoryOther: " Herrero ",
+        subcategoryOther: " ignored ",
       }),
-    ).toBe(
-      "/owner/register/details?category=trades&subcategory=other-trade&subcategoryOther=Herrero",
-    );
+    ).toBe("/owner/register/details?category=trades&subcategory=electrician");
+
+    expect(
+      businessDetailsPath({
+        category: "other",
+        subcategory: null,
+        categoryOther: "Librería",
+        subcategoryOther: null,
+      }),
+    ).toBe("/owner/register/details");
   });
 
   it("resumes at the plan step once the business details are complete", () => {
@@ -325,6 +339,8 @@ describe("business registration routes", () => {
       deliveryPricing: "free" as const,
       deliveryConditions: [],
       deliveryConditionOther: "",
+      offersEmergency24h: false,
+      offers24hService: false,
       ownsMedia: true,
     };
 
@@ -448,6 +464,12 @@ describe("business registration step navigation", () => {
         category: "other",
         categoryOther: "Librería",
       }),
+    ).toBe(false);
+    expect(
+      businessRegistrationClassificationComplete({
+        ...emptyClassification,
+        category: "food",
+      }),
     ).toBe(true);
 
     const emptyTabs = businessRegistrationStepTabs({
@@ -526,6 +548,8 @@ describe("business registration step navigation", () => {
         deliveryPricing: "free",
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: true,
       },
       activeStep: "details",
@@ -564,6 +588,8 @@ describe("business registration step navigation", () => {
       deliveryPricing: "free" as const,
       deliveryConditions: [],
       deliveryConditionOther: "",
+      offersEmergency24h: false,
+      offers24hService: false,
       ownsMedia: true,
     };
 
@@ -661,13 +687,15 @@ describe("BusinessCategoryScreen", () => {
     expect(screen.getByText(en.businessCategoryTitle)).not.toBeNull();
     expect(screen.getByText(en.businessCategoryIntro)).not.toBeNull();
     expect(screen.getByTestId("business-category-food")).not.toBeNull();
-    expect(screen.getByTestId("business-category-other")).not.toBeNull();
+    expect(screen.getByTestId("business-category-beverages")).not.toBeNull();
+    expect(screen.queryByTestId("business-category-other")).toBeNull();
+    expect(screen.queryByTestId("business-other-category")).toBeNull();
 
     fireEvent.click(screen.getByTestId("business-category-food"));
     expect(screen.getByTestId("business-category-food").getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.click(screen.getByTestId("business-continue"));
-    expect(onSubmit).toHaveBeenCalledWith({ category: "food", categoryOther: null });
+    expect(onSubmit).toHaveBeenCalledWith({ category: "food" });
   });
 
   it("asks for a category when continuing without one", () => {
@@ -698,39 +726,13 @@ describe("BusinessCategoryScreen", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("requires the free-text category when choosing other", () => {
-    const onSubmit = vi.fn();
-    renderWithProviders(<BusinessCategoryScreen variant="mobile" onSubmit={onSubmit} />);
-
-    fireEvent.click(screen.getByTestId("business-category-other"));
-    fireEvent.click(screen.getByTestId("business-continue"));
-
-    expect(screen.getByRole("alert").textContent).toContain(en.businessOtherCategoryRequired);
-
-    fireEvent.change(screen.getByTestId("business-other-category"), {
-      target: { value: "  Librería  " },
-    });
-    fireEvent.click(screen.getByTestId("business-continue"));
-
-    expect(onSubmit).toHaveBeenCalledWith({ category: "other", categoryOther: "Librería" });
-  });
-
-  it("emits draft changes when selecting a category or typing the other value", () => {
+  it("emits draft changes when selecting a category", () => {
     const onDraftChange = vi.fn();
     renderWithProviders(<BusinessCategoryScreen variant="mobile" onDraftChange={onDraftChange} />);
 
-    fireEvent.click(screen.getByTestId("business-category-other"));
+    fireEvent.click(screen.getByTestId("business-category-food"));
 
-    expect(onDraftChange).toHaveBeenLastCalledWith({ category: "other", categoryOther: "" });
-
-    fireEvent.change(screen.getByTestId("business-other-category"), {
-      target: { value: "Librería" },
-    });
-
-    expect(onDraftChange).toHaveBeenLastCalledWith({
-      category: "other",
-      categoryOther: "Librería",
-    });
+    expect(onDraftChange).toHaveBeenLastCalledWith({ category: "food" });
   });
 
   it("emits the selected category before opening the subcategory step", () => {
@@ -748,23 +750,19 @@ describe("BusinessCategoryScreen", () => {
 
     fireEvent.click(screen.getByTestId("business-category-trades"));
 
-    expect(onDraftChange).toHaveBeenCalledWith({ category: "trades", categoryOther: "" });
+    expect(onDraftChange).toHaveBeenCalledWith({ category: "trades" });
     expect(onOpenSubcategory).toHaveBeenCalledWith("trades");
   });
 
-  it("hydrates the saved category and other text", () => {
-    renderWithProviders(
-      <BusinessCategoryScreen
-        variant="mobile"
-        initialCategory="other"
-        initialCategoryOther="Librería"
-      />,
-    );
+  it("ignores a legacy custom category in the draft", () => {
+    renderWithProviders(<BusinessCategoryScreen variant="mobile" initialCategory="other" />);
 
-    expect(screen.getByTestId("business-category-other").getAttribute("aria-pressed")).toBe("true");
-    expect((screen.getByTestId("business-other-category") as HTMLInputElement).value).toBe(
-      "Librería",
-    );
+    expect(screen.queryByTestId("business-category-other")).toBeNull();
+    expect(screen.queryByTestId("business-other-category")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-continue"));
+
+    expect(screen.getByRole("alert").textContent).toContain(en.businessCategoryRequired);
   });
 });
 
@@ -777,37 +775,28 @@ describe("BusinessSubcategoryScreen", () => {
 
     expect(screen.getByText(en.businessTradeTitle)).not.toBeNull();
     expect(screen.getByTestId("business-subcategory-electrician")).not.toBeNull();
+    expect(screen.queryByTestId("business-subcategory-other-trade")).toBeNull();
 
     fireEvent.click(screen.getByTestId("business-subcategory-electrician"));
     fireEvent.click(screen.getByTestId("business-continue"));
 
-    expect(onSubmit).toHaveBeenCalledWith({
-      subcategory: "electrician",
-      subcategoryOther: null,
-    });
+    expect(onSubmit).toHaveBeenCalledWith({ subcategory: "electrician" });
   });
 
-  it("renders professional services and requires the free-text specialty", () => {
+  it("renders professional services without legacy custom options", () => {
     const onSubmit = vi.fn();
     renderWithProviders(
       <BusinessSubcategoryScreen variant="web" category="professional" onSubmit={onSubmit} />,
     );
 
     expect(screen.getByText(en.businessProfessionalTitle)).not.toBeNull();
+    expect(screen.queryByTestId("business-subcategory-other-professional")).toBeNull();
+    expect(screen.queryByTestId("business-other-subcategory")).toBeNull();
 
-    fireEvent.click(screen.getByTestId("business-subcategory-other-professional"));
-    fireEvent.click(screen.getByTestId("business-continue"));
-    expect(screen.getByRole("alert").textContent).toContain(en.businessOtherProfessionalRequired);
-
-    fireEvent.change(screen.getByTestId("business-other-subcategory"), {
-      target: { value: "  Arquitectura  " },
-    });
+    fireEvent.click(screen.getByTestId("business-subcategory-lawyer"));
     fireEvent.click(screen.getByTestId("business-continue"));
 
-    expect(onSubmit).toHaveBeenCalledWith({
-      subcategory: "other-professional",
-      subcategoryOther: "Arquitectura",
-    });
+    expect(onSubmit).toHaveBeenCalledWith({ subcategory: "lawyer" });
   });
 
   it("shows an error when continuing without a subcategory", () => {
@@ -822,7 +811,7 @@ describe("BusinessSubcategoryScreen", () => {
     expect(screen.getByRole("alert").textContent).toContain(en.businessSubcategoryRequired);
   });
 
-  it("emits draft changes for the subtype and its free text", () => {
+  it("emits draft changes for the selected subtype", () => {
     const onDraftChange = vi.fn();
 
     renderWithProviders(
@@ -833,39 +822,35 @@ describe("BusinessSubcategoryScreen", () => {
       />,
     );
 
-    fireEvent.click(screen.getByTestId("business-subcategory-other-professional"));
+    fireEvent.click(screen.getByTestId("business-subcategory-lawyer"));
 
-    expect(onDraftChange).toHaveBeenLastCalledWith({
-      subcategory: "other-professional",
-      subcategoryOther: "",
-    });
-
-    fireEvent.change(screen.getByTestId("business-other-subcategory"), {
-      target: { value: "Arquitectura" },
-    });
-
-    expect(onDraftChange).toHaveBeenLastCalledWith({
-      subcategory: "other-professional",
-      subcategoryOther: "Arquitectura",
-    });
+    expect(onDraftChange).toHaveBeenLastCalledWith({ subcategory: "lawyer" });
   });
 
-  it("hydrates the saved subtype and free text", () => {
+  it("hydrates a valid subtype and ignores a legacy custom one", () => {
+    const first = renderWithProviders(
+      <BusinessSubcategoryScreen variant="mobile" category="trades" initialSubcategory="plumber" />,
+    );
+
+    expect(screen.getByTestId("business-subcategory-plumber").getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+
+    first.unmount();
+
     renderWithProviders(
       <BusinessSubcategoryScreen
         variant="mobile"
         category="trades"
         initialSubcategory="other-trade"
-        initialOther="Herrería"
       />,
     );
 
-    expect(
-      screen.getByTestId("business-subcategory-other-trade").getAttribute("aria-pressed"),
-    ).toBe("true");
-    expect((screen.getByTestId("business-other-subcategory") as HTMLInputElement).value).toBe(
-      "Herrería",
-    );
+    expect(screen.queryByTestId("business-subcategory-other-trade")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-continue"));
+
+    expect(screen.getByRole("alert").textContent).toContain(en.businessSubcategoryRequired);
   });
 });
 
@@ -880,6 +865,86 @@ describe("BusinessDetailsScreen", () => {
     });
     fireEvent.click(screen.getByTestId("business-ownership"));
   }
+
+  it("asks the 24-hour emergency question for service giros", () => {
+    const onSubmit = vi.fn();
+
+    renderWithProviders(
+      <BusinessDetailsScreen variant="mobile" category="trades" onSubmit={onSubmit} />,
+      { locale: "es" },
+    );
+
+    expect(screen.getByText(es.businessEmergency24hQuestion)).not.toBeNull();
+    expect(screen.queryByTestId("business-24h-service")).toBeNull();
+
+    expect(screen.getByTestId("business-emergency-24h").getAttribute("role")).toBe("switch");
+    fireEvent.click(screen.getByTestId("business-emergency-24h"));
+    expect(screen.getByTestId("business-emergency-24h").getAttribute("aria-checked")).toBe("true");
+
+    fillRequiredFields();
+    fireEvent.click(screen.getByTestId("business-continue"));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ offersEmergency24h: true, offers24hService: false }),
+    );
+  });
+
+  it.each(["food", "beverages"] as const)(
+    "asks the 24-hour service question for the %s commerce giro",
+    (category) => {
+      const onSubmit = vi.fn();
+
+      renderWithProviders(
+        <BusinessDetailsScreen variant="mobile" category={category} onSubmit={onSubmit} />,
+        { locale: "es" },
+      );
+
+      expect(screen.getByText(es.business24hServiceQuestion)).not.toBeNull();
+      expect(screen.queryByTestId("business-emergency-24h")).toBeNull();
+
+      expect(screen.getByTestId("business-24h-service").getAttribute("role")).toBe("switch");
+      fireEvent.click(screen.getByTestId("business-24h-service"));
+      expect(screen.getByTestId("business-24h-service").getAttribute("aria-checked")).toBe("true");
+
+      fillRequiredFields();
+      fireEvent.click(screen.getByTestId("business-continue"));
+
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ offersEmergency24h: false, offers24hService: true }),
+      );
+    },
+  );
+
+  it("hides the 24-hour questions when the giro has no commerce or service kind", () => {
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" category="other" />);
+
+    expect(screen.queryByTestId("business-emergency-24h")).toBeNull();
+    expect(screen.queryByTestId("business-24h-service")).toBeNull();
+  });
+
+  it("groups the business details into rounded bordered section cards", () => {
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" />);
+
+    for (const title of [
+      en.businessSectionIdentity,
+      en.businessSectionDetails,
+      en.businessSectionHours,
+      en.businessSectionService,
+      en.businessSectionPermissions,
+    ]) {
+      expect(screen.getByText(title)).not.toBeNull();
+    }
+
+    for (const id of ["identity", "details", "hours", "service", "permissions"]) {
+      const section = screen.getByTestId(`business-section-${id}`);
+      const style = getComputedStyle(section);
+
+      expect(style.borderRadius).not.toBe("");
+      expect(style.backgroundColor).not.toBe("");
+    }
+
+    expect(screen.queryByTestId("business-section-details-divider")).toBeNull();
+  });
 
   it("renders all business data fields and the logo and cover pickers", () => {
     const onPickLogo = vi.fn(async () => null);
@@ -1020,6 +1085,8 @@ describe("BusinessDetailsScreen", () => {
           deliveryPricing: "paid",
           deliveryConditions: ["distance", "other"],
           deliveryConditionOther: "Foráneo",
+          offersEmergency24h: false,
+          offers24hService: false,
           ownsMedia: true,
         }}
       />,
@@ -1642,6 +1709,32 @@ describe("BusinessDetailsScreen", () => {
     expect(screen.queryByTestId("business-special-label-0")).toBeNull();
   });
 
+  it("uses a tighter gap between the service switches", () => {
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" category="food" />);
+
+    const section = screen.getByTestId("business-section-service");
+    const content = section.lastElementChild;
+
+    expect(content).not.toBeNull();
+    expect(getComputedStyle(content as Element).gap).toBe("4px");
+  });
+
+  it("keeps the weekday buttons on a single line", () => {
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" />);
+
+    const row = screen.getByTestId("business-day-row");
+    const rowStyle = getComputedStyle(row);
+
+    expect(rowStyle.flexWrap).toBe("nowrap");
+
+    for (const day of [1, 2, 3, 4, 5, 6, 0]) {
+      const buttonStyle = getComputedStyle(screen.getByTestId(`business-day-${day}`));
+
+      expect(buttonStyle.flexGrow).toBe("1");
+      expect(buttonStyle.minWidth).toBe("0px");
+    }
+  });
+
   it("keeps the time range flexible beside the remove button in the weekly schedule", () => {
     renderWithProviders(<BusinessDetailsScreen variant="mobile" />);
 
@@ -1792,6 +1885,8 @@ describe("BusinessDetailsScreen", () => {
       deliveryPricing: "free",
       deliveryConditions: [],
       deliveryConditionOther: "",
+      offersEmergency24h: false,
+      offers24hService: false,
       ownsMedia: true,
     });
   });
@@ -1807,6 +1902,8 @@ describe("BusinessDetailsScreen", () => {
           phone: "",
           whatsapp: "",
           address: "Calle Hidalgo 214",
+          offersEmergency24h: false,
+          offers24hService: false,
           ownsMedia: true,
         }}
         onDraftChange={onDraftChange}
@@ -1835,6 +1932,8 @@ describe("BusinessDetailsScreen", () => {
       deliveryPricing: "free",
       deliveryConditions: [],
       deliveryConditionOther: "",
+      offersEmergency24h: false,
+      offers24hService: false,
       ownsMedia: true,
     });
 
@@ -1853,6 +1952,8 @@ describe("BusinessDetailsScreen", () => {
       deliveryPricing: "free",
       deliveryConditions: [],
       deliveryConditionOther: "",
+      offersEmergency24h: false,
+      offers24hService: false,
       ownsMedia: true,
     });
   });

@@ -61,11 +61,13 @@ vi.mock("@aqui-suena/ui/business-registration/use-business-registration-draft", 
 
 vi.mock("@aqui-suena/ui/business-registration", () => ({
   BusinessDetailsScreen: ({
+    category,
     onPickLogo,
     onPickCover,
     onSubmit,
     variant,
   }: {
+    category?: string | null;
     onPickLogo?: () => Promise<unknown>;
     onPickCover?: () => Promise<unknown>;
     onSubmit?: (value: Record<string, unknown>) => void;
@@ -73,7 +75,11 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
   }) =>
     createElement(
       "div",
-      { "data-testid": "details-screen", "data-variant": variant },
+      {
+        "data-testid": "details-screen",
+        "data-variant": variant,
+        "data-category": category ?? "",
+      },
       createElement("button", { type: "button", onClick: () => void onPickLogo?.() }, "pick-logo"),
       createElement(
         "button",
@@ -160,7 +166,9 @@ describe("BusinessRegistrationDetailsPage", () => {
   it("wires both media pickers to the file input", async () => {
     renderComponent(createElement(BusinessRegistrationDetailsPage));
 
-    expect(container?.querySelector('[data-testid="details-screen"]')).not.toBeNull();
+    expect(
+      container?.querySelector('[data-testid="details-screen"]')?.getAttribute("data-category"),
+    ).toBe("food");
 
     click("pick-logo");
     click("pick-cover");

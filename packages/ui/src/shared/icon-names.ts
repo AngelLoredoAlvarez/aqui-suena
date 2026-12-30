@@ -34,6 +34,7 @@ export type IconName =
   | "alert-triangle"
   | "navigation"
   | "utensils"
+  | "cup-soda"
   | "wrench"
   | "hammer"
   | "monitor"

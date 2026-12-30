@@ -1,4 +1,4 @@
-import type { BusinessCategory } from "@aqui-suena/api/categories";
+import { type BusinessCategory, businessCategoryKind } from "@aqui-suena/api/categories";
 import { PLAN_OFFERS, type PlanId, planOffer } from "@aqui-suena/api/client/plans";
 
 export type { PlanId };
@@ -11,34 +11,19 @@ export const DEFAULT_BUSINESS_BILLING_PERIOD: BusinessBillingPeriod = "annual";
 
 export const BUSINESS_PLAN_ORDER: readonly PlanId[] = PLAN_OFFERS.map((offer) => offer.id);
 
-const PRODUCT_CATEGORIES: ReadonlySet<BusinessCategory> = new Set([
-  "food",
-  "auto-parts",
-  "hardware",
-  "computing",
-  "clothing",
-]);
-
-const SERVICE_CATEGORIES: ReadonlySet<BusinessCategory> = new Set([
-  "trades",
-  "professional",
-  "health",
-  "beauty",
-]);
-
 export function isBusinessBillingPeriod(value: unknown): value is BusinessBillingPeriod {
   return value === "monthly" || value === "annual";
 }
 
 export function recommendedBusinessPlan(category: BusinessCategory | null | undefined): PlanId {
-  if (category !== null && category !== undefined) {
-    if (PRODUCT_CATEGORIES.has(category)) {
-      return "commerce";
-    }
+  const kind = businessCategoryKind(category);
 
-    if (SERVICE_CATEGORIES.has(category)) {
-      return "trades";
-    }
+  if (kind === "commerce") {
+    return "commerce";
+  }
+
+  if (kind === "services") {
+    return "trades";
   }
 
   return "community";

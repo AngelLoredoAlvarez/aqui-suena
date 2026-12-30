@@ -64,6 +64,7 @@ describe("business taxonomy", () => {
   it("offers the giros and the subcategories from the design", () => {
     expect(BUSINESS_CATEGORY_ORDER).toEqual([
       "food",
+      "beverages",
       "health",
       "auto-parts",
       "hardware",

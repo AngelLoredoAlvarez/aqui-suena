@@ -59,6 +59,33 @@ describe("i18n contract", () => {
     expect(en.otpDigitLabel(3)).toBe("Digit 3");
   });
 
+  it("ships the beverages category in both locales", () => {
+    expect(es.category("beverages")).toBe("Bebidas");
+    expect(en.category("beverages")).toBe("Beverages");
+    expect(es.businessCategoryHint("beverages")).toBe("Bebidas frías y licores");
+    expect(en.businessCategoryHint("beverages")).toBe("Cold drinks and spirits");
+  });
+
+  it("ships the business details section titles in both locales", () => {
+    expect(es.businessSectionIdentity).toBe("Logo y portada");
+    expect(es.businessSectionDetails).toBe("Datos del negocio");
+    expect(es.businessSectionHours).toBe("Horarios de atención");
+    expect(es.businessSectionService).toBe("Entrega y disponibilidad");
+    expect(es.businessSectionPermissions).toBe("Permisos y legal");
+    expect(en.businessSectionIdentity).toBe("Logo and cover");
+    expect(en.businessSectionDetails).toBe("Business details");
+    expect(en.businessSectionHours).toBe("Business hours");
+    expect(en.businessSectionService).toBe("Delivery and availability");
+    expect(en.businessSectionPermissions).toBe("Permissions and legal");
+  });
+
+  it("ships the 24-hour service questions in both locales", () => {
+    expect(es.businessEmergency24hQuestion).toBe("¿Ofreces servicios de emergencia las 24 Horas?");
+    expect(en.businessEmergency24hQuestion).toBe("Do you offer 24-hour emergency services?");
+    expect(es.business24hServiceQuestion).toBe("¿Ofreces servicio las 24 Horas?");
+    expect(en.business24hServiceQuestion).toBe("Do you offer 24-hour service?");
+  });
+
   it("ships the plan selection copy in both locales", () => {
     expect(es.businessPlanTitle).toBe("Elige tu plan");
     expect(en.businessPlanTitle).toBe("Choose your plan");

@@ -1,8 +1,8 @@
 import type { BusinessCategory, BusinessSubcategory } from "@aqui-suena/api/categories";
 import {
-  isBusinessCategory,
-  isBusinessSubcategory,
-  isOtherSubcategory,
+  businessCategoryKind,
+  isRegistrationBusinessCategory,
+  isRegistrationBusinessSubcategory,
   isSubcategoryOf,
 } from "@aqui-suena/api/categories";
 import {
@@ -26,38 +26,25 @@ export const EMPTY_BUSINESS_PLAN: BusinessPlanDraft = {
   billingPeriod: DEFAULT_BUSINESS_BILLING_PERIOD,
 };
 
-function textOrNull(value: unknown): string | null {
-  return typeof value === "string" ? value : null;
-}
-
 function normalizeClassification(input: {
   readonly category: unknown;
   readonly subcategory: unknown;
-  readonly categoryOther: unknown;
-  readonly subcategoryOther: unknown;
 }): BusinessClassificationDraft {
-  const category: BusinessCategory | null = isBusinessCategory(input.category)
+  const category: BusinessCategory | null = isRegistrationBusinessCategory(input.category)
     ? input.category
     : null;
-
-  const categoryOther = category === "other" ? textOrNull(input.categoryOther) : null;
 
   let subcategory: BusinessSubcategory | null = null;
 
   if (
     (category === "trades" || category === "professional") &&
-    isBusinessSubcategory(input.subcategory) &&
+    isRegistrationBusinessSubcategory(input.subcategory) &&
     isSubcategoryOf(category, input.subcategory)
   ) {
     subcategory = input.subcategory;
   }
 
-  const subcategoryOther =
-    subcategory !== null && isOtherSubcategory(subcategory)
-      ? textOrNull(input.subcategoryOther)
-      : null;
-
-  return { category, subcategory, categoryOther, subcategoryOther };
+  return { category, subcategory, categoryOther: null, subcategoryOther: null };
 }
 
 function mergeDefined<T extends object>(base: T, patch: Partial<T>): T {
@@ -90,8 +77,23 @@ export function createEmptyBusinessDraft(): BusinessRegistrationDraft {
       deliveryConditions: [],
       deliveryConditionOther: "",
       ownsMedia: false,
+      offersEmergency24h: false,
+      offers24hService: false,
     },
     plan: EMPTY_BUSINESS_PLAN,
+  };
+}
+
+function detailsForCategory(
+  details: BusinessDetailsDraft,
+  category: BusinessCategory | null,
+): BusinessDetailsDraft {
+  const kind = businessCategoryKind(category);
+
+  return {
+    ...details,
+    offersEmergency24h: kind === "services" && details.offersEmergency24h,
+    offers24hService: kind === "commerce" && details.offers24hService,
   };
 }
 
@@ -112,9 +114,12 @@ export function updateBusinessClassification(
       }
     : current;
 
+  const classification = normalizeClassification(mergeDefined(base, patch));
+
   return {
     ...draft,
-    classification: normalizeClassification(mergeDefined(base, patch)),
+    classification,
+    details: detailsForCategory(draft.details, classification.category),
   };
 }
 
@@ -124,7 +129,7 @@ export function updateBusinessDetails(
 ): BusinessRegistrationDraft {
   return {
     ...draft,
-    details: mergeDefined(draft.details, patch),
+    details: detailsForCategory(mergeDefined(draft.details, patch), draft.classification.category),
   };
 }
 

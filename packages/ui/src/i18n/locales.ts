@@ -228,17 +228,16 @@ export type Dictionary = {
   readonly businessStepBusiness: string;
   readonly businessStepPlan: string;
   readonly businessStepPublish: string;
+  readonly businessSectionIdentity: string;
+  readonly businessSectionDetails: string;
+  readonly businessSectionHours: string;
+  readonly businessSectionService: string;
+  readonly businessSectionPermissions: string;
   readonly businessCategoryTitle: string;
   readonly businessCategoryIntro: string;
   readonly businessCategoryHint: (value: string) => string;
   readonly businessCategoryRequired: string;
   readonly businessSubcategoryRequired: string;
-  readonly businessOtherCategoryLabel: string;
-  readonly businessOtherCategoryRequired: string;
-  readonly businessOtherTradeLabel: string;
-  readonly businessOtherTradeRequired: string;
-  readonly businessOtherProfessionalLabel: string;
-  readonly businessOtherProfessionalRequired: string;
   readonly businessTradeTitle: string;
   readonly businessTradeIntro: string;
   readonly businessProfessionalTitle: string;
@@ -271,6 +270,8 @@ export type Dictionary = {
   readonly businessSpecialHoursClosed: string;
   readonly businessSpecialHoursInvalid: string;
   readonly businessDeliveryQuestion: string;
+  readonly businessEmergency24hQuestion: string;
+  readonly business24hServiceQuestion: string;
   readonly businessDeliveryPricingLabel: string;
   readonly businessDeliveryFree: string;
   readonly businessDeliveryPaid: string;
@@ -358,6 +359,7 @@ export type Dictionary = {
 
 const categoryLabelsEs: Readonly<Record<string, string>> = {
   food: "Comida",
+  beverages: "Bebidas",
   health: "Salud",
   "auto-parts": "Autopartes",
   hardware: "Ferretería",
@@ -399,6 +401,7 @@ const categoryLabelsEs: Readonly<Record<string, string>> = {
 
 const categoryLabelsEn: Readonly<Record<string, string>> = {
   food: "Food",
+  beverages: "Beverages",
   health: "Health",
   "auto-parts": "Auto parts",
   hardware: "Hardware",
@@ -440,6 +443,7 @@ const categoryLabelsEn: Readonly<Record<string, string>> = {
 
 const businessCategoryHintsEs: Readonly<Record<string, string>> = {
   food: "Taquerías, cafeterías",
+  beverages: "Bebidas frías y licores",
   health: "Dentistas, consultorios",
   "auto-parts": "Refacciones y llantas",
   hardware: "Herramientas y materiales",
@@ -481,6 +485,7 @@ const businessCategoryHintsEs: Readonly<Record<string, string>> = {
 
 const businessCategoryHintsEn: Readonly<Record<string, string>> = {
   food: "Taquerias, cafés",
+  beverages: "Cold drinks and spirits",
   health: "Dentists, clinics",
   "auto-parts": "Parts and tires",
   hardware: "Tools and materials",
@@ -788,18 +793,17 @@ export const es: Dictionary = {
   businessStepBusiness: "Tu negocio",
   businessStepPlan: "Plan",
   businessStepPublish: "Publicar",
+  businessSectionIdentity: "Logo y portada",
+  businessSectionDetails: "Datos del negocio",
+  businessSectionHours: "Horarios de atención",
+  businessSectionService: "Entrega y disponibilidad",
+  businessSectionPermissions: "Permisos y legal",
   businessCategoryTitle: "¿Qué vendes u ofreces?",
   businessCategoryIntro:
     "Tu giro define los campos que podrás llenar en tus productos o servicios.",
   businessCategoryHint: (value: string) => businessCategoryHintsEs[value] ?? "",
   businessCategoryRequired: "Elige un giro para continuar.",
   businessSubcategoryRequired: "Elige una opción para continuar.",
-  businessOtherCategoryLabel: "Escribe tu giro",
-  businessOtherCategoryRequired: "Escribe tu giro.",
-  businessOtherTradeLabel: "Escribe tu oficio",
-  businessOtherTradeRequired: "Escribe tu oficio.",
-  businessOtherProfessionalLabel: "Escribe tu especialidad",
-  businessOtherProfessionalRequired: "Escribe tu especialidad.",
   businessTradeTitle: "¿Cuál es tu oficio?",
   businessTradeIntro:
     "Los clientes te encontrarán por tu oficio. Después podrás publicar tus servicios, zona de cobertura y si atiendes urgencias.",
@@ -836,6 +840,8 @@ export const es: Dictionary = {
   businessSpecialHoursInvalid:
     "Revisa los horarios especiales: motivo, fecha DD/MM/AAAA y horas válidas.",
   businessDeliveryQuestion: "¿Ofreces servicio a domicilio?",
+  businessEmergency24hQuestion: "¿Ofreces servicios de emergencia las 24 Horas?",
+  business24hServiceQuestion: "¿Ofreces servicio las 24 Horas?",
   businessDeliveryPricingLabel: "Costo del servicio a domicilio",
   businessDeliveryFree: "Sin costo extra",
   businessDeliveryPaid: "Con costo extra",
@@ -1171,18 +1177,17 @@ export const en: Dictionary = {
   businessStepBusiness: "Your business",
   businessStepPlan: "Plan",
   businessStepPublish: "Publish",
+  businessSectionIdentity: "Logo and cover",
+  businessSectionDetails: "Business details",
+  businessSectionHours: "Business hours",
+  businessSectionService: "Delivery and availability",
+  businessSectionPermissions: "Permissions and legal",
   businessCategoryTitle: "What do you sell or offer?",
   businessCategoryIntro:
     "Your category defines the fields you can fill in for your products or services.",
   businessCategoryHint: (value: string) => businessCategoryHintsEn[value] ?? "",
   businessCategoryRequired: "Choose a category to continue.",
   businessSubcategoryRequired: "Choose an option to continue.",
-  businessOtherCategoryLabel: "Describe your category",
-  businessOtherCategoryRequired: "Describe your category.",
-  businessOtherTradeLabel: "Describe your trade",
-  businessOtherTradeRequired: "Describe your trade.",
-  businessOtherProfessionalLabel: "Describe your specialty",
-  businessOtherProfessionalRequired: "Describe your specialty.",
   businessTradeTitle: "What is your trade?",
   businessTradeIntro:
     "Customers will find you by your trade. Later you can publish your services, coverage area and whether you handle emergencies.",
@@ -1217,6 +1222,8 @@ export const en: Dictionary = {
   businessSpecialHoursClosed: "Closed all day",
   businessSpecialHoursInvalid: "Check special hours: occasion, MM/DD/YYYY date and valid times.",
   businessDeliveryQuestion: "Do you offer home delivery?",
+  businessEmergency24hQuestion: "Do you offer 24-hour emergency services?",
+  business24hServiceQuestion: "Do you offer 24-hour service?",
   businessDeliveryPricingLabel: "Delivery cost",
   businessDeliveryFree: "No extra cost",
   businessDeliveryPaid: "Extra cost",

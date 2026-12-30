@@ -1,4 +1,8 @@
-import { isOtherSubcategory, isSubcategoryOf } from "@aqui-suena/api/categories";
+import {
+  isRegistrationBusinessCategory,
+  isRegistrationBusinessSubcategory,
+  isSubcategoryOf,
+} from "@aqui-suena/api/categories";
 import {
   businessDetailsPath,
   businessRegistrationRoutes,
@@ -23,10 +27,6 @@ export type BusinessRegistrationStepTab = {
   readonly subcategoryCategory?: "trades" | "professional";
 };
 
-function hasText(value: string | null | undefined): boolean {
-  return typeof value === "string" && value.trim().length > 0;
-}
-
 export function businessRegistrationCategoryComplete(
   classification: BusinessClassificationDraft,
 ): boolean {
@@ -34,7 +34,7 @@ export function businessRegistrationCategoryComplete(
     return false;
   }
 
-  return classification.category !== "other" || hasText(classification.categoryOther);
+  return isRegistrationBusinessCategory(classification.category);
 }
 
 export function businessRegistrationClassificationComplete(
@@ -52,8 +52,8 @@ export function businessRegistrationClassificationComplete(
 
   return (
     subcategory !== null &&
-    isSubcategoryOf(classification.category, subcategory) &&
-    (!isOtherSubcategory(subcategory) || hasText(classification.subcategoryOther))
+    isRegistrationBusinessSubcategory(subcategory) &&
+    isSubcategoryOf(classification.category, subcategory)
   );
 }
 

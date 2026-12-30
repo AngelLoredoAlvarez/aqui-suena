@@ -392,6 +392,8 @@ describe("business draft client", () => {
       deliveryConditions: [],
       deliveryConditionOther: "",
       ownsMedia: true,
+      offersEmergency24h: true,
+      offers24hService: false,
     },
     plan: {
       planId: "trades" as const,

@@ -53,6 +53,8 @@ export const businessDrafts = sqliteTable("business_drafts", {
   deliveryConditions: text("delivery_conditions"),
   deliveryConditionOther: text("delivery_condition_other"),
   ownsMedia: integer("owns_media", { mode: "boolean" }).notNull().default(false),
+  offersEmergency24h: integer("offers_emergency_24h", { mode: "boolean" }).notNull().default(false),
+  offers24hService: integer("offers_24h_service", { mode: "boolean" }).notNull().default(false),
   planId: text("plan_id"),
   billingPeriod: text("billing_period").notNull().default("annual"),
   updatedAt: integer("updated_at", { mode: "timestamp" })

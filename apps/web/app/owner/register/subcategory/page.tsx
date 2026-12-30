@@ -56,28 +56,27 @@ function BusinessRegistrationSubcategoryPageContent() {
             variant={variant}
             category={category}
             initialSubcategory={storedMatches ? (stored?.subcategory ?? null) : null}
-            initialOther={storedMatches ? (stored?.subcategoryOther ?? "") : ""}
             tabs={tabs}
             onSelectStep={(tab) => router.push(tab.target)}
-            onDraftChange={({ subcategory, subcategoryOther }) =>
+            onDraftChange={({ subcategory }) =>
               updateClassification({
                 category,
                 subcategory,
-                subcategoryOther: subcategoryOther.length > 0 ? subcategoryOther : null,
+                subcategoryOther: null,
               })
             }
             onSubmit={(value) => {
               updateClassification({
                 category,
                 subcategory: value.subcategory,
-                subcategoryOther: value.subcategoryOther,
+                subcategoryOther: null,
               });
               router.push(
                 businessDetailsPath({
                   ...parsed,
                   category,
                   subcategory: value.subcategory,
-                  subcategoryOther: value.subcategoryOther,
+                  subcategoryOther: null,
                 }),
               );
             }}

@@ -1,11 +1,11 @@
 import {
-  BUSINESS_CATEGORIES,
   type BusinessCategory,
-  subcategoriesFor,
+  isRegistrationBusinessCategory,
+  REGISTRATION_BUSINESS_CATEGORIES,
+  registrationSubcategoriesFor,
 } from "@aqui-suena/api/categories";
 import type { AuthVariant } from "@aqui-suena/ui/auth/types";
 import { BusinessContinueButton } from "@aqui-suena/ui/business-registration/business-continue-button";
-import { BusinessField } from "@aqui-suena/ui/business-registration/business-field";
 import { BusinessFormAlert } from "@aqui-suena/ui/business-registration/business-form-alert";
 import { BusinessOptionCard } from "@aqui-suena/ui/business-registration/business-option-card";
 import { BusinessScreenLayout } from "@aqui-suena/ui/business-registration/business-registration-layout";
@@ -20,6 +20,7 @@ import { Text, XStack, YStack } from "tamagui";
 
 const CATEGORY_ICONS: Record<BusinessCategory, IconName> = {
   food: "utensils",
+  beverages: "cup-soda",
   health: "plus",
   "auto-parts": "wrench",
   hardware: "hammer",
@@ -44,7 +45,6 @@ function chunks<T>(items: readonly T[], size: number): T[][] {
 export function BusinessCategoryScreen({
   variant,
   initialCategory = null,
-  initialCategoryOther = "",
   onSubmit,
   onOpenSubcategory,
   onDraftChange,
@@ -53,39 +53,46 @@ export function BusinessCategoryScreen({
 }: {
   variant: AuthVariant;
   initialCategory?: BusinessCategory | null;
-  initialCategoryOther?: string;
-  onSubmit?: (value: { category: BusinessCategory; categoryOther: string | null }) => void;
+  onSubmit?: (value: { category: BusinessCategory }) => void;
   onOpenSubcategory?: (category: "trades" | "professional") => void;
-  onDraftChange?: (value: { category: BusinessCategory | null; categoryOther: string }) => void;
+  onDraftChange?: (value: { category: BusinessCategory | null }) => void;
   tabs?: readonly BusinessRegistrationStepTab[];
   onSelectStep?: (tab: BusinessRegistrationStepTab) => void;
 }) {
   const { dictionary } = useLocale();
-  const [category, setCategory] = useState<BusinessCategory | null>(initialCategory);
-  const [categoryOther, setCategoryOther] = useState(initialCategoryOther);
+  const [category, setCategory] = useState<BusinessCategory | null>(
+    initialCategory !== null && isRegistrationBusinessCategory(initialCategory)
+      ? initialCategory
+      : null,
+  );
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<BusinessCategoryStepErrors>({});
 
-  const checkErrors = (
-    nextCategory: BusinessCategory | null,
-    nextOther: string,
-  ): BusinessCategoryStepErrors => {
-    if (nextCategory === null || nextCategory === "trades" || nextCategory === "professional") {
-      return nextCategory === null ? { category: "required" } : {};
+  const checkErrors = (nextCategory: BusinessCategory | null): BusinessCategoryStepErrors => {
+    if (nextCategory === null || !isRegistrationBusinessCategory(nextCategory)) {
+      return { category: "required" };
+    }
+
+    if (nextCategory === "trades" || nextCategory === "professional") {
+      return {};
     }
 
     return validateBusinessCategorySelection({
       category: nextCategory,
       subcategory: null,
-      categoryOther: nextOther.trim().length > 0 ? nextOther : null,
+      categoryOther: null,
       subcategoryOther: null,
     });
   };
 
   const selectCategory = (next: BusinessCategory): void => {
+    if (!isRegistrationBusinessCategory(next)) {
+      return;
+    }
+
     setCategory(next);
     setErrors({});
-    onDraftChange?.({ category: next, categoryOther });
+    onDraftChange?.({ category: next });
 
     if (next === "trades" || next === "professional") {
       onOpenSubcategory?.(next);
@@ -93,12 +100,12 @@ export function BusinessCategoryScreen({
     }
 
     if (submitted) {
-      setErrors(checkErrors(next, categoryOther));
+      setErrors(checkErrors(next));
     }
   };
 
   const continueAction = (): void => {
-    const nextErrors = checkErrors(category, categoryOther);
+    const nextErrors = checkErrors(category);
     setErrors(nextErrors);
     setSubmitted(true);
 
@@ -111,18 +118,13 @@ export function BusinessCategoryScreen({
       return;
     }
 
-    onSubmit?.({
-      category,
-      categoryOther: category === "other" ? categoryOther.trim() : null,
-    });
+    onSubmit?.({ category });
   };
 
   let alertMessage: string | null = null;
 
   if (errors.category === "required") {
     alertMessage = dictionary.businessCategoryRequired;
-  } else if (errors.categoryOther === "required") {
-    alertMessage = dictionary.businessOtherCategoryRequired;
   }
 
   const activeCategory = category;
@@ -148,7 +150,7 @@ export function BusinessCategoryScreen({
           {dictionary.businessCategoryIntro}
         </Text>
         <YStack width="100%" gap={10}>
-          {chunks(BUSINESS_CATEGORIES, 2).map((row, rowIndex) => (
+          {chunks(REGISTRATION_BUSINESS_CATEGORIES, 2).map((row, rowIndex) => (
             <XStack key={rowIndex} width="100%" gap={10} items="stretch">
               {row.map((item) => (
                 <BusinessOptionCard
@@ -165,23 +167,6 @@ export function BusinessCategoryScreen({
             </XStack>
           ))}
         </YStack>
-        {activeCategory === "other" ? (
-          <BusinessField
-            testID="business-other-category"
-            label={dictionary.businessOtherCategoryLabel}
-            value={categoryOther}
-            onChangeText={(value) => {
-              setCategoryOther(value);
-              onDraftChange?.({ category, categoryOther: value });
-              if (submitted) {
-                setErrors(checkErrors(activeCategory, value));
-              }
-            }}
-            error={
-              errors.categoryOther === "required" ? dictionary.businessOtherCategoryRequired : null
-            }
-          />
-        ) : null}
         <BusinessFormAlert message={alertMessage} />
         <BusinessContinueButton label={dictionary.businessContinue} onPress={continueAction} />
       </YStack>
@@ -190,5 +175,5 @@ export function BusinessCategoryScreen({
 }
 
 export function businessSubcategoryOptions(category: "trades" | "professional") {
-  return subcategoriesFor(category);
+  return registrationSubcategoriesFor(category);
 }

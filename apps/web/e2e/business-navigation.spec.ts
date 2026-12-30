@@ -375,7 +375,7 @@ test.describe("tablet web business navigation", () => {
 
     await expect(page.getByTestId("landing-brand-mark")).toBeVisible();
     await expect(page.getByTestId("landing-search")).toBeVisible();
-    await expect(page.getByTestId("landing-back")).toHaveCount(0);
+    await expect(page.getByTestId("landing-back")).toBeVisible();
     await expect(page.getByTestId("player-dock")).toBeVisible();
     await expectPlayerBottomGap(page, 12);
     await expectCardsPlayerGap(page, 12);
@@ -419,7 +419,7 @@ test.describe("wide web business navigation", () => {
     await expect(page.getByTestId("business-detail-product-prod-1")).toBeVisible();
     await expect(page.getByTestId("landing-brand-mark")).toBeVisible();
     await expect(page.getByTestId("landing-search")).toBeVisible();
-    await expect(page.getByTestId("landing-back")).toHaveCount(0);
+    await expect(page.getByTestId("landing-back")).toBeVisible();
     await expect(page.getByTestId("landing-menu")).toBeVisible();
     await expect(page.getByTestId("player-dock")).toBeVisible();
     await expectPlayerBottomGap(page, 12);

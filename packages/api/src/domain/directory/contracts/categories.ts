@@ -3,6 +3,7 @@
 
 export const BUSINESS_CATEGORY_ORDER = [
   "food",
+  "beverages",
   "health",
   "auto-parts",
   "hardware",
@@ -57,6 +58,25 @@ export const ALL_SUBCATEGORIES = [
 
 export const BUSINESS_CATEGORIES = BUSINESS_CATEGORY_ORDER;
 
+export const REGISTRATION_BUSINESS_CATEGORIES = BUSINESS_CATEGORY_ORDER.filter(
+  (category): category is Exclude<BusinessCategory, "other"> => category !== "other",
+);
+
+export type RegistrationBusinessCategory = (typeof REGISTRATION_BUSINESS_CATEGORIES)[number];
+
+export const COMMERCE_CATEGORIES = [
+  "food",
+  "beverages",
+  "auto-parts",
+  "hardware",
+  "computing",
+  "clothing",
+] as const;
+
+export const SERVICE_CATEGORIES = ["trades", "professional", "health", "beauty"] as const;
+
+export type BusinessCategoryKind = "commerce" | "services";
+
 export const SUBCATEGORY_ORDER = {
   health: HEALTH_SUBCATEGORY_ORDER,
   trades: TRADE_SUBCATEGORY_ORDER,
@@ -81,12 +101,43 @@ export type BusinessClassification = {
 };
 
 const CATEGORY_SET: ReadonlySet<string> = new Set(BUSINESS_CATEGORIES);
+const REGISTRATION_CATEGORY_SET: ReadonlySet<string> = new Set(REGISTRATION_BUSINESS_CATEGORIES);
+const COMMERCE_CATEGORY_SET: ReadonlySet<string> = new Set(COMMERCE_CATEGORIES);
+const SERVICE_CATEGORY_SET: ReadonlySet<string> = new Set(SERVICE_CATEGORIES);
 const SUBCATEGORY_SET: ReadonlySet<string> = new Set(ALL_SUBCATEGORIES);
 const REQUIRED_SUBCATEGORY_SET: ReadonlySet<string> = new Set(CATEGORIES_REQUIRING_SUBCATEGORY);
 const OTHER_SUBCATEGORY_SET: ReadonlySet<string> = new Set(Object.values(OTHER_SUBCATEGORY));
 
 export function isBusinessCategory(value: unknown): value is BusinessCategory {
   return typeof value === "string" && CATEGORY_SET.has(value);
+}
+
+export function isRegistrationBusinessCategory(
+  value: unknown,
+): value is RegistrationBusinessCategory {
+  return typeof value === "string" && REGISTRATION_CATEGORY_SET.has(value);
+}
+
+export function isRegistrationBusinessSubcategory(value: unknown): value is BusinessSubcategory {
+  return isBusinessSubcategory(value) && !isOtherSubcategory(value);
+}
+
+export function businessCategoryKind(
+  category: BusinessCategory | null | undefined,
+): BusinessCategoryKind | null {
+  if (category === null || category === undefined) {
+    return null;
+  }
+
+  if (COMMERCE_CATEGORY_SET.has(category)) {
+    return "commerce";
+  }
+
+  if (SERVICE_CATEGORY_SET.has(category)) {
+    return "services";
+  }
+
+  return null;
 }
 
 export function isBusinessSubcategory(value: unknown): value is BusinessSubcategory {
@@ -99,6 +150,12 @@ export function isOtherSubcategory(value: string): boolean {
 
 export function subcategoriesFor(category: BusinessCategory): readonly BusinessSubcategory[] {
   return SUBCATEGORY_ORDER[category as keyof typeof SUBCATEGORY_ORDER] ?? [];
+}
+
+export function registrationSubcategoriesFor(
+  category: BusinessCategory,
+): readonly BusinessSubcategory[] {
+  return subcategoriesFor(category).filter((subcategory) => !isOtherSubcategory(subcategory));
 }
 
 export function isSubcategoryOf(

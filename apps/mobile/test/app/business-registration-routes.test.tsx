@@ -79,19 +79,14 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
   };
 
   const classificationComplete = (classification: MockClassification) => {
-    if (classification.category === null) return false;
-
-    if (classification.category === "other" && !classification.categoryOther?.trim()) {
-      return false;
-    }
+    if (classification.category === null || classification.category === "other") return false;
 
     if (classification.category === "trades" || classification.category === "professional") {
       if (classification.subcategory === null) return false;
 
       if (
-        (classification.subcategory === "other-trade" ||
-          classification.subcategory === "other-professional") &&
-        !classification.subcategoryOther?.trim()
+        classification.subcategory === "other-trade" ||
+        classification.subcategory === "other-professional"
       ) {
         return false;
       }
@@ -164,11 +159,9 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
   const resumePath = (classification: MockClassification, details?: MockDetails) => {
     const complete = classificationComplete(classification);
 
-    if (classification.category === "other" && !classification.categoryOther?.trim()) {
+    if (classification.category === null || classification.category === "other") {
       return routes.category;
     }
-
-    if (classification.category === null) return routes.category;
 
     if (classification.category === "trades" || classification.category === "professional") {
       if (!complete) {
@@ -262,7 +255,6 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
     BusinessCategoryScreen: ({
       variant,
       initialCategory,
-      initialCategoryOther,
       onOpenSubcategory,
       onSubmit,
       onDraftChange,
@@ -271,10 +263,9 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
     }: {
       variant: string;
       initialCategory?: string | null;
-      initialCategoryOther?: string;
       onOpenSubcategory?: (category: "trades" | "professional") => void;
-      onSubmit?: (value: { category: "food"; categoryOther: string | null }) => void;
-      onDraftChange?: (value: { category: string | null; categoryOther: string }) => void;
+      onSubmit?: (value: { category: "food" }) => void;
+      onDraftChange?: (value: { category: string | null }) => void;
       tabs?: readonly { id: string; target: string; enabled: boolean }[];
       onSelectStep?: (tab: { id: string; target: string; enabled: boolean }) => void;
     }) =>
@@ -284,7 +275,6 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
           "data-testid": "category-screen",
           "data-variant": variant,
           "data-initial-category": initialCategory ?? "",
-          "data-initial-other": initialCategoryOther ?? "",
         },
         React.createElement(
           "button",
@@ -298,14 +288,14 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
         ),
         React.createElement(
           "button",
-          { type: "button", onClick: () => onSubmit?.({ category: "food", categoryOther: null }) },
+          { type: "button", onClick: () => onSubmit?.({ category: "food" }) },
           "submit-category",
         ),
         React.createElement(
           "button",
           {
             type: "button",
-            onClick: () => onDraftChange?.({ category: "other", categoryOther: "Librería" }),
+            onClick: () => onDraftChange?.({ category: "food" }),
           },
           "draft-category",
         ),
@@ -328,7 +318,6 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       variant,
       category,
       initialSubcategory,
-      initialOther,
       onSubmit,
       onDraftChange,
       tabs,
@@ -337,9 +326,8 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       variant: string;
       category: string;
       initialSubcategory?: string | null;
-      initialOther?: string;
-      onSubmit?: (value: { subcategory: "electrician"; subcategoryOther: string | null }) => void;
-      onDraftChange?: (value: { subcategory: string | null; subcategoryOther: string }) => void;
+      onSubmit?: (value: { subcategory: "electrician" }) => void;
+      onDraftChange?: (value: { subcategory: string | null }) => void;
       tabs?: readonly { id: string; target: string; enabled: boolean }[];
       onSelectStep?: (tab: { id: string; target: string; enabled: boolean }) => void;
     }) =>
@@ -350,13 +338,12 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
           "data-variant": variant,
           "data-category": category,
           "data-initial-subcategory": initialSubcategory ?? "",
-          "data-initial-other": initialOther ?? "",
         },
         React.createElement(
           "button",
           {
             type: "button",
-            onClick: () => onSubmit?.({ subcategory: "electrician", subcategoryOther: null }),
+            onClick: () => onSubmit?.({ subcategory: "electrician" }),
           },
           "submit-subcategory",
         ),
@@ -364,8 +351,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
           "button",
           {
             type: "button",
-            onClick: () =>
-              onDraftChange?.({ subcategory: "other-trade", subcategoryOther: "Herrería" }),
+            onClick: () => onDraftChange?.({ subcategory: "electrician" }),
           },
           "draft-subcategory",
         ),
@@ -386,6 +372,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       ),
     BusinessDetailsScreen: ({
       variant,
+      category,
       initialValue,
       onDraftChange,
       onSubmit,
@@ -395,6 +382,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       onSelectStep,
     }: {
       variant: string;
+      category?: string | null;
       initialValue?: { name?: string };
       onDraftChange?: (value: Record<string, unknown>) => void;
       onSubmit?: (value: Record<string, unknown>) => void;
@@ -416,6 +404,8 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
         deliveryPricing: "free",
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: true,
       };
 
@@ -424,6 +414,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
         {
           "data-testid": "details-screen",
           "data-variant": variant,
+          "data-category": category ?? "",
           "data-name": initialValue?.name ?? "",
         },
         React.createElement(
@@ -484,8 +475,8 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       return {
         category,
         subcategory: value.subcategory ?? null,
-        categoryOther: value.categoryOther ?? null,
-        subcategoryOther: value.subcategoryOther ?? null,
+        categoryOther: null,
+        subcategoryOther: null,
       };
     },
   };
@@ -537,9 +528,9 @@ describe("business registration mobile routes", () => {
   it("hydrates the category screen from the draft and saves draft changes", async () => {
     api.fetchBusinessDraft.mockResolvedValueOnce({
       classification: {
-        category: "other",
+        category: "food",
         subcategory: null,
-        categoryOther: "Librería",
+        categoryOther: null,
         subcategoryOther: null,
       },
       details: {
@@ -555,6 +546,8 @@ describe("business registration mobile routes", () => {
         deliveryPricing: "free" as const,
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: false,
       },
       updatedAt: "2026-12-29T12:00:00.000Z",
@@ -564,15 +557,14 @@ describe("business registration mobile routes", () => {
 
     const screenNode = await screen.findByTestId("category-screen");
 
-    expect(screenNode.getAttribute("data-initial-category")).toBe("other");
-    expect(screenNode.getAttribute("data-initial-other")).toBe("Librería");
+    expect(screenNode.getAttribute("data-initial-category")).toBe("food");
 
     fireEvent.click(screen.getByText("draft-category"));
 
     await waitFor(
       () =>
         expect(savedDraft()).toMatchObject({
-          classification: { category: "other", categoryOther: "Librería" },
+          classification: { category: "food", categoryOther: null },
         }),
       { timeout: 2000 },
     );
@@ -599,6 +591,8 @@ describe("business registration mobile routes", () => {
         deliveryPricing: "free" as const,
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: false,
       },
       updatedAt: "2026-12-29T12:00:00.000Z",
@@ -643,9 +637,9 @@ describe("business registration mobile routes", () => {
     api.fetchBusinessDraft.mockResolvedValueOnce({
       classification: {
         category: "trades",
-        subcategory: "other-trade",
+        subcategory: "plumber",
         categoryOther: null,
-        subcategoryOther: "Herrería",
+        subcategoryOther: null,
       },
       details: {
         name: "",
@@ -660,6 +654,8 @@ describe("business registration mobile routes", () => {
         deliveryPricing: "free" as const,
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: false,
       },
       updatedAt: "2026-12-29T12:00:00.000Z",
@@ -669,8 +665,7 @@ describe("business registration mobile routes", () => {
 
     const screenNode = await screen.findByTestId("subcategory-screen");
 
-    expect(screenNode.getAttribute("data-initial-subcategory")).toBe("other-trade");
-    expect(screenNode.getAttribute("data-initial-other")).toBe("Herrería");
+    expect(screenNode.getAttribute("data-initial-subcategory")).toBe("plumber");
 
     fireEvent.click(screen.getByText("draft-subcategory"));
 
@@ -679,8 +674,8 @@ describe("business registration mobile routes", () => {
         expect(savedDraft()).toMatchObject({
           classification: {
             category: "trades",
-            subcategory: "other-trade",
-            subcategoryOther: "Herrería",
+            subcategory: "electrician",
+            subcategoryOther: null,
           },
         }),
       { timeout: 2000 },
@@ -719,6 +714,8 @@ describe("business registration mobile routes", () => {
         deliveryPricing: "free" as const,
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: false,
       },
       updatedAt: "2026-12-29T12:00:00.000Z",
@@ -729,6 +726,7 @@ describe("business registration mobile routes", () => {
     const screenNode = await screen.findByTestId("details-screen");
 
     expect(screenNode.getAttribute("data-variant")).toBe("mobile");
+    expect(screenNode.getAttribute("data-category")).toBe("trades");
     expect(screenNode.getAttribute("data-name")).toBe("Casa Rosa");
 
     await waitFor(
@@ -750,6 +748,8 @@ describe("business registration mobile routes", () => {
             name: "Casa Rosa",
             phone: "4871078749",
             delivery: true,
+            offersEmergency24h: false,
+            offers24hService: false,
             ownsMedia: true,
           },
         }),
@@ -773,9 +773,9 @@ describe("business registration mobile routes", () => {
   it("allows navigating to completed forms from the tabs and blocks incomplete targets", async () => {
     api.fetchBusinessDraft.mockResolvedValueOnce({
       classification: {
-        category: "other",
+        category: "food",
         subcategory: null,
-        categoryOther: "Librería",
+        categoryOther: null,
         subcategoryOther: null,
       },
       details: {
@@ -791,6 +791,8 @@ describe("business registration mobile routes", () => {
         deliveryPricing: "free" as const,
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: false,
       },
       updatedAt: "2026-12-29T12:00:00.000Z",
@@ -801,9 +803,7 @@ describe("business registration mobile routes", () => {
 
     fireEvent.click(screen.getByText("select-details-tab"));
 
-    expect(router.push).toHaveBeenCalledWith(
-      "/owner/register/details?category=other&categoryOther=Librer%C3%ADa",
-    );
+    expect(router.push).toHaveBeenCalledWith("/owner/register/details?category=food");
   });
 
   it("navigates back to a completed subcategory form from the details tab bar", async () => {
@@ -828,6 +828,8 @@ describe("business registration mobile routes", () => {
         deliveryPricing: "free" as const,
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: false,
       },
       updatedAt: "2026-12-29T12:00:00.000Z",
@@ -862,6 +864,8 @@ describe("business registration mobile routes", () => {
         deliveryPricing: "free" as const,
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: true,
       },
       plan: {
@@ -931,6 +935,8 @@ describe("business registration mobile routes", () => {
         deliveryPricing: "free" as const,
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: true,
       },
       plan: {
@@ -969,6 +975,8 @@ describe("business registration mobile routes", () => {
         deliveryPricing: "free" as const,
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: false,
       },
       plan: {
@@ -1007,6 +1015,8 @@ describe("business registration mobile routes", () => {
         deliveryPricing: "free" as const,
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: false,
       },
       plan: {

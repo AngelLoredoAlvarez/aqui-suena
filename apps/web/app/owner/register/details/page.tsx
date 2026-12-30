@@ -62,6 +62,7 @@ function BusinessRegistrationDetailsPageContent() {
           ready && detailsAllowed ? (
             <BusinessDetailsScreen
               variant={variant}
+              category={effectiveClassification.category}
               initialValue={draft?.details}
               tabs={tabs}
               onSelectStep={(tab) => router.push(tab.target)}

@@ -53,6 +53,8 @@ export type BusinessDetailsDraft = {
   readonly deliveryConditions: readonly BusinessDeliveryCondition[];
   readonly deliveryConditionOther: string;
   readonly ownsMedia: boolean;
+  readonly offersEmergency24h: boolean;
+  readonly offers24hService: boolean;
 };
 
 export type BusinessPlanDraft = {
@@ -63,8 +65,6 @@ export type BusinessPlanDraft = {
 export type BusinessCategoryStepErrors = {
   category?: "required";
   subcategory?: "required";
-  categoryOther?: "required";
-  subcategoryOther?: "required";
 };
 
 export type BusinessDetailsFieldErrors = {

@@ -1,4 +1,8 @@
-import { isOtherSubcategory } from "@aqui-suena/api/categories";
+import {
+  isRegistrationBusinessCategory,
+  isRegistrationBusinessSubcategory,
+  isSubcategoryOf,
+} from "@aqui-suena/api/categories";
 import {
   BUSINESS_PHONE_MAX_DIGITS,
   isValidBusinessName,
@@ -104,23 +108,20 @@ export function validateBusinessCategorySelection(
 ): BusinessCategoryStepErrors {
   const errors: BusinessCategoryStepErrors = {};
 
-  if (selection.category === null) {
+  if (selection.category === null || !isRegistrationBusinessCategory(selection.category)) {
     errors.category = "required";
     return errors;
   }
 
-  if (selection.category === "other" && !hasText(selection.categoryOther)) {
-    errors.categoryOther = "required";
-  }
-
   if (selection.category === "trades" || selection.category === "professional") {
-    if (selection.subcategory === null) {
+    if (
+      selection.subcategory === null ||
+      !isRegistrationBusinessSubcategory(selection.subcategory) ||
+      !isSubcategoryOf(selection.category, selection.subcategory)
+    ) {
       errors.subcategory = "required";
-      return errors;
-    }
 
-    if (isOtherSubcategory(selection.subcategory) && !hasText(selection.subcategoryOther)) {
-      errors.subcategoryOther = "required";
+      return errors;
     }
   }
 

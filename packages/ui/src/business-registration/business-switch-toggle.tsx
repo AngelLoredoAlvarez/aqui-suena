@@ -1,7 +1,7 @@
 import { FittedText } from "@aqui-suena/ui/shared/fitted-text";
 import { Button, XStack, YStack } from "tamagui";
 
-export function BusinessDeliveryToggle({
+export function BusinessSwitchToggle({
   testID,
   label,
   value,

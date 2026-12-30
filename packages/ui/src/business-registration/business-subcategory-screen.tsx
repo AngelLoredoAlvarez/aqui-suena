@@ -1,9 +1,8 @@
 import type { BusinessSubcategory } from "@aqui-suena/api/categories";
-import { isOtherSubcategory } from "@aqui-suena/api/categories";
+import { isRegistrationBusinessSubcategory } from "@aqui-suena/api/categories";
 import type { AuthVariant } from "@aqui-suena/ui/auth/types";
 import { businessSubcategoryOptions } from "@aqui-suena/ui/business-registration/business-category-screen";
 import { BusinessContinueButton } from "@aqui-suena/ui/business-registration/business-continue-button";
-import { BusinessField } from "@aqui-suena/ui/business-registration/business-field";
 import { BusinessFormAlert } from "@aqui-suena/ui/business-registration/business-form-alert";
 import { BusinessOptionCard } from "@aqui-suena/ui/business-registration/business-option-card";
 import { BusinessScreenLayout } from "@aqui-suena/ui/business-registration/business-registration-layout";
@@ -29,7 +28,6 @@ export function BusinessSubcategoryScreen({
   variant,
   category,
   initialSubcategory = null,
-  initialOther = "",
   onSubmit,
   onDraftChange,
   tabs,
@@ -38,46 +36,46 @@ export function BusinessSubcategoryScreen({
   variant: AuthVariant;
   category: "trades" | "professional";
   initialSubcategory?: BusinessSubcategory | null;
-  initialOther?: string;
-  onSubmit?: (value: { subcategory: BusinessSubcategory; subcategoryOther: string | null }) => void;
-  onDraftChange?: (value: {
-    subcategory: BusinessSubcategory | null;
-    subcategoryOther: string;
-  }) => void;
+  onSubmit?: (value: { subcategory: BusinessSubcategory }) => void;
+  onDraftChange?: (value: { subcategory: BusinessSubcategory | null }) => void;
   tabs?: readonly BusinessRegistrationStepTab[];
   onSelectStep?: (tab: BusinessRegistrationStepTab) => void;
 }) {
   const { dictionary } = useLocale();
   const options = businessSubcategoryOptions(category);
-  const [subcategory, setSubcategory] = useState<BusinessSubcategory | null>(initialSubcategory);
-  const [other, setOther] = useState(initialOther);
+  const [subcategory, setSubcategory] = useState<BusinessSubcategory | null>(
+    initialSubcategory !== null && isRegistrationBusinessSubcategory(initialSubcategory)
+      ? initialSubcategory
+      : null,
+  );
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<BusinessCategoryStepErrors>({});
 
-  const checkErrors = (
-    nextSubcategory: BusinessSubcategory | null,
-    nextOther: string,
-  ): BusinessCategoryStepErrors =>
+  const checkErrors = (nextSubcategory: BusinessSubcategory | null): BusinessCategoryStepErrors =>
     validateBusinessCategorySelection({
       category,
       subcategory: nextSubcategory,
       categoryOther: null,
-      subcategoryOther: nextOther.trim().length > 0 ? nextOther : null,
+      subcategoryOther: null,
     });
 
   const selectSubcategory = (next: BusinessSubcategory): void => {
+    if (!isRegistrationBusinessSubcategory(next)) {
+      return;
+    }
+
     setSubcategory(next);
-    onDraftChange?.({ subcategory: next, subcategoryOther: other });
+    onDraftChange?.({ subcategory: next });
 
     if (submitted) {
-      setErrors(checkErrors(next, other));
+      setErrors(checkErrors(next));
     } else {
       setErrors({});
     }
   };
 
   const continueAction = (): void => {
-    const nextErrors = checkErrors(subcategory, other);
+    const nextErrors = checkErrors(subcategory);
     setErrors(nextErrors);
     setSubmitted(true);
 
@@ -85,10 +83,7 @@ export function BusinessSubcategoryScreen({
       return;
     }
 
-    onSubmit?.({
-      subcategory,
-      subcategoryOther: isOtherSubcategory(subcategory) ? other.trim() : null,
-    });
+    onSubmit?.({ subcategory });
   };
 
   const title =
@@ -97,21 +92,8 @@ export function BusinessSubcategoryScreen({
     category === "trades" ? dictionary.businessTradeIntro : dictionary.businessProfessionalIntro;
   const stepLabel =
     category === "trades" ? dictionary.businessStepTrade : dictionary.businessStepProfessional;
-  const otherLabel =
-    category === "trades"
-      ? dictionary.businessOtherTradeLabel
-      : dictionary.businessOtherProfessionalLabel;
-  let otherError: string | null = null;
-
-  if (errors.subcategoryOther === "required") {
-    otherError =
-      category === "trades"
-        ? dictionary.businessOtherTradeRequired
-        : dictionary.businessOtherProfessionalRequired;
-  }
-
   const alertMessage =
-    errors.subcategory === "required" ? dictionary.businessSubcategoryRequired : otherError;
+    errors.subcategory === "required" ? dictionary.businessSubcategoryRequired : null;
 
   return (
     <BusinessScreenLayout
@@ -151,21 +133,6 @@ export function BusinessSubcategoryScreen({
             </XStack>
           ))}
         </YStack>
-        {subcategory !== null && isOtherSubcategory(subcategory) ? (
-          <BusinessField
-            testID="business-other-subcategory"
-            label={otherLabel}
-            value={other}
-            onChangeText={(value) => {
-              setOther(value);
-              onDraftChange?.({ subcategory, subcategoryOther: value });
-              if (submitted) {
-                setErrors(checkErrors(subcategory, value));
-              }
-            }}
-            error={otherError}
-          />
-        ) : null}
         <BusinessFormAlert message={alertMessage} />
         <BusinessContinueButton label={dictionary.businessContinue} onPress={continueAction} />
       </YStack>
