@@ -4,10 +4,16 @@ import { describe, expect, it } from "vitest";
 const emptyDetails = {
   name: "",
   phone: "",
+  phoneCountry: "MX",
   whatsapp: "",
+  whatsappCountry: "MX",
   address: "",
-  hours: "",
+  weeklyHours: [],
+  specialHours: [],
   delivery: false,
+  deliveryPricing: "free" as const,
+  deliveryConditions: [],
+  deliveryConditionOther: "",
   ownsMedia: false,
 };
 

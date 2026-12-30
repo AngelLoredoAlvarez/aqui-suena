@@ -1,13 +1,26 @@
 import {
+  businessDeliveryConditionsSchema,
+  businessDeliveryPricingSchema,
+  businessDraftCountrySchema,
+  businessSpecialHoursSchema,
+  businessWeeklyHoursSchema,
+} from "@aqui-suena/api/domain/directory/contracts/business-draft";
+import {
   parseBusinessCategory,
   parseBusinessSubcategory,
 } from "@aqui-suena/api/domain/directory/contracts/listing";
 import type {
+  BusinessDeliveryCondition,
+  BusinessDeliveryPricing,
   BusinessDraft,
   BusinessDraftRepository,
+  BusinessSpecialHour,
+  BusinessWeeklyHour,
   SaveBusinessDraftInput,
 } from "@aqui-suena/api/domain/directory/model/business-draft";
 import { fromEpoch, toEpoch } from "@aqui-suena/api/infrastructure/d1/d1-epoch";
+import { DataIntegrityError } from "@aqui-suena/api/shared/domain-error";
+import * as v from "valibot";
 
 type DraftRow = {
   readonly category: string | null;
@@ -16,16 +29,77 @@ type DraftRow = {
   readonly subcategory_other: string | null;
   readonly name: string | null;
   readonly phone: string | null;
+  readonly phone_country: string | null;
   readonly whatsapp: string | null;
+  readonly whatsapp_country: string | null;
   readonly address: string | null;
-  readonly hours: string | null;
+  readonly weekly_hours: string | null;
+  readonly special_hours: string | null;
   readonly delivery: number;
+  readonly delivery_pricing: string | null;
+  readonly delivery_conditions: string | null;
+  readonly delivery_condition_other: string | null;
   readonly owns_media: number;
   readonly updated_at: number;
 };
 
 const DRAFT_COLUMNS =
-  "category, subcategory, category_other, subcategory_other, name, phone, whatsapp, address, hours, delivery, owns_media, updated_at";
+  "category, subcategory, category_other, subcategory_other, name, phone, phone_country, whatsapp, whatsapp_country, address, weekly_hours, special_hours, delivery, delivery_pricing, delivery_conditions, delivery_condition_other, owns_media, updated_at";
+
+function parseJsonField<T>(
+  raw: string | null,
+  schema: v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>,
+  field: string,
+  fallback: () => T,
+): T {
+  if (raw === null) {
+    return fallback();
+  }
+
+  let value: unknown;
+
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new DataIntegrityError(field, raw);
+  }
+
+  const parsed = v.safeParse(schema, value);
+
+  if (!parsed.success) {
+    throw new DataIntegrityError(field, raw);
+  }
+
+  return parsed.output as T;
+}
+
+function parseCountry(raw: string | null, field: string): string {
+  if (raw === null) {
+    return "MX";
+  }
+
+  const parsed = v.safeParse(businessDraftCountrySchema, raw);
+
+  if (!parsed.success) {
+    throw new DataIntegrityError(field, raw);
+  }
+
+  return parsed.output;
+}
+
+function parseDeliveryPricing(raw: string | null): BusinessDeliveryPricing {
+  if (raw === null) {
+    return "free";
+  }
+
+  const parsed = v.safeParse(businessDeliveryPricingSchema, raw);
+
+  if (!parsed.success) {
+    throw new DataIntegrityError("deliveryPricing", raw);
+  }
+
+  return parsed.output;
+}
 
 export class D1BusinessDraftRepository implements BusinessDraftRepository {
   constructor(private readonly db: D1Database) {}
@@ -46,8 +120,10 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
     await this.db
       .prepare(
         `INSERT INTO business_drafts (account_id, category, subcategory, category_other,
-        subcategory_other, name, phone, whatsapp, address, hours, delivery, owns_media, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        subcategory_other, name, phone, phone_country, whatsapp, whatsapp_country, address,
+        weekly_hours, special_hours, delivery, delivery_pricing, delivery_conditions,
+        delivery_condition_other, owns_media, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(account_id) DO UPDATE SET
           category = excluded.category,
           subcategory = excluded.subcategory,
@@ -55,10 +131,16 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
           subcategory_other = excluded.subcategory_other,
           name = excluded.name,
           phone = excluded.phone,
+          phone_country = excluded.phone_country,
           whatsapp = excluded.whatsapp,
+          whatsapp_country = excluded.whatsapp_country,
           address = excluded.address,
-          hours = excluded.hours,
+          weekly_hours = excluded.weekly_hours,
+          special_hours = excluded.special_hours,
           delivery = excluded.delivery,
+          delivery_pricing = excluded.delivery_pricing,
+          delivery_conditions = excluded.delivery_conditions,
+          delivery_condition_other = excluded.delivery_condition_other,
           owns_media = excluded.owns_media,
           updated_at = excluded.updated_at`,
       )
@@ -70,10 +152,16 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
         input.classification.subcategoryOther,
         input.details.name,
         input.details.phone,
+        input.details.phoneCountry,
         input.details.whatsapp,
+        input.details.whatsappCountry,
         input.details.address,
-        input.details.hours,
+        JSON.stringify(input.details.weeklyHours),
+        JSON.stringify(input.details.specialHours),
         input.details.delivery ? 1 : 0,
+        input.details.deliveryPricing,
+        JSON.stringify(input.details.deliveryConditions),
+        input.details.deliveryConditionOther,
         input.details.ownsMedia ? 1 : 0,
         timestamp,
       )
@@ -101,10 +189,31 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
       details: {
         name: row.name ?? "",
         phone: row.phone ?? "",
+        phoneCountry: parseCountry(row.phone_country, "phoneCountry"),
         whatsapp: row.whatsapp ?? "",
+        whatsappCountry: parseCountry(row.whatsapp_country, "whatsappCountry"),
         address: row.address ?? "",
-        hours: row.hours ?? "",
+        weeklyHours: parseJsonField<BusinessWeeklyHour[]>(
+          row.weekly_hours,
+          businessWeeklyHoursSchema,
+          "weeklyHours",
+          () => [],
+        ),
+        specialHours: parseJsonField<BusinessSpecialHour[]>(
+          row.special_hours,
+          businessSpecialHoursSchema,
+          "specialHours",
+          () => [],
+        ),
         delivery: row.delivery === 1,
+        deliveryPricing: parseDeliveryPricing(row.delivery_pricing),
+        deliveryConditions: parseJsonField<BusinessDeliveryCondition[]>(
+          row.delivery_conditions,
+          businessDeliveryConditionsSchema,
+          "deliveryConditions",
+          () => [],
+        ),
+        deliveryConditionOther: row.delivery_condition_other ?? "",
         ownsMedia: row.owns_media === 1,
       },
       updatedAt: fromEpoch(row.updated_at) ?? new Date(0),

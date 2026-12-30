@@ -1,16 +1,25 @@
 import type { AuthVariant } from "@aqui-suena/ui/auth/types";
 import { BusinessCheckbox } from "@aqui-suena/ui/business-registration/business-checkbox";
 import { BusinessContinueButton } from "@aqui-suena/ui/business-registration/business-continue-button";
+import { BusinessDeliveryOptions } from "@aqui-suena/ui/business-registration/business-delivery-options";
 import { BusinessDeliveryToggle } from "@aqui-suena/ui/business-registration/business-delivery-toggle";
 import { BusinessField } from "@aqui-suena/ui/business-registration/business-field";
 import { BusinessMediaInput } from "@aqui-suena/ui/business-registration/business-media-input";
+import { BusinessPhoneField } from "@aqui-suena/ui/business-registration/business-phone-field";
 import { BusinessScreenLayout } from "@aqui-suena/ui/business-registration/business-registration-layout";
+import { BusinessScheduleEditor } from "@aqui-suena/ui/business-registration/business-schedule-editor";
+import { BusinessSpecialHoursEditor } from "@aqui-suena/ui/business-registration/business-special-hours-editor";
+import { resolveBusinessCountry } from "@aqui-suena/ui/business-registration/country-codes";
 import {
   type BusinessMediaPicker,
   type BusinessMediaSelection,
   businessRegistrationMediaLayout,
 } from "@aqui-suena/ui/business-registration/media";
 import { validateBusinessDetails } from "@aqui-suena/ui/business-registration/rules/business-registration-validation";
+import {
+  sanitizeBusinessName,
+  sanitizePhoneInput,
+} from "@aqui-suena/ui/business-registration/rules/input-masks";
 import type { BusinessRegistrationStepTab } from "@aqui-suena/ui/business-registration/step-navigation";
 import type { BusinessDetailsDraft } from "@aqui-suena/ui/business-registration/types";
 import { useLocale } from "@aqui-suena/ui/i18n";
@@ -21,12 +30,35 @@ import { Text, XStack, YStack } from "tamagui";
 const EMPTY_DETAILS: BusinessDetailsDraft = {
   name: "",
   phone: "",
+  phoneCountry: "MX",
   whatsapp: "",
+  whatsappCountry: "MX",
   address: "",
-  hours: "",
+  weeklyHours: [],
+  specialHours: [],
   delivery: false,
+  deliveryPricing: "free",
+  deliveryConditions: [],
+  deliveryConditionOther: "",
   ownsMedia: false,
 };
+
+function initialDetails(initialValue?: Partial<BusinessDetailsDraft>): BusinessDetailsDraft {
+  return {
+    ...EMPTY_DETAILS,
+    ...initialValue,
+    name: sanitizeBusinessName(initialValue?.name ?? ""),
+    phone: sanitizePhoneInput(initialValue?.phone ?? ""),
+    phoneCountry: resolveBusinessCountry(initialValue?.phoneCountry).iso,
+    whatsapp: sanitizePhoneInput(initialValue?.whatsapp ?? ""),
+    whatsappCountry: resolveBusinessCountry(initialValue?.whatsappCountry).iso,
+    weeklyHours: initialValue?.weeklyHours ?? [],
+    specialHours: initialValue?.specialHours ?? [],
+    deliveryPricing: initialValue?.deliveryPricing ?? "free",
+    deliveryConditions: initialValue?.deliveryConditions ?? [],
+    deliveryConditionOther: initialValue?.deliveryConditionOther ?? "",
+  };
+}
 
 export function BusinessDetailsScreen({
   variant,
@@ -52,10 +84,7 @@ export function BusinessDetailsScreen({
   onSelectStep?: (tab: BusinessRegistrationStepTab) => void;
 }) {
   const { dictionary } = useLocale();
-  const [value, setValue] = useState<BusinessDetailsDraft>({
-    ...EMPTY_DETAILS,
-    ...initialValue,
-  });
+  const [value, setValue] = useState<BusinessDetailsDraft>(() => initialDetails(initialValue));
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<ReturnType<typeof validateBusinessDetails>>({});
   const [ownershipError, setOwnershipError] = useState<string | null>(null);
@@ -111,13 +140,17 @@ export function BusinessDetailsScreen({
       return null;
     }
 
-    if (error === "invalid") {
-      return field === "whatsapp"
-        ? dictionary.businessWhatsappInvalid
-        : dictionary.businessPhoneInvalid;
+    if (error === "required") {
+      return dictionary.requiredField;
     }
 
-    return dictionary.requiredField;
+    if (field === "name") {
+      return dictionary.businessNameInvalid;
+    }
+
+    return field === "whatsapp"
+      ? dictionary.businessWhatsappInvalid
+      : dictionary.businessPhoneInvalid;
   };
 
   const submit = (): void => {
@@ -133,13 +166,18 @@ export function BusinessDetailsScreen({
     }
 
     onSubmit?.({
+      ...value,
       name: value.name.trim(),
-      phone: value.phone.trim(),
-      whatsapp: value.whatsapp.trim(),
+      phone: sanitizePhoneInput(value.phone),
+      whatsapp: sanitizePhoneInput(value.whatsapp),
       address: value.address.trim(),
-      hours: value.hours.trim(),
-      delivery: value.delivery,
-      ownsMedia: value.ownsMedia,
+      weeklyHours: value.weeklyHours.map((entry) => ({ ...entry })),
+      specialHours: value.specialHours.map((entry) => ({
+        ...entry,
+        ranges: entry.ranges.map((range) => ({ ...range })),
+      })),
+      deliveryConditions: [...value.deliveryConditions],
+      deliveryConditionOther: value.deliveryConditionOther.trim(),
     });
   };
 
@@ -148,38 +186,32 @@ export function BusinessDetailsScreen({
       testID="business-name"
       label={dictionary.businessNameLabel}
       value={value.name}
-      onChangeText={(next) => update({ name: next })}
+      onChangeText={(next) => update({ name: sanitizeBusinessName(next) })}
       error={errorText("name")}
     />
   );
 
   const phoneField = (
-    <BusinessField
+    <BusinessPhoneField
       testID="business-phone"
       label={dictionary.phone}
       value={value.phone}
+      countryIso={value.phoneCountry}
       onChangeText={(next) => update({ phone: next })}
+      onChangeCountry={(iso) => update({ phoneCountry: iso })}
       error={errorText("phone")}
     />
   );
 
   const whatsappField = (
-    <BusinessField
+    <BusinessPhoneField
       testID="business-whatsapp"
       label={dictionary.whatsapp}
       value={value.whatsapp}
+      countryIso={value.whatsappCountry}
       onChangeText={(next) => update({ whatsapp: next })}
+      onChangeCountry={(iso) => update({ whatsappCountry: iso })}
       error={errorText("whatsapp")}
-    />
-  );
-
-  const scheduleField = (
-    <BusinessField
-      testID="business-schedule"
-      label={dictionary.schedule}
-      value={value.hours}
-      onChangeText={(next) => update({ hours: next })}
-      error={null}
     />
   );
 
@@ -192,6 +224,37 @@ export function BusinessDetailsScreen({
       error={errorText("address")}
     />
   );
+
+  const scheduleEditor = (
+    <BusinessScheduleEditor
+      value={value.weeklyHours}
+      onChange={(weeklyHours) => update({ weeklyHours })}
+      error={
+        submitted && errors.weeklyHours === "invalid" ? dictionary.businessScheduleInvalid : null
+      }
+    />
+  );
+
+  const specialHoursEditor = (
+    <BusinessSpecialHoursEditor
+      value={value.specialHours}
+      onChange={(specialHours) => update({ specialHours })}
+      error={
+        submitted && errors.specialHours === "invalid"
+          ? dictionary.businessSpecialHoursInvalid
+          : null
+      }
+    />
+  );
+
+  let deliveryConditionsError: string | null = null;
+
+  if (submitted && errors.deliveryConditions !== undefined) {
+    deliveryConditionsError =
+      errors.deliveryConditions === "required"
+        ? dictionary.businessDeliveryConditionsRequired
+        : dictionary.businessDeliveryConditionOtherRequired;
+  }
 
   const legalCopy = `${dictionary.businessLegalSeePrefix}${dictionary.termsAndConditions}${dictionary.businessLegalConjunction}${dictionary.privacyNotice}${dictionary.businessLegalSuffix}`;
 
@@ -287,45 +350,45 @@ export function BusinessDetailsScreen({
         {variant === "mobile" ? (
           <>
             {nameField}
-            <XStack width="100%" gap={12} items="flex-start">
-              <YStack flex={1} minW={0}>
-                {phoneField}
-              </YStack>
-              <YStack flex={1} minW={0}>
-                {whatsappField}
-              </YStack>
-            </XStack>
+            {phoneField}
+            {whatsappField}
             {addressField}
-            {scheduleField}
+            {scheduleEditor}
+            {specialHoursEditor}
           </>
         ) : (
           <>
+            {nameField}
             <XStack width="100%" gap={10} items="flex-start">
-              <YStack flex={1} minW={0}>
-                {nameField}
-              </YStack>
               <YStack flex={1} minW={0}>
                 {phoneField}
               </YStack>
-            </XStack>
-            <XStack width="100%" gap={10} items="flex-start">
               <YStack flex={1} minW={0}>
                 {whatsappField}
               </YStack>
-              <YStack flex={1} minW={0}>
-                {scheduleField}
-              </YStack>
             </XStack>
             {addressField}
+            {scheduleEditor}
+            {specialHoursEditor}
           </>
         )}
 
         <BusinessDeliveryToggle
           testID="business-delivery"
-          label={dictionary.delivery}
+          label={dictionary.businessDeliveryQuestion}
           value={value.delivery}
           onToggle={() => update({ delivery: !value.delivery })}
         />
+
+        {value.delivery ? (
+          <BusinessDeliveryOptions
+            pricing={value.deliveryPricing}
+            conditions={value.deliveryConditions}
+            otherCondition={value.deliveryConditionOther}
+            onChange={(patch) => update(patch)}
+            conditionsError={deliveryConditionsError}
+          />
+        ) : null}
 
         <YStack
           width="100%"
@@ -341,6 +404,7 @@ export function BusinessDetailsScreen({
             label={dictionary.businessOwnershipDeclaration}
             checked={value.ownsMedia}
             onToggle={() => update({ ownsMedia: !value.ownsMedia })}
+            align="flex-start"
             error={ownershipError}
           />
           <YStack width="100%" pl={34}>

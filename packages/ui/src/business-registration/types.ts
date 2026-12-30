@@ -9,13 +9,47 @@ export type BusinessClassificationDraft = {
 
 export type BusinessCategorySelection = BusinessClassificationDraft;
 
+export const BUSINESS_DELIVERY_CONDITIONS = [
+  "distance",
+  "zone",
+  "minimum-order",
+  "schedule",
+  "other",
+] as const;
+
+export type BusinessDeliveryCondition = (typeof BUSINESS_DELIVERY_CONDITIONS)[number];
+
+export type BusinessDeliveryPricing = "free" | "paid";
+
+export type BusinessTimeRange = {
+  readonly open: string;
+  readonly close: string;
+};
+
+export type BusinessWeeklyHour = BusinessTimeRange & {
+  readonly day: number;
+};
+
+export type BusinessSpecialHour = {
+  readonly date: string;
+  readonly label: string;
+  readonly closed: boolean;
+  readonly ranges: readonly BusinessTimeRange[];
+};
+
 export type BusinessDetailsDraft = {
   readonly name: string;
   readonly phone: string;
+  readonly phoneCountry: string;
   readonly whatsapp: string;
+  readonly whatsappCountry: string;
   readonly address: string;
-  readonly hours: string;
+  readonly weeklyHours: readonly BusinessWeeklyHour[];
+  readonly specialHours: readonly BusinessSpecialHour[];
   readonly delivery: boolean;
+  readonly deliveryPricing: BusinessDeliveryPricing;
+  readonly deliveryConditions: readonly BusinessDeliveryCondition[];
+  readonly deliveryConditionOther: string;
   readonly ownsMedia: boolean;
 };
 
@@ -27,9 +61,12 @@ export type BusinessCategoryStepErrors = {
 };
 
 export type BusinessDetailsFieldErrors = {
-  name?: "required";
+  name?: "required" | "invalid";
   phone?: "required" | "invalid";
   whatsapp?: "invalid";
   address?: "required";
+  weeklyHours?: "invalid";
+  specialHours?: "invalid";
+  deliveryConditions?: "required" | "invalid";
   ownsMedia?: "required";
 };
