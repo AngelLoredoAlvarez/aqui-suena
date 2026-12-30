@@ -42,6 +42,7 @@ vi.mock("@aqui-suena/ui", () => ({
     onOpenSearch,
     onOpenAssistant,
     onOpenMenu,
+    showBack,
     showSearch,
     showThemeToggle,
   }: {
@@ -51,6 +52,7 @@ vi.mock("@aqui-suena/ui", () => ({
     onOpenSearch?: () => void;
     onOpenAssistant?: () => void;
     onOpenMenu?: () => void;
+    showBack?: boolean;
     showSearch?: boolean;
     showThemeToggle?: boolean;
   }) =>
@@ -59,10 +61,13 @@ vi.mock("@aqui-suena/ui", () => ({
       {
         "data-testid": "landing-header",
         "data-variant": variant,
+        "data-show-back": String(showBack ?? false),
         "data-show-search": String(showSearch ?? true),
         "data-show-theme-toggle": String(showThemeToggle ?? true),
       },
-      React.createElement("button", { type: "button", onClick: onBack }, "back"),
+      variant === "mobile" || showBack === true
+        ? React.createElement("button", { type: "button", onClick: onBack }, "back")
+        : null,
       React.createElement("button", { type: "button", onClick: onOpenHome }, "home"),
       React.createElement("button", { type: "button", onClick: onOpenSearch }, "search"),
       React.createElement("button", { type: "button", onClick: onOpenAssistant }, "assistant"),
@@ -189,6 +194,43 @@ describe("MobileAppHeader", () => {
       "/owner/register/subcategory?category=professional",
     );
     expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it("returns from the plan step to the business details form", () => {
+    router.canGoBack.mockReturnValue(true);
+    navigation.pathname = "/owner/register/plan";
+    navigation.params = { category: "food" };
+    render(<MobileAppHeader />);
+
+    fireEvent.click(screen.getByText("back"));
+
+    expect(router.push).toHaveBeenLastCalledWith("/owner/register/details?category=food");
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it("shows the back control on tablet headers for registration and other non-landing views", () => {
+    vi.mocked(useWindowDimensions).mockReturnValue({
+      width: 1024,
+      height: 768,
+      scale: 1,
+      fontScale: 1,
+    });
+    navigation.pathname = "/owner/register";
+    router.canGoBack.mockReturnValue(true);
+    const registration = render(<MobileAppHeader />);
+
+    expect(screen.getByTestId("landing-header").getAttribute("data-variant")).toBe("tablet");
+    expect(screen.getByTestId("landing-header").getAttribute("data-show-back")).toBe("true");
+
+    fireEvent.click(screen.getByText("back"));
+    expect(router.push).toHaveBeenLastCalledWith("/owner");
+    registration.unmount();
+
+    navigation.pathname = "/business/abc";
+    render(<MobileAppHeader />);
+
+    expect(screen.getByTestId("landing-header").getAttribute("data-show-back")).toBe("true");
+    expect(screen.getByText("back")).not.toBeNull();
   });
 
   it("opens search and assistant from the header", () => {

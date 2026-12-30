@@ -40,6 +40,10 @@ const INPUT = {
     deliveryConditionOther: "Pedidos foráneos",
     ownsMedia: true,
   },
+  plan: {
+    planId: "trades" as const,
+    billingPeriod: "annual" as const,
+  },
 };
 
 describe("D1BusinessDraftRepository", () => {
@@ -69,6 +73,8 @@ describe("D1BusinessDraftRepository", () => {
         delivery_conditions: null,
         delivery_condition_other: null,
         owns_media: 1,
+        plan_id: "trades",
+        billing_period: "monthly",
         updated_at: toEpoch(SAVED_AT),
       },
     }));
@@ -95,8 +101,83 @@ describe("D1BusinessDraftRepository", () => {
         deliveryConditionOther: "",
         ownsMedia: true,
       },
+      plan: {
+        planId: "trades",
+        billingPeriod: "monthly",
+      },
       updatedAt: SAVED_AT,
     });
+  });
+
+  it("defaults a missing stored billing period to annual", async () => {
+    const fake = new FakeD1Database(() => ({
+      first: {
+        category: null,
+        subcategory: null,
+        category_other: null,
+        subcategory_other: null,
+        name: null,
+        phone: null,
+        phone_country: "MX",
+        whatsapp: null,
+        whatsapp_country: "MX",
+        address: null,
+        weekly_hours: null,
+        special_hours: null,
+        delivery: 0,
+        delivery_pricing: "free",
+        delivery_conditions: null,
+        delivery_condition_other: null,
+        owns_media: 0,
+        plan_id: null,
+        billing_period: null,
+        updated_at: toEpoch(SAVED_AT),
+      },
+    }));
+
+    expect((await new D1BusinessDraftRepository(fake.db).getByAccount("acc-1"))?.plan).toEqual({
+      planId: null,
+      billingPeriod: "annual",
+    });
+  });
+
+  it("rejects an unknown stored plan or billing period", async () => {
+    const baseRow = {
+      category: null,
+      subcategory: null,
+      category_other: null,
+      subcategory_other: null,
+      name: null,
+      phone: null,
+      phone_country: "MX",
+      whatsapp: null,
+      whatsapp_country: "MX",
+      address: null,
+      weekly_hours: null,
+      special_hours: null,
+      delivery: 0,
+      delivery_pricing: "free",
+      delivery_conditions: null,
+      delivery_condition_other: null,
+      owns_media: 0,
+      plan_id: "enterprise",
+      billing_period: "annual",
+      updated_at: toEpoch(SAVED_AT),
+    };
+
+    await expect(
+      new D1BusinessDraftRepository(new FakeD1Database(() => ({ first: baseRow })).db).getByAccount(
+        "acc-1",
+      ),
+    ).rejects.toBeInstanceOf(DataIntegrityError);
+
+    await expect(
+      new D1BusinessDraftRepository(
+        new FakeD1Database(() => ({
+          first: { ...baseRow, plan_id: null, billing_period: "weekly" },
+        })).db,
+      ).getByAccount("acc-1"),
+    ).rejects.toBeInstanceOf(DataIntegrityError);
   });
 
   it("rejects an unknown stored category", async () => {
@@ -119,6 +200,8 @@ describe("D1BusinessDraftRepository", () => {
         delivery_conditions: null,
         delivery_condition_other: null,
         owns_media: 0,
+        plan_id: null,
+        billing_period: "annual",
         updated_at: toEpoch(SAVED_AT),
       },
     }));
@@ -139,6 +222,8 @@ describe("D1BusinessDraftRepository", () => {
     expect(sql).toContain("INSERT INTO business_drafts");
     expect(sql).toContain("ON CONFLICT(account_id) DO UPDATE SET");
     expect(sql).toContain("owns_media = excluded.owns_media");
+    expect(sql).toContain("plan_id = excluded.plan_id");
+    expect(sql).toContain("billing_period = excluded.billing_period");
     expect(fake.statements[0]?.params).toEqual([
       "acc-1",
       "trades",
@@ -158,10 +243,13 @@ describe("D1BusinessDraftRepository", () => {
       JSON.stringify(INPUT.details.deliveryConditions),
       "Pedidos foráneos",
       1,
+      "trades",
+      "annual",
       expect.any(Number),
     ]);
     expect(saved.classification).toEqual(INPUT.classification);
     expect(saved.details).toEqual(INPUT.details);
+    expect(saved.plan).toEqual(INPUT.plan);
     expect(saved.updatedAt).toBeInstanceOf(Date);
   });
 
@@ -200,6 +288,8 @@ const REAL_DDL = `
     delivery_conditions TEXT,
     delivery_condition_other TEXT,
     owns_media INTEGER DEFAULT 0 NOT NULL,
+    plan_id TEXT,
+    billing_period TEXT DEFAULT 'annual' NOT NULL,
     updated_at INTEGER NOT NULL
   );
 `;
@@ -243,10 +333,12 @@ describe("D1BusinessDraftRepository real SQLite", () => {
 
     expect(first?.classification).toEqual(INPUT.classification);
     expect(first?.details).toEqual(INPUT.details);
+    expect(first?.plan).toEqual(INPUT.plan);
 
     await repo.save("acc-1", {
       classification: { ...INPUT.classification, category: "food", subcategory: null },
       details: { ...INPUT.details, name: "Desayunos Casa Rosa", delivery: false },
+      plan: { planId: "commerce", billingPeriod: "monthly" },
     });
     const updated = await repo.getByAccount("acc-1");
 
@@ -254,6 +346,7 @@ describe("D1BusinessDraftRepository real SQLite", () => {
     expect(updated?.classification.subcategory).toBeNull();
     expect(updated?.details.name).toBe("Desayunos Casa Rosa");
     expect(updated?.details.delivery).toBe(false);
+    expect(updated?.plan).toEqual({ planId: "commerce", billingPeriod: "monthly" });
 
     await repo.deleteByAccount("acc-1");
 

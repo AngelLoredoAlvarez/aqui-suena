@@ -17,6 +17,11 @@ const emptyDetails = {
   ownsMedia: false,
 };
 
+const plan = {
+  planId: "trades" as const,
+  billingPeriod: "monthly" as const,
+};
+
 describe("normalizeBusinessDraft", () => {
   it("keeps a consistent classification", () => {
     expect(
@@ -28,6 +33,7 @@ describe("normalizeBusinessDraft", () => {
           subcategoryOther: "Herrería",
         },
         details: { ...emptyDetails, name: "Casa Rosa" },
+        plan,
       }),
     ).toEqual({
       classification: {
@@ -37,6 +43,7 @@ describe("normalizeBusinessDraft", () => {
         subcategoryOther: "Herrería",
       },
       details: { ...emptyDetails, name: "Casa Rosa" },
+      plan,
     });
   });
 
@@ -50,6 +57,7 @@ describe("normalizeBusinessDraft", () => {
           subcategoryOther: "stale",
         },
         details: emptyDetails,
+        plan,
       }).classification,
     ).toEqual({
       category: "trades",
@@ -67,6 +75,7 @@ describe("normalizeBusinessDraft", () => {
           subcategoryOther: "stale",
         },
         details: emptyDetails,
+        plan,
       }).classification,
     ).toEqual({
       category: "food",
@@ -84,6 +93,7 @@ describe("normalizeBusinessDraft", () => {
           subcategoryOther: "stale",
         },
         details: emptyDetails,
+        plan,
       }).classification,
     ).toEqual({
       category: "other",

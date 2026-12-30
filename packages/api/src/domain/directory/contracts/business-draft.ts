@@ -65,7 +65,17 @@ export const businessDraftDetailsSchema = v.object({
   ownsMedia: v.boolean(),
 });
 
+export const businessBillingPeriodSchema = v.picklist(["monthly", "annual"]);
+
+export const businessPlanIdSchema = v.picklist(["community", "trades", "commerce"]);
+
+export const businessDraftPlanSchema = v.object({
+  planId: v.nullable(businessPlanIdSchema),
+  billingPeriod: businessBillingPeriodSchema,
+});
+
 export const saveBusinessDraftInputSchema = v.object({
   classification: businessDraftClassificationSchema,
   details: businessDraftDetailsSchema,
+  plan: businessDraftPlanSchema,
 });

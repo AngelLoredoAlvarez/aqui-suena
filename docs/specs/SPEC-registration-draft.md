@@ -1,6 +1,6 @@
 # Spec: registration-draft — Aquí Suena (by 17Labs)
 
-> **Status: implemented (2026-12-29), migrations pending apply.** The business registration draft is stored in D1 (`business_drafts`) and accessed through the protected `businessDrafts.get` / `businessDrafts.save` tRPC procedures. Migration `0027_curious_typhoid_mary.sql` adds the table and `0029_free_rachel_grey.sql` adds phone countries, structured weekly/special hours and delivery pricing/conditions; neither has been applied to staging or production yet.
+> **Status: implemented (2026-12-30), migrations pending apply.** The business registration draft is stored in D1 (`business_drafts`) and accessed through the protected `businessDrafts.get` / `businessDrafts.save` tRPC procedures. Migration `0027_curious_typhoid_mary.sql` adds the table, `0029_free_rachel_grey.sql` adds phone countries, structured weekly/special hours and delivery pricing/conditions, and `0030_brown_ultimo.sql` adds plan selection (`plan_id`, `billing_period`); none have been applied to staging or production yet.
 
 ## Objective
 
@@ -8,28 +8,28 @@ Let an authenticated owner who leaves the business registration flow resume wher
 
 ## Scope
 
-- D1 table `business_drafts` keyed by `account_id` (one draft per account, `ON DELETE CASCADE` from `accounts`) with classification, details, booleans and `updated_at`; deletion of the account also purges the draft.
+- D1 table `business_drafts` keyed by `account_id` (one draft per account, `ON DELETE CASCADE` from `accounts`) with classification, details, plan selection, booleans and `updated_at`; deletion of the account also purges the draft.
 - Shared request validation for the draft (`contracts/business-draft.ts`) and server-side normalization (`model/business-draft.ts`) that drops incompatible classification values.
 - Account-scoped protected tRPC procedures `businessDrafts.get` and `businessDrafts.save`; the account always comes from `ctx.user.accountId`, never the client.
 - Client API functions (`@aqui-suena/api/client/business-draft`) and the shared `useBusinessRegistrationDraft` hook: waits for the authenticated session, loads the draft once, saves debounced latest snapshots in order, and swallows save failures without blocking the form.
 - Category, subcategory and details screens emit `onDraftChange` values; routes hydrate initial values after the draft loads and save each change; details routes merge valid classification query parameters into the draft.
 - `/owner` empty-state CTA loads the draft and resumes the deepest valid step via `businessRegistrationResumePath`.
-- Deterministic back navigation between the registration forms through the shared header back control: category → `/owner`, subcategory → category, details → subcategory for trades/professional services (preserving the category in the query) or category otherwise, with forward navigation through the existing Continue actions.
+- Deterministic back navigation between the registration forms through the shared header back control on every view (mobile, tablet and desktop): category → `/owner`, subcategory → category, details → subcategory for trades/professional services (preserving the category in the query) or category otherwise, with forward navigation through the existing Continue actions. The shared header renders the back control on every non-landing view.
 
 Out of scope: local-storage drafts, multiple drafts per account, logo file persistence, draft clearing on publish (publish is not implemented yet), a visible draft/reset banner, and any visual deviation from the approved designs.
 
 ## Requirements
 
-- **S1 — Database draft.** `business_drafts.account_id` is the primary key and references `accounts(id) ON DELETE CASCADE`. Rows store nullable classification fields, detail text columns, phone country codes (default `MX`), JSON `weekly_hours`/`special_hours`/`delivery_conditions`, delivery pricing (default `free`), delivery condition text, non-null `delivery`/`owns_media` booleans and `updated_at`; the legacy free-text `hours` column stays unused for older rows. Re-saving upserts the same account row.
-- **S2 — Defensive normalization.** Saving validates with Valibot (`category`/`subcategory` picklists, strings capped at 500 characters, booleans, country regex, weekly/special hour shapes and delivery picklists) and normalizes: non-`other` categories drop `categoryOther`, non-trade/professional categories drop `subcategory`, subtypes that do not belong to the category are dropped, and non-`other` subtypes drop `subcategoryOther`. Stored rows with unknown category/subcategory values or malformed JSON columns raise `DataIntegrityError`.
-- **S3 — Account-scoped API.** `businessDrafts.get` returns the caller's draft or `null`; `businessDrafts.save` upserts only `ctx.user.accountId` and returns the saved draft with an ISO `updatedAt`. Both procedures require authentication and reject invalid payloads with `BAD_REQUEST`.
+- **S1 — Database draft.** `business_drafts.account_id` is the primary key and references `accounts(id) ON DELETE CASCADE`. Rows store nullable classification fields, detail text columns, phone country codes (default `MX`), JSON `weekly_hours`/`special_hours`/`delivery_conditions`, delivery pricing (default `free`), delivery condition text, non-null `delivery`/`owns_media` booleans, nullable `plan_id`, non-null `billing_period` (default `annual`) and `updated_at`; the legacy free-text `hours` column stays unused for older rows. Re-saving upserts the same account row.
+- **S2 — Defensive normalization.** Saving validates with Valibot (`category`/`subcategory` picklists, strings capped at 500 characters, booleans, country regex, weekly/special hour shapes, delivery picklists and the plan/billing-period picklists) and normalizes: non-`other` categories drop `categoryOther`, non-trade/professional categories drop `subcategory`, subtypes that do not belong to the category are dropped, and non-`other` subtypes drop `subcategoryOther`. Stored rows with unknown category/subcategory/plan/billing-period values or malformed JSON columns raise `DataIntegrityError`; a missing stored billing period defaults to `annual`.
+- **S3 — Account-scoped API.** `businessDrafts.get` returns the caller's draft or `null`; `businessDrafts.save` upserts only `ctx.user.accountId` and returns the saved draft with its plan, billing period and ISO `updatedAt`. Both procedures require authentication and reject invalid payloads with `BAD_REQUEST`.
 - **S4 — Account deletion.** Deleting an account removes its draft before anonymization so personal registration data is not kept in the fiscal tombstone.
-- **S5 — Client hook.** `useBusinessRegistrationDraft` waits while the session loads, fetches the draft once when authenticated (treating missing/failed loads as an empty draft), debounces saves (300 ms) and serializes them in order so the latest snapshot wins, flushes pending changes on unmount, swallows save errors, and never reads or writes when unauthenticated.
+- **S5 — Client hook.** `useBusinessRegistrationDraft` waits while the session loads, fetches the draft once when authenticated (treating missing/failed loads as an empty draft), debounces saves (300 ms) and serializes them in order so the latest snapshot wins, flushes pending changes on unmount, swallows save errors, exposes `updatePlan` for the selected plan and billing period, and never reads or writes when unauthenticated.
 - **S6 — Screens and routes.** Category, subcategory and details screens accept `onDraftChange`, preserve their initial-value props and validation, and routes wait for the draft before rendering, pass stored values, save changes/submits, and merge valid classification query parameters on the details route.
-- **S7 — Entry resume.** The `/owner` CTA loads the server draft and navigates with `businessRegistrationResumePath`: category when empty/incomplete category-other, subcategory when the subtype/free text is missing, details when complete; a failed load falls back to `/owner/register`.
+- **S7 — Entry resume.** The `/owner` CTA loads the server draft and navigates with `businessRegistrationResumePath`: category when empty/incomplete category-other, subcategory when the subtype/free text is missing, details when the classification is complete but details are incomplete, plan when classification and details are complete; a failed load falls back to `/owner/register`.
 - **S8 — Accessible capture details.** The details step keeps fitted labels and accessible controls while adding the phone country floating picker, masked phone/WhatsApp inputs, sanitized business name, multi-range weekly schedule, multi-range special dates with locale-formatted date/time inputs (canonical storage), the delivery question and its pricing/conditions sub-form; all copy ships in es/en.
-- **S9 — Navigation between forms.** The shared header shows a back control on tablet/web registration routes and uses it on mobile as well; back follows `businessRegistrationBackPath` (category → `/owner`, subcategory → `/owner/register`, details → the matching subcategory step for trades/professional or `/owner/register` otherwise) instead of history, so users can move between forms even after a resume or direct link. Continue actions keep moving forward with the saved draft.
-- **S10 — Gated step tabs and forward gating.** The top step area renders accessible tabs for every design step: category (Giro), subcategory (Oficio/Asesoría, only when the category is trades/professional), details (Tu negocio), and the future Plan and Publicar steps as disabled tabs. Tabs only navigate when enabled: category is always available, subcategory is available once the category is trades/professional, and details is enabled only when `businessRegistrationClassificationComplete` passes (category selected, `other` free text present, and a valid subtype with its free text when required). Disabled tabs expose `aria-disabled` and do nothing on press; completed tabs show their completed state and details becomes completed once `validateBusinessDetails` passes. Forward Continue actions still validate each form, and direct visits to an incomplete step redirect to the first incomplete form (`subcategory` without a valid category → category; `details` without a complete classification → `businessRegistrationResumePath`), so users cannot skip an unfinished form by URL or tab.
+- **S9 — Navigation between forms.** The shared header shows the back control on every view except the landing page (`pathname !== "/"`) across mobile, tablet and desktop. Back follows `businessRegistrationBackPath` (category → `/owner`, subcategory → `/owner/register`, details → the matching subcategory step for trades/professional or `/owner/register` otherwise, plan → details with the classification params when present or `/owner/register/details`, plan/compare → plan) instead of history, so users can move between forms even after a resume or direct link; on non-registration views it falls back to browser/stack history or home. Continue actions keep moving forward with the saved draft, and details Continue navigates to `/owner/register/plan`.
+- **S10 — Gated step tabs and forward gating.** The top step area renders accessible tabs for every design step: category (Giro), subcategory (Oficio/Asesoría, only when the category is trades/professional), details (Tu negocio), plan (Plan), and the future Publicar step as a disabled tab. Tabs only navigate when enabled: category is always available, subcategory is available once the category is trades/professional, details is enabled only when `businessRegistrationClassificationComplete` passes (category selected, `other` free text present, and a valid subtype with its free text when required), and plan is enabled only when the classification is complete and `validateBusinessDetails` passes, targeting `/owner/register/plan` and marked completed once a plan is selected. Disabled tabs expose `aria-disabled` and do nothing on press; completed tabs show their completed state and details becomes completed once `validateBusinessDetails` passes. Forward Continue actions still validate each form, and direct visits to an incomplete step redirect to the first incomplete form (`subcategory` without a valid category → category; `details` without a complete classification or `plan` without complete classification/details → `businessRegistrationResumePath`), so users cannot skip an unfinished form by URL or tab.
 - **S11 — No blank between forms.** The hook keeps the loaded draft in a module-level session cache keyed by authenticated account, reuses it on route remounts (tab/Continue/back navigation), keeps the debounced save queue shared across routes so older saves can never overwrite newer state, and only refetches on a cold start or account change. Switching between forms renders immediately with the cached draft while still loading fresh data once per session.
 
 ## Tech Stack
@@ -55,6 +55,7 @@ Migration:     pnpm --filter @aqui-suena/db db:generate
 packages/db/src/schema/directory.ts                             business_drafts table
 packages/db/migrations/0027_curious_typhoid_mary.sql            initial business_drafts migration
 packages/db/migrations/0029_free_rachel_grey.sql                 phone countries, schedules, special hours and delivery options
+packages/db/migrations/0030_brown_ultimo.sql                     plan selection columns (plan_id, billing_period)
 packages/api/src/domain/directory/contracts/business-draft.ts   request validation schema
 packages/api/src/domain/directory/model/business-draft.ts       types, normalization and repository port
 packages/api/src/infrastructure/directory/d1-business-draft-repository.ts
@@ -69,8 +70,9 @@ packages/ui/src/player-landing/components/landing-header.tsx    shared header ba
 apps/web/app/app-chrome.tsx                                     web registration back navigation
 apps/mobile/components/app-header.tsx                           native registration back navigation
 packages/ui/src/business-registration/use-business-registration-draft.ts  server-backed hook
-apps/web/app/owner/register/**/page.tsx                         web route hydration
-apps/mobile/app/owner/register/**/*.tsx                         native route hydration
+packages/ui/src/business-registration/plan.ts                    plan selection model and recommendation
+apps/web/app/owner/register/**/page.tsx                         web route hydration (including plan)
+apps/mobile/app/owner/register/**/*.tsx                         native route hydration (including plan)
 ```
 
 ## Code Style
@@ -87,9 +89,9 @@ export interface BusinessDraftRepository {
 
 ## Testing Strategy
 
-- API tests: normalization rules, router authentication/account scoping/serialization, D1 repository fake and real-SQLite round trips/upsert/delete, account deletion purge, client fetch/save validation and migration drift.
-- UI tests: pure draft helpers/resume path, hook loading/debounce/queue/unmount flush/error swallowing/unauthenticated behavior, screen `onDraftChange` and initial hydration in the grouped business-registration file.
-- Web/mobile route tests cover draft hydration through the API, save persistence, details classification merge, `/owner` CTA resume paths and failure fallback.
+- API tests: normalization rules, plan contract validation, router authentication/account scoping/serialization, D1 repository fake and real-SQLite round trips/upsert/delete, invalid stored plan/billing values, account deletion purge, client fetch/save validation and migration drift.
+- UI tests: pure draft helpers/resume path, plan model, hook loading/debounce/queue/unmount flush/error swallowing/unauthenticated behavior, screen `onDraftChange`, plan selection and compare dialog, and initial hydration in the grouped business-registration file.
+- Web/mobile route tests cover draft hydration through the API, save persistence, details classification merge, details-to-plan navigation, plan route hydration/persistence/guards, `/owner` CTA resume paths and failure fallback.
 - Existing API/UI/web/mobile/db suites, typecheck, Biome, architecture, singleton and web build checks remain green.
 
 ## Boundaries
@@ -100,9 +102,9 @@ export interface BusinessDraftRepository {
 
 ## Success Criteria
 
-- Returning to `/owner/register` or its sub-steps loads the saved server draft and prefills the screens.
+- Returning to `/owner/register` or its sub-steps loads the saved server draft and prefills the screens, including the selected plan and billing period on the plan step.
 - `/owner` CTA resumes the next incomplete step from the server draft and falls back cleanly when the load fails.
-- Saving conflicting values never stores an inconsistent classification; deleting an account removes its draft.
+- Saving conflicting values never stores an inconsistent classification or invalid plan; deleting an account removes its draft.
 - All tests, typecheck, Biome, architecture, singleton, migration drift and web build checks pass.
 
 ## Open Questions

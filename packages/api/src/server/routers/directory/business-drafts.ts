@@ -14,6 +14,7 @@ function serializeDraft(draft: BusinessDraft) {
   return {
     classification: draft.classification,
     details: draft.details,
+    plan: draft.plan,
     updatedAt: draft.updatedAt.toISOString(),
   };
 }

@@ -6,6 +6,7 @@ import {
   isOtherSubcategory,
   isSubcategoryOf,
 } from "@aqui-suena/api/domain/directory/contracts/categories";
+import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 
 export type BusinessDraftClassification = {
   readonly category: BusinessCategory | null;
@@ -58,15 +59,26 @@ export type BusinessDraftDetails = {
   readonly ownsMedia: boolean;
 };
 
+export const BUSINESS_BILLING_PERIODS = ["monthly", "annual"] as const;
+
+export type BusinessBillingPeriod = (typeof BUSINESS_BILLING_PERIODS)[number];
+
+export type BusinessDraftPlan = {
+  readonly planId: PlanId | null;
+  readonly billingPeriod: BusinessBillingPeriod;
+};
+
 export type BusinessDraft = {
   readonly classification: BusinessDraftClassification;
   readonly details: BusinessDraftDetails;
+  readonly plan: BusinessDraftPlan;
   readonly updatedAt: Date;
 };
 
 export type SaveBusinessDraftInput = {
   readonly classification: BusinessDraftClassification;
   readonly details: BusinessDraftDetails;
+  readonly plan: BusinessDraftPlan;
 };
 
 export interface BusinessDraftRepository {
@@ -102,5 +114,6 @@ export function normalizeBusinessDraft(input: SaveBusinessDraftInput): SaveBusin
       subcategoryOther,
     },
     details: { ...input.details },
+    plan: { ...input.plan },
   };
 }

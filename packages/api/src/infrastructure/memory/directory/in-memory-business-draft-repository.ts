@@ -15,6 +15,7 @@ export class InMemoryBusinessDraftRepository implements BusinessDraftRepository 
     const draft: BusinessDraft = {
       classification: { ...input.classification },
       details: { ...input.details },
+      plan: { ...input.plan },
       updatedAt: new Date(),
     };
 

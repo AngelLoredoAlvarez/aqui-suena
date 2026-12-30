@@ -5,10 +5,12 @@ import {
   createEmptyBusinessDraft,
   updateBusinessClassification,
   updateBusinessDetails,
+  updateBusinessPlan,
 } from "@aqui-suena/ui/business-registration/draft";
 import type {
   BusinessClassificationDraft,
   BusinessDetailsDraft,
+  BusinessPlanDraft,
 } from "@aqui-suena/ui/business-registration/types";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -43,7 +45,11 @@ function loadDraftFor(key: string): Promise<BusinessRegistrationDraft | undefine
       const next =
         stored === null
           ? undefined
-          : { classification: stored.classification, details: stored.details };
+          : {
+              classification: stored.classification,
+              details: stored.details,
+              plan: stored.plan,
+            };
 
       cache = { key, draft: next };
       loadedKey = key;
@@ -78,6 +84,7 @@ function enqueueSave(entry: {
         await saveBusinessDraft({
           classification: entry.draft.classification,
           details: entry.draft.details,
+          plan: entry.draft.plan,
         });
       } catch {}
     });
@@ -223,5 +230,12 @@ export function useBusinessRegistrationDraft() {
     [commit],
   );
 
-  return { ready, draft, updateClassification, updateDetails };
+  const updatePlan = useCallback(
+    (patch: Partial<BusinessPlanDraft>) => {
+      commit(updateBusinessPlan(draftRef.current ?? createEmptyBusinessDraft(), patch));
+    },
+    [commit],
+  );
+
+  return { ready, draft, updateClassification, updateDetails, updatePlan };
 }

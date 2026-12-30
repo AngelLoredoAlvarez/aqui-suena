@@ -1,6 +1,6 @@
 # Spec: memberships — Aquí Suena (by 17Labs)
 
-> **Status: partial (2026-12-15).** Plan catalog, entitlements and quota/cooldown enforcement (service, work-entry and photo limits, Comunidad 15-day flyer replacement, paid-plan CFDI gate, typed `UPGRADE_REQUIRED` failures), subscription lifecycle, grace period, retention and carousel priority are implemented in `packages/api`; the plan-selection and billing/owner portal views are not built.
+> **Status: partial (2026-12-30).** Plan catalog, entitlements and quota/cooldown enforcement (service, work-entry and photo limits, Comunidad 15-day flyer replacement, paid-plan CFDI gate, typed `UPGRADE_REQUIRED` failures), subscription lifecycle, grace period, retention and carousel priority are implemented in `packages/api`. The registration plan-selection step ships in shared UI and `/owner/register/plan` with three plan cards, billing toggle, category recommendation, compare dialog and draft persistence (`SPEC-registration-plan.md`); the billing and full owner portal views are not built.
 
 ## Objective
 
@@ -104,7 +104,9 @@ packages/api/src/domain/plans/            → plan catalog and entitlements (sha
 packages/api/src/domain/billing/          → subscriptions, grace window, payments domain logic
 packages/api/src/infrastructure/plans/    → D1 plan repository
 packages/api/src/infrastructure/billing/  → D1 repositories (subscription, payment, invoice)
-packages/ui/src/plan-card.tsx             → three-plan comparison + current-plan badge (planned)
+packages/ui/src/business-registration/business-plan-screen.tsx → registration plan selection (shared)
+apps/web/app/owner/register/plan/page.tsx → registration plan step (web + mobile)
+packages/ui/src/plan-card.tsx             → billing three-plan comparison + current-plan badge (planned)
 apps/web/app/owner/billing/page.tsx       → billing route (web-first, planned)
 ```
 

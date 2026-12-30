@@ -63,10 +63,12 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
   BusinessDetailsScreen: ({
     onPickLogo,
     onPickCover,
+    onSubmit,
     variant,
   }: {
     onPickLogo?: () => Promise<unknown>;
     onPickCover?: () => Promise<unknown>;
+    onSubmit?: (value: Record<string, unknown>) => void;
     variant: string;
   }) =>
     createElement(
@@ -78,7 +80,18 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
         { type: "button", onClick: () => void onPickCover?.() },
         "pick-cover",
       ),
+      createElement(
+        "button",
+        { type: "button", onClick: () => onSubmit?.({ name: "Casa Rosa" }) },
+        "submit-details",
+      ),
     ),
+  businessRegistrationRoutes: {
+    category: "/owner/register",
+    subcategory: "/owner/register/subcategory",
+    details: "/owner/register/details",
+    plan: "/owner/register/plan",
+  },
   businessRegistrationClassificationComplete: () => true,
   businessRegistrationResumePath: () => "/owner/register",
   businessRegistrationStepTabs: () => [],
@@ -160,5 +173,14 @@ describe("BusinessRegistrationDetailsPage", () => {
       expect(input.getAttribute("type")).toBe("file");
       expect(input.getAttribute("accept")).toBe("image/jpeg,image/png,image/webp");
     }
+  });
+
+  it("saves submitted details and continues to the plan step", () => {
+    renderComponent(createElement(BusinessRegistrationDetailsPage));
+
+    click("submit-details");
+
+    expect(draft.updateDetails).toHaveBeenCalledWith({ name: "Casa Rosa" });
+    expect(router.push).toHaveBeenCalledWith("/owner/register/plan");
   });
 });

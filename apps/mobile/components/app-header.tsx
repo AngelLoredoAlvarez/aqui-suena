@@ -81,7 +81,7 @@ export function MobileAppHeader() {
           onOpenMenu={openMenu}
           onBack={goBack}
           onOpenHome={() => router.push("/")}
-          showBack={businessRegistrationBackPath({ pathname }) !== null}
+          showBack={pathname !== "/"}
           showSearch={variant === "mobile" || pathname !== "/assistant"}
           showThemeToggle={!hideThemeToggle}
         />

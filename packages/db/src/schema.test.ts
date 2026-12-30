@@ -3,6 +3,7 @@ import {
   accounts,
   aiUsage,
   assistantStats,
+  businessDrafts,
   businesses,
   cfdiInvoices,
   contentReports,
@@ -802,6 +803,17 @@ describe("support conversation credentials and defaults", () => {
     );
 
     expect(foreignKey?.onDelete).toBe("cascade");
+  });
+});
+
+describe("business_drafts plan selection", () => {
+  it("stores an optional plan and defaults the billing period to annual", () => {
+    expect(columnNames(businessDrafts)).toEqual(
+      expect.arrayContaining(["plan_id", "billing_period"]),
+    );
+    expect(columnByName(businessDrafts, "plan_id")?.notNull).toBe(false);
+    expect(columnByName(businessDrafts, "billing_period")?.notNull).toBe(true);
+    expect(columnByName(businessDrafts, "billing_period")?.default).toBe("annual");
   });
 });
 

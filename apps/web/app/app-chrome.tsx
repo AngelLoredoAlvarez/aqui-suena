@@ -47,8 +47,6 @@ export function AppChrome({ children }: { children: ReactNode }) {
   const compactMenuHeader = !sharedHeaderVisible && pathname === "/menu";
   const headerTopPadding = atLeastWide ? undefined : 8;
 
-  const registrationBack = businessRegistrationBackPath({ pathname });
-
   const goBack = (): void => {
     if (typeof window !== "undefined") {
       const classification = parseBusinessClassificationParams(
@@ -91,7 +89,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
             onOpenMenu={menu.toggle}
             onBack={goBack}
             onOpenHome={() => router.push("/")}
-            showBack={registrationBack !== null}
+            showBack={pathname !== "/"}
             showSearch={variant === "mobile" || pathname !== "/assistant"}
             showThemeToggle={!hideThemeToggle}
           />

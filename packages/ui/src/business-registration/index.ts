@@ -1,12 +1,16 @@
 export { BusinessCategoryScreen } from "@aqui-suena/ui/business-registration/business-category-screen";
+export { BusinessComparePlansScreen } from "@aqui-suena/ui/business-registration/business-compare-plans-screen";
 export { BusinessDetailsScreen } from "@aqui-suena/ui/business-registration/business-details-screen";
+export { BusinessPlanScreen } from "@aqui-suena/ui/business-registration/business-plan-screen";
 export { BusinessSubcategoryScreen } from "@aqui-suena/ui/business-registration/business-subcategory-screen";
 export {
   type BusinessRegistrationDraft,
   createEmptyBusinessDraft,
   EMPTY_BUSINESS_CLASSIFICATION,
+  EMPTY_BUSINESS_PLAN,
   updateBusinessClassification,
   updateBusinessDetails,
+  updateBusinessPlan,
 } from "@aqui-suena/ui/business-registration/draft";
 export {
   BUSINESS_MEDIA_MAX_BYTES,
@@ -16,6 +20,16 @@ export {
   type BusinessMediaSelection,
   businessRegistrationMediaLayout,
 } from "@aqui-suena/ui/business-registration/media";
+export {
+  BUSINESS_BILLING_PERIODS,
+  BUSINESS_PLAN_ORDER,
+  type BusinessBillingPeriod,
+  businessPlanPriceCents,
+  DEFAULT_BUSINESS_BILLING_PERIOD,
+  formatBusinessPlanPrice,
+  isBusinessBillingPeriod,
+  recommendedBusinessPlan,
+} from "@aqui-suena/ui/business-registration/plan";
 export {
   businessDetailsPath,
   businessRegistrationBackPath,
@@ -34,6 +48,8 @@ export {
   businessRegistrationCategoryComplete,
   businessRegistrationClassificationComplete,
   businessRegistrationDetailsComplete,
+  businessRegistrationPlanAvailable,
+  businessRegistrationPlanComplete,
   businessRegistrationStepTabs,
 } from "@aqui-suena/ui/business-registration/step-navigation";
 export type {
@@ -42,6 +58,7 @@ export type {
   BusinessClassificationDraft,
   BusinessDetailsDraft,
   BusinessDetailsFieldErrors,
+  BusinessPlanDraft,
 } from "@aqui-suena/ui/business-registration/types";
 export {
   BUSINESS_DRAFT_SAVE_DELAY_MS,

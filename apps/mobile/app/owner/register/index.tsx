@@ -16,6 +16,7 @@ export default function BusinessRegistrationCategoryRoute() {
   const tabs = businessRegistrationStepTabs({
     classification,
     details: draft?.details,
+    plan: draft?.plan,
     activeStep: "category",
   });
 

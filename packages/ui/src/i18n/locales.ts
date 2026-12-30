@@ -293,6 +293,67 @@ export type Dictionary = {
   readonly businessOwnershipRequired: string;
   readonly businessPhoneInvalid: string;
   readonly businessWhatsappInvalid: string;
+  readonly businessPlanTitle: string;
+  readonly businessPlanGroupLabel: string;
+  readonly businessPlanBillingPeriodLabel: string;
+  readonly businessPlanMonthly: string;
+  readonly businessPlanAnnual: string;
+  readonly businessPlanRecommended: string;
+  readonly businessPlanName: (plan: string) => string;
+  readonly businessPlanAudience: (plan: string) => string;
+  readonly businessPlanPricePerYear: string;
+  readonly businessPlanPricePerMonth: string;
+  readonly businessPlanFreePrice: string;
+  readonly businessPlanNoCard: string;
+  readonly businessPlanNoCost: string;
+  readonly businessPlanVatIncluded: string;
+  readonly businessPlanMonthlyEquivalent: (amount: string) => string;
+  readonly businessPlanAnnualSavings: string;
+  readonly businessPlanLegalNotice: string;
+  readonly businessPlanCompare: string;
+  readonly businessPlanCompareTitle: string;
+  readonly businessPlanCompareUsage: string;
+  readonly businessPlanCompareFeatures: string;
+  readonly businessPlanCompareVisibility: string;
+  readonly businessPlanCompareSupport: string;
+  readonly businessPlanCompareStats: string;
+  readonly businessPlanCompareBilling: string;
+  readonly businessPlanCompareBusinesses: string;
+  readonly businessPlanCompareServices: string;
+  readonly businessPlanCompareProducts: string;
+  readonly businessPlanCompareContact: string;
+  readonly businessPlanCompareWorkGallery: string;
+  readonly businessPlanCompareProductCatalog: string;
+  readonly businessPlanCompareEmergency: string;
+  readonly businessPlanComparePush: string;
+  readonly businessPlanCompareSpot: string;
+  readonly businessPlanCompareCarousel: string;
+  readonly businessPlanCompareSupportChannel: string;
+  readonly businessPlanCompareSupportCommunity: string;
+  readonly businessPlanCompareSupportTrades: string;
+  readonly businessPlanCompareSupportCommerce: string;
+  readonly businessPlanCompareStatsContact: string;
+  readonly businessPlanCompareStatsActions: string;
+  readonly businessPlanCompareStatsProducts: string;
+  readonly businessPlanCompareAnnualPrice: string;
+  readonly businessPlanCompareReceipt: string;
+  readonly businessPlanCompareNotIncluded: string;
+  readonly businessPlanStartFree: string;
+  readonly businessPlanChoose: (planName: string) => string;
+  readonly businessPlanFeatureBusinesses: (count: number) => string;
+  readonly businessPlanFeatureFlyerCooldown: (days: number) => string;
+  readonly businessPlanFeatureContact: string;
+  readonly businessPlanFeatureBasicStats: string;
+  readonly businessPlanFeatureServices: (count: number) => string;
+  readonly businessPlanFeatureWorkGallery: (jobs: number, photos: number) => string;
+  readonly businessPlanFeatureEmergency: string;
+  readonly businessPlanFeaturePrioritySupport: string;
+  readonly businessPlanFeatureProducts: (products: number, photos: number) => string;
+  readonly businessPlanFeatureFeaturedProduct: string;
+  readonly businessPlanFeatureAdvancedStats: string;
+  readonly businessPlanFeaturePush: string;
+  readonly businessPlanFeatureSpot: string;
+  readonly businessPlanFeatureDedicatedSupport: string;
 };
 
 const categoryLabelsEs: Readonly<Record<string, string>> = {
@@ -457,6 +518,30 @@ const businessCategoryHintsEn: Readonly<Record<string, string>> = {
   appraiser: "Appraisals",
   "foreign-trade": "Import/export",
   "other-professional": "Describe your specialty",
+};
+
+const businessPlanNamesEs: Readonly<Record<string, string>> = {
+  community: "Comunidad",
+  trades: "Oficios & Servicios",
+  commerce: "Comercios & Catálogo",
+};
+
+const businessPlanNamesEn: Readonly<Record<string, string>> = {
+  community: "Community",
+  trades: "Trades & Services",
+  commerce: "Retail & Catalog",
+};
+
+const businessPlanAudiencesEs: Readonly<Record<string, string>> = {
+  community: "Para negocios locales que quieren darse a conocer",
+  trades: "Para electricistas, plomeros, técnicos y asesores",
+  commerce: "Para tiendas, restaurantes y comercios con productos",
+};
+
+const businessPlanAudiencesEn: Readonly<Record<string, string>> = {
+  community: "For local businesses that want to be discovered",
+  trades: "For electricians, plumbers, technicians and advisors",
+  commerce: "For stores, restaurants and businesses with products",
 };
 
 export const es: Dictionary = {
@@ -774,6 +859,73 @@ export const es: Dictionary = {
   businessOwnershipRequired: "Acepta la declaración de titularidad.",
   businessPhoneInvalid: "Ingresa un teléfono válido de 7 a 10 dígitos.",
   businessWhatsappInvalid: "Ingresa un WhatsApp válido de 7 a 10 dígitos.",
+  businessPlanTitle: "Elige tu plan",
+  businessPlanGroupLabel: "Planes",
+  businessPlanBillingPeriodLabel: "Periodo de cobro",
+  businessPlanMonthly: "Mensual",
+  businessPlanAnnual: "Anual · 2 meses gratis",
+  businessPlanRecommended: "Recomendado",
+  businessPlanName: (plan: string) => businessPlanNamesEs[plan] ?? "",
+  businessPlanAudience: (plan: string) => businessPlanAudiencesEs[plan] ?? "",
+  businessPlanPricePerYear: "/año",
+  businessPlanPricePerMonth: "/mes",
+  businessPlanFreePrice: "Gratis",
+  businessPlanNoCard: "Sin tarjeta · ",
+  businessPlanNoCost: "Sin costo",
+  businessPlanVatIncluded: "Precio con IVA incluido",
+  businessPlanMonthlyEquivalent: (amount: string) => `${amount} al mes`,
+  businessPlanAnnualSavings: "2 meses gratis",
+  businessPlanLegalNotice:
+    "Precios en MXN, con IVA incluido. Cancelas cuando quieras y tu plan sigue activo hasta el fin del periodo pagado. Sin reembolsos parciales.",
+  businessPlanCompare: "Comparar planes",
+  businessPlanCompareTitle: "Comparar planes",
+  businessPlanCompareUsage: "Uso y capacidad",
+  businessPlanCompareFeatures: "Funcionalidades",
+  businessPlanCompareVisibility: "Visibilidad",
+  businessPlanCompareSupport: "Soporte",
+  businessPlanCompareStats: "Estadísticas",
+  businessPlanCompareBilling: "Facturación",
+  businessPlanCompareBusinesses: "Negocios por cuenta",
+  businessPlanCompareServices: "Servicios por negocio",
+  businessPlanCompareProducts: "Productos por negocio",
+  businessPlanCompareContact: "Contacto y mapa",
+  businessPlanCompareWorkGallery: "Galería de trabajos",
+  businessPlanCompareProductCatalog: "Catálogo por categorías",
+  businessPlanCompareEmergency: "Urgencias / 24 Horas",
+  businessPlanComparePush: "Notificaciones push",
+  businessPlanCompareSpot: "Spot de audio",
+  businessPlanCompareCarousel: "Apariciones en el carrusel por ciclo",
+  businessPlanCompareSupportChannel: "Canal",
+  businessPlanCompareSupportCommunity: "Autoayuda y correo",
+  businessPlanCompareSupportTrades: "Correo prioritario",
+  businessPlanCompareSupportCommerce: "Canal dedicado",
+  businessPlanCompareStatsContact: "Vistas, visitas y clics de contacto",
+  businessPlanCompareStatsActions: "Clics por acción y conversiones",
+  businessPlanCompareStatsProducts: "Por producto, categoría y CSV",
+  businessPlanCompareAnnualPrice: "Precio anual (MXN, IVA incluido)",
+  businessPlanCompareReceipt: "Recibo automático y CFDI a solicitud",
+  businessPlanCompareNotIncluded: "—",
+  businessPlanStartFree: "Empezar gratis",
+  businessPlanChoose: (planName: string) => `Elegir ${planName}`,
+  businessPlanFeatureBusinesses: (count: number) =>
+    count === 1 ? "1 negocio por cuenta" : `Hasta ${count} negocios por cuenta`,
+  businessPlanFeatureFlyerCooldown: (days: number) =>
+    `1 flyer en el carrusel (cambio cada ${days} días)`,
+  businessPlanFeatureContact: "Contacto directo, horario abierto/cerrado y mapa",
+  businessPlanFeatureBasicStats: "Estadísticas básicas",
+  businessPlanFeatureServices: (count: number) =>
+    `Hasta ${count} servicios con tarifa base opcional`,
+  businessPlanFeatureWorkGallery: (jobs: number, photos: number) =>
+    `Galería de ${jobs} trabajos con ${photos} fotos cada uno`,
+  businessPlanFeatureEmergency: "Insignia Urgencias / 24 Horas",
+  businessPlanFeaturePrioritySupport: "Soporte prioritario por correo",
+  businessPlanFeatureProducts: (products: number, photos: number) =>
+    `Catálogo de ${products} productos, ${photos} fotos cada uno`,
+  businessPlanFeatureFeaturedProduct: "Producto estrella, redes y métodos de pago",
+  businessPlanFeatureAdvancedStats: "Estadísticas avanzadas con exportación CSV",
+  businessPlanFeaturePush: "Notificaciones push a tus oyentes",
+  businessPlanFeatureSpot: "Spot de audio entre canciones",
+  businessPlanFeatureDedicatedSupport: "Soporte dedicado",
 };
 
 export const en: Dictionary = {
@@ -1088,6 +1240,72 @@ export const en: Dictionary = {
   businessOwnershipRequired: "Accept the ownership declaration.",
   businessPhoneInvalid: "Enter a valid phone number with 7 to 10 digits.",
   businessWhatsappInvalid: "Enter a valid WhatsApp number with 7 to 10 digits.",
+  businessPlanTitle: "Choose your plan",
+  businessPlanGroupLabel: "Plans",
+  businessPlanBillingPeriodLabel: "Billing period",
+  businessPlanMonthly: "Monthly",
+  businessPlanAnnual: "Annual · 2 months free",
+  businessPlanRecommended: "Recommended",
+  businessPlanName: (plan: string) => businessPlanNamesEn[plan] ?? "",
+  businessPlanAudience: (plan: string) => businessPlanAudiencesEn[plan] ?? "",
+  businessPlanPricePerYear: "/year",
+  businessPlanPricePerMonth: "/month",
+  businessPlanFreePrice: "Free",
+  businessPlanNoCard: "No card · ",
+  businessPlanNoCost: "No cost",
+  businessPlanVatIncluded: "Price includes VAT",
+  businessPlanMonthlyEquivalent: (amount: string) => `${amount}/month`,
+  businessPlanAnnualSavings: "2 months free",
+  businessPlanLegalNotice:
+    "Prices in MXN, VAT included. Cancel anytime and your plan stays active until the end of the paid period. No partial refunds.",
+  businessPlanCompare: "Compare plans",
+  businessPlanCompareTitle: "Compare plans",
+  businessPlanCompareUsage: "Usage and capacity",
+  businessPlanCompareFeatures: "Features",
+  businessPlanCompareVisibility: "Visibility",
+  businessPlanCompareSupport: "Support",
+  businessPlanCompareStats: "Statistics",
+  businessPlanCompareBilling: "Billing",
+  businessPlanCompareBusinesses: "Businesses per account",
+  businessPlanCompareServices: "Services per business",
+  businessPlanCompareProducts: "Products per business",
+  businessPlanCompareContact: "Contact and map",
+  businessPlanCompareWorkGallery: "Work gallery",
+  businessPlanCompareProductCatalog: "Category catalog",
+  businessPlanCompareEmergency: "Emergency / 24 Hours",
+  businessPlanComparePush: "Push notifications",
+  businessPlanCompareSpot: "Audio spot",
+  businessPlanCompareCarousel: "Carousel appearances per cycle",
+  businessPlanCompareSupportChannel: "Channel",
+  businessPlanCompareSupportCommunity: "Self-help and email",
+  businessPlanCompareSupportTrades: "Priority email",
+  businessPlanCompareSupportCommerce: "Dedicated channel",
+  businessPlanCompareStatsContact: "Views, visits and contact clicks",
+  businessPlanCompareStatsActions: "Action clicks and conversions",
+  businessPlanCompareStatsProducts: "By product, category and CSV",
+  businessPlanCompareAnnualPrice: "Annual price (MXN, VAT included)",
+  businessPlanCompareReceipt: "Automatic receipt and CFDI on request",
+  businessPlanCompareNotIncluded: "—",
+  businessPlanStartFree: "Start free",
+  businessPlanChoose: (planName: string) => `Choose ${planName}`,
+  businessPlanFeatureBusinesses: (count: number) =>
+    count === 1 ? "1 business per account" : `Up to ${count} businesses per account`,
+  businessPlanFeatureFlyerCooldown: (days: number) =>
+    `1 carousel flyer (replaceable every ${days} days)`,
+  businessPlanFeatureContact: "Direct contact, open/closed hours and map",
+  businessPlanFeatureBasicStats: "Basic statistics",
+  businessPlanFeatureServices: (count: number) => `Up to ${count} services with optional base rate`,
+  businessPlanFeatureWorkGallery: (jobs: number, photos: number) =>
+    `Gallery of ${jobs} jobs with ${photos} photos each`,
+  businessPlanFeatureEmergency: "Emergency / 24 Hours badge",
+  businessPlanFeaturePrioritySupport: "Priority email support",
+  businessPlanFeatureProducts: (products: number, photos: number) =>
+    `Catalog of ${products} products, ${photos} photos each`,
+  businessPlanFeatureFeaturedProduct: "Featured product, social links and payment methods",
+  businessPlanFeatureAdvancedStats: "Advanced statistics with CSV export",
+  businessPlanFeaturePush: "Push notifications to your listeners",
+  businessPlanFeatureSpot: "Audio spot between songs",
+  businessPlanFeatureDedicatedSupport: "Dedicated support",
 };
 
 export const defaultLocale: SupportedLocale = "es";

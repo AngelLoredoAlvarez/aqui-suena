@@ -6,12 +6,18 @@ import {
   isOtherSubcategory,
   isSubcategoryOf,
 } from "@aqui-suena/api/categories";
-import type { BusinessClassificationDraft } from "@aqui-suena/ui/business-registration/types";
+import { validateBusinessDetails } from "@aqui-suena/ui/business-registration/rules/business-registration-validation";
+import type {
+  BusinessClassificationDraft,
+  BusinessDetailsDraft,
+} from "@aqui-suena/ui/business-registration/types";
 
 export const businessRegistrationRoutes = {
   category: "/owner/register",
   subcategory: "/owner/register/subcategory",
   details: "/owner/register/details",
+  plan: "/owner/register/plan",
+  planCompare: "/owner/register/plan/compare",
 } as const;
 
 function appendParam(params: URLSearchParams, key: string, value: string | null): void {
@@ -51,11 +57,29 @@ export function businessRegistrationBackPath({
       : businessRegistrationRoutes.category;
   }
 
+  if (normalized === businessRegistrationRoutes.plan) {
+    if (classification?.category != null) {
+      return businessDetailsPath({
+        category: classification.category,
+        subcategory: classification.subcategory ?? null,
+        categoryOther: classification.categoryOther ?? null,
+        subcategoryOther: classification.subcategoryOther ?? null,
+      });
+    }
+
+    return businessRegistrationRoutes.details;
+  }
+
+  if (normalized === businessRegistrationRoutes.planCompare) {
+    return businessRegistrationRoutes.plan;
+  }
+
   return null;
 }
 
 export function businessRegistrationResumePath(
   classification: BusinessClassificationDraft,
+  details?: BusinessDetailsDraft,
 ): string {
   const { category } = classification;
 
@@ -72,11 +96,17 @@ export function businessRegistrationResumePath(
       (!isOtherSubcategory(subcategory) ||
         (classification.subcategoryOther?.trim().length ?? 0) > 0);
 
-    return complete ? businessDetailsPath(classification) : businessSubcategoryPath(category);
+    if (!complete) {
+      return businessSubcategoryPath(category);
+    }
   }
 
   if (category === "other" && (classification.categoryOther?.trim().length ?? 0) === 0) {
     return businessRegistrationRoutes.category;
+  }
+
+  if (details !== undefined && Object.keys(validateBusinessDetails(details)).length === 0) {
+    return businessRegistrationRoutes.plan;
   }
 
   return businessDetailsPath(classification);

@@ -4,6 +4,7 @@ import {
   BusinessDetailsScreen,
   businessRegistrationClassificationComplete,
   businessRegistrationResumePath,
+  businessRegistrationRoutes,
   businessRegistrationStepTabs,
   EMPTY_BUSINESS_CLASSIFICATION,
   parseBusinessClassificationParams,
@@ -30,6 +31,7 @@ export default function BusinessRegistrationDetailsRoute() {
   const tabs = businessRegistrationStepTabs({
     classification: effectiveClassification,
     details: draft?.details,
+    plan: draft?.plan,
     activeStep: "details",
   });
 
@@ -61,7 +63,10 @@ export default function BusinessRegistrationDetailsRoute() {
             tabs={tabs}
             onSelectStep={(tab) => router.push(tab.target)}
             onDraftChange={(value) => updateDetails(value)}
-            onSubmit={(value) => updateDetails(value)}
+            onSubmit={(value) => {
+              updateDetails(value);
+              router.push(businessRegistrationRoutes.plan);
+            }}
             onPickLogo={pickBusinessMedia}
             onPickCover={pickBusinessMedia}
           />

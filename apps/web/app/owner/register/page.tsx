@@ -18,6 +18,7 @@ export default function BusinessRegistrationCategoryPage() {
   const tabs = businessRegistrationStepTabs({
     classification,
     details: draft?.details,
+    plan: draft?.plan,
     activeStep: "category",
   });
 

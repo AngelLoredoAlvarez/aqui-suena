@@ -5,14 +5,25 @@ import {
   isOtherSubcategory,
   isSubcategoryOf,
 } from "@aqui-suena/api/categories";
+import {
+  type BusinessBillingPeriod,
+  DEFAULT_BUSINESS_BILLING_PERIOD,
+} from "@aqui-suena/ui/business-registration/plan";
 import type {
   BusinessClassificationDraft,
   BusinessDetailsDraft,
+  BusinessPlanDraft,
 } from "@aqui-suena/ui/business-registration/types";
 
 export type BusinessRegistrationDraft = {
   readonly classification: BusinessClassificationDraft;
   readonly details: BusinessDetailsDraft;
+  readonly plan: BusinessPlanDraft;
+};
+
+export const EMPTY_BUSINESS_PLAN: BusinessPlanDraft = {
+  planId: null,
+  billingPeriod: DEFAULT_BUSINESS_BILLING_PERIOD,
 };
 
 function textOrNull(value: unknown): string | null {
@@ -80,6 +91,7 @@ export function createEmptyBusinessDraft(): BusinessRegistrationDraft {
       deliveryConditionOther: "",
       ownsMedia: false,
     },
+    plan: EMPTY_BUSINESS_PLAN,
   };
 }
 
@@ -113,5 +125,18 @@ export function updateBusinessDetails(
   return {
     ...draft,
     details: mergeDefined(draft.details, patch),
+  };
+}
+
+export function updateBusinessPlan(
+  draft: BusinessRegistrationDraft,
+  patch: {
+    readonly planId?: BusinessPlanDraft["planId"];
+    readonly billingPeriod?: BusinessBillingPeriod;
+  },
+): BusinessRegistrationDraft {
+  return {
+    ...draft,
+    plan: mergeDefined(draft.plan, patch),
   };
 }

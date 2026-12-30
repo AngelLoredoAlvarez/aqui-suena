@@ -21,6 +21,7 @@ export function BusinessScreenLayout({
   stepLabel,
   tabs,
   onSelectStep,
+  cardWidth,
   children,
 }: {
   variant: LayoutVariant;
@@ -29,6 +30,7 @@ export function BusinessScreenLayout({
   stepLabel: string;
   tabs?: readonly BusinessRegistrationStepTab[];
   onSelectStep?: (tab: BusinessRegistrationStepTab) => void;
+  cardWidth?: number;
   children: ReactNode;
 }) {
   const { dictionary } = useLocale();
@@ -52,7 +54,11 @@ export function BusinessScreenLayout({
   };
 
   return (
-    <AuthScreenLayout variant={variant} cardWidth={businessCardWidth(variant)} testID={testID}>
+    <AuthScreenLayout
+      variant={variant}
+      cardWidth={cardWidth ?? businessCardWidth(variant)}
+      testID={testID}
+    >
       <YStack width="100%" gap={variant === "mobile" ? 10 : 8}>
         <XStack width="100%" items="center" justify="space-between" gap={8}>
           <FittedText

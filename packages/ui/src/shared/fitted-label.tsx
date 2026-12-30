@@ -10,6 +10,8 @@ export type FittedLabelProps = {
   availableWidth?: number;
   testID?: string;
   textAlign?: "left" | "center" | "right";
+  numberOfLines?: number;
+  lineHeight?: number;
 };
 
 export function FittedLabel({
@@ -21,6 +23,8 @@ export function FittedLabel({
   availableWidth,
   testID,
   textAlign,
+  numberOfLines,
+  lineHeight,
 }: FittedLabelProps) {
   return (
     <XStack width="100%" minW={0}>
@@ -33,6 +37,8 @@ export function FittedLabel({
         availableWidth={availableWidth}
         testID={testID}
         textAlign={textAlign}
+        numberOfLines={numberOfLines}
+        lineHeight={lineHeight}
       />
     </XStack>
   );

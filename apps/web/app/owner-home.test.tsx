@@ -168,6 +168,42 @@ describe("OwnerHomePage", () => {
     );
   });
 
+  it("resumes at the plan step when classification and details are complete", async () => {
+    api.fetchBusinessDraft.mockResolvedValueOnce({
+      classification: {
+        category: "food",
+        subcategory: null,
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        name: "Casa Rosa",
+        phone: "4871078749",
+        whatsapp: "",
+        address: "Calle Hidalgo 214",
+        phoneCountry: "MX",
+        whatsappCountry: "MX",
+        weeklyHours: [],
+        specialHours: [],
+        delivery: false,
+        deliveryPricing: "free" as const,
+        deliveryConditions: [],
+        deliveryConditionOther: "",
+        ownsMedia: true,
+      },
+      plan: {
+        planId: null,
+        billingPeriod: "annual" as const,
+      },
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    });
+    renderComponent(createElement(OwnerHomePage));
+
+    click("register");
+
+    await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/owner/register/plan"));
+  });
+
   it("falls back to the category step when the draft cannot be read", async () => {
     api.fetchBusinessDraft.mockRejectedValueOnce(new Error("network"));
     renderComponent(createElement(OwnerHomePage));
