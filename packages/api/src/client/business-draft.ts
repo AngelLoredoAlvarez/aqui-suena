@@ -2,30 +2,35 @@ import { resolveApiBaseUrl, trpcMutation, trpcQuery } from "@aqui-suena/api/clie
 import {
   businessDraftClassificationSchema,
   businessDraftDetailsSchema,
+  businessDraftPlanSchema,
   saveBusinessDraftInputSchema,
 } from "@aqui-suena/api/domain/directory/contracts/business-draft";
 import type {
   BusinessDraftClassification,
   BusinessDraftDetails,
+  BusinessDraftPlan,
 } from "@aqui-suena/api/domain/directory/model/business-draft";
 import * as v from "valibot";
 
-export type { BusinessDraftClassification, BusinessDraftDetails };
+export type { BusinessDraftClassification, BusinessDraftDetails, BusinessDraftPlan };
 
 export type BusinessDraftRecord = {
   readonly classification: BusinessDraftClassification;
   readonly details: BusinessDraftDetails;
+  readonly plan: BusinessDraftPlan;
   readonly updatedAt: string;
 };
 
 export type SaveBusinessDraftPayload = {
   readonly classification: BusinessDraftClassification;
   readonly details: BusinessDraftDetails;
+  readonly plan: BusinessDraftPlan;
 };
 
 const businessDraftRecordSchema = v.object({
   classification: businessDraftClassificationSchema,
   details: businessDraftDetailsSchema,
+  plan: businessDraftPlanSchema,
   updatedAt: v.string(),
 });
 

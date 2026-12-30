@@ -44,6 +44,7 @@ function BusinessRegistrationSubcategoryPageContent() {
   const tabs = businessRegistrationStepTabs({
     classification: effectiveClassification,
     details: draft?.details,
+    plan: draft?.plan,
     activeStep: "subcategory",
   });
 

@@ -10,7 +10,9 @@
     "./ads-carousel": "./src/ads-carousel/index.ts",
     "./auth": "./src/auth/index.ts",
     "./business-registration": "./src/business-registration/index.ts",
+    "./business-registration/business-compare-plans-screen": "./src/business-registration/business-compare-plans-screen.tsx",
     "./business-registration/business-country-code-popover": "./src/business-registration/business-country-code-popover.tsx",
+    "./business-registration/plan": "./src/business-registration/plan.ts",
     "./business-registration/use-hardware-back-handler": {
       "react-native": "./src/business-registration/use-hardware-back-handler.native.ts",
       "default": "./src/business-registration/use-hardware-back-handler.ts"
@@ -18,8 +20,12 @@
     "./business-registration/draft": "./src/business-registration/draft.ts",
     "./business-registration/media": "./src/business-registration/media.ts",
     "./business-registration/media-constraints": "./src/business-registration/media-constraints.ts",
+    "./business-registration/rules/business-registration-validation": "./src/business-registration/rules/business-registration-validation.ts",
+    "./business-registration/rules/input-masks": "./src/business-registration/rules/input-masks.ts",
+    "./business-registration/rules/schedule": "./src/business-registration/rules/schedule.ts",
     "./business-registration/routes": "./src/business-registration/routes.ts",
     "./business-registration/step-navigation": "./src/business-registration/step-navigation.ts",
+    "./business-registration/types": "./src/business-registration/types.ts",
     "./business-registration/use-business-registration-draft": "./src/business-registration/use-business-registration-draft.ts",
     "./auth/routes": "./src/auth/routes.ts",
     "./auth/supabase-auth-client": "./src/auth/supabase-auth-client.ts",

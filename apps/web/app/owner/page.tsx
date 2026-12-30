@@ -26,7 +26,7 @@ export default function OwnerHomePage() {
         router.push(
           draft === null
             ? businessRegistrationRoutes.category
-            : businessRegistrationResumePath(draft.classification),
+            : businessRegistrationResumePath(draft.classification, draft.details),
         );
       })
       .catch(() => {

@@ -1,4 +1,6 @@
 import type { BusinessCategory, BusinessSubcategory } from "@aqui-suena/api/categories";
+import type { PlanId } from "@aqui-suena/api/client/plans";
+import type { BusinessBillingPeriod } from "@aqui-suena/ui/business-registration/plan";
 
 export type BusinessClassificationDraft = {
   readonly category: BusinessCategory | null;
@@ -51,6 +53,11 @@ export type BusinessDetailsDraft = {
   readonly deliveryConditions: readonly BusinessDeliveryCondition[];
   readonly deliveryConditionOther: string;
   readonly ownsMedia: boolean;
+};
+
+export type BusinessPlanDraft = {
+  readonly planId: PlanId | null;
+  readonly billingPeriod: BusinessBillingPeriod;
 };
 
 export type BusinessCategoryStepErrors = {

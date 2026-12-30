@@ -8,6 +8,7 @@ import { validateBusinessDetails } from "@aqui-suena/ui/business-registration/ru
 import type {
   BusinessClassificationDraft,
   BusinessDetailsDraft,
+  BusinessPlanDraft,
 } from "@aqui-suena/ui/business-registration/types";
 
 export type BusinessRegistrationStepId =
@@ -62,18 +63,36 @@ export function businessRegistrationDetailsComplete(
   return details !== undefined && Object.keys(validateBusinessDetails(details)).length === 0;
 }
 
+export function businessRegistrationPlanComplete(plan: BusinessPlanDraft | undefined): boolean {
+  return plan !== undefined && plan.planId !== null;
+}
+
+export function businessRegistrationPlanAvailable(
+  classification: BusinessClassificationDraft,
+  details: BusinessDetailsDraft | undefined,
+): boolean {
+  return (
+    businessRegistrationClassificationComplete(classification) &&
+    businessRegistrationDetailsComplete(details)
+  );
+}
+
 export function businessRegistrationStepTabs({
   classification,
   details,
+  plan,
   activeStep,
 }: {
   readonly classification: BusinessClassificationDraft;
   readonly details?: BusinessDetailsDraft;
+  readonly plan?: BusinessPlanDraft;
   readonly activeStep: BusinessRegistrationStepId;
 }): readonly BusinessRegistrationStepTab[] {
   const categoryComplete = businessRegistrationCategoryComplete(classification);
 
   const classificationComplete = businessRegistrationClassificationComplete(classification);
+
+  const detailsComplete = businessRegistrationPlanAvailable(classification, details);
 
   const tabs: BusinessRegistrationStepTab[] = [
     {
@@ -103,16 +122,16 @@ export function businessRegistrationStepTabs({
       : businessRegistrationRoutes.details,
     enabled: classificationComplete,
     current: activeStep === "details",
-    completed: classificationComplete && businessRegistrationDetailsComplete(details),
+    completed: detailsComplete,
   });
 
   tabs.push(
     {
       id: "plan",
-      target: "",
-      enabled: false,
-      current: false,
-      completed: false,
+      target: detailsComplete ? businessRegistrationRoutes.plan : "",
+      enabled: detailsComplete,
+      current: activeStep === "plan",
+      completed: detailsComplete && businessRegistrationPlanComplete(plan),
     },
     {
       id: "publish",

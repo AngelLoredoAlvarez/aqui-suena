@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
 
 import { BusinessCategoryScreen } from "@aqui-suena/ui/business-registration/business-category-screen";
+import { BusinessComparePlansScreen } from "@aqui-suena/ui/business-registration/business-compare-plans-screen";
 import { BusinessDetailsScreen } from "@aqui-suena/ui/business-registration/business-details-screen";
+import { BusinessPlanScreen } from "@aqui-suena/ui/business-registration/business-plan-screen";
 import { BusinessSubcategoryScreen } from "@aqui-suena/ui/business-registration/business-subcategory-screen";
 import { businessRegistrationMediaLayout } from "@aqui-suena/ui/business-registration/media";
 import {
   businessDetailsPath,
   businessRegistrationBackPath,
+  businessRegistrationResumePath,
+  businessRegistrationRoutes,
   businessSubcategoryPath,
   parseBusinessClassificationParams,
 } from "@aqui-suena/ui/business-registration/routes";
@@ -16,6 +20,9 @@ import {
 } from "@aqui-suena/ui/business-registration/rules/business-registration-validation";
 import {
   businessRegistrationClassificationComplete,
+  businessRegistrationDetailsComplete,
+  businessRegistrationPlanAvailable,
+  businessRegistrationPlanComplete,
   businessRegistrationStepTabs,
 } from "@aqui-suena/ui/business-registration/step-navigation";
 import { en, es } from "@aqui-suena/ui/i18n/locales";
@@ -288,8 +295,10 @@ describe("business registration validation", () => {
 });
 
 describe("business registration routes", () => {
-  it("builds the subcategory and details paths", () => {
+  it("builds the subcategory, details and plan paths", () => {
     expect(businessSubcategoryPath("trades")).toBe("/owner/register/subcategory?category=trades");
+    expect(businessRegistrationRoutes.plan).toBe("/owner/register/plan");
+    expect(businessRegistrationRoutes.planCompare).toBe("/owner/register/plan/compare");
     expect(
       businessDetailsPath({
         category: "trades",
@@ -299,6 +308,41 @@ describe("business registration routes", () => {
       }),
     ).toBe(
       "/owner/register/details?category=trades&subcategory=other-trade&subcategoryOther=Herrero",
+    );
+  });
+
+  it("resumes at the plan step once the business details are complete", () => {
+    const completeDetails = {
+      name: "Casa Rosa",
+      phone: "4871078749",
+      phoneCountry: "MX",
+      whatsapp: "",
+      whatsappCountry: "MX",
+      address: "Calle Hidalgo 214",
+      weeklyHours: [],
+      specialHours: [],
+      delivery: false,
+      deliveryPricing: "free" as const,
+      deliveryConditions: [],
+      deliveryConditionOther: "",
+      ownsMedia: true,
+    };
+
+    const classification = {
+      category: "trades" as const,
+      subcategory: "electrician" as const,
+      categoryOther: null,
+      subcategoryOther: null,
+    };
+
+    expect(businessRegistrationResumePath(classification, completeDetails)).toBe(
+      "/owner/register/plan",
+    );
+    expect(businessRegistrationResumePath(classification, { ...completeDetails, name: "" })).toBe(
+      "/owner/register/details?category=trades&subcategory=electrician",
+    );
+    expect(businessRegistrationResumePath(classification)).toBe(
+      "/owner/register/details?category=trades&subcategory=electrician",
     );
   });
 
@@ -323,6 +367,21 @@ describe("business registration routes", () => {
         classification: { category: "food", subcategory: null },
       }),
     ).toBe("/owner/register");
+    expect(businessRegistrationBackPath({ pathname: "/owner/register/plan" })).toBe(
+      "/owner/register/details",
+    );
+    expect(businessRegistrationBackPath({ pathname: "/owner/register/plan/compare" })).toBe(
+      "/owner/register/plan",
+    );
+    expect(businessRegistrationBackPath({ pathname: "/owner/register/plan/compare/" })).toBe(
+      "/owner/register/plan",
+    );
+    expect(
+      businessRegistrationBackPath({
+        pathname: "/owner/register/plan",
+        classification: { category: "trades", subcategory: "electrician" },
+      }),
+    ).toBe("/owner/register/details?category=trades&subcategory=electrician");
     expect(businessRegistrationBackPath({ pathname: "/business" })).toBeNull();
   });
 
@@ -478,6 +537,67 @@ describe("business registration step navigation", () => {
       current: true,
       completed: true,
       target: "/owner/register/details?category=trades&subcategory=electrician",
+    });
+    expect(completeTabs.find((tab) => tab.id === "plan")).toMatchObject({
+      enabled: true,
+      current: false,
+      completed: false,
+      target: "/owner/register/plan",
+    });
+    expect(completeTabs.find((tab) => tab.id === "publish")).toMatchObject({
+      enabled: false,
+      target: "",
+    });
+  });
+
+  it("marks the plan step complete once details are valid and a plan is selected", () => {
+    const completeDetails = {
+      name: "Casa Rosa",
+      phone: "4871078749",
+      phoneCountry: "MX",
+      whatsapp: "",
+      whatsappCountry: "MX",
+      address: "Calle Hidalgo 214",
+      weeklyHours: [],
+      specialHours: [],
+      delivery: false,
+      deliveryPricing: "free" as const,
+      deliveryConditions: [],
+      deliveryConditionOther: "",
+      ownsMedia: true,
+    };
+
+    const classification = {
+      category: "food" as const,
+      subcategory: null,
+      categoryOther: null,
+      subcategoryOther: null,
+    };
+
+    expect(businessRegistrationDetailsComplete(completeDetails)).toBe(true);
+    expect(businessRegistrationDetailsComplete({ ...completeDetails, name: "" })).toBe(false);
+    expect(businessRegistrationPlanAvailable(classification, completeDetails)).toBe(true);
+    expect(
+      businessRegistrationPlanAvailable(classification, { ...completeDetails, address: "" }),
+    ).toBe(false);
+    expect(businessRegistrationPlanAvailable(emptyClassification, completeDetails)).toBe(false);
+    expect(businessRegistrationPlanComplete({ planId: null, billingPeriod: "annual" })).toBe(false);
+    expect(businessRegistrationPlanComplete({ planId: "commerce", billingPeriod: "monthly" })).toBe(
+      true,
+    );
+
+    const tabs = businessRegistrationStepTabs({
+      classification,
+      details: completeDetails,
+      plan: { planId: "commerce", billingPeriod: "monthly" },
+      activeStep: "plan",
+    });
+
+    expect(tabs.find((tab) => tab.id === "plan")).toMatchObject({
+      enabled: true,
+      current: true,
+      completed: true,
+      target: "/owner/register/plan",
     });
   });
 
@@ -1735,5 +1855,229 @@ describe("BusinessDetailsScreen", () => {
       deliveryConditionOther: "",
       ownsMedia: true,
     });
+  });
+});
+
+describe("BusinessPlanScreen", () => {
+  it("renders the three plan cards with the annual recommended plan and legal note", () => {
+    renderWithProviders(<BusinessPlanScreen variant="mobile" category="trades" />);
+
+    expect(screen.getByTestId("business-plan-screen")).not.toBeNull();
+    expect(screen.getByText(en.businessPlanTitle)).not.toBeNull();
+    expect(screen.getByTestId("business-plan-billing-annual").getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getByTestId("business-plan-billing-monthly").getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+
+    for (const planId of ["community", "trades", "commerce"]) {
+      expect(screen.getByTestId(`business-plan-card-${planId}`)).not.toBeNull();
+    }
+
+    expect(screen.getByTestId("business-plan-recommended-trades")).not.toBeNull();
+    expect(screen.queryByTestId("business-plan-recommended-community")).toBeNull();
+    expect(screen.getByText("$990")).not.toBeNull();
+    expect(screen.getByText("$1,490")).not.toBeNull();
+    expect(screen.getAllByText("$99/month").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(en.businessPlanAnnualSavings)).toHaveLength(2);
+    expect(screen.getByText(en.businessPlanLegalNotice)).not.toBeNull();
+    expect(screen.getByTestId("business-plan-cta-community").textContent).toContain(
+      en.businessPlanStartFree,
+    );
+    expect(screen.getByTestId("business-plan-cta-trades").textContent).toContain(
+      en.businessPlanChoose("Trades & Services"),
+    );
+  });
+
+  it("recommends the plan that matches the selected giro", () => {
+    const { rerender } = renderWithProviders(
+      <BusinessPlanScreen variant="mobile" category="food" />,
+    );
+
+    expect(screen.getByTestId("business-plan-recommended-commerce")).not.toBeNull();
+    expect(screen.queryByTestId("business-plan-recommended-trades")).toBeNull();
+
+    rerender(<BusinessPlanScreen variant="mobile" category="other" />);
+
+    expect(screen.getByTestId("business-plan-recommended-community")).not.toBeNull();
+  });
+
+  it("switches to monthly prices and submits the chosen plan with the billing period", () => {
+    const onBillingPeriodChange = vi.fn();
+    const onSubmit = vi.fn();
+
+    renderWithProviders(
+      <BusinessPlanScreen
+        variant="web"
+        category="trades"
+        initialBillingPeriod="annual"
+        onBillingPeriodChange={onBillingPeriodChange}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("business-plan-billing-monthly"));
+
+    expect(onBillingPeriodChange).toHaveBeenCalledWith("monthly");
+    expect(screen.getByTestId("business-plan-billing-monthly").getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getByText("$99")).not.toBeNull();
+    expect(screen.queryByText(en.businessPlanAnnualSavings)).toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-plan-cta-trades"));
+
+    expect(onSubmit).toHaveBeenCalledWith({ planId: "trades", billingPeriod: "monthly" });
+  });
+
+  it("hydrates the saved billing period", () => {
+    renderWithProviders(
+      <BusinessPlanScreen variant="mobile" category="trades" initialBillingPeriod="monthly" />,
+    );
+
+    expect(screen.getByTestId("business-plan-billing-monthly").getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getByText("$149")).not.toBeNull();
+  });
+
+  it("keeps the plan card features in normal flow so they do not collapse over the CTA", () => {
+    renderWithProviders(<BusinessPlanScreen variant="web" category="trades" />);
+
+    const features = screen.getByTestId("business-plan-features-community");
+    const cta = screen.getByTestId("business-plan-cta-community");
+
+    expect(window.getComputedStyle(features).flexGrow).toBe("0");
+    expect(
+      window.getComputedStyle(screen.getByTestId("business-plan-name-community")).flexGrow,
+    ).toBe("0");
+    expect(
+      window.getComputedStyle(screen.getByTestId("business-plan-audience-community")).flexGrow,
+    ).toBe("0");
+    expect(features.compareDocumentPosition(cta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("omits the free currency label and keeps the billing period next to paid prices", () => {
+    renderWithProviders(<BusinessPlanScreen variant="web" category="trades" />);
+
+    expect(screen.queryByText("MXN")).toBeNull();
+    expect(screen.queryByTestId("business-plan-period-community")).toBeNull();
+
+    const price = screen.getByTestId("business-plan-price-trades");
+    const period = screen.getByTestId("business-plan-period-trades");
+
+    expect(getComputedStyle(price).flexGrow).toBe("0");
+    expect(getComputedStyle(period).flexGrow).toBe("0");
+    expect(price.closest('[data-testid="business-plan-card-trades"]')?.contains(period)).toBe(true);
+  });
+
+  it("fits the plan selection texts to narrow screen widths", () => {
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 60 } as DOMRect);
+
+    try {
+      renderWithProviders(<BusinessPlanScreen variant="mobile" category="trades" />);
+
+      expect(getComputedStyle(screen.getByText(en.businessPlanTitle)).fontSize).toBe("16px");
+      expect(getComputedStyle(screen.getByTestId("business-plan-name-community")).fontSize).toBe(
+        "14px",
+      );
+      expect(
+        getComputedStyle(screen.getByTestId("business-plan-audience-community")).fontSize,
+      ).toBe("10px");
+      expect(
+        Number.parseFloat(
+          getComputedStyle(screen.getByTestId("business-plan-price-commerce")).fontSize,
+        ),
+      ).toBeLessThan(30);
+      expect(getComputedStyle(screen.getByText(en.businessPlanLegalNotice)).fontSize).toBe("10px");
+      expect(getComputedStyle(screen.getByText(en.businessPlanCompare)).fontSize).toBe("10px");
+      expect(
+        getComputedStyle(screen.getAllByText(en.businessPlanAnnualSavings)[0] as HTMLElement)
+          .fontSize,
+      ).toBe("10px");
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
+  it("requests the compare route from every view variant", () => {
+    for (const variant of ["mobile", "tablet", "web"] as const) {
+      const onCompare = vi.fn();
+
+      renderWithProviders(
+        <BusinessPlanScreen variant={variant} category="trades" onCompare={onCompare} />,
+      );
+
+      fireEvent.click(screen.getByTestId("business-plan-compare-open"));
+
+      expect(onCompare).toHaveBeenCalledTimes(1);
+      cleanup();
+    }
+  });
+});
+
+describe("BusinessComparePlansScreen", () => {
+  it("renders the full comparison table on its own route for every view variant", () => {
+    for (const variant of ["mobile", "tablet", "web"] as const) {
+      renderWithProviders(<BusinessComparePlansScreen variant={variant} />);
+
+      expect(screen.getByTestId("business-plan-compare-screen")).not.toBeNull();
+      expect(screen.getByText(en.businessPlanCompareTitle)).not.toBeNull();
+      expect(screen.getByText(en.businessPlanCompareUsage)).not.toBeNull();
+      expect(screen.getByText(en.businessPlanCompareBilling)).not.toBeNull();
+      expect(screen.getByTestId("business-plan-compare-businesses-community").textContent).toBe(
+        "1",
+      );
+      expect(screen.getByTestId("business-plan-compare-businesses-trades").textContent).toBe("3");
+      expect(screen.getByTestId("business-plan-compare-businesses-commerce").textContent).toBe(
+        "10",
+      );
+      expect(screen.getByTestId("business-plan-compare-services-trades").textContent).toBe("30");
+      expect(screen.getByTestId("business-plan-compare-services-community").textContent).toBe(
+        en.businessPlanCompareNotIncluded,
+      );
+      expect(screen.getByTestId("business-plan-compare-products-commerce").textContent).toBe("50");
+      expect(screen.getByTestId("business-plan-compare-workGallery-trades").textContent).toBe("10");
+      expect(screen.getByTestId("business-plan-compare-carousel-commerce").textContent).toBe("3");
+      expect(screen.getByTestId("business-plan-compare-support-trades").textContent).toBe(
+        en.businessPlanCompareSupportTrades,
+      );
+      expect(screen.getByTestId("business-plan-compare-annualPrice-commerce").textContent).toBe(
+        "$1,490",
+      );
+      cleanup();
+    }
+  });
+
+  it("keeps single-word plan headers on one line in mobile comparison tables", () => {
+    renderWithProviders(<BusinessComparePlansScreen variant="mobile" />);
+
+    const header = screen.getByTestId("business-plan-compare-header-community");
+    const labelHeader = screen.getByTestId("business-plan-compare-header-label");
+
+    expect(getComputedStyle(header).whiteSpace).toBe("nowrap");
+    expect(getComputedStyle(labelHeader).flexGrow).toBe("1.5");
+  });
+
+  it("fits the compare plans route texts to narrow screen widths", () => {
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 60 } as DOMRect);
+
+    try {
+      renderWithProviders(<BusinessComparePlansScreen variant="mobile" />);
+
+      expect(getComputedStyle(screen.getByTestId("business-plan-compare-title")).fontSize).toBe(
+        "16px",
+      );
+      expect(getComputedStyle(screen.getByText(en.businessPlanCompareReceipt)).fontSize).toBe(
+        "9px",
+      );
+    } finally {
+      rectSpy.mockRestore();
+    }
   });
 });

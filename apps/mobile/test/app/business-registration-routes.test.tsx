@@ -2,6 +2,8 @@
 
 import BusinessRegistrationDetailsRoute from "@aqui-suena/mobile/app/owner/register/details";
 import BusinessRegistrationCategoryRoute from "@aqui-suena/mobile/app/owner/register/index";
+import BusinessRegistrationPlanCompareRoute from "@aqui-suena/mobile/app/owner/register/plan/compare";
+import BusinessRegistrationPlanRoute from "@aqui-suena/mobile/app/owner/register/plan/index";
 import BusinessRegistrationSubcategoryRoute from "@aqui-suena/mobile/app/owner/register/subcategory";
 import { resetBusinessRegistrationDraftCacheForTests } from "@aqui-suena/ui/business-registration/use-business-registration-draft";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -43,26 +45,49 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
     category: "/owner/register",
     subcategory: "/owner/register/subcategory",
     details: "/owner/register/details",
+    plan: "/owner/register/plan",
+    planCompare: "/owner/register/plan/compare",
   };
+
   type MockClassification = {
     category: string | null;
     subcategory: string | null;
     categoryOther?: string | null;
     subcategoryOther?: string | null;
   };
+
+  type MockDetails = {
+    name?: string;
+    phone?: string;
+    address?: string;
+    ownsMedia?: boolean;
+  };
+
+  const detailsComplete = (details?: MockDetails) =>
+    Boolean(
+      details?.name?.trim() &&
+        details?.phone?.trim() &&
+        details?.address?.trim() &&
+        details?.ownsMedia,
+    );
+
   const emptyClassification: MockClassification = {
     category: null,
     subcategory: null,
     categoryOther: null,
     subcategoryOther: null,
   };
+
   const classificationComplete = (classification: MockClassification) => {
     if (classification.category === null) return false;
+
     if (classification.category === "other" && !classification.categoryOther?.trim()) {
       return false;
     }
+
     if (classification.category === "trades" || classification.category === "professional") {
       if (classification.subcategory === null) return false;
+
       if (
         (classification.subcategory === "other-trade" ||
           classification.subcategory === "other-professional") &&
@@ -71,22 +96,31 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
         return false;
       }
     }
+
     return true;
   };
+
   const detailsPath = (selection: Record<string, unknown>) =>
     `/owner/register/details?${new URLSearchParams(
       Object.entries(selection)
         .filter(([, value]) => value !== null && value !== undefined)
         .map(([key, value]) => [key, String(value)]),
     ).toString()}`;
+
   const stepTabs = ({
     classification,
+    details,
+    plan,
     activeStep,
   }: {
     classification: MockClassification;
+    details?: MockDetails;
+    plan?: { planId: string | null };
     activeStep: string;
   }) => {
     const complete = classificationComplete(classification);
+    const completeDetails = complete && detailsComplete(details);
+
     const tabs: Array<Record<string, unknown>> = [
       {
         id: "category",
@@ -96,6 +130,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
         completed: classification.category !== null,
       },
     ];
+
     if (classification.category === "trades" || classification.category === "professional") {
       tabs.push({
         id: "subcategory",
@@ -106,27 +141,43 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
         subcategoryCategory: classification.category,
       });
     }
+
     tabs.push({
       id: "details",
       target: complete ? detailsPath(classification) : routes.details,
       enabled: complete,
       current: activeStep === "details",
-      completed: false,
+      completed: completeDetails,
     });
+
+    tabs.push({
+      id: "plan",
+      target: completeDetails ? routes.plan : "",
+      enabled: completeDetails,
+      current: activeStep === "plan",
+      completed: completeDetails && Boolean(plan?.planId),
+    });
+
     return tabs;
   };
-  const resumePath = (classification: MockClassification) => {
+
+  const resumePath = (classification: MockClassification, details?: MockDetails) => {
     const complete = classificationComplete(classification);
+
     if (classification.category === "other" && !classification.categoryOther?.trim()) {
       return routes.category;
     }
+
     if (classification.category === null) return routes.category;
+
     if (classification.category === "trades" || classification.category === "professional") {
-      return complete
-        ? detailsPath(classification)
-        : `/owner/register/subcategory?category=${classification.category}`;
+      if (!complete) {
+        return `/owner/register/subcategory?category=${classification.category}`;
+      }
+      return detailsComplete(details) ? routes.plan : detailsPath(classification);
     }
-    return detailsPath(classification);
+
+    return detailsComplete(details) ? routes.plan : detailsPath(classification);
   };
 
   return {
@@ -134,7 +185,80 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
     businessRegistrationRoutes: routes,
     businessRegistrationStepTabs: stepTabs,
     businessRegistrationClassificationComplete: classificationComplete,
+    businessRegistrationDetailsComplete: detailsComplete,
+    businessRegistrationPlanAvailable: (
+      classification: MockClassification,
+      details?: MockDetails,
+    ) => classificationComplete(classification) && detailsComplete(details),
     businessRegistrationResumePath: resumePath,
+    BusinessComparePlansScreen: ({ variant }: { variant: string }) =>
+      React.createElement("div", {
+        "data-testid": "compare-screen",
+        "data-variant": variant,
+      }),
+    BusinessPlanScreen: ({
+      variant,
+      category,
+      initialBillingPeriod,
+      onBillingPeriodChange,
+      onSubmit,
+      onCompare,
+      tabs,
+      onSelectStep,
+    }: {
+      variant: string;
+      category?: string | null;
+      initialBillingPeriod?: string;
+      onBillingPeriodChange?: (period: "monthly" | "annual") => void;
+      onSubmit?: (selection: { planId: "trades"; billingPeriod: "monthly" }) => void;
+      onCompare?: () => void;
+      tabs?: readonly { id: string; target: string; enabled: boolean }[];
+      onSelectStep?: (tab: { id: string; target: string; enabled: boolean }) => void;
+    }) =>
+      React.createElement(
+        "div",
+        {
+          "data-testid": "plan-screen",
+          "data-variant": variant,
+          "data-category": category ?? "",
+          "data-initial-billing-period": initialBillingPeriod ?? "",
+        },
+        React.createElement(
+          "button",
+          { type: "button", onClick: () => onBillingPeriodChange?.("monthly") },
+          "change-billing",
+        ),
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            onClick: () => onSubmit?.({ planId: "trades", billingPeriod: "monthly" }),
+          },
+          "submit-plan",
+        ),
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            onClick: () => onCompare?.(),
+          },
+          "open-compare",
+        ),
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              const detailsTab = tabs?.find((tab) => tab.id === "details");
+
+              if (detailsTab !== undefined) {
+                onSelectStep?.(detailsTab);
+              }
+            },
+          },
+          "select-details-tab",
+        ),
+      ),
     BusinessCategoryScreen: ({
       variant,
       initialCategory,
@@ -631,6 +755,7 @@ describe("business registration mobile routes", () => {
         }),
       { timeout: 2000 },
     );
+    expect(router.push).toHaveBeenCalledWith("/owner/register/plan");
 
     fireEvent.click(screen.getByText("pick-logo"));
     fireEvent.click(screen.getByText("pick-cover"));
@@ -714,5 +839,188 @@ describe("business registration mobile routes", () => {
     fireEvent.click(screen.getByText("select-subcategory-tab"));
 
     expect(router.push).toHaveBeenCalledWith("/owner/register/subcategory?category=trades");
+  });
+
+  it("renders the plan screen with the saved billing period, saves changes and submits a plan", async () => {
+    api.fetchBusinessDraft.mockResolvedValueOnce({
+      classification: {
+        category: "trades",
+        subcategory: "electrician",
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        name: "Casa Rosa",
+        phone: "4871078749",
+        whatsapp: "",
+        address: "Calle Hidalgo 214",
+        phoneCountry: "MX",
+        whatsappCountry: "MX",
+        weeklyHours: [],
+        specialHours: [],
+        delivery: false,
+        deliveryPricing: "free" as const,
+        deliveryConditions: [],
+        deliveryConditionOther: "",
+        ownsMedia: true,
+      },
+      plan: {
+        planId: null,
+        billingPeriod: "annual",
+      },
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    });
+
+    render(<BusinessRegistrationPlanRoute />);
+
+    const screenNode = await screen.findByTestId("plan-screen");
+
+    expect(screenNode.getAttribute("data-variant")).toBe("mobile");
+    expect(screenNode.getAttribute("data-category")).toBe("trades");
+    expect(screenNode.getAttribute("data-initial-billing-period")).toBe("annual");
+
+    fireEvent.click(screen.getByText("change-billing"));
+
+    await waitFor(
+      () =>
+        expect(savedDraft()).toMatchObject({
+          plan: { planId: null, billingPeriod: "monthly" },
+        }),
+      { timeout: 2000 },
+    );
+
+    fireEvent.click(screen.getByText("submit-plan"));
+
+    await waitFor(
+      () =>
+        expect(savedDraft()).toMatchObject({
+          plan: { planId: "trades", billingPeriod: "monthly" },
+        }),
+      { timeout: 2000 },
+    );
+
+    fireEvent.click(screen.getByText("select-details-tab"));
+
+    expect(router.push).toHaveBeenCalledWith(
+      "/owner/register/details?category=trades&subcategory=electrician",
+    );
+
+    fireEvent.click(screen.getByText("open-compare"));
+
+    expect(router.push).toHaveBeenCalledWith("/owner/register/plan/compare");
+  });
+
+  it("renders the compare plans route with the comparison table screen when details are complete", async () => {
+    api.fetchBusinessDraft.mockResolvedValueOnce({
+      classification: {
+        category: "food",
+        subcategory: null,
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        name: "Casa Rosa",
+        phone: "4871078749",
+        whatsapp: "",
+        address: "Calle Hidalgo 214",
+        phoneCountry: "MX",
+        whatsappCountry: "MX",
+        weeklyHours: [],
+        specialHours: [],
+        delivery: false,
+        deliveryPricing: "free" as const,
+        deliveryConditions: [],
+        deliveryConditionOther: "",
+        ownsMedia: true,
+      },
+      plan: {
+        planId: null,
+        billingPeriod: "annual",
+      },
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    });
+
+    render(<BusinessRegistrationPlanCompareRoute />);
+
+    const screenNode = await screen.findByTestId("compare-screen");
+
+    expect(screenNode.getAttribute("data-variant")).toBe("mobile");
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("redirects the compare plans route when the business details are incomplete", async () => {
+    api.fetchBusinessDraft.mockResolvedValueOnce({
+      classification: {
+        category: "food",
+        subcategory: null,
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        name: "Casa Rosa",
+        phone: "",
+        whatsapp: "",
+        address: "",
+        phoneCountry: "MX",
+        whatsappCountry: "MX",
+        weeklyHours: [],
+        specialHours: [],
+        delivery: false,
+        deliveryPricing: "free" as const,
+        deliveryConditions: [],
+        deliveryConditionOther: "",
+        ownsMedia: false,
+      },
+      plan: {
+        planId: null,
+        billingPeriod: "annual",
+      },
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    });
+
+    render(<BusinessRegistrationPlanCompareRoute />);
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith("/owner/register/details?category=food"),
+    );
+    expect(screen.queryByTestId("compare-screen")).toBeNull();
+  });
+
+  it("redirects the plan route to details when the business details are incomplete", async () => {
+    api.fetchBusinessDraft.mockResolvedValueOnce({
+      classification: {
+        category: "food",
+        subcategory: null,
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        name: "Casa Rosa",
+        phone: "",
+        whatsapp: "",
+        address: "",
+        phoneCountry: "MX",
+        whatsappCountry: "MX",
+        weeklyHours: [],
+        specialHours: [],
+        delivery: false,
+        deliveryPricing: "free" as const,
+        deliveryConditions: [],
+        deliveryConditionOther: "",
+        ownsMedia: false,
+      },
+      plan: {
+        planId: null,
+        billingPeriod: "annual",
+      },
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    });
+
+    render(<BusinessRegistrationPlanRoute />);
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith("/owner/register/details?category=food"),
+    );
+    expect(screen.queryByTestId("plan-screen")).toBeNull();
   });
 });

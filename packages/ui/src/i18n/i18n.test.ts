@@ -59,6 +59,39 @@ describe("i18n contract", () => {
     expect(en.otpDigitLabel(3)).toBe("Digit 3");
   });
 
+  it("ships the plan selection copy in both locales", () => {
+    expect(es.businessPlanTitle).toBe("Elige tu plan");
+    expect(en.businessPlanTitle).toBe("Choose your plan");
+    expect(es.businessPlanAnnual).toBe("Anual · 2 meses gratis");
+    expect(en.businessPlanAnnual).toBe("Annual · 2 months free");
+    expect(es.businessPlanName("community")).toBe("Comunidad");
+    expect(en.businessPlanName("community")).toBe("Community");
+    expect(es.businessPlanName("trades")).toBe("Oficios & Servicios");
+    expect(en.businessPlanName("commerce")).toBe("Retail & Catalog");
+    expect(es.businessPlanAudience("commerce")).toBe(
+      "Para tiendas, restaurantes y comercios con productos",
+    );
+    expect(en.businessPlanFeatureBusinesses(3)).toBe("Up to 3 businesses per account");
+    expect(es.businessPlanFeatureBusinesses(1)).toBe("1 negocio por cuenta");
+    expect(es.businessPlanFeatureBusinesses(10)).toBe("Hasta 10 negocios por cuenta");
+    expect(es.businessPlanFeatureServices(30)).toBe("Hasta 30 servicios con tarifa base opcional");
+    expect(es.businessPlanFeatureProducts(50, 3)).toBe(
+      "Catálogo de 50 productos, 3 fotos cada uno",
+    );
+    expect(es.businessPlanFeatureWorkGallery(10, 3)).toBe(
+      "Galería de 10 trabajos con 3 fotos cada uno",
+    );
+    expect(es.businessPlanFeatureFlyerCooldown(15)).toBe(
+      "1 flyer en el carrusel (cambio cada 15 días)",
+    );
+    expect(es.businessPlanMonthlyEquivalent("$99")).toBe("$99 al mes");
+    expect(es.businessPlanChoose("Oficios & Servicios")).toBe("Elegir Oficios & Servicios");
+    expect(en.businessPlanChoose("Trades & Services")).toBe("Choose Trades & Services");
+    expect(es.businessPlanCompareUsage).toBe("Uso y capacidad");
+    expect(en.businessPlanCompareBilling).toBe("Billing");
+    expect(es.businessPlanCompareNotIncluded).toBe("—");
+  });
+
   it("ships the menu session translations in both locales", () => {
     expect(es.menuSignOut).toBe("Cerrar sesión");
     expect(en.menuSignOut).toBe("Sign out");

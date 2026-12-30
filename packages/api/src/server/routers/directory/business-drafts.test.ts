@@ -31,6 +31,10 @@ const INPUT = {
     deliveryConditionOther: "",
     ownsMedia: true,
   },
+  plan: {
+    planId: "trades" as const,
+    billingPeriod: "annual" as const,
+  },
 };
 
 function callerFor(accountId = "acc-1") {
@@ -69,6 +73,7 @@ describe("businessDrafts router", () => {
         subcategoryOther: "stale",
       },
       details: INPUT.details,
+      plan: INPUT.plan,
     });
 
     expect(saved.classification).toEqual({
@@ -77,6 +82,7 @@ describe("businessDrafts router", () => {
       categoryOther: null,
       subcategoryOther: null,
     });
+    expect(saved.plan).toEqual(INPUT.plan);
     expect(saved.updatedAt).toEqual(expect.any(String));
     expect(await caller.get()).toEqual(saved);
 
@@ -84,5 +90,23 @@ describe("businessDrafts router", () => {
 
     expect(await otherAccount.get()).toBeNull();
     expect(await repository.getByAccount("acc-1")).not.toBeNull();
+  });
+
+  it("rejects an invalid plan selection", async () => {
+    const { caller } = callerFor();
+
+    await expect(
+      caller.save({
+        ...INPUT,
+        plan: { planId: "enterprise", billingPeriod: "annual" } as never,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+    await expect(
+      caller.save({
+        ...INPUT,
+        plan: { planId: null, billingPeriod: "weekly" } as never,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 });

@@ -314,8 +314,9 @@ describe("web menu shell session wiring", () => {
     expect(shell.router.push).toHaveBeenCalledWith("/");
   });
 
-  it("uses registration step navigation from the shared header back control", () => {
+  it("uses registration step navigation from the shared header back control on mobile", () => {
     shell.pathname = "/owner/register";
+    shell.responsive = { isWide: false, isDesktop: false, variant: "mobile" };
     renderComponent(createElement(AppChrome, null, createElement("div")));
 
     expect(
@@ -325,6 +326,50 @@ describe("web menu shell session wiring", () => {
     click("landing-back");
 
     expect(shell.router.push).toHaveBeenCalledWith("/owner");
+    expect(shell.router.back).not.toHaveBeenCalled();
+  });
+
+  it.each(["tablet", "web"] as const)(
+    "shows the registration back control in the shared header on %s",
+    (variant) => {
+      shell.pathname = "/owner/register";
+      shell.responsive = {
+        isWide: true,
+        isDesktop: variant === "web",
+        variant,
+      };
+      renderComponent(createElement(AppChrome, null, createElement("div")));
+
+      expect(
+        container?.querySelector('[data-testid="landing-header"]')?.getAttribute("data-show-back"),
+      ).toBe("true");
+      expect(container?.querySelector('[data-testid="landing-back"]')).not.toBeNull();
+
+      click("landing-back");
+
+      expect(shell.router.push).toHaveBeenCalledWith("/owner");
+    },
+  );
+
+  it("shows the back control on other non-landing views and hides the shared header on the landing", () => {
+    shell.pathname = "/business";
+    shell.responsive = { isWide: true, isDesktop: true, variant: "web" };
+    renderComponent(createElement(AppChrome, null, createElement("div")));
+
+    expect(
+      container?.querySelector('[data-testid="landing-header"]')?.getAttribute("data-show-back"),
+    ).toBe("true");
+    expect(container?.querySelector('[data-testid="landing-back"]')).not.toBeNull();
+  });
+
+  it("returns from the plan step to the business details form in the shared header on mobile", () => {
+    shell.pathname = "/owner/register/plan";
+    shell.responsive = { isWide: false, isDesktop: false, variant: "mobile" };
+    renderComponent(createElement(AppChrome, null, createElement("div")));
+
+    click("landing-back");
+
+    expect(shell.router.push).toHaveBeenCalledWith("/owner/register/details");
     expect(shell.router.back).not.toHaveBeenCalled();
   });
 

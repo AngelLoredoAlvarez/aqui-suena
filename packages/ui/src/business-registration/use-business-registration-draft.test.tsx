@@ -45,6 +45,10 @@ const STORED_DRAFT = {
     deliveryConditionOther: "",
     ownsMedia: true,
   },
+  plan: {
+    planId: "trades" as const,
+    billingPeriod: "monthly" as const,
+  },
   updatedAt: "2026-12-29T12:00:00.000Z",
 };
 
@@ -78,6 +82,7 @@ describe("useBusinessRegistrationDraft", () => {
     expect(result.current.draft).toEqual({
       classification: STORED_DRAFT.classification,
       details: STORED_DRAFT.details,
+      plan: STORED_DRAFT.plan,
     });
   });
 
@@ -94,6 +99,7 @@ describe("useBusinessRegistrationDraft", () => {
     expect(second.result.current.draft).toEqual({
       classification: STORED_DRAFT.classification,
       details: STORED_DRAFT.details,
+      plan: STORED_DRAFT.plan,
     });
     expect(api.fetchBusinessDraft).toHaveBeenCalledTimes(1);
   });
@@ -135,9 +141,14 @@ describe("useBusinessRegistrationDraft", () => {
       result.current.updateClassification({ category: "other", categoryOther: "Librería" });
       result.current.updateClassification({ category: "other", categoryOther: "Librería Norte" });
       result.current.updateDetails({ name: "Librería Norte" });
+      result.current.updatePlan({ planId: "commerce", billingPeriod: "monthly" });
     });
 
     expect(result.current.draft?.details.name).toBe("Librería Norte");
+    expect(result.current.draft?.plan).toEqual({
+      planId: "commerce",
+      billingPeriod: "monthly",
+    });
     expect(api.saveBusinessDraft).not.toHaveBeenCalled();
 
     await waitFor(() => expect(api.saveBusinessDraft).toHaveBeenCalledTimes(1), {
@@ -164,6 +175,10 @@ describe("useBusinessRegistrationDraft", () => {
         deliveryConditions: [],
         deliveryConditionOther: "",
         ownsMedia: false,
+      },
+      plan: {
+        planId: "commerce",
+        billingPeriod: "monthly",
       },
     });
   });

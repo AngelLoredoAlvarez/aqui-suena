@@ -393,6 +393,10 @@ describe("business draft client", () => {
       deliveryConditionOther: "",
       ownsMedia: true,
     },
+    plan: {
+      planId: "trades" as const,
+      billingPeriod: "monthly" as const,
+    },
     updatedAt: "2026-12-29T12:00:00.000Z",
   };
 
@@ -427,7 +431,11 @@ describe("business draft client", () => {
     const { saveBusinessDraft } = await import("@aqui-suena/api/client/business-draft");
 
     const saved = await saveBusinessDraft(
-      { classification: DRAFT.classification as never, details: DRAFT.details },
+      {
+        classification: DRAFT.classification as never,
+        details: DRAFT.details,
+        plan: DRAFT.plan,
+      },
       "https://api.example.com",
     );
 
@@ -441,7 +449,20 @@ describe("business draft client", () => {
     expect(JSON.parse(String(init?.body))).toEqual({
       classification: DRAFT.classification,
       details: DRAFT.details,
+      plan: DRAFT.plan,
     });
+  });
+
+  it("rejects a draft with an invalid plan selection", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(
+        makeTrpcResponse({ ...DRAFT, plan: { planId: "enterprise", billingPeriod: "annual" } }),
+      ) as typeof fetch;
+
+    const { fetchBusinessDraft } = await import("@aqui-suena/api/client/business-draft");
+
+    await expect(fetchBusinessDraft("https://api.example.com")).rejects.toThrow();
   });
 
   it("rejects an invalid draft response", async () => {

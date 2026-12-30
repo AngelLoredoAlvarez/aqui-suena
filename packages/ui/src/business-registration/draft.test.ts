@@ -2,6 +2,7 @@ import {
   createEmptyBusinessDraft,
   updateBusinessClassification,
   updateBusinessDetails,
+  updateBusinessPlan,
 } from "@aqui-suena/ui/business-registration/draft";
 import {
   businessDetailsPath,
@@ -34,7 +35,27 @@ describe("business registration draft model", () => {
         deliveryConditionOther: "",
         ownsMedia: false,
       },
+      plan: {
+        planId: null,
+        billingPeriod: "annual",
+      },
     });
+  });
+
+  it("updates the billing period and selected plan without losing other steps", () => {
+    const started = updateBusinessDetails(createEmptyBusinessDraft(), { name: "Casa Rosa" });
+    const monthly = updateBusinessPlan(started, { billingPeriod: "monthly" });
+
+    expect(monthly.plan).toEqual({ planId: null, billingPeriod: "monthly" });
+
+    const selected = updateBusinessPlan(monthly, { planId: "trades" });
+
+    expect(selected.plan).toEqual({ planId: "trades", billingPeriod: "monthly" });
+    expect(selected.details.name).toBe("Casa Rosa");
+
+    const cleared = updateBusinessPlan(selected, { planId: null });
+
+    expect(cleared.plan).toEqual({ planId: null, billingPeriod: "monthly" });
   });
 
   it("clears incompatible classification values when the category or subtype changes", () => {

@@ -1,7 +1,9 @@
 import {
+  businessBillingPeriodSchema,
   businessDeliveryConditionsSchema,
   businessDeliveryPricingSchema,
   businessDraftCountrySchema,
+  businessPlanIdSchema,
   businessSpecialHoursSchema,
   businessWeeklyHoursSchema,
 } from "@aqui-suena/api/domain/directory/contracts/business-draft";
@@ -10,14 +12,17 @@ import {
   parseBusinessSubcategory,
 } from "@aqui-suena/api/domain/directory/contracts/listing";
 import type {
+  BusinessBillingPeriod,
   BusinessDeliveryCondition,
   BusinessDeliveryPricing,
   BusinessDraft,
+  BusinessDraftPlan,
   BusinessDraftRepository,
   BusinessSpecialHour,
   BusinessWeeklyHour,
   SaveBusinessDraftInput,
 } from "@aqui-suena/api/domain/directory/model/business-draft";
+import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import { fromEpoch, toEpoch } from "@aqui-suena/api/infrastructure/d1/d1-epoch";
 import { DataIntegrityError } from "@aqui-suena/api/shared/domain-error";
 import * as v from "valibot";
@@ -40,11 +45,13 @@ type DraftRow = {
   readonly delivery_conditions: string | null;
   readonly delivery_condition_other: string | null;
   readonly owns_media: number;
+  readonly plan_id: string | null;
+  readonly billing_period: string | null;
   readonly updated_at: number;
 };
 
 const DRAFT_COLUMNS =
-  "category, subcategory, category_other, subcategory_other, name, phone, phone_country, whatsapp, whatsapp_country, address, weekly_hours, special_hours, delivery, delivery_pricing, delivery_conditions, delivery_condition_other, owns_media, updated_at";
+  "category, subcategory, category_other, subcategory_other, name, phone, phone_country, whatsapp, whatsapp_country, address, weekly_hours, special_hours, delivery, delivery_pricing, delivery_conditions, delivery_condition_other, owns_media, plan_id, billing_period, updated_at";
 
 function parseJsonField<T>(
   raw: string | null,
@@ -101,6 +108,34 @@ function parseDeliveryPricing(raw: string | null): BusinessDeliveryPricing {
   return parsed.output;
 }
 
+function parseOptionalPlanId(raw: string | null): PlanId | null {
+  if (raw === null) {
+    return null;
+  }
+
+  const parsed = v.safeParse(businessPlanIdSchema, raw);
+
+  if (!parsed.success) {
+    throw new DataIntegrityError("planId", raw);
+  }
+
+  return parsed.output;
+}
+
+function parseBillingPeriod(raw: string | null): BusinessBillingPeriod {
+  if (raw === null) {
+    return "annual";
+  }
+
+  const parsed = v.safeParse(businessBillingPeriodSchema, raw);
+
+  if (!parsed.success) {
+    throw new DataIntegrityError("billingPeriod", raw);
+  }
+
+  return parsed.output;
+}
+
 export class D1BusinessDraftRepository implements BusinessDraftRepository {
   constructor(private readonly db: D1Database) {}
 
@@ -122,8 +157,8 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
         `INSERT INTO business_drafts (account_id, category, subcategory, category_other,
         subcategory_other, name, phone, phone_country, whatsapp, whatsapp_country, address,
         weekly_hours, special_hours, delivery, delivery_pricing, delivery_conditions,
-        delivery_condition_other, owns_media, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        delivery_condition_other, owns_media, plan_id, billing_period, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(account_id) DO UPDATE SET
           category = excluded.category,
           subcategory = excluded.subcategory,
@@ -142,6 +177,8 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
           delivery_conditions = excluded.delivery_conditions,
           delivery_condition_other = excluded.delivery_condition_other,
           owns_media = excluded.owns_media,
+          plan_id = excluded.plan_id,
+          billing_period = excluded.billing_period,
           updated_at = excluded.updated_at`,
       )
       .bind(
@@ -163,6 +200,8 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
         JSON.stringify(input.details.deliveryConditions),
         input.details.deliveryConditionOther,
         input.details.ownsMedia ? 1 : 0,
+        input.plan.planId,
+        input.plan.billingPeriod,
         timestamp,
       )
       .run();
@@ -170,6 +209,7 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
     return {
       classification: { ...input.classification },
       details: { ...input.details },
+      plan: { ...input.plan },
       updatedAt: fromEpoch(timestamp) ?? now,
     };
   }
@@ -216,7 +256,15 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
         deliveryConditionOther: row.delivery_condition_other ?? "",
         ownsMedia: row.owns_media === 1,
       },
+      plan: this.mapPlan(row),
       updatedAt: fromEpoch(row.updated_at) ?? new Date(0),
+    };
+  }
+
+  private mapPlan(row: DraftRow): BusinessDraftPlan {
+    return {
+      planId: parseOptionalPlanId(row.plan_id),
+      billingPeriod: parseBillingPeriod(row.billing_period),
     };
   }
 }
