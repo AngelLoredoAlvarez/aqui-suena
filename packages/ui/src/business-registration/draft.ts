@@ -12,6 +12,7 @@ import {
 import type {
   BusinessClassificationDraft,
   BusinessDetailsDraft,
+  BusinessFlyerDraft,
   BusinessPlanDraft,
 } from "@aqui-suena/ui/business-registration/types";
 
@@ -19,11 +20,16 @@ export type BusinessRegistrationDraft = {
   readonly classification: BusinessClassificationDraft;
   readonly details: BusinessDetailsDraft;
   readonly plan: BusinessPlanDraft;
+  readonly flyer: BusinessFlyerDraft;
 };
 
 export const EMPTY_BUSINESS_PLAN: BusinessPlanDraft = {
   planId: null,
   billingPeriod: DEFAULT_BUSINESS_BILLING_PERIOD,
+};
+
+export const EMPTY_BUSINESS_FLYER: BusinessFlyerDraft = {
+  ownsMedia: false,
 };
 
 function normalizeClassification(input: {
@@ -81,6 +87,7 @@ export function createEmptyBusinessDraft(): BusinessRegistrationDraft {
       offers24hService: false,
     },
     plan: EMPTY_BUSINESS_PLAN,
+    flyer: EMPTY_BUSINESS_FLYER,
   };
 }
 
@@ -143,5 +150,15 @@ export function updateBusinessPlan(
   return {
     ...draft,
     plan: mergeDefined(draft.plan, patch),
+  };
+}
+
+export function updateBusinessFlyer(
+  draft: BusinessRegistrationDraft,
+  patch: Partial<BusinessFlyerDraft>,
+): BusinessRegistrationDraft {
+  return {
+    ...draft,
+    flyer: mergeDefined(draft.flyer, patch),
   };
 }

@@ -51,6 +51,9 @@ const STORED_DRAFT = {
     planId: "trades" as const,
     billingPeriod: "monthly" as const,
   },
+  flyer: {
+    ownsMedia: true,
+  },
   updatedAt: "2026-12-29T12:00:00.000Z",
 };
 
@@ -85,6 +88,7 @@ describe("useBusinessRegistrationDraft", () => {
       classification: STORED_DRAFT.classification,
       details: STORED_DRAFT.details,
       plan: STORED_DRAFT.plan,
+      flyer: STORED_DRAFT.flyer,
     });
   });
 
@@ -102,6 +106,7 @@ describe("useBusinessRegistrationDraft", () => {
       classification: STORED_DRAFT.classification,
       details: STORED_DRAFT.details,
       plan: STORED_DRAFT.plan,
+      flyer: STORED_DRAFT.flyer,
     });
     expect(api.fetchBusinessDraft).toHaveBeenCalledTimes(1);
   });
@@ -144,6 +149,7 @@ describe("useBusinessRegistrationDraft", () => {
       result.current.updateClassification({ category: "food", categoryOther: "Librería Norte" });
       result.current.updateDetails({ name: "Librería Norte" });
       result.current.updatePlan({ planId: "commerce", billingPeriod: "monthly" });
+      result.current.updateFlyer({ ownsMedia: true });
     });
 
     expect(result.current.draft?.details.name).toBe("Librería Norte");
@@ -151,6 +157,7 @@ describe("useBusinessRegistrationDraft", () => {
       planId: "commerce",
       billingPeriod: "monthly",
     });
+    expect(result.current.draft?.flyer).toEqual({ ownsMedia: true });
     expect(api.saveBusinessDraft).not.toHaveBeenCalled();
 
     await waitFor(() => expect(api.saveBusinessDraft).toHaveBeenCalledTimes(1), {
@@ -183,6 +190,9 @@ describe("useBusinessRegistrationDraft", () => {
       plan: {
         planId: "commerce",
         billingPeriod: "monthly",
+      },
+      flyer: {
+        ownsMedia: true,
       },
     });
   });

@@ -37,6 +37,9 @@ const INPUT = {
     planId: "trades" as const,
     billingPeriod: "annual" as const,
   },
+  flyer: {
+    ownsMedia: true,
+  },
 };
 
 function callerFor(accountId = "acc-1") {
@@ -76,6 +79,7 @@ describe("businessDrafts router", () => {
       },
       details: INPUT.details,
       plan: INPUT.plan,
+      flyer: INPUT.flyer,
     });
 
     expect(saved.classification).toEqual({
@@ -85,6 +89,7 @@ describe("businessDrafts router", () => {
       subcategoryOther: null,
     });
     expect(saved.plan).toEqual(INPUT.plan);
+    expect(saved.flyer).toEqual(INPUT.flyer);
     expect(saved.updatedAt).toEqual(expect.any(String));
     expect(await caller.get()).toEqual(saved);
 
@@ -110,6 +115,7 @@ describe("businessDrafts router", () => {
         offers24hService: true,
       },
       plan: INPUT.plan,
+      flyer: INPUT.flyer,
     });
 
     expect(service.details.offersEmergency24h).toBe(true);
@@ -128,6 +134,7 @@ describe("businessDrafts router", () => {
         offers24hService: true,
       },
       plan: INPUT.plan,
+      flyer: INPUT.flyer,
     });
 
     expect(commerce.details.offersEmergency24h).toBe(false);
@@ -186,6 +193,17 @@ describe("businessDrafts router", () => {
       caller.save({
         ...INPUT,
         plan: { planId: null, billingPeriod: "weekly" } as never,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("rejects an invalid flyer payload", async () => {
+    const { caller } = callerFor();
+
+    await expect(
+      caller.save({
+        ...INPUT,
+        flyer: { ownsMedia: "yes" } as never,
       }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });

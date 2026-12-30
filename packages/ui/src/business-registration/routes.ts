@@ -9,6 +9,7 @@ import { validateBusinessDetails } from "@aqui-suena/ui/business-registration/ru
 import type {
   BusinessClassificationDraft,
   BusinessDetailsDraft,
+  BusinessPlanDraft,
 } from "@aqui-suena/ui/business-registration/types";
 
 export const businessRegistrationRoutes = {
@@ -17,6 +18,7 @@ export const businessRegistrationRoutes = {
   details: "/owner/register/details",
   plan: "/owner/register/plan",
   planCompare: "/owner/register/plan/compare",
+  flyer: "/owner/register/flyer",
 } as const;
 
 function appendParam(params: URLSearchParams, key: string, value: string | null): void {
@@ -73,12 +75,17 @@ export function businessRegistrationBackPath({
     return businessRegistrationRoutes.plan;
   }
 
+  if (normalized === businessRegistrationRoutes.flyer) {
+    return businessRegistrationRoutes.plan;
+  }
+
   return null;
 }
 
 export function businessRegistrationResumePath(
   classification: BusinessClassificationDraft,
   details?: BusinessDetailsDraft,
+  plan?: BusinessPlanDraft,
 ): string {
   const { category } = classification;
 
@@ -100,6 +107,10 @@ export function businessRegistrationResumePath(
   }
 
   if (details !== undefined && Object.keys(validateBusinessDetails(details)).length === 0) {
+    if (plan !== undefined && plan.planId !== null) {
+      return businessRegistrationRoutes.flyer;
+    }
+
     return businessRegistrationRoutes.plan;
   }
 

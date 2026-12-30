@@ -72,10 +72,15 @@ export type BusinessDraftPlan = {
   readonly billingPeriod: BusinessBillingPeriod;
 };
 
+export type BusinessDraftFlyer = {
+  readonly ownsMedia: boolean;
+};
+
 export type BusinessDraft = {
   readonly classification: BusinessDraftClassification;
   readonly details: BusinessDraftDetails;
   readonly plan: BusinessDraftPlan;
+  readonly flyer: BusinessDraftFlyer;
   readonly updatedAt: Date;
 };
 
@@ -83,6 +88,7 @@ export type SaveBusinessDraftInput = {
   readonly classification: BusinessDraftClassification;
   readonly details: BusinessDraftDetails;
   readonly plan: BusinessDraftPlan;
+  readonly flyer: BusinessDraftFlyer;
 };
 
 export interface BusinessDraftRepository {
@@ -121,5 +127,6 @@ export function normalizeBusinessDraft(input: SaveBusinessDraftInput): SaveBusin
       offers24hService: kind === "commerce" && input.details.offers24hService,
     },
     plan: { ...input.plan },
+    flyer: { ...input.flyer },
   };
 }

@@ -46,6 +46,9 @@ const INPUT = {
     planId: "trades" as const,
     billingPeriod: "annual" as const,
   },
+  flyer: {
+    ownsMedia: true,
+  },
 };
 
 describe("D1BusinessDraftRepository", () => {
@@ -79,6 +82,7 @@ describe("D1BusinessDraftRepository", () => {
         offers_24h_service: 0,
         plan_id: "trades",
         billing_period: "monthly",
+        flyer_owns_media: 1,
         updated_at: toEpoch(SAVED_AT),
       },
     }));
@@ -111,6 +115,9 @@ describe("D1BusinessDraftRepository", () => {
         planId: "trades",
         billingPeriod: "monthly",
       },
+      flyer: {
+        ownsMedia: true,
+      },
       updatedAt: SAVED_AT,
     });
   });
@@ -139,6 +146,7 @@ describe("D1BusinessDraftRepository", () => {
         offers_24h_service: 0,
         plan_id: null,
         billing_period: null,
+        flyer_owns_media: 0,
         updated_at: toEpoch(SAVED_AT),
       },
     }));
@@ -172,6 +180,7 @@ describe("D1BusinessDraftRepository", () => {
       offers_24h_service: 0,
       plan_id: "enterprise",
       billing_period: "annual",
+      flyer_owns_media: 0,
       updated_at: toEpoch(SAVED_AT),
     };
 
@@ -214,6 +223,41 @@ describe("D1BusinessDraftRepository", () => {
         offers_24h_service: 0,
         plan_id: null,
         billing_period: "annual",
+        flyer_owns_media: 0,
+        updated_at: toEpoch(SAVED_AT),
+      },
+    }));
+
+    await expect(
+      new D1BusinessDraftRepository(fake.db).getByAccount("acc-1"),
+    ).rejects.toBeInstanceOf(DataIntegrityError);
+  });
+
+  it("rejects a malformed stored flyer declaration flag", async () => {
+    const fake = new FakeD1Database(() => ({
+      first: {
+        category: null,
+        subcategory: null,
+        category_other: null,
+        subcategory_other: null,
+        name: null,
+        phone: null,
+        phone_country: "MX",
+        whatsapp: null,
+        whatsapp_country: "MX",
+        address: null,
+        weekly_hours: null,
+        special_hours: null,
+        delivery: 0,
+        delivery_pricing: "free",
+        delivery_conditions: null,
+        delivery_condition_other: null,
+        owns_media: 0,
+        offers_emergency_24h: 0,
+        offers_24h_service: 0,
+        plan_id: null,
+        billing_period: "annual",
+        flyer_owns_media: 2,
         updated_at: toEpoch(SAVED_AT),
       },
     }));
@@ -238,6 +282,7 @@ describe("D1BusinessDraftRepository", () => {
     expect(sql).toContain("offers_24h_service = excluded.offers_24h_service");
     expect(sql).toContain("plan_id = excluded.plan_id");
     expect(sql).toContain("billing_period = excluded.billing_period");
+    expect(sql).toContain("flyer_owns_media = excluded.flyer_owns_media");
     expect(fake.statements[0]?.params).toEqual([
       "acc-1",
       "trades",
@@ -261,11 +306,13 @@ describe("D1BusinessDraftRepository", () => {
       1,
       "trades",
       "annual",
+      1,
       expect.any(Number),
     ]);
     expect(saved.classification).toEqual(INPUT.classification);
     expect(saved.details).toEqual(INPUT.details);
     expect(saved.plan).toEqual(INPUT.plan);
+    expect(saved.flyer).toEqual(INPUT.flyer);
     expect(saved.updatedAt).toBeInstanceOf(Date);
   });
 
@@ -308,6 +355,7 @@ const REAL_DDL = `
     offers_24h_service INTEGER DEFAULT 0 NOT NULL,
     plan_id TEXT,
     billing_period TEXT DEFAULT 'annual' NOT NULL,
+    flyer_owns_media INTEGER DEFAULT 0 NOT NULL,
     updated_at INTEGER NOT NULL
   );
 `;
@@ -352,11 +400,13 @@ describe("D1BusinessDraftRepository real SQLite", () => {
     expect(first?.classification).toEqual(INPUT.classification);
     expect(first?.details).toEqual(INPUT.details);
     expect(first?.plan).toEqual(INPUT.plan);
+    expect(first?.flyer).toEqual(INPUT.flyer);
 
     await repo.save("acc-1", {
       classification: { ...INPUT.classification, category: "food", subcategory: null },
       details: { ...INPUT.details, name: "Desayunos Casa Rosa", delivery: false },
       plan: { planId: "commerce", billingPeriod: "monthly" },
+      flyer: { ownsMedia: false },
     });
     const updated = await repo.getByAccount("acc-1");
 
@@ -365,6 +415,7 @@ describe("D1BusinessDraftRepository real SQLite", () => {
     expect(updated?.details.name).toBe("Desayunos Casa Rosa");
     expect(updated?.details.delivery).toBe(false);
     expect(updated?.plan).toEqual({ planId: "commerce", billingPeriod: "monthly" });
+    expect(updated?.flyer).toEqual({ ownsMedia: false });
 
     await repo.deleteByAccount("acc-1");
 

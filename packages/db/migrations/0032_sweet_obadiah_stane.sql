@@ -1,0 +1,1 @@
+ALTER TABLE `business_drafts` ADD `flyer_owns_media` integer DEFAULT false NOT NULL;

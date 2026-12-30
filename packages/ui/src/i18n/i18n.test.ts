@@ -86,6 +86,33 @@ describe("i18n contract", () => {
     expect(en.business24hServiceQuestion).toBe("Do you offer 24-hour service?");
   });
 
+  it("ships the flyer capture copy in both locales", () => {
+    expect(es.businessStepFlyer).toBe("Flyer");
+    expect(en.businessStepFlyer).toBe("Flyer");
+    expect(es.businessFlyerTitle).toBe("Tu flyer");
+    expect(en.businessFlyerTitle).toBe("Your flyer");
+    expect(es.businessFlyerIntro).toBe("Sube el flyer de tu negocio. Así se verá en el carrusel.");
+    expect(en.businessFlyerIntro).toBe(
+      "Upload your business flyer. This is how it will look in the carousel.",
+    );
+    expect(es.businessFlyerUpload).toBe("Subir flyer");
+    expect(en.businessFlyerUpload).toBe("Upload flyer");
+    expect(es.businessFlyerChangeImage).toBe("Cambiar imagen");
+    expect(en.businessFlyerChangeImage).toBe("Change image");
+    expect(es.businessFlyerFormatHint).toBe("Formato vertical recomendado. JPG o PNG.");
+    expect(en.businessFlyerFormatHint).toBe("Vertical format recommended. JPG or PNG.");
+    expect(es.businessFlyerOwnershipDeclaration).toBe(
+      "Declaro ser titular de este flyer o tener permiso para usarlo, y que no infringe derechos de terceros.",
+    );
+    expect(en.businessFlyerOwnershipDeclaration).toBe(
+      "I declare I own this flyer or have permission to use it, and that it does not infringe third-party rights.",
+    );
+    expect(es.businessFlyerRequired).toBe("Selecciona el flyer de tu negocio.");
+    expect(en.businessFlyerRequired).toBe("Select your business flyer.");
+    expect(es.businessFlyerSave).toBe("Guardar flyer");
+    expect(en.businessFlyerSave).toBe("Save flyer");
+  });
+
   it("ships the plan selection copy in both locales", () => {
     expect(es.businessPlanTitle).toBe("Elige tu plan");
     expect(en.businessPlanTitle).toBe("Choose your plan");

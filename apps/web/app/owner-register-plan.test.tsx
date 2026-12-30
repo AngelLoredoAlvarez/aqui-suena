@@ -132,6 +132,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
     details: "/owner/register/details",
     plan: "/owner/register/plan",
     planCompare: "/owner/register/plan/compare",
+    flyer: "/owner/register/flyer",
   },
   businessRegistrationClassificationComplete: (classification: { category: string | null }) =>
     classification.category !== null,
@@ -264,6 +265,7 @@ describe("BusinessRegistrationPlanPage", () => {
       planId: "trades",
       billingPeriod: "monthly",
     });
+    expect(router.push).toHaveBeenCalledWith("/owner/register/flyer");
     expect(router.push).toHaveBeenCalledWith("/owner/register/plan/compare");
     expect(router.push).toHaveBeenCalledWith("/owner/register/details?category=food");
   });

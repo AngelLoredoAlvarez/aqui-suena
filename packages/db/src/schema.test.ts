@@ -816,6 +816,12 @@ describe("business_drafts plan selection", () => {
     expect(columnByName(businessDrafts, "billing_period")?.default).toBe("annual");
   });
 
+  it("stores the flyer ownership declaration defaulting to false", () => {
+    expect(columnNames(businessDrafts)).toEqual(expect.arrayContaining(["flyer_owns_media"]));
+    expect(columnByName(businessDrafts, "flyer_owns_media")?.notNull).toBe(true);
+    expect(columnByName(businessDrafts, "flyer_owns_media")?.default).toBe(false);
+  });
+
   it("stores the 24-hour service flags defaulting to false", () => {
     expect(columnNames(businessDrafts)).toEqual(
       expect.arrayContaining(["offers_emergency_24h", "offers_24h_service"]),

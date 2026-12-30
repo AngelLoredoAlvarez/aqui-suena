@@ -15,6 +15,7 @@ function serializeDraft(draft: BusinessDraft) {
     classification: draft.classification,
     details: draft.details,
     plan: draft.plan,
+    flyer: draft.flyer,
     updatedAt: draft.updatedAt.toISOString(),
   };
 }
