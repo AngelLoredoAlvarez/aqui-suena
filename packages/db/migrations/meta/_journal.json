@@ -197,6 +197,13 @@
       "when": 1798577607556,
       "tag": "0028_open_big_bertha",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1798586893456,
+      "tag": "0029_free_rachel_grey",
+      "breakpoints": true
     }
   ]
 }

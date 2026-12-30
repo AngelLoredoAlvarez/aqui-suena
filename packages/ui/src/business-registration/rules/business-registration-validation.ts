@@ -1,12 +1,21 @@
 import { isOtherSubcategory } from "@aqui-suena/api/categories";
-import type {
-  BusinessCategorySelection,
-  BusinessCategoryStepErrors,
-  BusinessDetailsDraft,
-  BusinessDetailsFieldErrors,
+import {
+  BUSINESS_PHONE_MAX_DIGITS,
+  isValidBusinessName,
+} from "@aqui-suena/ui/business-registration/rules/input-masks";
+import {
+  isValidBusinessDate,
+  isValidBusinessTimeRange,
+} from "@aqui-suena/ui/business-registration/rules/schedule";
+import {
+  BUSINESS_DELIVERY_CONDITIONS,
+  type BusinessCategorySelection,
+  type BusinessCategoryStepErrors,
+  type BusinessDeliveryCondition,
+  type BusinessDetailsDraft,
+  type BusinessDetailsFieldErrors,
 } from "@aqui-suena/ui/business-registration/types";
 
-const PHONE_MAX_DIGITS = 15;
 const PHONE_MIN_DIGITS = 7;
 const PHONE_ALLOWED = /^[+\d\s().-]+$/;
 
@@ -26,8 +35,64 @@ function phoneProblem(value: string): "required" | "invalid" | null {
   if (
     !PHONE_ALLOWED.test(trimmed) ||
     digits.length < PHONE_MIN_DIGITS ||
-    digits.length > PHONE_MAX_DIGITS
+    digits.length > BUSINESS_PHONE_MAX_DIGITS
   ) {
+    return "invalid";
+  }
+
+  return null;
+}
+
+function validWeeklyHours(details: BusinessDetailsDraft): boolean {
+  return details.weeklyHours.every(
+    (entry) =>
+      Number.isInteger(entry.day) &&
+      entry.day >= 0 &&
+      entry.day <= 6 &&
+      isValidBusinessTimeRange(entry.open, entry.close),
+  );
+}
+
+function validSpecialHours(details: BusinessDetailsDraft): boolean {
+  const seenDates = new Set<string>();
+
+  return details.specialHours.every((entry) => {
+    if (!hasText(entry.label) || !isValidBusinessDate(entry.date)) {
+      return false;
+    }
+
+    if (seenDates.has(entry.date)) {
+      return false;
+    }
+
+    seenDates.add(entry.date);
+
+    return (
+      entry.closed ||
+      (entry.ranges.length > 0 &&
+        entry.ranges.every((range) => isValidBusinessTimeRange(range.open, range.close)))
+    );
+  });
+}
+
+function isDeliveryCondition(value: string): value is BusinessDeliveryCondition {
+  return (BUSINESS_DELIVERY_CONDITIONS as readonly string[]).includes(value);
+}
+
+function deliveryConditionsProblem(details: BusinessDetailsDraft): "required" | "invalid" | null {
+  if (!details.delivery || details.deliveryPricing !== "paid") {
+    return null;
+  }
+
+  if (details.deliveryConditions.length === 0) {
+    return "required";
+  }
+
+  if (!details.deliveryConditions.every(isDeliveryCondition)) {
+    return "invalid";
+  }
+
+  if (details.deliveryConditions.includes("other") && !hasText(details.deliveryConditionOther)) {
     return "invalid";
   }
 
@@ -67,6 +132,8 @@ export function validateBusinessDetails(details: BusinessDetailsDraft): Business
 
   if (!hasText(details.name)) {
     errors.name = "required";
+  } else if (!isValidBusinessName(details.name)) {
+    errors.name = "invalid";
   }
 
   const phone = phoneProblem(details.phone);
@@ -80,6 +147,20 @@ export function validateBusinessDetails(details: BusinessDetailsDraft): Business
 
   if (!hasText(details.address)) {
     errors.address = "required";
+  }
+
+  if (!validWeeklyHours(details)) {
+    errors.weeklyHours = "invalid";
+  }
+
+  if (!validSpecialHours(details)) {
+    errors.specialHours = "invalid";
+  }
+
+  const deliveryConditions = deliveryConditionsProblem(details);
+
+  if (deliveryConditions !== null) {
+    errors.deliveryConditions = deliveryConditions;
   }
 
   if (!details.ownsMedia) {

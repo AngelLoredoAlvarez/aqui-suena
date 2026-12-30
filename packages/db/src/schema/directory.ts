@@ -41,10 +41,17 @@ export const businessDrafts = sqliteTable("business_drafts", {
   subcategoryOther: text("subcategory_other"),
   name: text("name"),
   phone: text("phone"),
+  phoneCountry: text("phone_country").notNull().default("MX"),
   whatsapp: text("whatsapp"),
+  whatsappCountry: text("whatsapp_country").notNull().default("MX"),
   address: text("address"),
   hours: text("hours"),
+  weeklyHours: text("weekly_hours"),
+  specialHours: text("special_hours"),
   delivery: integer("delivery", { mode: "boolean" }).notNull().default(false),
+  deliveryPricing: text("delivery_pricing").notNull().default("free"),
+  deliveryConditions: text("delivery_conditions"),
+  deliveryConditionOther: text("delivery_condition_other"),
   ownsMedia: integer("owns_media", { mode: "boolean" }).notNull().default(false),
   updatedAt: integer("updated_at", { mode: "timestamp" })
     .notNull()

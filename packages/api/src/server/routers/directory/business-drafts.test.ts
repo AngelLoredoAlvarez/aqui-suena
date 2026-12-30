@@ -11,11 +11,24 @@ const INPUT = {
   },
   details: {
     name: "Librería Norte",
-    phone: "487 107 8749",
+    phone: "4871078749",
+    phoneCountry: "MX",
     whatsapp: "",
+    whatsappCountry: "MX",
     address: "Calle Hidalgo 214",
-    hours: "",
-    delivery: false,
+    weeklyHours: [{ day: 1, open: "08:00", close: "14:00" }],
+    specialHours: [
+      {
+        date: "2026-12-25",
+        label: "Navidad",
+        closed: true,
+        ranges: [{ open: "09:00", close: "18:00" }],
+      },
+    ],
+    delivery: true,
+    deliveryPricing: "paid" as const,
+    deliveryConditions: ["distance" as const],
+    deliveryConditionOther: "",
     ownsMedia: true,
   },
 };

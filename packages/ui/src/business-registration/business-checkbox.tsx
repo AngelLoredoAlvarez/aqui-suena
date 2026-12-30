@@ -8,12 +8,16 @@ export function BusinessCheckbox({
   checked,
   onToggle,
   error,
+  minHeight = 44,
+  align = "center",
 }: {
   testID: string;
   label: string;
   checked: boolean;
   onToggle: () => void;
   error?: string | null;
+  minHeight?: number;
+  align?: "center" | "flex-start";
 }) {
   return (
     <YStack width="100%" gap={4}>
@@ -27,10 +31,10 @@ export function BusinessCheckbox({
         width="100%"
         px={0}
         py={0}
-        minH={44}
+        minH={minHeight}
         bg="transparent"
         borderWidth={0}
-        items="flex-start"
+        items={align}
         justify="flex-start"
         gap={10}
       >

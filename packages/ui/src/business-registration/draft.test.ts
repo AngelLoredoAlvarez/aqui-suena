@@ -22,10 +22,16 @@ describe("business registration draft model", () => {
       details: {
         name: "",
         phone: "",
+        phoneCountry: "MX",
         whatsapp: "",
+        whatsappCountry: "MX",
         address: "",
-        hours: "",
+        weeklyHours: [],
+        specialHours: [],
         delivery: false,
+        deliveryPricing: "free",
+        deliveryConditions: [],
+        deliveryConditionOther: "",
         ownsMedia: false,
       },
     });
@@ -85,7 +91,7 @@ describe("business registration draft model", () => {
   it("merges detail patches without losing previous fields", () => {
     const first = updateBusinessDetails(createEmptyBusinessDraft(), {
       name: "Casa Rosa",
-      phone: "487 107 8749",
+      phone: "4871078749",
     });
 
     const second = updateBusinessDetails(first, {
@@ -95,11 +101,17 @@ describe("business registration draft model", () => {
 
     expect(second.details).toEqual({
       name: "Casa Rosa",
-      phone: "487 107 8749",
+      phone: "4871078749",
+      phoneCountry: "MX",
       whatsapp: "",
+      whatsappCountry: "MX",
       address: "Calle Hidalgo 214",
-      hours: "",
+      weeklyHours: [],
+      specialHours: [],
       delivery: true,
+      deliveryPricing: "free",
+      deliveryConditions: [],
+      deliveryConditionOther: "",
       ownsMedia: false,
     });
   });

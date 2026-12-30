@@ -18,7 +18,7 @@ import {
   businessRegistrationClassificationComplete,
   businessRegistrationStepTabs,
 } from "@aqui-suena/ui/business-registration/step-navigation";
-import { en } from "@aqui-suena/ui/i18n/locales";
+import { en, es } from "@aqui-suena/ui/i18n/locales";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -107,10 +107,16 @@ describe("business registration validation", () => {
       validateBusinessDetails({
         name: "  ",
         phone: "",
+        phoneCountry: "MX",
         whatsapp: "",
+        whatsappCountry: "MX",
         address: " ",
-        hours: "",
+        weeklyHours: [],
+        specialHours: [],
         delivery: false,
+        deliveryPricing: "free",
+        deliveryConditions: [],
+        deliveryConditionOther: "",
         ownsMedia: false,
       }),
     ).toEqual({
@@ -126,27 +132,158 @@ describe("business registration validation", () => {
       validateBusinessDetails({
         name: "Casa Rosa",
         phone: "abc",
+        phoneCountry: "MX",
         whatsapp: "12",
+        whatsappCountry: "MX",
         address: "Calle Hidalgo 214",
-        hours: "",
+        weeklyHours: [],
+        specialHours: [],
         delivery: true,
+        deliveryPricing: "free",
+        deliveryConditions: [],
+        deliveryConditionOther: "",
         ownsMedia: true,
       }),
     ).toEqual({ phone: "invalid", whatsapp: "invalid" });
+  });
+
+  it("rejects names with numbers or special characters", () => {
+    expect(
+      validateBusinessDetails({
+        name: "Casa Rosa 123 & Cía",
+        phone: "487 107 8749",
+        phoneCountry: "MX",
+        whatsapp: "",
+        whatsappCountry: "MX",
+        address: "Calle Hidalgo 214, Centro",
+        weeklyHours: [],
+        specialHours: [],
+        delivery: true,
+        deliveryPricing: "free",
+        deliveryConditions: [],
+        deliveryConditionOther: "",
+        ownsMedia: true,
+      }),
+    ).toEqual({ name: "invalid" });
   });
 
   it("accepts valid business details with an empty WhatsApp", () => {
     expect(
       validateBusinessDetails({
         name: "  Casa Rosa  ",
-        phone: "487 107 8749",
+        phone: "(487) 107 8749",
+        phoneCountry: "MX",
         whatsapp: "",
+        whatsappCountry: "MX",
         address: "Calle Hidalgo 214, Centro",
-        hours: "Lun a vie 8:00 – 14:00",
+        weeklyHours: [
+          { day: 1, open: "08:00", close: "14:00" },
+          { day: 1, open: "16:00", close: "20:00" },
+          { day: 2, open: "09:00", close: "18:00" },
+        ],
+        specialHours: [
+          { date: "2026-12-25", label: "Navidad", closed: true, ranges: [] },
+          {
+            date: "2027-01-01",
+            label: "Año nuevo",
+            closed: false,
+            ranges: [
+              { open: "10:00", close: "14:00" },
+              { open: "16:00", close: "20:00" },
+            ],
+          },
+        ],
         delivery: true,
+        deliveryPricing: "paid",
+        deliveryConditions: ["distance", "other"],
+        deliveryConditionOther: "Pedidos foráneos",
         ownsMedia: true,
       }),
     ).toEqual({});
+  });
+
+  it("rejects invalid weekly schedules, special hours and paid delivery conditions", () => {
+    const valid = {
+      name: "Casa Rosa",
+      phone: "4871078749",
+      phoneCountry: "MX",
+      whatsapp: "",
+      whatsappCountry: "MX",
+      address: "Calle Hidalgo 214",
+      weeklyHours: [{ day: 1, open: "08:00", close: "14:00" }],
+      specialHours: [{ date: "2026-12-25", label: "Navidad", closed: true, ranges: [] }],
+      delivery: true,
+      deliveryPricing: "paid" as const,
+      deliveryConditions: ["distance"] as readonly (
+        | "distance"
+        | "zone"
+        | "minimum-order"
+        | "schedule"
+        | "other"
+      )[],
+      deliveryConditionOther: "",
+      ownsMedia: true,
+    };
+
+    expect(
+      validateBusinessDetails({
+        ...valid,
+        weeklyHours: [{ day: 1, open: "18:00", close: "18:00" }],
+      }),
+    ).toEqual({ weeklyHours: "invalid" });
+
+    expect(
+      validateBusinessDetails({
+        ...valid,
+        specialHours: [{ date: "2026-02-30", label: "Navidad", closed: true, ranges: [] }],
+      }),
+    ).toEqual({ specialHours: "invalid" });
+
+    expect(
+      validateBusinessDetails({
+        ...valid,
+        specialHours: [
+          { date: "2026-12-25", label: "Navidad", closed: true, ranges: [] },
+          { date: "2026-12-25", label: "Otra", closed: true, ranges: [] },
+        ],
+      }),
+    ).toEqual({ specialHours: "invalid" });
+
+    expect(
+      validateBusinessDetails({
+        ...valid,
+        specialHours: [{ date: "2026-12-25", label: "Navidad", closed: false, ranges: [] }],
+      }),
+    ).toEqual({ specialHours: "invalid" });
+
+    expect(
+      validateBusinessDetails({
+        ...valid,
+        specialHours: [
+          {
+            date: "2026-12-25",
+            label: "Navidad",
+            closed: false,
+            ranges: [{ open: "09:00", close: "09:00" }],
+          },
+        ],
+      }),
+    ).toEqual({ specialHours: "invalid" });
+
+    expect(
+      validateBusinessDetails({
+        ...valid,
+        deliveryConditions: [],
+      }),
+    ).toEqual({ deliveryConditions: "required" });
+
+    expect(
+      validateBusinessDetails({
+        ...valid,
+        deliveryConditions: ["other"],
+        deliveryConditionOther: "   ",
+      }),
+    ).toEqual({ deliveryConditions: "invalid" });
   });
 });
 
@@ -319,11 +456,17 @@ describe("business registration step navigation", () => {
       },
       details: {
         name: "Casa Rosa",
-        phone: "487 107 8749",
+        phone: "4871078749",
+        phoneCountry: "MX",
         whatsapp: "",
+        whatsappCountry: "MX",
         address: "Calle Hidalgo 214",
-        hours: "",
+        weeklyHours: [],
+        specialHours: [],
         delivery: false,
+        deliveryPricing: "free",
+        deliveryConditions: [],
+        deliveryConditionOther: "",
         ownsMedia: true,
       },
       activeStep: "details",
@@ -607,6 +750,17 @@ describe("BusinessSubcategoryScreen", () => {
 });
 
 describe("BusinessDetailsScreen", () => {
+  function fillRequiredFields(): void {
+    fireEvent.change(screen.getByTestId("business-name"), { target: { value: "Casa Rosa" } });
+    fireEvent.change(screen.getByTestId("business-phone"), {
+      target: { value: "4871078749" },
+    });
+    fireEvent.change(screen.getByTestId("business-address"), {
+      target: { value: "Calle Hidalgo 214" },
+    });
+    fireEvent.click(screen.getByTestId("business-ownership"));
+  }
+
   it("renders all business data fields and the logo and cover pickers", () => {
     const onPickLogo = vi.fn(async () => null);
     const onPickCover = vi.fn(async () => null);
@@ -624,8 +778,9 @@ describe("BusinessDetailsScreen", () => {
     expect(screen.getByText(en.phone)).not.toBeNull();
     expect(screen.getByText(en.whatsapp)).not.toBeNull();
     expect(screen.getByText(en.address)).not.toBeNull();
-    expect(screen.getByText(en.schedule)).not.toBeNull();
-    expect(screen.getByText(en.delivery)).not.toBeNull();
+    expect(screen.getByText(en.businessScheduleLabel)).not.toBeNull();
+    expect(screen.getByText(en.businessSpecialHoursLabel)).not.toBeNull();
+    expect(screen.getByText(en.businessDeliveryQuestion)).not.toBeNull();
     expect(screen.getByText(en.businessOwnershipDeclaration)).not.toBeNull();
     expect(screen.getByText(en.businessCoverUpload)).not.toBeNull();
 
@@ -634,6 +789,271 @@ describe("BusinessDetailsScreen", () => {
 
     fireEvent.click(screen.getByTestId("business-cover-upload"));
     expect(onPickCover).toHaveBeenCalledOnce();
+  });
+
+  it("defaults both phone inputs to Mexico and selects another country from the floating picker", async () => {
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" />, { locale: "es" });
+
+    const phoneCountry = screen.getByTestId("business-phone-country");
+    const whatsappCountry = screen.getByTestId("business-whatsapp-country");
+
+    expect(phoneCountry.textContent).toContain("🇲🇽");
+    expect(phoneCountry.textContent).toContain("+52");
+    expect(whatsappCountry.textContent).toContain("+52");
+
+    fireEvent.click(phoneCountry);
+
+    const popover = await screen.findByTestId("business-country-popover");
+
+    expect(popover.getAttribute("role")).toBe("dialog");
+    expect(popover.getAttribute("aria-modal")).toBeNull();
+    expect(screen.queryByTestId("business-country-backdrop")).toBeNull();
+    expect(
+      screen.getByTestId("business-country-scroll").classList.contains("hide-native-scrollbar"),
+    ).toBe(true);
+    expect(screen.getByTestId("business-country-scroll-thumb")).not.toBeNull();
+    expect(screen.getByText("Estados Unidos")).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("country-option-US"));
+
+    expect(phoneCountry.textContent).toContain("🇺🇸");
+    expect(phoneCountry.textContent).toContain("+1");
+    expect(whatsappCountry.textContent).toContain("+52");
+    await waitFor(() => expect(screen.queryByTestId("business-country-popover")).toBeNull());
+  });
+
+  it("closes the country picker from its close button and Escape", async () => {
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" />);
+
+    const openPicker = async (): Promise<void> => {
+      fireEvent.click(screen.getByTestId("business-phone-country"));
+      await screen.findByTestId("business-country-popover");
+    };
+
+    await openPicker();
+    fireEvent.click(screen.getByTestId("business-country-close"));
+    await waitFor(() => expect(screen.queryByTestId("business-country-popover")).toBeNull());
+
+    await openPicker();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("business-country-popover")).toBeNull());
+  });
+
+  it("filters country codes by accent-insensitive country name", async () => {
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" />, { locale: "es" });
+
+    fireEvent.click(screen.getByTestId("business-phone-country"));
+
+    const search = await screen.findByTestId("business-country-search");
+
+    expect(search.getAttribute("placeholder")).toBe(es.businessCountrySearchPlaceholder);
+
+    fireEvent.change(search, { target: { value: "peru" } });
+    expect(screen.getByTestId("country-option-PE")).not.toBeNull();
+    expect(screen.getByTestId("country-option-PE").textContent).toContain("🇵🇪");
+    expect(screen.queryByTestId("country-option-MX")).toBeNull();
+    expect(screen.queryByTestId("country-option-US")).toBeNull();
+
+    fireEvent.change(search, { target: { value: "paises bajos" } });
+    expect(screen.getByTestId("country-option-NL")).not.toBeNull();
+    expect(screen.queryByTestId("country-option-PE")).toBeNull();
+
+    fireEvent.change(search, { target: { value: "zzz" } });
+    expect(screen.getByTestId("business-country-no-results").textContent).toBe(
+      es.businessCountryNoResults,
+    );
+
+    fireEvent.change(search, { target: { value: "republica dominicana" } });
+    fireEvent.click(screen.getByTestId("country-option-DO"));
+
+    expect(screen.getByTestId("business-phone-country").textContent).toContain("+1");
+    await waitFor(() => expect(screen.queryByTestId("business-country-popover")).toBeNull());
+  });
+
+  it("hydrates saved phone countries, schedules, special hours and delivery settings", () => {
+    renderWithProviders(
+      <BusinessDetailsScreen
+        variant="mobile"
+        initialValue={{
+          name: "Casa Rosa",
+          phone: "4871078749",
+          phoneCountry: "US",
+          whatsapp: "5551234567",
+          whatsappCountry: "ES",
+          address: "Calle Hidalgo 214",
+          weeklyHours: [
+            { day: 1, open: "08:00", close: "14:00" },
+            { day: 1, open: "16:00", close: "20:00" },
+          ],
+          specialHours: [
+            {
+              date: "2026-12-25",
+              label: "Navidad",
+              closed: false,
+              ranges: [
+                { open: "09:00", close: "13:00" },
+                { open: "17:00", close: "21:00" },
+              ],
+            },
+          ],
+          delivery: true,
+          deliveryPricing: "paid",
+          deliveryConditions: ["distance", "other"],
+          deliveryConditionOther: "Foráneo",
+          ownsMedia: true,
+        }}
+      />,
+    );
+
+    expect((screen.getByTestId("business-phone") as HTMLInputElement).value).toBe("(487) 107 8749");
+    expect(screen.getByTestId("business-phone-country").textContent).toContain("+1");
+    expect((screen.getByTestId("business-whatsapp") as HTMLInputElement).value).toBe(
+      "(555) 123 4567",
+    );
+    expect(screen.getByTestId("business-whatsapp-country").textContent).toContain("+34");
+    expect((screen.getByTestId("business-hours-1-open-0") as HTMLInputElement).value).toBe(
+      "8:00 AM",
+    );
+    expect((screen.getByTestId("business-hours-1-close-1") as HTMLInputElement).value).toBe(
+      "8:00 PM",
+    );
+    expect((screen.getByTestId("business-special-label-0") as HTMLInputElement).value).toBe(
+      "Navidad",
+    );
+    expect((screen.getByTestId("business-special-date-0") as HTMLInputElement).value).toBe(
+      "12/25/2026",
+    );
+    expect((screen.getByTestId("business-special-open-0-0") as HTMLInputElement).value).toBe(
+      "9:00 AM",
+    );
+    expect((screen.getByTestId("business-special-close-0-1") as HTMLInputElement).value).toBe(
+      "9:00 PM",
+    );
+    expect(screen.getByTestId("business-delivery-pricing-paid").getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    expect(
+      screen.getByTestId("business-delivery-condition-distance").getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(
+      (screen.getByTestId("business-delivery-condition-other-input") as HTMLInputElement).value,
+    ).toBe("Foráneo");
+  });
+
+  it("formats dates and times by locale while storing canonical values", () => {
+    const onSubmitEn = vi.fn();
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" onSubmit={onSubmitEn} />);
+
+    fillRequiredFields();
+
+    fireEvent.click(screen.getByTestId("business-day-1"));
+    expect((screen.getByTestId("business-hours-1-open-0") as HTMLInputElement).value).toBe(
+      "9:00 AM",
+    );
+    expect(screen.getByTestId("business-hours-1-open-0").getAttribute("placeholder")).toBe(
+      en.businessOpenTimePlaceholder,
+    );
+    fireEvent.click(screen.getByTestId("business-special-hours-add"));
+
+    const dateEn = screen.getByTestId("business-special-date-0");
+    expect(dateEn.getAttribute("placeholder")).toBe(en.businessSpecialHoursDatePlaceholder);
+    expect(screen.getByTestId("business-special-open-0-0").getAttribute("placeholder")).toBe(
+      en.businessOpenTimePlaceholder,
+    );
+    fireEvent.change(screen.getByTestId("business-special-label-0"), {
+      target: { value: "Navidad" },
+    });
+    fireEvent.change(dateEn, { target: { value: "12/25/2026" } });
+    fireEvent.change(screen.getByTestId("business-special-open-0-0"), {
+      target: { value: "10:00 AM" },
+    });
+    fireEvent.change(screen.getByTestId("business-special-close-0-0"), {
+      target: { value: "2:00 PM" },
+    });
+    fireEvent.click(screen.getByTestId("business-continue"));
+
+    expect(onSubmitEn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        weeklyHours: [{ day: 1, open: "09:00", close: "18:00" }],
+        specialHours: [
+          {
+            date: "2026-12-25",
+            label: "Navidad",
+            closed: false,
+            ranges: [{ open: "10:00", close: "14:00" }],
+          },
+        ],
+      }),
+    );
+
+    cleanup();
+
+    const onSubmitEs = vi.fn();
+
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" onSubmit={onSubmitEs} />, {
+      locale: "es",
+    });
+
+    fillRequiredFields();
+    fireEvent.click(screen.getByTestId("business-day-2"));
+    expect((screen.getByTestId("business-hours-2-open-0") as HTMLInputElement).value).toBe(
+      "9:00 AM",
+    );
+    fireEvent.click(screen.getByTestId("business-special-hours-add"));
+
+    const dateEs = screen.getByTestId("business-special-date-0");
+    expect(dateEs.getAttribute("placeholder")).toBe(es.businessSpecialHoursDatePlaceholder);
+    expect(screen.getByTestId("business-special-open-0-0").getAttribute("placeholder")).toBe(
+      es.businessOpenTimePlaceholder,
+    );
+    fireEvent.change(screen.getByTestId("business-special-label-0"), {
+      target: { value: "Navidad" },
+    });
+    fireEvent.change(dateEs, { target: { value: "25/12/2026" } });
+    fireEvent.change(screen.getByTestId("business-special-open-0-0"), {
+      target: { value: "4:00 PM" },
+    });
+    fireEvent.change(screen.getByTestId("business-special-close-0-0"), {
+      target: { value: "8:00 PM" },
+    });
+    fireEvent.click(screen.getByTestId("business-continue"));
+
+    expect(onSubmitEs).toHaveBeenCalledWith(
+      expect.objectContaining({
+        weeklyHours: [{ day: 2, open: "09:00", close: "18:00" }],
+        specialHours: [
+          {
+            date: "2026-12-25",
+            label: "Navidad",
+            closed: false,
+            ranges: [{ open: "16:00", close: "20:00" }],
+          },
+        ],
+      }),
+    );
+  });
+
+  it("masks phone and WhatsApp inputs and strips non-digit characters", () => {
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" />);
+
+    const phone = screen.getByTestId("business-phone") as HTMLInputElement;
+    const whatsapp = screen.getByTestId("business-whatsapp") as HTMLInputElement;
+
+    fireEvent.change(phone, { target: { value: "abc4871078749xyz" } });
+    expect(phone.value).toBe("(487) 107 8749");
+
+    fireEvent.change(whatsapp, { target: { value: "48a7-10" } });
+    expect(whatsapp.value).toBe("(487) 10");
+  });
+
+  it("sanitizes the business name so numbers and special characters cannot be entered", () => {
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" />);
+
+    const name = screen.getByTestId("business-name") as HTMLInputElement;
+
+    fireEvent.change(name, { target: { value: "Casa Rosa 123!" } });
+
+    expect(name.value).toBe("Casa Rosa ");
   });
 
   it("sizes the media inputs like the business detail screen on each variant", () => {
@@ -701,7 +1121,7 @@ describe("BusinessDetailsScreen", () => {
       getComputedStyle(screen.getByText(en.businessStepLabel(2, en.businessStepBusiness))).fontSize,
     ).toBe("9px");
     expect(getComputedStyle(screen.getByText(en.businessCoverUpload)).fontSize).toBe("9px");
-    expect(getComputedStyle(screen.getByText(en.delivery)).fontSize).toBe("10px");
+    expect(getComputedStyle(screen.getByText(en.businessDeliveryQuestion)).fontSize).toBe("10px");
     expect(getComputedStyle(screen.getByText(en.businessOwnershipDeclaration)).fontSize).toBe(
       "10px",
     );
@@ -791,6 +1211,403 @@ describe("BusinessDetailsScreen", () => {
     expect(screen.getByText(en.businessCoverUpload)).not.toBeNull();
   });
 
+  it("lets the user define multiple working days and time ranges", () => {
+    const onSubmit = vi.fn();
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" onSubmit={onSubmit} />);
+
+    fillRequiredFields();
+
+    fireEvent.click(screen.getByTestId("business-day-1"));
+    expect((screen.getByTestId("business-hours-1-open-0") as HTMLInputElement).value).toBe(
+      "9:00 AM",
+    );
+    expect((screen.getByTestId("business-hours-1-close-0") as HTMLInputElement).value).toBe(
+      "6:00 PM",
+    );
+
+    fireEvent.change(screen.getByTestId("business-hours-1-open-0"), {
+      target: { value: "8:00 AM" },
+    });
+    fireEvent.click(screen.getByTestId("business-hours-1-add"));
+    expect((screen.getByTestId("business-hours-1-open-1") as HTMLInputElement).value).toBe(
+      "6:00 PM",
+    );
+    expect((screen.getByTestId("business-hours-1-close-1") as HTMLInputElement).value).toBe(
+      "4:00 AM",
+    );
+    fireEvent.change(screen.getByTestId("business-hours-1-close-1"), {
+      target: { value: "8:00 PM" },
+    });
+    fireEvent.click(screen.getByTestId("business-day-2"));
+    fireEvent.click(screen.getByTestId("business-continue"));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        weeklyHours: [
+          { day: 1, open: "08:00", close: "18:00" },
+          { day: 1, open: "18:00", close: "20:00" },
+          { day: 2, open: "09:00", close: "18:00" },
+        ],
+      }),
+    );
+  });
+
+  it("auto-completes time inputs while typing and on blur", () => {
+    const onSubmit = vi.fn();
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" onSubmit={onSubmit} />);
+
+    fillRequiredFields();
+    fireEvent.click(screen.getByTestId("business-day-1"));
+    fireEvent.click(screen.getByTestId("business-day-2"));
+    fireEvent.click(screen.getByTestId("business-day-3"));
+
+    fireEvent.change(screen.getByTestId("business-hours-1-open-0"), {
+      target: { value: "1830" },
+    });
+    expect((screen.getByTestId("business-hours-1-open-0") as HTMLInputElement).value).toBe(
+      "6:30 PM",
+    );
+    fireEvent.change(screen.getByTestId("business-hours-1-close-0"), {
+      target: { value: "930p" },
+    });
+    expect((screen.getByTestId("business-hours-1-close-0") as HTMLInputElement).value).toBe(
+      "9:30 PM",
+    );
+
+    fireEvent.change(screen.getByTestId("business-hours-2-open-0"), {
+      target: { value: "8" },
+    });
+    expect((screen.getByTestId("business-hours-2-open-0") as HTMLInputElement).value).toBe("8");
+    fireEvent.blur(screen.getByTestId("business-hours-2-open-0"));
+    expect((screen.getByTestId("business-hours-2-open-0") as HTMLInputElement).value).toBe(
+      "8:00 AM",
+    );
+
+    fireEvent.change(screen.getByTestId("business-hours-3-open-0"), {
+      target: { value: "10:30" },
+    });
+    expect((screen.getByTestId("business-hours-3-open-0") as HTMLInputElement).value).toBe(
+      "10:30 AM",
+    );
+    fireEvent.change(screen.getByTestId("business-hours-3-close-0"), {
+      target: { value: "8" },
+    });
+    fireEvent.blur(screen.getByTestId("business-hours-3-close-0"));
+    expect((screen.getByTestId("business-hours-3-close-0") as HTMLInputElement).value).toBe(
+      "8:00 PM",
+    );
+    fireEvent.click(screen.getByTestId("business-continue"));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        weeklyHours: [
+          { day: 1, open: "18:30", close: "21:30" },
+          { day: 2, open: "08:00", close: "18:00" },
+          { day: 3, open: "10:30", close: "20:00" },
+        ],
+      }),
+    );
+  });
+
+  it("adds and removes weekly ranges and shows a validation error for invalid times", () => {
+    const onSubmit = vi.fn();
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" onSubmit={onSubmit} />);
+
+    fillRequiredFields();
+
+    fireEvent.click(screen.getByTestId("business-day-1"));
+    fireEvent.click(screen.getByTestId("business-hours-1-add"));
+    fireEvent.click(screen.getByTestId("business-hours-1-remove-1"));
+    expect(screen.queryByTestId("business-hours-1-open-1")).toBeNull();
+
+    fireEvent.change(screen.getByTestId("business-hours-1-open-0"), {
+      target: { value: "25:00" },
+    });
+    fireEvent.click(screen.getByTestId("business-continue"));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText(en.businessScheduleInvalid)).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-hours-1-remove-0"));
+    expect(screen.queryByTestId("business-hours-1-open-0")).toBeNull();
+  });
+
+  it("lets the user add special dates with custom hours or closed days", () => {
+    const onSubmit = vi.fn();
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" onSubmit={onSubmit} />);
+
+    fillRequiredFields();
+    fireEvent.click(screen.getByTestId("business-special-hours-add"));
+
+    fireEvent.change(screen.getByTestId("business-special-label-0"), {
+      target: { value: "Navidad" },
+    });
+    fireEvent.change(screen.getByTestId("business-special-date-0"), {
+      target: { value: "12/25/2026" },
+    });
+    fireEvent.click(screen.getByTestId("business-special-closed-0"));
+    expect(screen.queryByTestId("business-special-open-0-0")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-special-hours-add"));
+    fireEvent.change(screen.getByTestId("business-special-label-1"), {
+      target: { value: "Año nuevo" },
+    });
+    fireEvent.change(screen.getByTestId("business-special-date-1"), {
+      target: { value: "01/01/2027" },
+    });
+    fireEvent.change(screen.getByTestId("business-special-open-1-0"), {
+      target: { value: "10:00 AM" },
+    });
+    fireEvent.change(screen.getByTestId("business-special-close-1-0"), {
+      target: { value: "2:00 PM" },
+    });
+    fireEvent.click(screen.getByTestId("business-special-remove-1-0"));
+    expect(screen.queryByTestId("business-special-label-1")).toBeNull();
+    fireEvent.click(screen.getByTestId("business-continue"));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        specialHours: [
+          {
+            date: "2026-12-25",
+            label: "Navidad",
+            closed: true,
+            ranges: [{ open: "09:00", close: "18:00" }],
+          },
+        ],
+      }),
+    );
+  });
+
+  it("prefills the new range closing time from the previous range duration", () => {
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" />);
+
+    fireEvent.click(screen.getByTestId("business-day-1"));
+    fireEvent.change(screen.getByTestId("business-hours-1-close-0"), {
+      target: { value: "10:00 AM" },
+    });
+    fireEvent.click(screen.getByTestId("business-hours-1-add"));
+
+    expect((screen.getByTestId("business-hours-1-open-1") as HTMLInputElement).value).toBe(
+      "10:00 AM",
+    );
+    expect((screen.getByTestId("business-hours-1-close-1") as HTMLInputElement).value).toBe(
+      "11:00 AM",
+    );
+  });
+
+  it("lets a special date hold several custom time ranges", () => {
+    const onSubmit = vi.fn();
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" onSubmit={onSubmit} />);
+
+    fillRequiredFields();
+
+    fireEvent.click(screen.getByTestId("business-special-hours-add"));
+    fireEvent.change(screen.getByTestId("business-special-label-0"), {
+      target: { value: "Inventario" },
+    });
+    fireEvent.change(screen.getByTestId("business-special-date-0"), {
+      target: { value: "11/02/2026" },
+    });
+
+    fireEvent.click(screen.getByTestId("business-special-add-hours-0"));
+    expect((screen.getByTestId("business-special-open-0-1") as HTMLInputElement).value).toBe(
+      "6:00 PM",
+    );
+    expect((screen.getByTestId("business-special-close-0-1") as HTMLInputElement).value).toBe(
+      "3:00 AM",
+    );
+    fireEvent.change(screen.getByTestId("business-special-open-0-1"), {
+      target: { value: "4:00 PM" },
+    });
+    fireEvent.change(screen.getByTestId("business-special-close-0-1"), {
+      target: { value: "8:00 PM" },
+    });
+    fireEvent.click(screen.getByTestId("business-special-remove-0-0"));
+    expect((screen.getByTestId("business-special-open-0-0") as HTMLInputElement).value).toBe(
+      "4:00 PM",
+    );
+    expect((screen.getByTestId("business-special-close-0-0") as HTMLInputElement).value).toBe(
+      "8:00 PM",
+    );
+
+    fireEvent.click(screen.getByTestId("business-special-add-hours-0"));
+    expect((screen.getByTestId("business-special-open-0-1") as HTMLInputElement).value).toBe(
+      "8:00 PM",
+    );
+    expect((screen.getByTestId("business-special-close-0-1") as HTMLInputElement).value).toBe(
+      "12:00 AM",
+    );
+    fireEvent.change(screen.getByTestId("business-special-close-0-1"), {
+      target: { value: "10:00 PM" },
+    });
+    fireEvent.click(screen.getByTestId("business-continue"));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        specialHours: [
+          {
+            date: "2026-11-02",
+            label: "Inventario",
+            closed: false,
+            ranges: [
+              { open: "16:00", close: "20:00" },
+              { open: "20:00", close: "22:00" },
+            ],
+          },
+        ],
+      }),
+    );
+  });
+
+  it("keeps the special-hours time range in normal flow inside the card", () => {
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" />);
+
+    fireEvent.click(screen.getByTestId("business-special-hours-add"));
+
+    for (const testID of [
+      "business-special-label-0",
+      "business-special-date-0",
+      "business-special-open-0-0",
+      "business-special-close-0-0",
+    ]) {
+      const input = screen.getByTestId(testID);
+      const style = getComputedStyle(input);
+
+      expect(style.minWidth).toBe("0px");
+      expect(style.maxWidth).not.toBe("none");
+    }
+
+    expect(getComputedStyle(screen.getByTestId("business-special-label-0")).width).toBe("100%");
+    expect(getComputedStyle(screen.getByTestId("business-special-date-0")).width).toBe("100%");
+    expect(getComputedStyle(screen.getByTestId("business-special-closed-0")).minHeight).toBe(
+      "28px",
+    );
+    expect(getComputedStyle(screen.getByTestId("business-special-closed-0")).alignItems).toBe(
+      "center",
+    );
+    expect(getComputedStyle(screen.getByTestId("business-ownership")).alignItems).toBe(
+      "flex-start",
+    );
+
+    const timeRange = screen.getByTestId("business-special-range-0-0");
+    const timeRangeStyle = getComputedStyle(timeRange);
+    expect(timeRangeStyle.width).toBe("100%");
+    expect(timeRangeStyle.maxWidth).toBe("100%");
+    expect(timeRangeStyle.minWidth).toBe("0px");
+    expect(timeRangeStyle.flexGrow).not.toBe("1");
+    expect(timeRangeStyle.flexBasis).not.toBe("0%");
+
+    const rangeRow = screen.getByTestId("business-special-range-row-0-0");
+    const rangeWrapper = timeRange.parentElement;
+    expect(rangeWrapper).not.toBeNull();
+    expect(getComputedStyle(rangeWrapper as Element).flexGrow).toBe("1");
+    expect(getComputedStyle(rangeWrapper as Element).minWidth).toBe("0px");
+    expect(rangeRow.contains(timeRange)).toBe(true);
+    expect(rangeRow.contains(screen.getByTestId("business-special-remove-0-0"))).toBe(true);
+
+    const rangesContainer = rangeRow.parentElement;
+    expect(rangesContainer).not.toBeNull();
+    expect(getComputedStyle(rangesContainer as Element).flexDirection).toBe("column");
+
+    const card = rangesContainer?.parentElement;
+    expect(card).not.toBeNull();
+    expect(getComputedStyle(card as Element).flexDirection).toBe("column");
+
+    fireEvent.click(screen.getByTestId("business-special-closed-0"));
+    expect(screen.queryByTestId("business-special-range-row-0-0")).toBeNull();
+
+    const closedRemove = screen.getByTestId("business-special-remove-0");
+    fireEvent.click(closedRemove);
+    expect(screen.queryByTestId("business-special-label-0")).toBeNull();
+  });
+
+  it("keeps the time range flexible beside the remove button in the weekly schedule", () => {
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" />);
+
+    fireEvent.click(screen.getByTestId("business-day-1"));
+
+    const flexibleRow = screen.getByTestId("business-hours-1-range-row-0");
+    const timeRange = screen.getByTestId("business-hours-1-range-0");
+
+    expect(getComputedStyle(flexibleRow).flexGrow).toBe("1");
+    expect(getComputedStyle(flexibleRow).minWidth).toBe("0px");
+    expect(getComputedStyle(timeRange).flexGrow).not.toBe("1");
+    expect(getComputedStyle(timeRange).width).toBe("100%");
+  });
+
+  it("validates special dates and shows an error for invalid entries", () => {
+    const onSubmit = vi.fn();
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" onSubmit={onSubmit} />);
+
+    fillRequiredFields();
+    fireEvent.click(screen.getByTestId("business-special-hours-add"));
+    fireEvent.change(screen.getByTestId("business-special-label-0"), {
+      target: { value: "Navidad" },
+    });
+    fireEvent.change(screen.getByTestId("business-special-date-0"), {
+      target: { value: "02/30/2026" },
+    });
+    fireEvent.click(screen.getByTestId("business-continue"));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText(en.businessSpecialHoursInvalid)).not.toBeNull();
+  });
+
+  it("shows delivery pricing options and conditions when home delivery is enabled", () => {
+    const onSubmit = vi.fn();
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" onSubmit={onSubmit} />);
+
+    expect(screen.getByText(en.businessDeliveryQuestion)).not.toBeNull();
+    expect(screen.queryByTestId("business-delivery-options")).toBeNull();
+
+    fillRequiredFields();
+    fireEvent.click(screen.getByTestId("business-delivery"));
+
+    expect(screen.getByTestId("business-delivery-options")).not.toBeNull();
+    expect(screen.getByTestId("business-delivery-pricing-free").getAttribute("aria-checked")).toBe(
+      "true",
+    );
+
+    fireEvent.click(screen.getByTestId("business-delivery-pricing-paid"));
+    expect(screen.getByTestId("business-delivery-pricing-paid").getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    expect(screen.getByText(en.businessDeliveryConditionsLabel)).not.toBeNull();
+    expect(
+      getComputedStyle(screen.getByTestId("business-delivery-condition-distance")).minHeight,
+    ).toBe("28px");
+
+    fireEvent.click(screen.getByTestId("business-delivery-condition-distance"));
+    fireEvent.click(screen.getByTestId("business-delivery-condition-other"));
+    fireEvent.change(screen.getByTestId("business-delivery-condition-other-input"), {
+      target: { value: "  Pedidos foráneos  " },
+    });
+    fireEvent.click(screen.getByTestId("business-continue"));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        delivery: true,
+        deliveryPricing: "paid",
+        deliveryConditions: ["distance", "other"],
+        deliveryConditionOther: "Pedidos foráneos",
+      }),
+    );
+  });
+
+  it("requires at least one condition when delivery has an extra cost", () => {
+    const onSubmit = vi.fn();
+    renderWithProviders(<BusinessDetailsScreen variant="mobile" onSubmit={onSubmit} />);
+
+    fillRequiredFields();
+    fireEvent.click(screen.getByTestId("business-delivery"));
+    fireEvent.click(screen.getByTestId("business-delivery-pricing-paid"));
+    fireEvent.click(screen.getByTestId("business-continue"));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText(en.businessDeliveryConditionsRequired)).not.toBeNull();
+  });
+
   it("validates required fields, phone format and ownership", () => {
     const onSubmit = vi.fn();
     renderWithProviders(<BusinessDetailsScreen variant="web" onSubmit={onSubmit} />);
@@ -801,7 +1618,7 @@ describe("BusinessDetailsScreen", () => {
     expect(screen.getAllByText(en.requiredField).length).toBeGreaterThanOrEqual(3);
     expect(screen.getByText(en.businessOwnershipRequired)).not.toBeNull();
 
-    fireEvent.change(screen.getByTestId("business-phone"), { target: { value: "abc" } });
+    fireEvent.change(screen.getByTestId("business-phone"), { target: { value: "12" } });
     fireEvent.change(screen.getByTestId("business-whatsapp"), { target: { value: "12" } });
     fireEvent.click(screen.getByTestId("business-continue"));
 
@@ -834,9 +1651,6 @@ describe("BusinessDetailsScreen", () => {
     fireEvent.change(screen.getByTestId("business-address"), {
       target: { value: "  Calle Hidalgo 214, Centro  " },
     });
-    fireEvent.change(screen.getByTestId("business-schedule"), {
-      target: { value: "  Lun a vie 8:00 – 14:00  " },
-    });
     fireEvent.click(screen.getByTestId("business-delivery"));
     fireEvent.click(screen.getByTestId("business-ownership"));
     fireEvent.click(screen.getByText(en.termsAndConditions));
@@ -847,11 +1661,17 @@ describe("BusinessDetailsScreen", () => {
     expect(onPrivacy).toHaveBeenCalledOnce();
     expect(onSubmit).toHaveBeenCalledWith({
       name: "Desayunos Casa Rosa",
-      phone: "487 107 8749",
-      whatsapp: "487 107 8749",
+      phone: "4871078749",
+      phoneCountry: "MX",
+      whatsapp: "4871078749",
+      whatsappCountry: "MX",
       address: "Calle Hidalgo 214, Centro",
-      hours: "Lun a vie 8:00 – 14:00",
+      weeklyHours: [],
+      specialHours: [],
       delivery: true,
+      deliveryPricing: "free",
+      deliveryConditions: [],
+      deliveryConditionOther: "",
       ownsMedia: true,
     });
   });
@@ -867,8 +1687,6 @@ describe("BusinessDetailsScreen", () => {
           phone: "",
           whatsapp: "",
           address: "Calle Hidalgo 214",
-          hours: "",
-          delivery: false,
           ownsMedia: true,
         }}
         onDraftChange={onDraftChange}
@@ -886,11 +1704,17 @@ describe("BusinessDetailsScreen", () => {
 
     expect(onDraftChange).toHaveBeenLastCalledWith({
       name: "Casa Rosa",
-      phone: "487 107 8749",
+      phone: "4871078749",
+      phoneCountry: "MX",
       whatsapp: "",
+      whatsappCountry: "MX",
       address: "Calle Hidalgo 214",
-      hours: "",
+      weeklyHours: [],
+      specialHours: [],
       delivery: false,
+      deliveryPricing: "free",
+      deliveryConditions: [],
+      deliveryConditionOther: "",
       ownsMedia: true,
     });
 
@@ -898,11 +1722,17 @@ describe("BusinessDetailsScreen", () => {
 
     expect(onDraftChange).toHaveBeenLastCalledWith({
       name: "Casa Rosa",
-      phone: "487 107 8749",
+      phone: "4871078749",
+      phoneCountry: "MX",
       whatsapp: "",
+      whatsappCountry: "MX",
       address: "Calle Hidalgo 214",
-      hours: "",
+      weeklyHours: [],
+      specialHours: [],
       delivery: true,
+      deliveryPricing: "free",
+      deliveryConditions: [],
+      deliveryConditionOther: "",
       ownsMedia: true,
     });
   });

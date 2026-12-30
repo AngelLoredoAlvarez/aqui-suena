@@ -245,6 +245,44 @@ export type Dictionary = {
   readonly businessProfessionalIntro: string;
   readonly businessContinue: string;
   readonly businessNameLabel: string;
+  readonly businessNameInvalid: string;
+  readonly businessCountryCodeTitle: string;
+  readonly businessCountryCodeLabel: string;
+  readonly businessCountrySearchLabel: string;
+  readonly businessCountrySearchPlaceholder: string;
+  readonly businessCountryNoResults: string;
+  readonly businessClose: string;
+  readonly businessScheduleLabel: string;
+  readonly businessScheduleInvalid: string;
+  readonly businessAddHours: string;
+  readonly businessRemoveHours: string;
+  readonly businessOpenTimeLabel: string;
+  readonly businessCloseTimeLabel: string;
+  readonly businessOpenTimePlaceholder: string;
+  readonly businessCloseTimePlaceholder: string;
+  readonly businessSpecialHoursLabel: string;
+  readonly businessSpecialHoursHint: string;
+  readonly businessSpecialHoursAdd: string;
+  readonly businessSpecialHoursRemove: string;
+  readonly businessSpecialHoursNameLabel: string;
+  readonly businessSpecialHoursNamePlaceholder: string;
+  readonly businessSpecialHoursDateLabel: string;
+  readonly businessSpecialHoursDatePlaceholder: string;
+  readonly businessSpecialHoursClosed: string;
+  readonly businessSpecialHoursInvalid: string;
+  readonly businessDeliveryQuestion: string;
+  readonly businessDeliveryPricingLabel: string;
+  readonly businessDeliveryFree: string;
+  readonly businessDeliveryPaid: string;
+  readonly businessDeliveryConditionsLabel: string;
+  readonly businessDeliveryConditionDistance: string;
+  readonly businessDeliveryConditionZone: string;
+  readonly businessDeliveryConditionMinimumOrder: string;
+  readonly businessDeliveryConditionSchedule: string;
+  readonly businessDeliveryConditionOther: string;
+  readonly businessDeliveryConditionOtherLabel: string;
+  readonly businessDeliveryConditionsRequired: string;
+  readonly businessDeliveryConditionOtherRequired: string;
   readonly businessLogoUpload: string;
   readonly businessCoverUpload: string;
   readonly businessMediaUploadError: string;
@@ -685,6 +723,46 @@ export const es: Dictionary = {
     "Los clientes te encontrarán por tu especialidad. Publicarás tus servicios sin precio: cada caso se cotiza contigo.",
   businessContinue: "Continuar",
   businessNameLabel: "Nombre del negocio",
+  businessNameInvalid: "Ingresa solo letras y espacios.",
+  businessCountryCodeTitle: "Código de país",
+  businessCountryCodeLabel: "Seleccionar código de país",
+  businessCountrySearchLabel: "Buscar país",
+  businessCountrySearchPlaceholder: "Buscar por nombre de país",
+  businessCountryNoResults: "No se encontró ese país.",
+  businessClose: "Cerrar",
+  businessScheduleLabel: "Días y horarios de trabajo",
+  businessScheduleInvalid:
+    "Revisa los horarios: usa formato de 12 horas (h:mm AM/PM) y horas distintas.",
+  businessAddHours: "Agregar horario",
+  businessRemoveHours: "Quitar horario",
+  businessOpenTimeLabel: "Hora de apertura",
+  businessCloseTimeLabel: "Hora de cierre",
+  businessOpenTimePlaceholder: "9:00 AM",
+  businessCloseTimePlaceholder: "6:00 PM",
+  businessSpecialHoursLabel: "Horarios especiales",
+  businessSpecialHoursHint: "Agrega fechas con horario especial o cerrado.",
+  businessSpecialHoursAdd: "Agregar horario especial",
+  businessSpecialHoursRemove: "Quitar horario especial",
+  businessSpecialHoursNameLabel: "Motivo",
+  businessSpecialHoursNamePlaceholder: "Ej. Navidad",
+  businessSpecialHoursDateLabel: "Fecha",
+  businessSpecialHoursDatePlaceholder: "DD/MM/AAAA",
+  businessSpecialHoursClosed: "Cerrado todo el día",
+  businessSpecialHoursInvalid:
+    "Revisa los horarios especiales: motivo, fecha DD/MM/AAAA y horas válidas.",
+  businessDeliveryQuestion: "¿Ofreces servicio a domicilio?",
+  businessDeliveryPricingLabel: "Costo del servicio a domicilio",
+  businessDeliveryFree: "Sin costo extra",
+  businessDeliveryPaid: "Con costo extra",
+  businessDeliveryConditionsLabel: "¿Cuándo tiene costo extra?",
+  businessDeliveryConditionDistance: "Por distancia",
+  businessDeliveryConditionZone: "Por zona de entrega",
+  businessDeliveryConditionMinimumOrder: "Por monto mínimo de compra",
+  businessDeliveryConditionSchedule: "Por horario",
+  businessDeliveryConditionOther: "Otra condición",
+  businessDeliveryConditionOtherLabel: "Describe la condición",
+  businessDeliveryConditionsRequired: "Elige al menos una condición.",
+  businessDeliveryConditionOtherRequired: "Describe la condición.",
   businessLogoUpload: "Subir foto o logo",
   businessCoverUpload: "Subir portada",
   businessMediaUploadError: "No se pudo cargar la imagen. Intenta con otra.",
@@ -694,8 +772,8 @@ export const es: Dictionary = {
   businessLegalConjunction: " y el ",
   businessLegalSuffix: ".",
   businessOwnershipRequired: "Acepta la declaración de titularidad.",
-  businessPhoneInvalid: "Ingresa un teléfono válido de 7 a 15 dígitos.",
-  businessWhatsappInvalid: "Ingresa un WhatsApp válido de 7 a 15 dígitos.",
+  businessPhoneInvalid: "Ingresa un teléfono válido de 7 a 10 dígitos.",
+  businessWhatsappInvalid: "Ingresa un WhatsApp válido de 7 a 10 dígitos.",
 };
 
 export const en: Dictionary = {
@@ -961,6 +1039,44 @@ export const en: Dictionary = {
     "Customers will find you by your specialty. You will publish services without prices: each case is quoted with you.",
   businessContinue: "Continue",
   businessNameLabel: "Business name",
+  businessNameInvalid: "Enter letters and spaces only.",
+  businessCountryCodeTitle: "Country code",
+  businessCountryCodeLabel: "Select country code",
+  businessCountrySearchLabel: "Search country",
+  businessCountrySearchPlaceholder: "Search by country name",
+  businessCountryNoResults: "No country found.",
+  businessClose: "Close",
+  businessScheduleLabel: "Working days and hours",
+  businessScheduleInvalid: "Check the hours: use h:mm AM/PM format and different times.",
+  businessAddHours: "Add hours",
+  businessRemoveHours: "Remove hours",
+  businessOpenTimeLabel: "Opening time",
+  businessCloseTimeLabel: "Closing time",
+  businessOpenTimePlaceholder: "9:00 AM",
+  businessCloseTimePlaceholder: "6:00 PM",
+  businessSpecialHoursLabel: "Special hours",
+  businessSpecialHoursHint: "Add dates with special hours or closed.",
+  businessSpecialHoursAdd: "Add special hours",
+  businessSpecialHoursRemove: "Remove special hours",
+  businessSpecialHoursNameLabel: "Occasion",
+  businessSpecialHoursNamePlaceholder: "e.g. Christmas",
+  businessSpecialHoursDateLabel: "Date",
+  businessSpecialHoursDatePlaceholder: "MM/DD/YYYY",
+  businessSpecialHoursClosed: "Closed all day",
+  businessSpecialHoursInvalid: "Check special hours: occasion, MM/DD/YYYY date and valid times.",
+  businessDeliveryQuestion: "Do you offer home delivery?",
+  businessDeliveryPricingLabel: "Delivery cost",
+  businessDeliveryFree: "No extra cost",
+  businessDeliveryPaid: "Extra cost",
+  businessDeliveryConditionsLabel: "When does it cost extra?",
+  businessDeliveryConditionDistance: "By distance",
+  businessDeliveryConditionZone: "By delivery zone",
+  businessDeliveryConditionMinimumOrder: "Minimum order amount",
+  businessDeliveryConditionSchedule: "By time",
+  businessDeliveryConditionOther: "Other condition",
+  businessDeliveryConditionOtherLabel: "Describe the condition",
+  businessDeliveryConditionsRequired: "Choose at least one condition.",
+  businessDeliveryConditionOtherRequired: "Describe the condition.",
   businessLogoUpload: "Upload photo or logo",
   businessCoverUpload: "Upload cover",
   businessMediaUploadError: "Could not load the image. Try another one.",
@@ -970,8 +1086,8 @@ export const en: Dictionary = {
   businessLegalConjunction: " and the ",
   businessLegalSuffix: ".",
   businessOwnershipRequired: "Accept the ownership declaration.",
-  businessPhoneInvalid: "Enter a valid phone number with 7 to 15 digits.",
-  businessWhatsappInvalid: "Enter a valid WhatsApp number with 7 to 15 digits.",
+  businessPhoneInvalid: "Enter a valid phone number with 7 to 10 digits.",
+  businessWhatsappInvalid: "Enter a valid WhatsApp number with 7 to 10 digits.",
 };
 
 export const defaultLocale: SupportedLocale = "es";

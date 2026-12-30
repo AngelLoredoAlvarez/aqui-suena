@@ -68,10 +68,16 @@ export function createEmptyBusinessDraft(): BusinessRegistrationDraft {
     details: {
       name: "",
       phone: "",
+      phoneCountry: "MX",
       whatsapp: "",
+      whatsappCountry: "MX",
       address: "",
-      hours: "",
+      weeklyHours: [],
+      specialHours: [],
       delivery: false,
+      deliveryPricing: "free",
+      deliveryConditions: [],
+      deliveryConditionOther: "",
       ownsMedia: false,
     },
   };

@@ -10,6 +10,11 @@
     "./ads-carousel": "./src/ads-carousel/index.ts",
     "./auth": "./src/auth/index.ts",
     "./business-registration": "./src/business-registration/index.ts",
+    "./business-registration/business-country-code-popover": "./src/business-registration/business-country-code-popover.tsx",
+    "./business-registration/use-hardware-back-handler": {
+      "react-native": "./src/business-registration/use-hardware-back-handler.native.ts",
+      "default": "./src/business-registration/use-hardware-back-handler.ts"
+    },
     "./business-registration/draft": "./src/business-registration/draft.ts",
     "./business-registration/media": "./src/business-registration/media.ts",
     "./business-registration/media-constraints": "./src/business-registration/media-constraints.ts",
