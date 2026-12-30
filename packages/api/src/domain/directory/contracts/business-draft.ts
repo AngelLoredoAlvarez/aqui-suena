@@ -63,6 +63,8 @@ export const businessDraftDetailsSchema = v.object({
   deliveryConditions: businessDeliveryConditionsSchema,
   deliveryConditionOther: draftTextSchema,
   ownsMedia: v.boolean(),
+  offersEmergency24h: v.boolean(),
+  offers24hService: v.boolean(),
 });
 
 export const businessBillingPeriodSchema = v.picklist(["monthly", "annual"]);

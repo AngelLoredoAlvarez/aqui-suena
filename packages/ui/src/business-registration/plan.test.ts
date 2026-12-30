@@ -23,7 +23,14 @@ describe("business registration plan model", () => {
   });
 
   it("recommends a plan from the selected giro", () => {
-    for (const category of ["food", "auto-parts", "hardware", "computing", "clothing"] as const) {
+    for (const category of [
+      "food",
+      "beverages",
+      "auto-parts",
+      "hardware",
+      "computing",
+      "clothing",
+    ] as const) {
       expect(recommendedBusinessPlan(category)).toBe("commerce");
     }
 

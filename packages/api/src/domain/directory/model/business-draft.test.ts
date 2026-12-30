@@ -15,6 +15,8 @@ const emptyDetails = {
   deliveryConditions: [],
   deliveryConditionOther: "",
   ownsMedia: false,
+  offersEmergency24h: false,
+  offers24hService: false,
 };
 
 const plan = {
@@ -28,9 +30,9 @@ describe("normalizeBusinessDraft", () => {
       normalizeBusinessDraft({
         classification: {
           category: "trades",
-          subcategory: "other-trade",
+          subcategory: "electrician",
           categoryOther: null,
-          subcategoryOther: "Herrería",
+          subcategoryOther: null,
         },
         details: { ...emptyDetails, name: "Casa Rosa" },
         plan,
@@ -38,9 +40,9 @@ describe("normalizeBusinessDraft", () => {
     ).toEqual({
       classification: {
         category: "trades",
-        subcategory: "other-trade",
+        subcategory: "electrician",
         categoryOther: null,
-        subcategoryOther: "Herrería",
+        subcategoryOther: null,
       },
       details: { ...emptyDetails, name: "Casa Rosa" },
       plan,
@@ -96,10 +98,84 @@ describe("normalizeBusinessDraft", () => {
         plan,
       }).classification,
     ).toEqual({
-      category: "other",
+      category: null,
       subcategory: null,
-      categoryOther: "Librería",
+      categoryOther: null,
       subcategoryOther: null,
     });
+
+    expect(
+      normalizeBusinessDraft({
+        classification: {
+          category: "trades",
+          subcategory: "other-trade",
+          categoryOther: null,
+          subcategoryOther: "Herrería",
+        },
+        details: emptyDetails,
+        plan,
+      }).classification,
+    ).toEqual({
+      category: "trades",
+      subcategory: null,
+      categoryOther: null,
+      subcategoryOther: null,
+    });
+  });
+
+  it("keeps each 24-hour service flag only for its matching category kind", () => {
+    const service = normalizeBusinessDraft({
+      classification: {
+        category: "trades",
+        subcategory: "electrician",
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        ...emptyDetails,
+        offersEmergency24h: true,
+        offers24hService: true,
+      },
+      plan,
+    });
+
+    expect(service.details.offersEmergency24h).toBe(true);
+    expect(service.details.offers24hService).toBe(false);
+
+    const commerce = normalizeBusinessDraft({
+      classification: {
+        category: "food",
+        subcategory: null,
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        ...emptyDetails,
+        offersEmergency24h: true,
+        offers24hService: true,
+      },
+      plan,
+    });
+
+    expect(commerce.details.offersEmergency24h).toBe(false);
+    expect(commerce.details.offers24hService).toBe(true);
+
+    const other = normalizeBusinessDraft({
+      classification: {
+        category: "other",
+        subcategory: null,
+        categoryOther: "Librería",
+        subcategoryOther: null,
+      },
+      details: {
+        ...emptyDetails,
+        offersEmergency24h: true,
+        offers24hService: true,
+      },
+      plan,
+    });
+
+    expect(other.details.offersEmergency24h).toBe(false);
+    expect(other.details.offers24hService).toBe(false);
   });
 });

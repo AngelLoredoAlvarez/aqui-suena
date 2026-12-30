@@ -43,6 +43,8 @@ const STORED_DRAFT = {
     deliveryPricing: "free",
     deliveryConditions: [],
     deliveryConditionOther: "",
+    offersEmergency24h: false,
+    offers24hService: false,
     ownsMedia: true,
   },
   plan: {
@@ -138,8 +140,8 @@ describe("useBusinessRegistrationDraft", () => {
     await waitFor(() => expect(result.current.ready).toBe(true));
 
     act(() => {
-      result.current.updateClassification({ category: "other", categoryOther: "Librería" });
-      result.current.updateClassification({ category: "other", categoryOther: "Librería Norte" });
+      result.current.updateClassification({ category: "food", categoryOther: "Librería" });
+      result.current.updateClassification({ category: "food", categoryOther: "Librería Norte" });
       result.current.updateDetails({ name: "Librería Norte" });
       result.current.updatePlan({ planId: "commerce", billingPeriod: "monthly" });
     });
@@ -156,9 +158,9 @@ describe("useBusinessRegistrationDraft", () => {
     });
     expect(api.saveBusinessDraft).toHaveBeenCalledWith({
       classification: {
-        category: "other",
+        category: "food",
         subcategory: null,
-        categoryOther: "Librería Norte",
+        categoryOther: null,
         subcategoryOther: null,
       },
       details: {
@@ -174,6 +176,8 @@ describe("useBusinessRegistrationDraft", () => {
         deliveryPricing: "free",
         deliveryConditions: [],
         deliveryConditionOther: "",
+        offersEmergency24h: false,
+        offers24hService: false,
         ownsMedia: false,
       },
       plan: {

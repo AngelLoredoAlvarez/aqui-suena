@@ -45,13 +45,15 @@ type DraftRow = {
   readonly delivery_conditions: string | null;
   readonly delivery_condition_other: string | null;
   readonly owns_media: number;
+  readonly offers_emergency_24h: number;
+  readonly offers_24h_service: number;
   readonly plan_id: string | null;
   readonly billing_period: string | null;
   readonly updated_at: number;
 };
 
 const DRAFT_COLUMNS =
-  "category, subcategory, category_other, subcategory_other, name, phone, phone_country, whatsapp, whatsapp_country, address, weekly_hours, special_hours, delivery, delivery_pricing, delivery_conditions, delivery_condition_other, owns_media, plan_id, billing_period, updated_at";
+  "category, subcategory, category_other, subcategory_other, name, phone, phone_country, whatsapp, whatsapp_country, address, weekly_hours, special_hours, delivery, delivery_pricing, delivery_conditions, delivery_condition_other, owns_media, offers_emergency_24h, offers_24h_service, plan_id, billing_period, updated_at";
 
 function parseJsonField<T>(
   raw: string | null,
@@ -157,8 +159,9 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
         `INSERT INTO business_drafts (account_id, category, subcategory, category_other,
         subcategory_other, name, phone, phone_country, whatsapp, whatsapp_country, address,
         weekly_hours, special_hours, delivery, delivery_pricing, delivery_conditions,
-        delivery_condition_other, owns_media, plan_id, billing_period, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        delivery_condition_other, owns_media, offers_emergency_24h, offers_24h_service, plan_id,
+        billing_period, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(account_id) DO UPDATE SET
           category = excluded.category,
           subcategory = excluded.subcategory,
@@ -177,6 +180,8 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
           delivery_conditions = excluded.delivery_conditions,
           delivery_condition_other = excluded.delivery_condition_other,
           owns_media = excluded.owns_media,
+          offers_emergency_24h = excluded.offers_emergency_24h,
+          offers_24h_service = excluded.offers_24h_service,
           plan_id = excluded.plan_id,
           billing_period = excluded.billing_period,
           updated_at = excluded.updated_at`,
@@ -200,6 +205,8 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
         JSON.stringify(input.details.deliveryConditions),
         input.details.deliveryConditionOther,
         input.details.ownsMedia ? 1 : 0,
+        input.details.offersEmergency24h ? 1 : 0,
+        input.details.offers24hService ? 1 : 0,
         input.plan.planId,
         input.plan.billingPeriod,
         timestamp,
@@ -255,6 +262,8 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
         ),
         deliveryConditionOther: row.delivery_condition_other ?? "",
         ownsMedia: row.owns_media === 1,
+        offersEmergency24h: row.offers_emergency_24h === 1,
+        offers24hService: row.offers_24h_service === 1,
       },
       plan: this.mapPlan(row),
       updatedAt: fromEpoch(row.updated_at) ?? new Date(0),

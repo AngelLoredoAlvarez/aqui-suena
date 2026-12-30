@@ -171,7 +171,7 @@ the directory/carousel is used, and no station screen is introduced.
   the field and runs the search; clearing keeps the focus so the section comes
   back. The list persists in `localStorage` on web and AsyncStorage on native,
   and a denied store is ignored. Each card's category chip carries the theme
-  color of its business type — food amber, health green, auto parts/hardware/
+  color of its business type — food amber, beverages/auto parts/hardware/
   clothing blue, beauty/trades/professional violet, computing cyan; "other" and
   unknown values stay muted — with bright
   shades on Noche and deep shades on Brasa (additive `category*` tokens in the

@@ -56,7 +56,7 @@ export function BusinessScheduleEditor({
         color="text"
         fontWeight="700"
       />
-      <XStack width="100%" gap={6} flexWrap="wrap">
+      <XStack testID="business-day-row" width="100%" gap={4} flexWrap="nowrap">
         {DAY_ORDER.map((day) => {
           const selected = hasDay(day);
 
@@ -67,8 +67,10 @@ export function BusinessScheduleEditor({
               type="button"
               aria-pressed={selected}
               onPress={() => toggleDay(day)}
+              flex={1}
+              minW={0}
               minH={40}
-              px={10}
+              px={0}
               bg={selected ? "accent" : "surface2"}
               borderWidth={1}
               borderColor={selected ? "accent" : "borderColor"}
@@ -76,7 +78,12 @@ export function BusinessScheduleEditor({
               items="center"
               justify="center"
             >
-              <Text color={selected ? "onAccent" : "text"} fontSize={12} fontWeight="700">
+              <Text
+                color={selected ? "onAccent" : "text"}
+                fontSize={12}
+                fontWeight="700"
+                numberOfLines={1}
+              >
                 {dictionary.weekdays[day]}
               </Text>
             </Button>

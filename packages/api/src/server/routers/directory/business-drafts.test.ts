@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 
 const INPUT = {
   classification: {
-    category: "other" as const,
+    category: "food" as const,
     subcategory: null,
-    categoryOther: "Librería",
+    categoryOther: null,
     subcategoryOther: null,
   },
   details: {
@@ -30,6 +30,8 @@ const INPUT = {
     deliveryConditions: ["distance" as const],
     deliveryConditionOther: "",
     ownsMedia: true,
+    offersEmergency24h: false,
+    offers24hService: false,
   },
   plan: {
     planId: "trades" as const,
@@ -90,6 +92,84 @@ describe("businessDrafts router", () => {
 
     expect(await otherAccount.get()).toBeNull();
     expect(await repository.getByAccount("acc-1")).not.toBeNull();
+  });
+
+  it("normalizes the 24-hour service flags for the matching category kind", async () => {
+    const { caller } = callerFor();
+
+    const service = await caller.save({
+      classification: {
+        category: "trades",
+        subcategory: "electrician",
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        ...INPUT.details,
+        offersEmergency24h: true,
+        offers24hService: true,
+      },
+      plan: INPUT.plan,
+    });
+
+    expect(service.details.offersEmergency24h).toBe(true);
+    expect(service.details.offers24hService).toBe(false);
+
+    const commerce = await caller.save({
+      classification: {
+        category: "food",
+        subcategory: null,
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details: {
+        ...INPUT.details,
+        offersEmergency24h: true,
+        offers24hService: true,
+      },
+      plan: INPUT.plan,
+    });
+
+    expect(commerce.details.offersEmergency24h).toBe(false);
+    expect(commerce.details.offers24hService).toBe(true);
+  });
+
+  it("drops legacy custom categories and subcategories", async () => {
+    const { caller } = callerFor();
+
+    const saved = await caller.save({
+      ...INPUT,
+      classification: {
+        category: "other",
+        subcategory: null,
+        categoryOther: "Librería",
+        subcategoryOther: null,
+      },
+    });
+
+    expect(saved.classification).toEqual({
+      category: null,
+      subcategory: null,
+      categoryOther: null,
+      subcategoryOther: null,
+    });
+
+    const trade = await caller.save({
+      ...INPUT,
+      classification: {
+        category: "trades",
+        subcategory: "other-trade",
+        categoryOther: null,
+        subcategoryOther: "Herrería",
+      },
+    });
+
+    expect(trade.classification).toEqual({
+      category: "trades",
+      subcategory: null,
+      categoryOther: null,
+      subcategoryOther: null,
+    });
   });
 
   it("rejects an invalid plan selection", async () => {

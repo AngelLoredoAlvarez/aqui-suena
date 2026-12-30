@@ -27,26 +27,20 @@ export default function BusinessRegistrationCategoryRoute() {
           <BusinessCategoryScreen
             variant={variant}
             initialCategory={classification.category}
-            initialCategoryOther={classification.categoryOther ?? ""}
             tabs={tabs}
             onSelectStep={(tab) => router.push(tab.target)}
-            onDraftChange={({ category, categoryOther }) =>
-              updateClassification({ category, categoryOther })
-            }
+            onDraftChange={({ category }) => updateClassification({ category })}
             onOpenSubcategory={(category) => {
               updateClassification({ category });
               router.push(businessSubcategoryPath(category));
             }}
             onSubmit={(value) => {
-              updateClassification({
-                category: value.category,
-                categoryOther: value.categoryOther,
-              });
+              updateClassification({ category: value.category });
               router.push(
                 businessDetailsPath({
                   category: value.category,
                   subcategory: null,
-                  categoryOther: value.categoryOther,
+                  categoryOther: null,
                   subcategoryOther: null,
                 }),
               );

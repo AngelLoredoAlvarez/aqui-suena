@@ -3,7 +3,9 @@ import type {
   BusinessSubcategory,
 } from "@aqui-suena/api/domain/directory/contracts/categories";
 import {
-  isOtherSubcategory,
+  businessCategoryKind,
+  isRegistrationBusinessCategory,
+  isRegistrationBusinessSubcategory,
   isSubcategoryOf,
 } from "@aqui-suena/api/domain/directory/contracts/categories";
 import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
@@ -57,6 +59,8 @@ export type BusinessDraftDetails = {
   readonly deliveryConditions: readonly BusinessDeliveryCondition[];
   readonly deliveryConditionOther: string;
   readonly ownsMedia: boolean;
+  readonly offersEmergency24h: boolean;
+  readonly offers24hService: boolean;
 };
 
 export const BUSINESS_BILLING_PERIODS = ["monthly", "annual"] as const;
@@ -89,31 +93,33 @@ export interface BusinessDraftRepository {
 
 /** Drops classification values that do not belong together before persisting. */
 export function normalizeBusinessDraft(input: SaveBusinessDraftInput): SaveBusinessDraftInput {
-  const { category } = input.classification;
-  const categoryOther = category === "other" ? input.classification.categoryOther : null;
+  const rawCategory = input.classification.category;
+  const category = isRegistrationBusinessCategory(rawCategory) ? rawCategory : null;
   let subcategory: BusinessSubcategory | null = null;
 
   if (
     (category === "trades" || category === "professional") &&
     input.classification.subcategory !== null &&
+    isRegistrationBusinessSubcategory(input.classification.subcategory) &&
     isSubcategoryOf(category, input.classification.subcategory)
   ) {
     subcategory = input.classification.subcategory;
   }
 
-  const subcategoryOther =
-    subcategory !== null && isOtherSubcategory(subcategory)
-      ? input.classification.subcategoryOther
-      : null;
+  const kind = businessCategoryKind(category);
 
   return {
     classification: {
       category,
       subcategory,
-      categoryOther,
-      subcategoryOther,
+      categoryOther: null,
+      subcategoryOther: null,
     },
-    details: { ...input.details },
+    details: {
+      ...input.details,
+      offersEmergency24h: kind === "services" && input.details.offersEmergency24h,
+      offers24hService: kind === "commerce" && input.details.offers24hService,
+    },
     plan: { ...input.plan },
   };
 }

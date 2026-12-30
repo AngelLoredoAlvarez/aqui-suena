@@ -815,6 +815,17 @@ describe("business_drafts plan selection", () => {
     expect(columnByName(businessDrafts, "billing_period")?.notNull).toBe(true);
     expect(columnByName(businessDrafts, "billing_period")?.default).toBe("annual");
   });
+
+  it("stores the 24-hour service flags defaulting to false", () => {
+    expect(columnNames(businessDrafts)).toEqual(
+      expect.arrayContaining(["offers_emergency_24h", "offers_24h_service"]),
+    );
+
+    for (const column of ["offers_emergency_24h", "offers_24h_service"]) {
+      expect(columnByName(businessDrafts, column)?.notNull).toBe(true);
+      expect(columnByName(businessDrafts, column)?.default).toBe(false);
+    }
+  });
 });
 
 describe("contentReports business reference", () => {

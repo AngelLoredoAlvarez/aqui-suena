@@ -1,14 +1,16 @@
+import { type BusinessCategory, businessCategoryKind } from "@aqui-suena/api/categories";
 import type { AuthVariant } from "@aqui-suena/ui/auth/types";
 import { BusinessCheckbox } from "@aqui-suena/ui/business-registration/business-checkbox";
 import { BusinessContinueButton } from "@aqui-suena/ui/business-registration/business-continue-button";
 import { BusinessDeliveryOptions } from "@aqui-suena/ui/business-registration/business-delivery-options";
-import { BusinessDeliveryToggle } from "@aqui-suena/ui/business-registration/business-delivery-toggle";
 import { BusinessField } from "@aqui-suena/ui/business-registration/business-field";
+import { BusinessFormSection } from "@aqui-suena/ui/business-registration/business-form-section";
 import { BusinessMediaInput } from "@aqui-suena/ui/business-registration/business-media-input";
 import { BusinessPhoneField } from "@aqui-suena/ui/business-registration/business-phone-field";
 import { BusinessScreenLayout } from "@aqui-suena/ui/business-registration/business-registration-layout";
 import { BusinessScheduleEditor } from "@aqui-suena/ui/business-registration/business-schedule-editor";
 import { BusinessSpecialHoursEditor } from "@aqui-suena/ui/business-registration/business-special-hours-editor";
+import { BusinessSwitchToggle } from "@aqui-suena/ui/business-registration/business-switch-toggle";
 import { resolveBusinessCountry } from "@aqui-suena/ui/business-registration/country-codes";
 import {
   type BusinessMediaPicker,
@@ -41,6 +43,8 @@ const EMPTY_DETAILS: BusinessDetailsDraft = {
   deliveryConditions: [],
   deliveryConditionOther: "",
   ownsMedia: false,
+  offersEmergency24h: false,
+  offers24hService: false,
 };
 
 function initialDetails(initialValue?: Partial<BusinessDetailsDraft>): BusinessDetailsDraft {
@@ -62,6 +66,7 @@ function initialDetails(initialValue?: Partial<BusinessDetailsDraft>): BusinessD
 
 export function BusinessDetailsScreen({
   variant,
+  category = null,
   initialValue,
   onSubmit,
   onDraftChange,
@@ -73,6 +78,7 @@ export function BusinessDetailsScreen({
   onSelectStep,
 }: {
   variant: AuthVariant;
+  category?: BusinessCategory | null;
   initialValue?: Partial<BusinessDetailsDraft>;
   onSubmit?: (value: BusinessDetailsDraft) => void;
   onDraftChange?: (value: BusinessDetailsDraft) => void;
@@ -92,6 +98,7 @@ export function BusinessDetailsScreen({
   const [coverPreview, setCoverPreview] = useState<BusinessMediaSelection | null>(null);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const mediaLayout = businessRegistrationMediaLayout(variant);
+  const categoryKind = businessCategoryKind(category);
 
   const logoOverlayPosition =
     variant === "mobile"
@@ -178,6 +185,8 @@ export function BusinessDetailsScreen({
       })),
       deliveryConditions: [...value.deliveryConditions],
       deliveryConditionOther: value.deliveryConditionOther.trim(),
+      offersEmergency24h: categoryKind === "services" && value.offersEmergency24h,
+      offers24hService: categoryKind === "commerce" && value.offers24hService,
     });
   };
 
@@ -302,115 +311,158 @@ export function BusinessDetailsScreen({
       tabs={tabs}
       onSelectStep={onSelectStep}
     >
-      <YStack width="100%" gap={10}>
-        <YStack testID="business-media-overlay" position="relative" width="100%">
-          <BusinessMediaInput
-            kind="cover"
-            variant={variant}
-            testID="business-cover-upload"
-            label={dictionary.businessCoverUpload}
-            preview={coverPreview}
-            onPress={
-              onPickCover === undefined
-                ? undefined
-                : () => {
-                    void pickMedia(onPickCover, setCoverPreview);
-                  }
-            }
-          />
-          <YStack
-            testID="business-logo-overlay"
-            position="absolute"
-            l={8}
-            {...logoOverlayPosition}
-            z={1}
-          >
+      <YStack width="100%" gap={12}>
+        <BusinessFormSection
+          testID="business-section-identity"
+          title={dictionary.businessSectionIdentity}
+        >
+          <YStack testID="business-media-overlay" position="relative" width="100%">
             <BusinessMediaInput
-              kind="logo"
+              kind="cover"
               variant={variant}
-              testID="business-logo-upload"
-              label={dictionary.businessLogoUpload}
-              preview={logoPreview}
+              testID="business-cover-upload"
+              label={dictionary.businessCoverUpload}
+              preview={coverPreview}
               onPress={
-                onPickLogo === undefined
+                onPickCover === undefined
                   ? undefined
                   : () => {
-                      void pickMedia(onPickLogo, setLogoPreview);
+                      void pickMedia(onPickCover, setCoverPreview);
                     }
               }
             />
+            <YStack
+              testID="business-logo-overlay"
+              position="absolute"
+              l={8}
+              {...logoOverlayPosition}
+              z={1}
+            >
+              <BusinessMediaInput
+                kind="logo"
+                variant={variant}
+                testID="business-logo-upload"
+                label={dictionary.businessLogoUpload}
+                preview={logoPreview}
+                onPress={
+                  onPickLogo === undefined
+                    ? undefined
+                    : () => {
+                        void pickMedia(onPickLogo, setLogoPreview);
+                      }
+                }
+              />
+            </YStack>
           </YStack>
-        </YStack>
-        {mediaError !== null ? (
-          <Text role="alert" color="error" fontSize={12}>
-            {mediaError}
-          </Text>
-        ) : null}
+          {mediaError !== null ? (
+            <Text role="alert" color="error" fontSize={12}>
+              {mediaError}
+            </Text>
+          ) : null}
+        </BusinessFormSection>
 
-        {variant === "mobile" ? (
-          <>
-            {nameField}
-            {phoneField}
-            {whatsappField}
-            {addressField}
-            {scheduleEditor}
-            {specialHoursEditor}
-          </>
-        ) : (
-          <>
-            {nameField}
-            <XStack width="100%" gap={10} items="flex-start">
-              <YStack flex={1} minW={0}>
-                {phoneField}
-              </YStack>
-              <YStack flex={1} minW={0}>
-                {whatsappField}
-              </YStack>
-            </XStack>
-            {addressField}
-            {scheduleEditor}
-            {specialHoursEditor}
-          </>
-        )}
-
-        <BusinessDeliveryToggle
-          testID="business-delivery"
-          label={dictionary.businessDeliveryQuestion}
-          value={value.delivery}
-          onToggle={() => update({ delivery: !value.delivery })}
-        />
-
-        {value.delivery ? (
-          <BusinessDeliveryOptions
-            pricing={value.deliveryPricing}
-            conditions={value.deliveryConditions}
-            otherCondition={value.deliveryConditionOther}
-            onChange={(patch) => update(patch)}
-            conditionsError={deliveryConditionsError}
-          />
-        ) : null}
-
-        <YStack
-          width="100%"
-          gap={6}
-          p={12}
-          bg="surface2"
-          rounded={16}
-          borderWidth={1}
-          borderColor={ownershipError ? "error" : "surface2"}
+        <BusinessFormSection
+          testID="business-section-details"
+          title={dictionary.businessSectionDetails}
         >
-          <BusinessCheckbox
-            testID="business-ownership"
-            label={dictionary.businessOwnershipDeclaration}
-            checked={value.ownsMedia}
-            onToggle={() => update({ ownsMedia: !value.ownsMedia })}
-            align="flex-start"
-            error={ownershipError}
+          {variant === "mobile" ? (
+            <>
+              {nameField}
+              {phoneField}
+              {whatsappField}
+              {addressField}
+            </>
+          ) : (
+            <>
+              {nameField}
+              <XStack width="100%" gap={10} items="flex-start">
+                <YStack flex={1} minW={0}>
+                  {phoneField}
+                </YStack>
+                <YStack flex={1} minW={0}>
+                  {whatsappField}
+                </YStack>
+              </XStack>
+              {addressField}
+            </>
+          )}
+        </BusinessFormSection>
+
+        <BusinessFormSection
+          testID="business-section-hours"
+          title={dictionary.businessSectionHours}
+        >
+          {scheduleEditor}
+          {specialHoursEditor}
+        </BusinessFormSection>
+
+        <BusinessFormSection
+          testID="business-section-service"
+          title={dictionary.businessSectionService}
+          contentGap={4}
+        >
+          <BusinessSwitchToggle
+            testID="business-delivery"
+            label={dictionary.businessDeliveryQuestion}
+            value={value.delivery}
+            onToggle={() => update({ delivery: !value.delivery })}
           />
-          <YStack width="100%" pl={34}>
-            {legalText}
+
+          {value.delivery ? (
+            <BusinessDeliveryOptions
+              pricing={value.deliveryPricing}
+              conditions={value.deliveryConditions}
+              otherCondition={value.deliveryConditionOther}
+              onChange={(patch) => update(patch)}
+              conditionsError={deliveryConditionsError}
+            />
+          ) : null}
+
+          {categoryKind === "services" ? (
+            <BusinessSwitchToggle
+              testID="business-emergency-24h"
+              label={dictionary.businessEmergency24hQuestion}
+              value={value.offersEmergency24h}
+              onToggle={() => update({ offersEmergency24h: !value.offersEmergency24h })}
+            />
+          ) : null}
+
+          {categoryKind === "commerce" ? (
+            <BusinessSwitchToggle
+              testID="business-24h-service"
+              label={dictionary.business24hServiceQuestion}
+              value={value.offers24hService}
+              onToggle={() => update({ offers24hService: !value.offers24hService })}
+            />
+          ) : null}
+        </BusinessFormSection>
+
+        <BusinessFormSection
+          testID="business-section-permissions"
+          title={dictionary.businessSectionPermissions}
+        >
+          <YStack
+            width="100%"
+            gap={6}
+            p={12}
+            bg="surface2"
+            rounded={16}
+            borderWidth={1}
+            borderColor={ownershipError ? "error" : "surface2"}
+          >
+            <BusinessCheckbox
+              testID="business-ownership"
+              label={dictionary.businessOwnershipDeclaration}
+              checked={value.ownsMedia}
+              onToggle={() => update({ ownsMedia: !value.ownsMedia })}
+              align="flex-start"
+              error={ownershipError}
+            />
+            <YStack width="100%" pl={34}>
+              {legalText}
+            </YStack>
           </YStack>
-        </YStack>
+        </BusinessFormSection>
 
         <BusinessContinueButton label={dictionary.businessContinue} onPress={submit} />
       </YStack>
