@@ -1,4 +1,5 @@
 import { resolveApiBaseUrl, trpcMutation, trpcQuery } from "@aqui-suena/api/client/core";
+import { businessDraftCatalogSchema } from "@aqui-suena/api/domain/directory/contracts/business-catalog";
 import {
   businessDraftClassificationSchema,
   businessDraftDetailsSchema,
@@ -7,6 +8,7 @@ import {
   saveBusinessDraftInputSchema,
 } from "@aqui-suena/api/domain/directory/contracts/business-draft";
 import type {
+  BusinessDraftCatalog,
   BusinessDraftClassification,
   BusinessDraftDetails,
   BusinessDraftFlyer,
@@ -15,6 +17,7 @@ import type {
 import * as v from "valibot";
 
 export type {
+  BusinessDraftCatalog,
   BusinessDraftClassification,
   BusinessDraftDetails,
   BusinessDraftFlyer,
@@ -26,6 +29,7 @@ export type BusinessDraftRecord = {
   readonly details: BusinessDraftDetails;
   readonly plan: BusinessDraftPlan;
   readonly flyer: BusinessDraftFlyer;
+  readonly catalog: BusinessDraftCatalog;
   readonly updatedAt: string;
 };
 
@@ -34,6 +38,7 @@ export type SaveBusinessDraftPayload = {
   readonly details: BusinessDraftDetails;
   readonly plan: BusinessDraftPlan;
   readonly flyer: BusinessDraftFlyer;
+  readonly catalog: BusinessDraftCatalog;
 };
 
 const businessDraftRecordSchema = v.object({
@@ -41,6 +46,7 @@ const businessDraftRecordSchema = v.object({
   details: businessDraftDetailsSchema,
   plan: businessDraftPlanSchema,
   flyer: businessDraftFlyerSchema,
+  catalog: businessDraftCatalogSchema,
   updatedAt: v.string(),
 });
 

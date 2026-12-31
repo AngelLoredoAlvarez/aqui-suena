@@ -24,6 +24,7 @@ export default function BusinessRegistrationPlanPage() {
     classification,
     details: draft?.details,
     plan: draft?.plan,
+    flyer: draft?.flyer,
     activeStep: "plan",
   });
 

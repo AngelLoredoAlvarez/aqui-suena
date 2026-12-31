@@ -35,13 +35,15 @@ describe("ENTITLEMENTS matrix", () => {
       productListingEnabled: false,
       services: 0,
       workEntries: 0,
+      workEntriesPerService: 0,
       workPhotosPerEntry: 0,
+      photosPerService: 0,
       carouselAppearances: 1,
       flyerCooldownDays: 15,
     });
   });
 
-  it("defines trades with 30 services and 10 work entries", () => {
+  it("defines trades with 30 services and 90 work entries", () => {
     expect(ENTITLEMENTS.trades).toEqual({
       maxBusinesses: 3,
       products: 0,
@@ -53,8 +55,10 @@ describe("ENTITLEMENTS matrix", () => {
       delivery: true,
       productListingEnabled: false,
       services: 30,
-      workEntries: 10,
+      workEntries: 90,
+      workEntriesPerService: 3,
       workPhotosPerEntry: 3,
+      photosPerService: 3,
       carouselAppearances: 2,
       flyerCooldownDays: 0,
     });
@@ -73,7 +77,9 @@ describe("ENTITLEMENTS matrix", () => {
       productListingEnabled: true,
       services: 30,
       workEntries: 10,
+      workEntriesPerService: 3,
       workPhotosPerEntry: 3,
+      photosPerService: 3,
       carouselAppearances: 3,
       flyerCooldownDays: 0,
     });
@@ -278,9 +284,9 @@ describe("service and work-entry quotas", () => {
     expect(() => assertCanCreateWorkEntry("community", 0)).toThrow(UpgradeRequired);
   });
 
-  it("allows 10 work entries on trades and blocks the 11th", () => {
-    expect(canCreateWorkEntry("trades", 9)).toEqual({ allowed: true });
-    expect(() => assertCanCreateWorkEntry("trades", 10)).toThrow(UpgradeRequired);
+  it("allows 90 work entries on trades and blocks the 91st", () => {
+    expect(canCreateWorkEntry("trades", 89)).toEqual({ allowed: true });
+    expect(() => assertCanCreateWorkEntry("trades", 90)).toThrow(UpgradeRequired);
   });
 });
 

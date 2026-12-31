@@ -77,6 +77,22 @@ export const SERVICE_CATEGORIES = ["trades", "professional", "health", "beauty"]
 
 export type BusinessCategoryKind = "commerce" | "services";
 
+export type BusinessProductTemplate = "food" | "auto-parts" | "generic";
+
+export function businessProductTemplate(
+  category: BusinessCategory | null | undefined,
+): BusinessProductTemplate {
+  if (category === "food") {
+    return "food";
+  }
+
+  if (category === "auto-parts") {
+    return "auto-parts";
+  }
+
+  return "generic";
+}
+
 export const SUBCATEGORY_ORDER = {
   health: HEALTH_SUBCATEGORY_ORDER,
   trades: TRADE_SUBCATEGORY_ORDER,

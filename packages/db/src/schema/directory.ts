@@ -58,6 +58,7 @@ export const businessDrafts = sqliteTable("business_drafts", {
   planId: text("plan_id"),
   billingPeriod: text("billing_period").notNull().default("annual"),
   flyerOwnsMedia: integer("flyer_owns_media", { mode: "boolean" }).notNull().default(false),
+  catalog: text("catalog"),
   updatedAt: integer("updated_at", { mode: "timestamp" })
     .notNull()
     .$defaultFn(() => new Date()),

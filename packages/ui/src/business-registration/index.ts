@@ -1,3 +1,22 @@
+export {
+  BUSINESS_PRODUCT_ALLERGENS,
+  BUSINESS_PRODUCT_CONDITIONS,
+  BUSINESS_SERVICE_MODALITIES,
+  type BusinessCatalogKind,
+  type BusinessDraftCatalog,
+  type BusinessDraftProduct,
+  type BusinessDraftService,
+  type BusinessDraftWorkEntry,
+  type BusinessDraftWorkPhotos,
+  type BusinessProductAllergen,
+  type BusinessProductCondition,
+  type BusinessProductTemplate,
+  type BusinessServiceModality,
+  businessCatalogKind,
+  businessProductTemplate,
+  createEmptyBusinessCatalog,
+  EMPTY_BUSINESS_DRAFT_CATALOG,
+} from "@aqui-suena/api/client/business-catalog";
 export { BusinessCategoryScreen } from "@aqui-suena/ui/business-registration/business-category-screen";
 export { BusinessComparePlansScreen } from "@aqui-suena/ui/business-registration/business-compare-plans-screen";
 export { BusinessDetailsScreen } from "@aqui-suena/ui/business-registration/business-details-screen";
@@ -6,13 +25,32 @@ export {
   type BusinessFlyerSubmission,
 } from "@aqui-suena/ui/business-registration/business-flyer-screen";
 export { BusinessPlanScreen } from "@aqui-suena/ui/business-registration/business-plan-screen";
+export { BusinessProductFormScreen } from "@aqui-suena/ui/business-registration/business-product-form-screen";
+export { BusinessProductsScreen } from "@aqui-suena/ui/business-registration/business-products-screen";
+export { BusinessProfessionalServicesScreen } from "@aqui-suena/ui/business-registration/business-professional-services-screen";
 export { BusinessSubcategoryScreen } from "@aqui-suena/ui/business-registration/business-subcategory-screen";
+export {
+  BusinessTradeCatalogScreen,
+  type BusinessTradeCatalogStep,
+} from "@aqui-suena/ui/business-registration/business-trade-catalog-screen";
+export {
+  businessPlanQuotas,
+  createBusinessCatalogId,
+  createEmptyBusinessProduct,
+  formatBusinessPriceInput,
+  parseBusinessPriceCents,
+  removeBusinessProduct,
+  sanitizeBusinessPriceInput,
+  upsertBusinessProduct,
+} from "@aqui-suena/ui/business-registration/catalog";
+export { businessRegistrationCatalogRouteGuard } from "@aqui-suena/ui/business-registration/catalog-navigation";
 export {
   type BusinessRegistrationDraft,
   createEmptyBusinessDraft,
   EMPTY_BUSINESS_CLASSIFICATION,
   EMPTY_BUSINESS_FLYER,
   EMPTY_BUSINESS_PLAN,
+  updateBusinessCatalog,
   updateBusinessClassification,
   updateBusinessDetails,
   updateBusinessFlyer,
@@ -38,12 +76,22 @@ export {
 } from "@aqui-suena/ui/business-registration/plan";
 export {
   businessDetailsPath,
+  businessProductFormPath,
   businessRegistrationBackPath,
+  businessRegistrationCatalogRootPath,
   businessRegistrationResumePath,
   businessRegistrationRoutes,
   businessSubcategoryPath,
   parseBusinessClassificationParams,
 } from "@aqui-suena/ui/business-registration/routes";
+export {
+  type BusinessProductFieldErrors,
+  type BusinessServiceFieldErrors,
+  type BusinessWorkEntryFieldErrors,
+  validateBusinessProductForm,
+  validateBusinessServiceForm,
+  validateBusinessWorkEntryForm,
+} from "@aqui-suena/ui/business-registration/rules/business-catalog-validation";
 export { validateBusinessFlyer } from "@aqui-suena/ui/business-registration/rules/business-flyer-validation";
 export {
   validateBusinessCategorySelection,
@@ -52,6 +100,7 @@ export {
 export {
   type BusinessRegistrationStepId,
   type BusinessRegistrationStepTab,
+  businessRegistrationCatalogKind,
   businessRegistrationCategoryComplete,
   businessRegistrationClassificationComplete,
   businessRegistrationDetailsComplete,

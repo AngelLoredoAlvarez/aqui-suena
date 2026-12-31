@@ -40,6 +40,12 @@ const INPUT = {
   flyer: {
     ownsMedia: true,
   },
+  catalog: {
+    products: [],
+    services: [],
+    workEntries: [],
+    workPhotos: { ownsMedia: false },
+  },
 };
 
 function callerFor(accountId = "acc-1") {
@@ -80,6 +86,7 @@ describe("businessDrafts router", () => {
       details: INPUT.details,
       plan: INPUT.plan,
       flyer: INPUT.flyer,
+      catalog: INPUT.catalog,
     });
 
     expect(saved.classification).toEqual({
@@ -90,6 +97,7 @@ describe("businessDrafts router", () => {
     });
     expect(saved.plan).toEqual(INPUT.plan);
     expect(saved.flyer).toEqual(INPUT.flyer);
+    expect(saved.catalog).toEqual(INPUT.catalog);
     expect(saved.updatedAt).toEqual(expect.any(String));
     expect(await caller.get()).toEqual(saved);
 
@@ -116,6 +124,7 @@ describe("businessDrafts router", () => {
       },
       plan: INPUT.plan,
       flyer: INPUT.flyer,
+      catalog: INPUT.catalog,
     });
 
     expect(service.details.offersEmergency24h).toBe(true);
@@ -135,6 +144,7 @@ describe("businessDrafts router", () => {
       },
       plan: INPUT.plan,
       flyer: INPUT.flyer,
+      catalog: INPUT.catalog,
     });
 
     expect(commerce.details.offersEmergency24h).toBe(false);
@@ -204,6 +214,81 @@ describe("businessDrafts router", () => {
       caller.save({
         ...INPUT,
         flyer: { ownsMedia: "yes" } as never,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("persists and normalizes catalog content for the selected plan", async () => {
+    const { caller } = callerFor();
+
+    const product = {
+      id: "product-1",
+      name: "  Cuernito ",
+      priceCents: 4000,
+      description: "  Horneado ",
+      ingredients: [" Harina ", "Harina"],
+      allergens: ["gluten"] as Array<"gluten">,
+      partCode: "",
+      brand: "",
+      condition: null,
+      warranty: "",
+      compatibility: [],
+      ownsMedia: true,
+    };
+
+    const saved = await caller.save({
+      ...INPUT,
+      classification: {
+        category: "food",
+        subcategory: null,
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      plan: { planId: "commerce", billingPeriod: "annual" },
+      catalog: {
+        products: [product],
+        services: [
+          { id: "service-1", name: "Servicio", description: "", modality: null, priceCents: null },
+        ],
+        workEntries: [],
+        workPhotos: { ownsMedia: true },
+      },
+    });
+
+    expect(saved.catalog.products[0]).toMatchObject({
+      name: "Cuernito",
+      description: "Horneado",
+      ingredients: ["Harina"],
+    });
+    expect(saved.catalog.services).toEqual([]);
+    expect(saved.catalog.workPhotos).toEqual({ ownsMedia: false });
+  });
+
+  it("rejects invalid catalog payloads", async () => {
+    const { caller } = callerFor();
+
+    await expect(
+      caller.save({
+        ...INPUT,
+        catalog: {
+          ...INPUT.catalog,
+          products: [
+            {
+              id: "product-1",
+              name: "Cuernito",
+              priceCents: 0,
+              description: "",
+              ingredients: [],
+              allergens: [],
+              partCode: "",
+              brand: "",
+              condition: null,
+              warranty: "",
+              compatibility: [],
+              ownsMedia: true,
+            },
+          ],
+        } as never,
       }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });

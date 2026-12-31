@@ -19,6 +19,7 @@ export default function BusinessRegistrationCategoryPage() {
     classification,
     details: draft?.details,
     plan: draft?.plan,
+    flyer: draft?.flyer,
     activeStep: "category",
   });
 

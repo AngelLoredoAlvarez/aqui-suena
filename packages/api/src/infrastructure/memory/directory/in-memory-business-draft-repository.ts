@@ -17,6 +17,7 @@ export class InMemoryBusinessDraftRepository implements BusinessDraftRepository 
       details: { ...input.details },
       plan: { ...input.plan },
       flyer: { ...input.flyer },
+      catalog: structuredClone(input.catalog),
       updatedAt: new Date(),
     };
 

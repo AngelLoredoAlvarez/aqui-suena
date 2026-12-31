@@ -39,7 +39,7 @@ const draft = vi.hoisted(() => ({
       ownsMedia: true,
     },
     plan: {
-      planId: "commerce" as "commerce" | null,
+      planId: "commerce" as "community" | "commerce" | "trades" | null,
       billingPeriod: "annual" as const,
     },
     flyer: {
@@ -134,6 +134,25 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
     planCompare: "/owner/register/plan/compare",
     flyer: "/owner/register/flyer",
   },
+  businessRegistrationCatalogKind: ({
+    classification,
+    plan,
+  }: {
+    classification: { category: string | null };
+    plan?: { planId: string | null };
+  }) => {
+    if (plan?.planId === "commerce") {
+      return "products";
+    }
+
+    if (plan?.planId === "trades") {
+      return classification.category === "professional" ? "professional-services" : "services";
+    }
+
+    return null;
+  },
+  businessRegistrationCatalogRootPath: (kind: string) =>
+    kind === "products" ? "/owner/register/products" : "/owner/register/services",
   businessRegistrationPlanAvailable: () => true,
   businessRegistrationPlanComplete: (plan?: { planId: string | null }) => Boolean(plan?.planId),
   businessRegistrationResumePath: (
@@ -232,10 +251,22 @@ describe("BusinessRegistrationFlyerPage", () => {
 
     expect(draft.updateFlyer).toHaveBeenNthCalledWith(1, { ownsMedia: true });
     expect(draft.updateFlyer).toHaveBeenNthCalledWith(2, { ownsMedia: true });
+    expect(router.push).toHaveBeenCalledWith("/owner/register/products");
 
     click("select-flyer-tab");
 
     expect(router.push).toHaveBeenCalledWith("/owner/register/flyer");
+  });
+
+  it("keeps the saved flyer step for Community without navigating to publish", () => {
+    draft.draft.plan.planId = "community";
+    renderComponent(createElement(BusinessRegistrationFlyerPage));
+
+    click("submit-flyer");
+
+    expect(draft.updateFlyer).toHaveBeenCalledWith({ ownsMedia: true });
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it("redirects to the first incomplete form when no plan is selected", async () => {

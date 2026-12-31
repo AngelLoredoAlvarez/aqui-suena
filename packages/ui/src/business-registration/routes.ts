@@ -5,6 +5,7 @@ import {
   isRegistrationBusinessSubcategory,
   isSubcategoryOf,
 } from "@aqui-suena/api/categories";
+import type { BusinessCatalogKind } from "@aqui-suena/api/client/business-catalog";
 import { validateBusinessDetails } from "@aqui-suena/ui/business-registration/rules/business-registration-validation";
 import type {
   BusinessClassificationDraft,
@@ -19,7 +20,25 @@ export const businessRegistrationRoutes = {
   plan: "/owner/register/plan",
   planCompare: "/owner/register/plan/compare",
   flyer: "/owner/register/flyer",
+  products: "/owner/register/products",
+  productForm: "/owner/register/products/form",
+  services: "/owner/register/services",
+  serviceWorks: "/owner/register/services/works",
 } as const;
+
+export function businessRegistrationCatalogRootPath(kind: BusinessCatalogKind): string {
+  return kind === "products"
+    ? businessRegistrationRoutes.products
+    : businessRegistrationRoutes.services;
+}
+
+export function businessProductFormPath(productId?: string | null): string {
+  if (productId === undefined || productId === null || productId.length === 0) {
+    return businessRegistrationRoutes.productForm;
+  }
+
+  return `${businessRegistrationRoutes.productForm}?id=${encodeURIComponent(productId)}`;
+}
 
 function appendParam(params: URLSearchParams, key: string, value: string | null): void {
   const trimmed = value?.trim() ?? "";
@@ -77,6 +96,22 @@ export function businessRegistrationBackPath({
 
   if (normalized === businessRegistrationRoutes.flyer) {
     return businessRegistrationRoutes.plan;
+  }
+
+  if (normalized === businessRegistrationRoutes.products) {
+    return businessRegistrationRoutes.flyer;
+  }
+
+  if (normalized === businessRegistrationRoutes.productForm) {
+    return businessRegistrationRoutes.products;
+  }
+
+  if (normalized === businessRegistrationRoutes.services) {
+    return businessRegistrationRoutes.flyer;
+  }
+
+  if (normalized === businessRegistrationRoutes.serviceWorks) {
+    return businessRegistrationRoutes.services;
   }
 
   return null;

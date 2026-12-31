@@ -4,10 +4,12 @@ export function BusinessContinueButton({
   testID = "business-continue",
   label,
   onPress,
+  disabled = false,
 }: {
   testID?: string;
   label: string;
-  onPress: () => void;
+  onPress?: () => void;
+  disabled?: boolean;
 }) {
   return (
     <AuthSubmitButton
@@ -15,6 +17,7 @@ export function BusinessContinueButton({
       label={label}
       loadingLabel={label}
       loading={false}
+      disabled={disabled}
       onPress={onPress}
     />
   );
