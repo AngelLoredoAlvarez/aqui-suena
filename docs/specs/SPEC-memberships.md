@@ -41,8 +41,8 @@ Includes:
 
 - Universal contact details.
 - Higher carousel frequency and visual priority than Comunidad.
-- Profile specialties, coverage area, and up to 30 offered services per business with optional base diagnostic rates.
-- Gallery of up to 10 previous jobs per business, with up to 3 photos per job.
+- Profile specialties, coverage area, and up to 30 offered services per business with optional base diagnostic rates, optional service descriptions and up to 3 service photos each.
+- Gallery of up to 90 previous jobs per business (3 per service across 30 services), with up to 3 photos per job and at most 3 jobs linked to any single service.
 - "Urgencias / 24 Horas" badge.
 
 Carousel behavior: 2 appearances per cycle, focused on reminders and trust by specialty.
@@ -124,7 +124,9 @@ export const ENTITLEMENTS = {
     photosPerProduct: 0,
     services: 0,
     workEntries: 0,
+    workEntriesPerService: 0,
     workPhotosPerEntry: 0,
+    photosPerService: 0,
     media: "flyer+logo",
     productListingEnabled: false,
     priority: 0,
@@ -137,8 +139,10 @@ export const ENTITLEMENTS = {
     photos: 3,
     photosPerProduct: 0,
     services: 30,
-    workEntries: 10,
+    workEntries: 90,
+    workEntriesPerService: 3,
     workPhotosPerEntry: 3,
+    photosPerService: 3,
     media: "full",
     productListingEnabled: false,
     priority: 10,
@@ -152,7 +156,9 @@ export const ENTITLEMENTS = {
     photosPerProduct: 3,
     services: 30,
     workEntries: 10,
+    workEntriesPerService: 3,
     workPhotosPerEntry: 3,
+    photosPerService: 3,
     media: "full",
     productListingEnabled: true,
     priority: 20,
@@ -185,7 +191,7 @@ Conventions: single `entitlements.get(accountId)` resolver per account consumed 
 ## Success Criteria
 
 - Comunidad's single flyer can be replaced only after 15 days; attempts return a typed `FLYER_REPLACEMENT_COOLDOWN` error with the next allowed replacement date. Paid plans have no flyer replacement cooldown.
-- Oficios & Servicios: specialties, coverage area, up to 30 offered services with optional base diagnostic rates, previous-work gallery (up to 10 jobs with 3 photos each), urgency badge, and base diagnostic rates; higher carousel priority than Comunidad; 3 businesses per account.
+- Oficios & Servicios: specialties, coverage area, up to 30 offered services with optional base diagnostic rates, descriptions and up to 3 photos each, previous-work gallery (up to 90 jobs with 3 photos each, at most 3 jobs linked to any single service), urgency badge, and base diagnostic rates; higher carousel priority than Comunidad; 3 businesses per account.
 - Comercios & Catálogo: categorized catalog with up to 50 products, reference prices, up to 3 photos per product, featured product/dish, social links, and accepted-payment icons; highest carousel priority; 10 businesses per account.
 - Ranking is deterministic: Comercios & Catálogo (20) > Oficios & Servicios (10) > Comunidad (0), with recency as tie-breaker. Frequency is 1/2/3 appearances per cycle respectively; selection interleaves businesses to avoid consecutive repeats while respecting each plan's allocated appearances.
 - Subscription periods are computed in UTC calendar months with the day clamped to the target month's last day: `2026-01-31 + 1 month = 2026-02-28` (or February 29 in a leap year), never March 3. Persisted `ends_at` values therefore stay inside the intended month.
