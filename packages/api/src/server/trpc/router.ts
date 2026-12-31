@@ -39,6 +39,7 @@ import { createWorkEntriesRouter } from "@aqui-suena/api/server/routers/director
 import { createMediaRouter } from "@aqui-suena/api/server/routers/media/media";
 import { createPlansRouter } from "@aqui-suena/api/server/routers/plans/plans";
 import { createListenerRouter } from "@aqui-suena/api/server/routers/radio/listener";
+import { createSpotsRouter } from "@aqui-suena/api/server/routers/spots/spots";
 import { createSubscriptionsRouter } from "@aqui-suena/api/server/routers/subscriptions/subscriptions";
 import {
   createSupportRouter,
@@ -122,6 +123,7 @@ export function createAppRouter(
       business: directoryRepositories.business,
       subscription: directoryRepositories.subscription,
       storage: mediaStorage,
+      flags: featureFlags,
       ...(imageModeration === undefined ? {} : { imageModeration }),
       ...(imageModerationAbuse === undefined ? {} : { moderationAbuse: imageModerationAbuse }),
     }),
@@ -152,6 +154,10 @@ export function createAppRouter(
     services: createServicesRouter({
       service: directoryRepositories.service,
       business: directoryRepositories.business,
+      subscription: directoryRepositories.subscription,
+    }),
+    spots: createSpotsRouter({
+      flags: featureFlags,
       subscription: directoryRepositories.subscription,
     }),
     subscriptions: createSubscriptionsRouter({

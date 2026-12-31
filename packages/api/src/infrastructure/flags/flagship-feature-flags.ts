@@ -1,8 +1,7 @@
-import {
-  FEATURE_FLAG_DEFAULTS,
-  type FeatureFlagContext,
-  type FeatureFlagKey,
-  type FeatureFlags,
+import type {
+  FeatureFlagContext,
+  FeatureFlagKey,
+  FeatureFlags,
 } from "@aqui-suena/api/domain/flags/feature-flags";
 
 export interface FlagshipBinding {
@@ -32,14 +31,12 @@ export class FlagshipFeatureFlags implements FeatureFlags {
   ) {}
 
   async isEnabled(key: FeatureFlagKey, context?: FeatureFlagContext): Promise<boolean> {
+    const fallbackValue = await this.fallback.isEnabled(key, context);
+
     try {
-      return await this.binding.getBooleanValue(
-        key,
-        FEATURE_FLAG_DEFAULTS[key],
-        evaluationContext(context),
-      );
+      return await this.binding.getBooleanValue(key, fallbackValue, evaluationContext(context));
     } catch {
-      return this.fallback.isEnabled(key, context);
+      return fallbackValue;
     }
   }
 }

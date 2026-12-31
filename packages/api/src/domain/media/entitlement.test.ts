@@ -30,7 +30,7 @@ describe("canUploadMedia", () => {
   it("gates spot audio behind the spot entitlement", () => {
     expect(canUploadMedia("community", "spot-audio")).toEqual(UPGRADE);
     expect(canUploadMedia("trades", "spot-audio")).toEqual(UPGRADE);
-    expect(canUploadMedia("commerce", "spot-audio")).toEqual(UPGRADE);
+    expect(canUploadMedia("commerce", "spot-audio")).toEqual({ allowed: true });
   });
 });
 
