@@ -3,6 +3,7 @@ import { useAuthSession } from "@aqui-suena/ui/auth";
 import {
   type BusinessRegistrationDraft,
   createEmptyBusinessDraft,
+  updateBusinessCatalog,
   updateBusinessClassification,
   updateBusinessDetails,
   updateBusinessFlyer,
@@ -11,6 +12,7 @@ import {
 import type {
   BusinessClassificationDraft,
   BusinessDetailsDraft,
+  BusinessDraftCatalog,
   BusinessFlyerDraft,
   BusinessPlanDraft,
 } from "@aqui-suena/ui/business-registration/types";
@@ -52,6 +54,7 @@ function loadDraftFor(key: string): Promise<BusinessRegistrationDraft | undefine
               details: stored.details,
               plan: stored.plan,
               flyer: stored.flyer,
+              catalog: stored.catalog,
             };
 
       cache = { key, draft: next };
@@ -89,6 +92,7 @@ function enqueueSave(entry: {
           details: entry.draft.details,
           plan: entry.draft.plan,
           flyer: entry.draft.flyer,
+          catalog: entry.draft.catalog,
         });
       } catch {}
     });
@@ -248,5 +252,20 @@ export function useBusinessRegistrationDraft() {
     [commit],
   );
 
-  return { ready, draft, updateClassification, updateDetails, updatePlan, updateFlyer };
+  const updateCatalog = useCallback(
+    (patch: Partial<BusinessDraftCatalog>) => {
+      commit(updateBusinessCatalog(draftRef.current ?? createEmptyBusinessDraft(), patch));
+    },
+    [commit],
+  );
+
+  return {
+    ready,
+    draft,
+    updateClassification,
+    updateDetails,
+    updatePlan,
+    updateFlyer,
+    updateCatalog,
+  };
 }

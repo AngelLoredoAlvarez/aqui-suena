@@ -2,6 +2,8 @@ import { AuthRouteShell } from "@aqui-suena/mobile/components/auth-route-shell";
 import { pickBusinessMedia } from "@aqui-suena/mobile/lib/business-media";
 import {
   BusinessFlyerScreen,
+  businessRegistrationCatalogKind,
+  businessRegistrationCatalogRootPath,
   businessRegistrationPlanAvailable,
   businessRegistrationPlanComplete,
   businessRegistrationResumePath,
@@ -26,6 +28,7 @@ export default function BusinessRegistrationFlyerRoute() {
     classification,
     details: draft?.details,
     plan,
+    flyer: draft?.flyer,
     activeStep: "flyer",
   });
 
@@ -51,7 +54,15 @@ export default function BusinessRegistrationFlyerRoute() {
             tabs={tabs}
             onSelectStep={(tab) => router.push(tab.target)}
             onDraftChange={(value) => updateFlyer(value)}
-            onSubmit={(value) => updateFlyer({ ownsMedia: value.ownsMedia })}
+            onSubmit={(value) => {
+              updateFlyer({ ownsMedia: value.ownsMedia });
+
+              const catalogKind = businessRegistrationCatalogKind({ classification, plan });
+
+              if (catalogKind !== null) {
+                router.push(businessRegistrationCatalogRootPath(catalogKind));
+              }
+            }}
             onPickFlyer={pickBusinessMedia}
           />
         ) : null

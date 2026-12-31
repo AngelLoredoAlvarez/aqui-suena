@@ -5,6 +5,7 @@ import {
   isRegistrationBusinessSubcategory,
   isSubcategoryOf,
 } from "@aqui-suena/api/categories";
+import { createEmptyBusinessCatalog } from "@aqui-suena/api/client/business-catalog";
 import {
   type BusinessBillingPeriod,
   DEFAULT_BUSINESS_BILLING_PERIOD,
@@ -12,6 +13,7 @@ import {
 import type {
   BusinessClassificationDraft,
   BusinessDetailsDraft,
+  BusinessDraftCatalog,
   BusinessFlyerDraft,
   BusinessPlanDraft,
 } from "@aqui-suena/ui/business-registration/types";
@@ -21,6 +23,7 @@ export type BusinessRegistrationDraft = {
   readonly details: BusinessDetailsDraft;
   readonly plan: BusinessPlanDraft;
   readonly flyer: BusinessFlyerDraft;
+  readonly catalog: BusinessDraftCatalog;
 };
 
 export const EMPTY_BUSINESS_PLAN: BusinessPlanDraft = {
@@ -88,6 +91,7 @@ export function createEmptyBusinessDraft(): BusinessRegistrationDraft {
     },
     plan: EMPTY_BUSINESS_PLAN,
     flyer: EMPTY_BUSINESS_FLYER,
+    catalog: createEmptyBusinessCatalog(),
   };
 }
 
@@ -160,5 +164,15 @@ export function updateBusinessFlyer(
   return {
     ...draft,
     flyer: mergeDefined(draft.flyer, patch),
+  };
+}
+
+export function updateBusinessCatalog(
+  draft: BusinessRegistrationDraft,
+  patch: Partial<BusinessDraftCatalog>,
+): BusinessRegistrationDraft {
+  return {
+    ...draft,
+    catalog: mergeDefined(draft.catalog, patch),
   };
 }

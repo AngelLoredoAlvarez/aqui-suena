@@ -40,6 +40,9 @@ export type IconName =
   | "monitor"
   | "shirt"
   | "briefcase"
+  | "pencil"
+  | "trash"
+  | "lock"
   | "more-horizontal";
 
 export type IconTone = "text" | "muted" | "accent" | "onAccent" | "ok" | "error";

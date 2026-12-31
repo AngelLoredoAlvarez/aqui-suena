@@ -2,6 +2,8 @@
 
 import {
   BusinessFlyerScreen,
+  businessRegistrationCatalogKind,
+  businessRegistrationCatalogRootPath,
   businessRegistrationPlanAvailable,
   businessRegistrationPlanComplete,
   businessRegistrationResumePath,
@@ -28,6 +30,7 @@ export default function BusinessRegistrationFlyerPage() {
     classification,
     details: draft?.details,
     plan,
+    flyer: draft?.flyer,
     activeStep: "flyer",
   });
 
@@ -56,7 +59,15 @@ export default function BusinessRegistrationFlyerPage() {
               tabs={tabs}
               onSelectStep={(tab) => router.push(tab.target)}
               onDraftChange={(value) => updateFlyer(value)}
-              onSubmit={(value) => updateFlyer({ ownsMedia: value.ownsMedia })}
+              onSubmit={(value) => {
+                updateFlyer({ ownsMedia: value.ownsMedia });
+
+                const catalogKind = businessRegistrationCatalogKind({ classification, plan });
+
+                if (catalogKind !== null) {
+                  router.push(businessRegistrationCatalogRootPath(catalogKind));
+                }
+              }}
               onPickFlyer={pickFlyer}
             />
           ) : null

@@ -22,6 +22,7 @@ export default function BusinessRegistrationPlanRoute() {
     classification,
     details: draft?.details,
     plan: draft?.plan,
+    flyer: draft?.flyer,
     activeStep: "plan",
   });
 

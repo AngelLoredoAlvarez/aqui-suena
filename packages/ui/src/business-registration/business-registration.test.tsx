@@ -5,14 +5,21 @@ import { BusinessComparePlansScreen } from "@aqui-suena/ui/business-registration
 import { BusinessDetailsScreen } from "@aqui-suena/ui/business-registration/business-details-screen";
 import { BusinessFlyerScreen } from "@aqui-suena/ui/business-registration/business-flyer-screen";
 import { BusinessPlanScreen } from "@aqui-suena/ui/business-registration/business-plan-screen";
+import { BusinessProductFormScreen } from "@aqui-suena/ui/business-registration/business-product-form-screen";
+import { BusinessProductsScreen } from "@aqui-suena/ui/business-registration/business-products-screen";
+import { BusinessProfessionalServicesScreen } from "@aqui-suena/ui/business-registration/business-professional-services-screen";
 import { BusinessSubcategoryScreen } from "@aqui-suena/ui/business-registration/business-subcategory-screen";
+import { BusinessTradeCatalogScreen } from "@aqui-suena/ui/business-registration/business-trade-catalog-screen";
+import { businessRegistrationCatalogRouteGuard } from "@aqui-suena/ui/business-registration/catalog-navigation";
 import {
   businessFlyerMediaLayout,
   businessRegistrationMediaLayout,
 } from "@aqui-suena/ui/business-registration/media";
 import {
   businessDetailsPath,
+  businessProductFormPath,
   businessRegistrationBackPath,
+  businessRegistrationCatalogRootPath,
   businessRegistrationResumePath,
   businessRegistrationRoutes,
   businessSubcategoryPath,
@@ -325,6 +332,19 @@ describe("business registration routes", () => {
     expect(businessRegistrationRoutes.plan).toBe("/owner/register/plan");
     expect(businessRegistrationRoutes.planCompare).toBe("/owner/register/plan/compare");
     expect(businessRegistrationRoutes.flyer).toBe("/owner/register/flyer");
+    expect(businessRegistrationRoutes.products).toBe("/owner/register/products");
+    expect(businessRegistrationRoutes.productForm).toBe("/owner/register/products/form");
+    expect(businessRegistrationRoutes.services).toBe("/owner/register/services");
+    expect(businessRegistrationRoutes.serviceWorks).toBe("/owner/register/services/works");
+    expect(businessProductFormPath()).toBe("/owner/register/products/form");
+    expect(businessProductFormPath("product 1")).toBe(
+      "/owner/register/products/form?id=product%201",
+    );
+    expect(businessRegistrationCatalogRootPath("products")).toBe("/owner/register/products");
+    expect(businessRegistrationCatalogRootPath("services")).toBe("/owner/register/services");
+    expect(businessRegistrationCatalogRootPath("professional-services")).toBe(
+      "/owner/register/services",
+    );
     expect(
       businessDetailsPath({
         category: "trades",
@@ -426,6 +446,18 @@ describe("business registration routes", () => {
     expect(businessRegistrationBackPath({ pathname: "/owner/register/flyer" })).toBe(
       "/owner/register/plan",
     );
+    expect(businessRegistrationBackPath({ pathname: "/owner/register/products" })).toBe(
+      "/owner/register/flyer",
+    );
+    expect(businessRegistrationBackPath({ pathname: "/owner/register/products/form" })).toBe(
+      "/owner/register/products",
+    );
+    expect(businessRegistrationBackPath({ pathname: "/owner/register/services" })).toBe(
+      "/owner/register/flyer",
+    );
+    expect(businessRegistrationBackPath({ pathname: "/owner/register/services/works" })).toBe(
+      "/owner/register/services",
+    );
     expect(
       businessRegistrationBackPath({
         pathname: "/owner/register/plan",
@@ -433,6 +465,112 @@ describe("business registration routes", () => {
       }),
     ).toBe("/owner/register/details?category=trades&subcategory=electrician");
     expect(businessRegistrationBackPath({ pathname: "/business" })).toBeNull();
+  });
+
+  it("guards catalog routes by prerequisites and plan/giro", () => {
+    const emptyClassification = {
+      category: null,
+      subcategory: null,
+      categoryOther: null,
+      subcategoryOther: null,
+    } as const;
+
+    const details = {
+      name: "Casa Rosa",
+      phone: "4871078749",
+      phoneCountry: "MX",
+      whatsapp: "",
+      whatsappCountry: "MX",
+      address: "Calle Hidalgo 214",
+      weeklyHours: [],
+      specialHours: [],
+      delivery: false,
+      deliveryPricing: "free" as const,
+      deliveryConditions: [],
+      deliveryConditionOther: "",
+      offersEmergency24h: false,
+      offers24hService: false,
+      ownsMedia: true,
+    };
+
+    const food = {
+      category: "food" as const,
+      subcategory: null,
+      categoryOther: null,
+      subcategoryOther: null,
+    };
+
+    const professional = {
+      category: "professional" as const,
+      subcategory: "lawyer" as const,
+      categoryOther: null,
+      subcategoryOther: null,
+    };
+
+    expect(
+      businessRegistrationCatalogRouteGuard({
+        classification: emptyClassification,
+        details,
+        plan: { planId: "commerce", billingPeriod: "annual" },
+        allowed: ["products"],
+      }),
+    ).toBe("/owner/register");
+    expect(
+      businessRegistrationCatalogRouteGuard({
+        classification: food,
+        details: undefined,
+        plan: { planId: "commerce", billingPeriod: "annual" },
+        allowed: ["products"],
+      }),
+    ).toBe("/owner/register/details?category=food");
+    expect(
+      businessRegistrationCatalogRouteGuard({
+        classification: food,
+        details,
+        plan: { planId: null, billingPeriod: "annual" },
+        allowed: ["products"],
+      }),
+    ).toBe("/owner/register/plan");
+    expect(
+      businessRegistrationCatalogRouteGuard({
+        classification: food,
+        details,
+        plan: { planId: "commerce", billingPeriod: "annual" },
+        allowed: ["products"],
+      }),
+    ).toBeNull();
+    expect(
+      businessRegistrationCatalogRouteGuard({
+        classification: food,
+        details,
+        plan: { planId: "commerce", billingPeriod: "annual" },
+        allowed: ["services", "professional-services"],
+      }),
+    ).toBe("/owner/register/products");
+    expect(
+      businessRegistrationCatalogRouteGuard({
+        classification: professional,
+        details,
+        plan: { planId: "trades", billingPeriod: "annual" },
+        allowed: ["services", "professional-services"],
+      }),
+    ).toBeNull();
+    expect(
+      businessRegistrationCatalogRouteGuard({
+        classification: professional,
+        details,
+        plan: { planId: "trades", billingPeriod: "annual" },
+        allowed: ["services"],
+      }),
+    ).toBe("/owner/register/services");
+    expect(
+      businessRegistrationCatalogRouteGuard({
+        classification: food,
+        details,
+        plan: { planId: "community", billingPeriod: "annual" },
+        allowed: ["products"],
+      }),
+    ).toBe("/owner/register/flyer");
   });
 
   it("parses valid classification params and drops invalid values", () => {
@@ -614,6 +752,7 @@ describe("business registration step navigation", () => {
       enabled: false,
       target: "",
     });
+    expect(completeTabs.find((tab) => tab.id === "catalog")).toBeUndefined();
     expect(completeTabs.find((tab) => tab.id === "publish")).toMatchObject({
       enabled: false,
       target: "",
@@ -677,6 +816,13 @@ describe("business registration step navigation", () => {
       completed: false,
       target: "/owner/register/flyer",
     });
+    expect(tabs.find((tab) => tab.id === "catalog")).toMatchObject({
+      enabled: true,
+      current: false,
+      completed: false,
+      target: "/owner/register/products",
+      catalogKind: "products",
+    });
     expect(tabs.find((tab) => tab.id === "publish")).toMatchObject({
       enabled: false,
       current: false,
@@ -697,11 +843,128 @@ describe("business registration step navigation", () => {
       completed: false,
       target: "/owner/register/flyer",
     });
+    expect(flyerTabs.find((tab) => tab.id === "catalog")).toMatchObject({
+      enabled: true,
+      current: false,
+      target: "/owner/register/products",
+    });
     expect(flyerTabs.find((tab) => tab.id === "publish")).toMatchObject({
       enabled: false,
       current: false,
       target: "",
     });
+
+    const savedFlyerTabs = businessRegistrationStepTabs({
+      classification,
+      details: completeDetails,
+      plan: { planId: "commerce", billingPeriod: "monthly" },
+      flyer: { ownsMedia: true },
+      activeStep: "catalog",
+    });
+
+    expect(savedFlyerTabs.find((tab) => tab.id === "flyer")).toMatchObject({
+      enabled: true,
+      current: false,
+      completed: true,
+      target: "/owner/register/flyer",
+    });
+  });
+
+  it("labels the catalog tab by plan and giro and omits it for Community", () => {
+    const details = {
+      name: "Casa Rosa",
+      phone: "4871078749",
+      phoneCountry: "MX",
+      whatsapp: "",
+      whatsappCountry: "MX",
+      address: "Calle Hidalgo 214",
+      weeklyHours: [],
+      specialHours: [],
+      delivery: false,
+      deliveryPricing: "free" as const,
+      deliveryConditions: [],
+      deliveryConditionOther: "",
+      offersEmergency24h: false,
+      offers24hService: false,
+      ownsMedia: true,
+    };
+
+    const professional = businessRegistrationStepTabs({
+      classification: {
+        category: "professional",
+        subcategory: "lawyer",
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details,
+      plan: { planId: "trades", billingPeriod: "annual" },
+      activeStep: "catalog",
+    });
+
+    const trades = businessRegistrationStepTabs({
+      classification: {
+        category: "trades",
+        subcategory: "electrician",
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details,
+      plan: { planId: "trades", billingPeriod: "annual" },
+      activeStep: "catalog",
+    });
+
+    const community = businessRegistrationStepTabs({
+      classification: {
+        category: "food",
+        subcategory: null,
+        categoryOther: null,
+        subcategoryOther: null,
+      },
+      details,
+      plan: { planId: "community", billingPeriod: "annual" },
+      activeStep: "flyer",
+    });
+
+    expect(professional.find((tab) => tab.id === "catalog")).toMatchObject({
+      enabled: true,
+      current: true,
+      target: "/owner/register/services",
+      catalogKind: "professional-services",
+    });
+    expect(trades.find((tab) => tab.id === "catalog")).toMatchObject({
+      enabled: true,
+      current: true,
+      target: "/owner/register/services",
+      catalogKind: "services",
+    });
+    expect(community.find((tab) => tab.id === "catalog")).toBeUndefined();
+
+    renderWithProviders(
+      <BusinessPlanScreen
+        variant="mobile"
+        category="professional"
+        initialBillingPeriod="annual"
+        tabs={professional}
+        onSelectStep={() => {}}
+      />,
+    );
+    expect(screen.getByTestId("business-step-tab-catalog").textContent).toContain(
+      en.businessStepProfessional,
+    );
+    cleanup();
+
+    renderWithProviders(
+      <BusinessPlanScreen
+        variant="mobile"
+        category="trades"
+        initialBillingPeriod="annual"
+        tabs={trades}
+        onSelectStep={() => {}}
+      />,
+    );
+    expect(screen.getByTestId("business-step-tab-catalog").textContent).toContain(
+      en.businessStepServices,
+    );
   });
 
   it("lets a selected plan open the flyer tab and navigate", () => {
@@ -2423,7 +2686,7 @@ describe("BusinessComparePlansScreen", () => {
         en.businessPlanCompareNotIncluded,
       );
       expect(screen.getByTestId("business-plan-compare-products-commerce").textContent).toBe("50");
-      expect(screen.getByTestId("business-plan-compare-workGallery-trades").textContent).toBe("10");
+      expect(screen.getByTestId("business-plan-compare-workGallery-trades").textContent).toBe("90");
       expect(screen.getByTestId("business-plan-compare-carousel-commerce").textContent).toBe("3");
       expect(screen.getByTestId("business-plan-compare-support-trades").textContent).toBe(
         en.businessPlanCompareSupportTrades,
@@ -2462,5 +2725,922 @@ describe("BusinessComparePlansScreen", () => {
     } finally {
       rectSpy.mockRestore();
     }
+  });
+});
+
+const emptyProduct = {
+  id: "product-1",
+  name: "",
+  priceCents: 0,
+  description: "",
+  ingredients: [],
+  allergens: [],
+  partCode: "",
+  brand: "",
+  condition: null,
+  warranty: "",
+  compatibility: [],
+  ownsMedia: false,
+};
+
+describe("BusinessProductsScreen", () => {
+  it("renders products, quota, edit/add actions and the disabled publish action", () => {
+    const onAdd = vi.fn();
+    const onEdit = vi.fn();
+
+    renderWithProviders(
+      <BusinessProductsScreen
+        variant="mobile"
+        quota={50}
+        products={[
+          { ...emptyProduct, id: "p1", name: "Cuernito", priceCents: 4000 },
+          { ...emptyProduct, id: "p2", name: "Sándwich", priceCents: 2500 },
+          { ...emptyProduct, id: "p3", name: "Hot cakes (3 pz)", priceCents: 3000 },
+        ]}
+        onAdd={onAdd}
+        onEdit={onEdit}
+      />,
+    );
+
+    expect(screen.getAllByText(en.businessProductsTitle)).toHaveLength(1);
+    expect(screen.getByTestId("business-products-quota").textContent).toBe("3 of 50");
+    expect(screen.getByTestId("business-product-row-p1").textContent).toContain("$40.00");
+    expect(screen.getByTestId("business-product-row-p2").textContent).toContain("Sándwich");
+    expect(screen.getByTestId("business-products-screen")).not.toBeNull();
+    expect(screen.getByTestId("business-products-publish").getAttribute("aria-disabled")).toBe(
+      "true",
+    );
+
+    fireEvent.click(screen.getByTestId("business-product-edit-p2"));
+    expect(onEdit).toHaveBeenCalledWith("p2");
+
+    fireEvent.click(screen.getByTestId("business-products-add"));
+    expect(onAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders the empty state and disables adding at the quota", () => {
+    renderWithProviders(
+      <BusinessProductsScreen variant="web" quota={1} products={[]} onAdd={() => {}} />,
+    );
+
+    expect(screen.getByText(en.businessCatalogEmptyProducts)).not.toBeNull();
+    expect(screen.getByTestId("business-products-add").getAttribute("aria-disabled")).not.toBe(
+      "true",
+    );
+    cleanup();
+
+    renderWithProviders(
+      <BusinessProductsScreen
+        variant="web"
+        quota={1}
+        products={[{ ...emptyProduct, name: "Cuernito", priceCents: 4000 }]}
+        onAdd={() => {}}
+        onPublish={() => {}}
+      />,
+    );
+
+    expect(screen.getByText(en.businessCatalogQuotaReached(1))).not.toBeNull();
+    expect(screen.getByTestId("business-products-add").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByTestId("business-products-publish").getAttribute("aria-disabled")).not.toBe(
+      "true",
+    );
+  });
+});
+
+describe("BusinessProductFormScreen", () => {
+  it("renders the food template, photos, custom fields and saves the form", async () => {
+    const onSave = vi.fn();
+    const onPickPhoto = vi
+      .fn()
+      .mockResolvedValueOnce({ uri: "data:image/webp;base64,PHOTO", mimeType: "image/webp" });
+
+    renderWithProviders(
+      <BusinessProductFormScreen
+        variant="mobile"
+        category="food"
+        planId="commerce"
+        onPickPhoto={onPickPhoto}
+        onSave={onSave}
+      />,
+    );
+
+    expect(screen.queryByTestId("business-product-template")).toBeNull();
+    expect(screen.queryByText(/^Template:/)).toBeNull();
+    expect(screen.getByTestId("business-product-price").getAttribute("placeholder")).toBe("$ 0.00");
+    expect(screen.getByTestId("business-product-description").tagName).toBe("TEXTAREA");
+    expect(window.getComputedStyle(screen.getByTestId("business-product-description")).resize).toBe(
+      "none",
+    );
+    expect(screen.getByLabelText(en.businessProductDescription)).not.toBeNull();
+    expect(screen.getByTestId("business-product-ingredient-options")).not.toBeNull();
+    expect(
+      screen
+        .getByTestId("business-product-ingredient-options")
+        .compareDocumentPosition(screen.getByTestId("business-product-ingredients-add")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      screen.getAllByTestId(/^business-product-ingredient-\d+$/).length,
+    ).toBeGreaterThanOrEqual(20);
+
+    fireEvent.click(screen.getByTestId("business-product-save"));
+    expect(screen.getByText(en.businessProductNameRequired)).not.toBeNull();
+    expect(screen.getByText(en.businessProductPriceRequired)).not.toBeNull();
+    expect(screen.getByText(en.businessOwnershipRequired)).not.toBeNull();
+
+    fireEvent.change(screen.getByTestId("business-product-name"), {
+      target: { value: "  Hot cakes (3 pz) " },
+    });
+    fireEvent.change(screen.getByTestId("business-product-price"), {
+      target: { value: "$30.00" },
+    });
+    fireEvent.blur(screen.getByTestId("business-product-price"));
+    fireEvent.change(screen.getByTestId("business-product-description"), {
+      target: { value: "  Miel maple y almendras " },
+    });
+
+    fireEvent.click(screen.getByTestId("business-product-ingredients-add"));
+    fireEvent.change(screen.getByTestId("business-product-ingredients-input"), {
+      target: { value: "Harina de trigo" },
+    });
+    fireEvent.click(screen.getByTestId("business-product-ingredients-confirm"));
+    expect(screen.getByTestId("business-product-ingredients-item-0").textContent).toContain(
+      "Harina de trigo",
+    );
+    fireEvent.click(screen.getByTestId("business-product-ingredient-0"));
+    fireEvent.click(screen.getByTestId("business-product-allergen-gluten"));
+
+    fireEvent.click(screen.getByTestId("business-product-photos-add"));
+    await vi.waitFor(() =>
+      expect(
+        screen
+          .getByTestId("business-product-photos-preview-0")
+          .querySelector("img")
+          ?.getAttribute("src"),
+      ).toBe("data:image/webp;base64,PHOTO"),
+    );
+
+    fireEvent.click(screen.getByTestId("business-product-ownership"));
+    expect(screen.getByTestId("business-product-ownership").getAttribute("aria-checked")).toBe(
+      "true",
+    );
+
+    fireEvent.click(screen.getByTestId("business-product-save"));
+
+    expect(onSave).toHaveBeenCalledWith({
+      id: expect.stringMatching(/^product-/),
+      name: "Hot cakes (3 pz)",
+      priceCents: 3000,
+      description: "Miel maple y almendras",
+      ingredients: ["Harina de trigo", en.businessProductIngredientOptions[0]],
+      allergens: ["gluten"],
+      partCode: "",
+      brand: "",
+      condition: null,
+      warranty: "",
+      compatibility: [],
+      ownsMedia: true,
+    });
+  });
+
+  it("removes photos and shows the picker error", async () => {
+    const onPickPhoto = vi
+      .fn()
+      .mockResolvedValueOnce({ uri: "data:image/webp;base64,PHOTO", mimeType: "image/webp" })
+      .mockRejectedValueOnce(new Error("picker failed"));
+
+    renderWithProviders(
+      <BusinessProductFormScreen variant="web" category="hardware" onPickPhoto={onPickPhoto} />,
+    );
+
+    fireEvent.click(screen.getByTestId("business-product-photos-add"));
+    await vi.waitFor(() =>
+      expect(screen.getByTestId("business-product-photos-preview-0")).not.toBeNull(),
+    );
+
+    fireEvent.click(screen.getByTestId("business-product-photos-remove-0"));
+    expect(screen.queryByTestId("business-product-photos-preview-0")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-product-photos-add"));
+    await vi.waitFor(() => expect(screen.getByText(en.businessMediaUploadError)).not.toBeNull());
+  });
+
+  it("renders auto-part fields and saves the auto-part template", () => {
+    const onSave = vi.fn();
+
+    renderWithProviders(
+      <BusinessProductFormScreen
+        variant="tablet"
+        category="auto-parts"
+        planId="commerce"
+        onSave={onSave}
+      />,
+    );
+
+    expect(screen.queryByTestId("business-product-template")).toBeNull();
+    expect(screen.queryByText(en.businessProductIngredients)).toBeNull();
+
+    fireEvent.change(screen.getByTestId("business-product-name"), {
+      target: { value: "Balatas delanteras" },
+    });
+    fireEvent.change(screen.getByTestId("business-product-price"), {
+      target: { value: "780" },
+    });
+    fireEvent.change(screen.getByTestId("business-product-description"), {
+      target: { value: "Balatas cerámicas" },
+    });
+    fireEvent.change(screen.getByTestId("business-product-part-code"), {
+      target: { value: "BD-1245" },
+    });
+    fireEvent.change(screen.getByTestId("business-product-brand"), {
+      target: { value: "Frenotec" },
+    });
+    fireEvent.click(screen.getByTestId("business-product-condition-used"));
+    fireEvent.change(screen.getByTestId("business-product-warranty"), {
+      target: { value: "6 meses" },
+    });
+
+    fireEvent.click(screen.getByTestId("business-product-compatibility-add"));
+    fireEvent.change(screen.getByTestId("business-product-compatibility-input"), {
+      target: { value: "Nissan Versa 2012–2019" },
+    });
+    fireEvent.click(screen.getByTestId("business-product-compatibility-confirm"));
+    fireEvent.click(screen.getByTestId("business-product-ownership"));
+    fireEvent.click(screen.getByTestId("business-product-save"));
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Balatas delanteras",
+        priceCents: 78000,
+        partCode: "BD-1245",
+        brand: "Frenotec",
+        condition: "used",
+        warranty: "6 meses",
+        compatibility: ["Nissan Versa 2012–2019"],
+        ingredients: [],
+        allergens: [],
+        ownsMedia: true,
+      }),
+    );
+  });
+
+  it("hides template-specific fields for generic products", () => {
+    renderWithProviders(
+      <BusinessProductFormScreen variant="mobile" category="hardware" planId="commerce" />,
+    );
+
+    expect(screen.queryByTestId("business-product-template")).toBeNull();
+    expect(screen.queryByText(en.businessProductIngredients)).toBeNull();
+    expect(screen.queryByText(en.businessProductPartCode)).toBeNull();
+    expect(screen.getByTestId("business-product-description")).not.toBeNull();
+  });
+
+  it("hydrates an edited product and confirms deletion", () => {
+    const onDelete = vi.fn();
+
+    renderWithProviders(
+      <BusinessProductFormScreen
+        variant="mobile"
+        category="food"
+        initialProduct={{
+          ...emptyProduct,
+          name: "Cuernito",
+          priceCents: 4000,
+          description: "Horneado",
+          ownsMedia: true,
+        }}
+        onDelete={onDelete}
+      />,
+    );
+
+    expect((screen.getByTestId("business-product-price") as HTMLInputElement).value).toBe("$40.00");
+    expect(screen.getByTestId("business-product-ownership").getAttribute("aria-checked")).toBe(
+      "true",
+    );
+
+    fireEvent.click(screen.getByTestId("business-product-delete"));
+    expect(screen.getByTestId("business-product-delete-confirm").textContent).toContain(
+      en.businessProductDeleteQuestion,
+    );
+    fireEvent.click(screen.getByTestId("business-product-delete-cancel"));
+    expect(onDelete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("business-product-delete"));
+    fireEvent.click(screen.getByTestId("business-product-delete-confirm-button"));
+    expect(onDelete).toHaveBeenCalledWith("product-1");
+  });
+
+  it("removes ingredients, cancels adders and enforces three photos", async () => {
+    const onPickPhoto = vi.fn(async () => ({
+      uri: "data:image/webp;base64,PHOTO",
+      mimeType: "image/webp",
+    }));
+
+    renderWithProviders(
+      <BusinessProductFormScreen
+        variant="mobile"
+        category="food"
+        planId="commerce"
+        onPickPhoto={onPickPhoto}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("business-product-ingredient-0"));
+    expect(screen.getByTestId("business-product-ingredient-0").getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    fireEvent.click(screen.getByTestId("business-product-ingredient-0"));
+    expect(screen.getByTestId("business-product-ingredient-0").getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+
+    fireEvent.click(screen.getByTestId("business-product-ingredients-add"));
+    fireEvent.change(screen.getByTestId("business-product-ingredients-input"), {
+      target: { value: "Harina" },
+    });
+    fireEvent.click(screen.getByTestId("business-product-ingredients-confirm"));
+    expect(screen.getByTestId("business-product-ingredients-item-0")).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-product-ingredients-item-0-remove"));
+    expect(screen.queryByTestId("business-product-ingredients-item-0")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-product-ingredients-add"));
+    fireEvent.change(screen.getByTestId("business-product-ingredients-input"), {
+      target: { value: "Harina" },
+    });
+    fireEvent.click(screen.getByTestId("business-product-ingredients-confirm"));
+    fireEvent.click(screen.getByTestId("business-product-ingredients-item-0-remove"));
+    fireEvent.click(screen.getByTestId("business-product-ingredients-add"));
+    fireEvent.click(screen.getByTestId("business-product-ingredients-cancel"));
+    expect(screen.queryByTestId("business-product-ingredients-input")).toBeNull();
+
+    for (let index = 0; index < 3; index += 1) {
+      fireEvent.click(screen.getByTestId("business-product-photos-add"));
+      await vi.waitFor(() =>
+        expect(screen.getByTestId(`business-product-photos-preview-${index}`)).not.toBeNull(),
+      );
+    }
+
+    expect(screen.queryByTestId("business-product-photos-add")).toBeNull();
+    fireEvent.click(screen.getByTestId("business-product-photos-remove-1"));
+    expect(screen.getByTestId("business-product-photos-add")).not.toBeNull();
+  });
+
+  it("validates invalid prices", () => {
+    renderWithProviders(
+      <BusinessProductFormScreen variant="mobile" category="hardware" planId="commerce" />,
+    );
+
+    fireEvent.change(screen.getByTestId("business-product-name"), {
+      target: { value: "Producto" },
+    });
+    fireEvent.change(screen.getByTestId("business-product-price"), {
+      target: { value: "0" },
+    });
+    fireEvent.click(screen.getByTestId("business-product-ownership"));
+    fireEvent.click(screen.getByTestId("business-product-save"));
+
+    expect(screen.getByText(en.businessProductPriceInvalid)).not.toBeNull();
+  });
+});
+
+describe("BusinessProfessionalServicesScreen", () => {
+  it("renders the quote notice and adds/removes services with modality", () => {
+    const onChange = vi.fn();
+
+    renderWithProviders(
+      <BusinessProfessionalServicesScreen
+        variant="mobile"
+        services={[]}
+        quota={30}
+        onChange={onChange}
+      />,
+    );
+
+    expect(screen.getByText(en.businessServiceQuoteTitle)).not.toBeNull();
+    expect(screen.getByText(en.businessServiceQuoteBody)).not.toBeNull();
+    expect(
+      screen.getByTestId("business-service-modality-in-person").getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.getByTestId("business-professional-publish").getAttribute("aria-disabled")).toBe(
+      "true",
+    );
+
+    fireEvent.click(screen.getByTestId("business-service-add"));
+    expect(screen.getByText(en.businessServiceNameRequired)).not.toBeNull();
+    expect(screen.getByText(en.businessServiceDescriptionRequired)).not.toBeNull();
+
+    fireEvent.change(screen.getByTestId("business-service-name"), {
+      target: { value: " Elaboración de contratos " },
+    });
+    fireEvent.change(screen.getByTestId("business-service-description"), {
+      target: { value: " Contratos civiles y mercantiles " },
+    });
+    fireEvent.click(screen.getByTestId("business-service-modality-online"));
+    fireEvent.click(screen.getByTestId("business-service-add"));
+
+    expect(onChange).toHaveBeenCalledWith([
+      {
+        id: expect.stringMatching(/^service-/),
+        name: "Elaboración de contratos",
+        description: "Contratos civiles y mercantiles",
+        modality: "online",
+        priceCents: null,
+      },
+    ]);
+  });
+
+  it("renders added service chips, removes them and enforces the quota", () => {
+    const onChange = vi.fn();
+
+    const services = [
+      {
+        id: "service-1",
+        name: "Asesoría legal",
+        description: "Contratos",
+        modality: "in-person" as const,
+        priceCents: null,
+      },
+      {
+        id: "service-2",
+        name: "Trámites notariales",
+        description: "Escrituras",
+        modality: "home" as const,
+        priceCents: null,
+      },
+    ];
+
+    renderWithProviders(
+      <BusinessProfessionalServicesScreen
+        variant="tablet"
+        services={services}
+        quota={2}
+        onChange={onChange}
+        onPublish={() => {}}
+      />,
+    );
+
+    expect(screen.getByTestId("business-services-added-title").textContent).toContain("2");
+    expect(screen.getByText(en.businessCatalogQuotaReached(2))).not.toBeNull();
+    expect(screen.getByTestId("business-service-add").getAttribute("aria-disabled")).toBe("true");
+    expect(
+      screen.getByTestId("business-professional-publish").getAttribute("aria-disabled"),
+    ).not.toBe("true");
+
+    fireEvent.click(screen.getByTestId("business-service-added-0-remove"));
+    expect(onChange).toHaveBeenCalledWith([services[1]]);
+  });
+});
+
+describe("BusinessTradeCatalogScreen", () => {
+  const tradeProps = {
+    variant: "mobile" as const,
+    services: [] as readonly {
+      id: string;
+      name: string;
+      description: string;
+      modality: null;
+      priceCents: number | null;
+    }[],
+    servicesQuota: 30,
+    works: [] as readonly {
+      id: string;
+      title: string;
+      description: string;
+      serviceId: string | null;
+    }[],
+    worksQuota: 90,
+    workPhotosOwnsMedia: false,
+    photosQuota: 3,
+    servicePhotosQuota: 3,
+    workServiceLinkQuota: 3,
+  };
+
+  it("renders the mobile services step with quota, optional price and list rows", () => {
+    const onChangeServices = vi.fn();
+    const onContinue = vi.fn();
+
+    renderWithProviders(
+      <BusinessTradeCatalogScreen
+        {...tradeProps}
+        step={1}
+        onChangeServices={onChangeServices}
+        onChangeWorks={() => {}}
+        onChangeWorkPhotosOwnsMedia={() => {}}
+        onContinue={onContinue}
+      />,
+    );
+
+    expect(screen.getByText("Step 4 of 4 · Services (1 of 2)")).not.toBeNull();
+    expect(screen.getByText(en.businessTradeServicesIntro)).not.toBeNull();
+    expect(screen.queryByText(/electricians, plumbers or dentists/)).toBeNull();
+    expect(screen.getByTestId("business-trade-services-quota").textContent).toBe("0 of 30");
+    expect(screen.getByTestId("business-trade-service-description").tagName).toBe("TEXTAREA");
+
+    fireEvent.click(screen.getByTestId("business-trade-service-add"));
+    expect(screen.getByText(en.businessServiceNameRequired)).not.toBeNull();
+
+    fireEvent.change(screen.getByTestId("business-trade-service-name"), {
+      target: { value: " Instalación de contactos " },
+    });
+    fireEvent.change(screen.getByTestId("business-trade-service-price"), {
+      target: { value: "0" },
+    });
+    fireEvent.click(screen.getByTestId("business-trade-service-add"));
+    expect(screen.getByText(en.businessServicePriceInvalid)).not.toBeNull();
+
+    fireEvent.change(screen.getByTestId("business-trade-service-description"), {
+      target: { value: " Instalación profesional " },
+    });
+    fireEvent.change(screen.getByTestId("business-trade-service-price"), {
+      target: { value: "$250.00" },
+    });
+    fireEvent.click(screen.getByTestId("business-trade-service-add"));
+
+    expect(onChangeServices).toHaveBeenCalledWith([
+      {
+        id: expect.stringMatching(/^service-/),
+        name: "Instalación de contactos",
+        description: "Instalación profesional",
+        modality: null,
+        priceCents: 25000,
+      },
+    ]);
+
+    fireEvent.click(screen.getByTestId("business-trade-continue"));
+    expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders the mobile works step with title, description, photos and ownership", async () => {
+    const onChangeWorks = vi.fn();
+    const onChangeOwns = vi.fn();
+
+    const onPickPhoto = vi.fn(async () => ({
+      uri: "data:image/webp;base64:WORK",
+      mimeType: "image/webp",
+    }));
+
+    renderWithProviders(
+      <BusinessTradeCatalogScreen
+        {...tradeProps}
+        step={2}
+        onChangeServices={() => {}}
+        onChangeWorks={onChangeWorks}
+        onChangeWorkPhotosOwnsMedia={onChangeOwns}
+        onPickPhoto={onPickPhoto}
+        onComplete={() => {}}
+      />,
+    );
+
+    expect(screen.getByText("Step 4 of 4 · Completed jobs (2 of 2)")).not.toBeNull();
+    expect(screen.getByTestId("business-trade-works-quota").textContent).toBe("0 of 90");
+    expect(screen.getByTestId("business-trade-work-description").tagName).toBe("TEXTAREA");
+    expect(screen.getByText(en.businessWorkPrivacyWarning)).not.toBeNull();
+    expect(screen.getByText(en.businessWorkRelatedServiceEmpty)).not.toBeNull();
+    expect(screen.getByText(en.businessWorkPhotosHint)).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-trade-work-add"));
+    expect(screen.getByText(en.businessWorkTitleRequired)).not.toBeNull();
+    expect(screen.getByText(en.businessWorkDescriptionRequired)).not.toBeNull();
+
+    fireEvent.change(screen.getByTestId("business-trade-work-title"), {
+      target: { value: " Cableado completo " },
+    });
+    fireEvent.change(screen.getByTestId("business-trade-work-description"), {
+      target: { value: " Instalación en casa " },
+    });
+    fireEvent.click(screen.getByTestId("business-trade-work-photos-add"));
+    await vi.waitFor(() =>
+      expect(screen.getByTestId("business-trade-work-photos-preview-0")).not.toBeNull(),
+    );
+
+    fireEvent.click(screen.getByTestId("business-trade-work-add"));
+
+    expect(onChangeWorks).toHaveBeenCalledWith([
+      {
+        id: expect.stringMatching(/^work-/),
+        title: "Cableado completo",
+        description: "Instalación en casa",
+        serviceId: null,
+      },
+    ]);
+
+    const addedWork = onChangeWorks.mock.calls[0]?.[0]?.[0];
+
+    fireEvent.click(screen.getByTestId("business-trade-photos-ownership"));
+    expect(onChangeOwns).toHaveBeenCalledWith(true);
+    expect(screen.getByTestId("business-trade-photos-legal-text")).not.toBeNull();
+    expect(screen.getByTestId("business-trade-complete")).not.toBeNull();
+    expect(addedWork).toMatchObject({ title: "Cableado completo" });
+  });
+
+  it("shows attached work photos in the work list", async () => {
+    const onPickPhoto = vi.fn(async () => ({
+      uri: "data:image/webp;base64:WORK",
+      mimeType: "image/webp",
+    }));
+
+    const onChangeWorks = vi.fn();
+
+    const services = [
+      {
+        id: "s1",
+        name: "Instalación de lámparas LED",
+        description: "",
+        modality: null,
+        priceCents: null,
+      },
+    ];
+    const { rerender } = renderWithProviders(
+      <BusinessTradeCatalogScreen
+        {...tradeProps}
+        variant="web"
+        step="combined"
+        services={services}
+        onChangeServices={() => {}}
+        onChangeWorks={onChangeWorks}
+        onChangeWorkPhotosOwnsMedia={() => {}}
+        onPickPhoto={onPickPhoto}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("business-trade-work-service-0"));
+    fireEvent.change(screen.getByTestId("business-trade-work-title"), {
+      target: { value: "Cableado completo" },
+    });
+    fireEvent.change(screen.getByTestId("business-trade-work-description"), {
+      target: { value: "Instalación en casa" },
+    });
+    fireEvent.click(screen.getByTestId("business-trade-work-photos-add"));
+    await vi.waitFor(() =>
+      expect(screen.getByTestId("business-trade-work-photos-preview-0")).not.toBeNull(),
+    );
+    fireEvent.click(screen.getByTestId("business-trade-work-add"));
+
+    const added = onChangeWorks.mock.calls[0]?.[0]?.[0];
+
+    expect(added).toMatchObject({ title: "Cableado completo", serviceId: "s1" });
+    rerender(
+      <BusinessTradeCatalogScreen
+        {...tradeProps}
+        variant="web"
+        step="combined"
+        services={services}
+        works={[added]}
+        onChangeServices={() => {}}
+        onChangeWorks={onChangeWorks}
+        onChangeWorkPhotosOwnsMedia={() => {}}
+        onPickPhoto={onPickPhoto}
+      />,
+    );
+    expect(screen.getByTestId("business-trade-work-0-photo-0")).not.toBeNull();
+    expect(screen.getByTestId("business-trade-work-0-service").textContent).toContain(
+      "Instalación de lámparas LED",
+    );
+  });
+
+  it("removes added services and work entries", () => {
+    const onChangeServices = vi.fn();
+    const onChangeWorks = vi.fn();
+
+    renderWithProviders(
+      <BusinessTradeCatalogScreen
+        {...tradeProps}
+        variant="web"
+        step="combined"
+        services={[
+          {
+            id: "s1",
+            name: "Cableado residencial",
+            description: "",
+            modality: null,
+            priceCents: 25000,
+          },
+        ]}
+        works={[
+          {
+            id: "w1",
+            title: "Cableado completo",
+            description: "Instalación en casa",
+            serviceId: "s1",
+          },
+        ]}
+        onChangeServices={onChangeServices}
+        onChangeWorks={onChangeWorks}
+        onChangeWorkPhotosOwnsMedia={() => {}}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("business-trade-service-0-remove"));
+    expect(onChangeWorks).toHaveBeenCalledWith([
+      {
+        id: "w1",
+        title: "Cableado completo",
+        description: "Instalación en casa",
+        serviceId: null,
+      },
+    ]);
+    fireEvent.click(screen.getByTestId("business-trade-work-remove-0"));
+
+    expect(onChangeServices).toHaveBeenCalledWith([]);
+    expect(onChangeWorks).toHaveBeenCalledWith([]);
+  });
+
+  it("edits registered services, updates their description and keeps up to three local photos", async () => {
+    const onChangeServices = vi.fn();
+
+    const onPickPhoto = vi.fn(async () => ({
+      uri: "data:image/webp;base64:SERVICE",
+      mimeType: "image/webp",
+    }));
+
+    renderWithProviders(
+      <BusinessTradeCatalogScreen
+        {...tradeProps}
+        variant="web"
+        step="combined"
+        services={[
+          {
+            id: "s1",
+            name: "Instalación de lámparas LED",
+            description: "Trabajo domiciliario",
+            modality: null,
+            priceCents: 25000,
+          },
+        ]}
+        onChangeServices={onChangeServices}
+        onChangeWorks={() => {}}
+        onChangeWorkPhotosOwnsMedia={() => {}}
+        onPickPhoto={onPickPhoto}
+      />,
+    );
+
+    expect(screen.getByTestId("business-trade-service-0").textContent).toContain(
+      "Trabajo domiciliario",
+    );
+    expect(screen.getByTestId("business-trade-service-0-price").textContent).toContain("$250.00");
+
+    fireEvent.click(screen.getByTestId("business-trade-service-0-edit"));
+    expect((screen.getByTestId("business-trade-service-name") as HTMLInputElement).value).toBe(
+      "Instalación de lámparas LED",
+    );
+    expect(
+      (screen.getByTestId("business-trade-service-description") as HTMLInputElement).value,
+    ).toBe("Trabajo domiciliario");
+    expect((screen.getByTestId("business-trade-service-price") as HTMLInputElement).value).toBe(
+      "$250.00",
+    );
+
+    fireEvent.click(screen.getByTestId("business-trade-service-photos-add"));
+    await vi.waitFor(() =>
+      expect(screen.getByTestId("business-trade-service-photos-preview-0")).not.toBeNull(),
+    );
+    fireEvent.change(screen.getByTestId("business-trade-service-name"), {
+      target: { value: " Instalación de lámparas LED y contactos " },
+    });
+    fireEvent.change(screen.getByTestId("business-trade-service-description"), {
+      target: { value: " Trabajo completo " },
+    });
+    fireEvent.change(screen.getByTestId("business-trade-service-price"), {
+      target: { value: "$300.00" },
+    });
+    fireEvent.click(screen.getByTestId("business-trade-service-add"));
+
+    expect(onChangeServices).toHaveBeenCalledWith([
+      {
+        id: "s1",
+        name: "Instalación de lámparas LED y contactos",
+        description: "Trabajo completo",
+        modality: null,
+        priceCents: 30000,
+      },
+    ]);
+    expect(screen.getByTestId("business-trade-service-0-photo-0")).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-trade-service-0-edit"));
+    fireEvent.click(screen.getByTestId("business-trade-service-cancel-edit"));
+    expect((screen.getByTestId("business-trade-service-name") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByTestId("business-trade-service-cancel-edit")).toBeNull();
+  });
+
+  it("limits each service to three linked work entries", () => {
+    const onChangeWorks = vi.fn();
+
+    const services = [
+      {
+        id: "s1",
+        name: "Instalación de lámparas LED",
+        description: "",
+        modality: null,
+        priceCents: null,
+      },
+      {
+        id: "s2",
+        name: "Instalación eléctrica",
+        description: "",
+        modality: null,
+        priceCents: null,
+      },
+    ];
+
+    const works = [1, 2, 3].map((index) => ({
+      id: `w${index}`,
+      title: `Trabajo ${index}`,
+      description: "Lámparas LED",
+      serviceId: "s1",
+    }));
+
+    renderWithProviders(
+      <BusinessTradeCatalogScreen
+        {...tradeProps}
+        variant="web"
+        step="combined"
+        services={services}
+        works={works}
+        onChangeServices={() => {}}
+        onChangeWorks={onChangeWorks}
+        onChangeWorkPhotosOwnsMedia={() => {}}
+      />,
+    );
+
+    expect(screen.getByText(en.businessWorkRelatedServiceLimit(3))).not.toBeNull();
+    const fullChip = screen.getByTestId("business-trade-work-service-0");
+    const openChip = screen.getByTestId("business-trade-work-service-1");
+
+    expect(fullChip.getAttribute("aria-disabled")).toBe("true");
+    expect(openChip.getAttribute("aria-disabled")).not.toBe("true");
+    fireEvent.click(fullChip);
+    expect(fullChip.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.change(screen.getByTestId("business-trade-work-title"), {
+      target: { value: "Trabajo 4" },
+    });
+    fireEvent.change(screen.getByTestId("business-trade-work-description"), {
+      target: { value: "Otra instalación" },
+    });
+    fireEvent.click(openChip);
+    fireEvent.click(screen.getByTestId("business-trade-work-add"));
+
+    expect(onChangeWorks).toHaveBeenCalledWith([
+      ...works,
+      expect.objectContaining({ title: "Trabajo 4", serviceId: "s2" }),
+    ]);
+  });
+
+  it("renders the combined tablet/web screen with services, works, photos and ownership", () => {
+    renderWithProviders(
+      <BusinessTradeCatalogScreen
+        {...tradeProps}
+        variant="web"
+        step="combined"
+        services={[
+          {
+            id: "s1",
+            name: "Cableado residencial",
+            description: "",
+            modality: null,
+            priceCents: 25000,
+          },
+        ]}
+        works={[
+          {
+            id: "w1",
+            title: "Cableado completo",
+            description: "Instalación en casa",
+            serviceId: "s1",
+          },
+        ]}
+        onChangeServices={() => {}}
+        onChangeWorks={() => {}}
+        onChangeWorkPhotosOwnsMedia={() => {}}
+        onComplete={() => {}}
+      />,
+    );
+
+    expect(screen.getByText(en.businessTradeCatalogTitle)).not.toBeNull();
+    expect(screen.getByText(en.businessTradeCatalogIntro)).not.toBeNull();
+    expect(screen.getByText(en.businessTradeServicesTitle)).not.toBeNull();
+    expect(screen.getByText(en.businessWorksTitle)).not.toBeNull();
+    expect(screen.getByText(en.businessWorkPhotosLabel)).not.toBeNull();
+    expect(screen.getByTestId("business-trade-section-services")).not.toBeNull();
+    expect(screen.getByTestId("business-trade-section-works")).not.toBeNull();
+    expect(screen.getByTestId("business-trade-section-permissions")).not.toBeNull();
+    expect(screen.getByText(en.businessSectionPermissions)).not.toBeNull();
+    expect(screen.getByTestId("business-trade-photos-ownership")).not.toBeNull();
+    expect(screen.getByTestId("business-trade-service-0").textContent).toContain(
+      "Cableado residencial",
+    );
+    expect(screen.getByTestId("business-trade-service-0-price").textContent).toContain("$250.00");
+    expect(screen.getByTestId("business-trade-work-0").textContent).toContain("Cableado completo");
+    expect(screen.getByTestId("business-trade-work-0").textContent).toContain(
+      "Instalación en casa",
+    );
+    expect(screen.getByTestId("business-trade-work-0-service").textContent).toContain(
+      "Cableado residencial",
+    );
+    expect(screen.getByTestId("business-trade-work-photos-add")).not.toBeNull();
+    expect(screen.getByTestId("business-trade-complete").getAttribute("aria-disabled")).not.toBe(
+      "true",
+    );
   });
 });

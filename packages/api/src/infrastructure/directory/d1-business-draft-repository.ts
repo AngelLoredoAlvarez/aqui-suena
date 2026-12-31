@@ -1,4 +1,8 @@
 import {
+  businessDraftCatalogSchema,
+  createEmptyBusinessCatalog,
+} from "@aqui-suena/api/domain/directory/contracts/business-catalog";
+import {
   businessBillingPeriodSchema,
   businessDeliveryConditionsSchema,
   businessDeliveryPricingSchema,
@@ -16,6 +20,7 @@ import type {
   BusinessDeliveryCondition,
   BusinessDeliveryPricing,
   BusinessDraft,
+  BusinessDraftCatalog,
   BusinessDraftPlan,
   BusinessDraftRepository,
   BusinessSpecialHour,
@@ -50,11 +55,12 @@ type DraftRow = {
   readonly plan_id: string | null;
   readonly billing_period: string | null;
   readonly flyer_owns_media: number;
+  readonly catalog: string | null;
   readonly updated_at: number;
 };
 
 const DRAFT_COLUMNS =
-  "category, subcategory, category_other, subcategory_other, name, phone, phone_country, whatsapp, whatsapp_country, address, weekly_hours, special_hours, delivery, delivery_pricing, delivery_conditions, delivery_condition_other, owns_media, offers_emergency_24h, offers_24h_service, plan_id, billing_period, flyer_owns_media, updated_at";
+  "category, subcategory, category_other, subcategory_other, name, phone, phone_country, whatsapp, whatsapp_country, address, weekly_hours, special_hours, delivery, delivery_pricing, delivery_conditions, delivery_condition_other, owns_media, offers_emergency_24h, offers_24h_service, plan_id, billing_period, flyer_owns_media, catalog, updated_at";
 
 function parseJsonField<T>(
   raw: string | null,
@@ -173,8 +179,8 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
         subcategory_other, name, phone, phone_country, whatsapp, whatsapp_country, address,
         weekly_hours, special_hours, delivery, delivery_pricing, delivery_conditions,
         delivery_condition_other, owns_media, offers_emergency_24h, offers_24h_service, plan_id,
-        billing_period, flyer_owns_media, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        billing_period, flyer_owns_media, catalog, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(account_id) DO UPDATE SET
           category = excluded.category,
           subcategory = excluded.subcategory,
@@ -198,6 +204,7 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
           plan_id = excluded.plan_id,
           billing_period = excluded.billing_period,
           flyer_owns_media = excluded.flyer_owns_media,
+          catalog = excluded.catalog,
           updated_at = excluded.updated_at`,
       )
       .bind(
@@ -224,6 +231,7 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
         input.plan.planId,
         input.plan.billingPeriod,
         input.flyer.ownsMedia ? 1 : 0,
+        JSON.stringify(input.catalog),
         timestamp,
       )
       .run();
@@ -233,6 +241,7 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
       details: { ...input.details },
       plan: { ...input.plan },
       flyer: { ...input.flyer },
+      catalog: input.catalog,
       updatedAt: fromEpoch(timestamp) ?? now,
     };
   }
@@ -285,6 +294,12 @@ export class D1BusinessDraftRepository implements BusinessDraftRepository {
       flyer: {
         ownsMedia: parseBooleanFlag(row.flyer_owns_media, "ownsMedia"),
       },
+      catalog: parseJsonField<BusinessDraftCatalog>(
+        row.catalog,
+        businessDraftCatalogSchema,
+        "catalog",
+        createEmptyBusinessCatalog,
+      ),
       updatedAt: fromEpoch(row.updated_at) ?? new Date(0),
     };
   }

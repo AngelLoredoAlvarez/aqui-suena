@@ -822,6 +822,11 @@ describe("business_drafts plan selection", () => {
     expect(columnByName(businessDrafts, "flyer_owns_media")?.default).toBe(false);
   });
 
+  it("stores the catalog JSON as an optional column", () => {
+    expect(columnNames(businessDrafts)).toEqual(expect.arrayContaining(["catalog"]));
+    expect(columnByName(businessDrafts, "catalog")?.notNull).toBe(false);
+  });
+
   it("stores the 24-hour service flags defaulting to false", () => {
     expect(columnNames(businessDrafts)).toEqual(
       expect.arrayContaining(["offers_emergency_24h", "offers_24h_service"]),

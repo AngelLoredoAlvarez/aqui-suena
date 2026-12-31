@@ -1,5 +1,6 @@
 import {
   createEmptyBusinessDraft,
+  updateBusinessCatalog,
   updateBusinessClassification,
   updateBusinessDetails,
   updateBusinessFlyer,
@@ -45,7 +46,46 @@ describe("business registration draft model", () => {
       flyer: {
         ownsMedia: false,
       },
+      catalog: {
+        products: [],
+        services: [],
+        workEntries: [],
+        workPhotos: { ownsMedia: false },
+      },
     });
+  });
+
+  it("updates catalog sections without losing other steps", () => {
+    const product = {
+      id: "product-1",
+      name: "Cuernito",
+      priceCents: 4000,
+      description: "",
+      ingredients: [],
+      allergens: [],
+      partCode: "",
+      brand: "",
+      condition: null,
+      warranty: "",
+      compatibility: [],
+      ownsMedia: true,
+    };
+
+    const withProducts = updateBusinessCatalog(
+      updateBusinessDetails(createEmptyBusinessDraft(), { name: "Casa Rosa" }),
+      { products: [product] },
+    );
+
+    expect(withProducts.catalog.products).toEqual([product]);
+    expect(withProducts.catalog.workPhotos).toEqual({ ownsMedia: false });
+    expect(withProducts.details.name).toBe("Casa Rosa");
+
+    const withDeclaration = updateBusinessCatalog(withProducts, {
+      workPhotos: { ownsMedia: true },
+    });
+
+    expect(withDeclaration.catalog.workPhotos).toEqual({ ownsMedia: true });
+    expect(withDeclaration.catalog.products).toEqual([product]);
   });
 
   it("updates the flyer ownership declaration without losing other steps", () => {

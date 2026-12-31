@@ -12,7 +12,9 @@ export type PlanOffer = {
   readonly services: number;
   readonly products: number;
   readonly workEntries: number;
+  readonly workEntriesPerService: number;
   readonly workPhotosPerEntry: number;
+  readonly photosPerService: number;
   readonly photosPerProduct: number;
   readonly carouselAppearances: number;
   readonly flyerCooldownDays: number;
@@ -27,7 +29,9 @@ export const PLAN_OFFERS: readonly PlanOffer[] = DEFAULT_PLAN_CATALOG.map((plan)
   services: plan.entitlements.services,
   products: plan.entitlements.products,
   workEntries: plan.entitlements.workEntries,
+  workEntriesPerService: plan.entitlements.workEntriesPerService,
   workPhotosPerEntry: plan.entitlements.workPhotosPerEntry,
+  photosPerService: plan.entitlements.photosPerService,
   photosPerProduct: plan.entitlements.photosPerProduct,
   carouselAppearances: plan.entitlements.carouselAppearances,
   flyerCooldownDays: plan.entitlements.flyerCooldownDays,

@@ -1,0 +1,104 @@
+import { AuthRouteShell } from "@aqui-suena/mobile/components/auth-route-shell";
+import { pickBusinessMedia } from "@aqui-suena/mobile/lib/business-media";
+import {
+  BusinessProfessionalServicesScreen,
+  BusinessTradeCatalogScreen,
+  businessPlanQuotas,
+  businessRegistrationCatalogKind,
+  businessRegistrationCatalogRouteGuard,
+  businessRegistrationRoutes,
+  businessRegistrationStepTabs,
+  EMPTY_BUSINESS_CLASSIFICATION,
+} from "@aqui-suena/ui/business-registration";
+import { useBusinessRegistrationDraft } from "@aqui-suena/ui/business-registration/use-business-registration-draft";
+import { useRouter } from "expo-router";
+import { useEffect, useRef } from "react";
+
+export default function BusinessRegistrationServicesRoute() {
+  const router = useRouter();
+  const { ready, draft, updateCatalog } = useBusinessRegistrationDraft();
+  const classification = draft?.classification ?? EMPTY_BUSINESS_CLASSIFICATION;
+  const plan = draft?.plan;
+
+  const guard = ready
+    ? businessRegistrationCatalogRouteGuard({
+        classification,
+        details: draft?.details,
+        plan,
+        allowed: ["services", "professional-services"],
+      })
+    : null;
+
+  const kind = businessRegistrationCatalogKind({ classification, plan });
+  const redirected = useRef(false);
+
+  useEffect(() => {
+    if (!ready || redirected.current || guard === null) {
+      return;
+    }
+
+    redirected.current = true;
+    router.replace(guard);
+  }, [ready, guard, router]);
+
+  const quotas = businessPlanQuotas(plan);
+
+  const tabs = businessRegistrationStepTabs({
+    classification,
+    details: draft?.details,
+    plan,
+    flyer: draft?.flyer,
+    activeStep: "catalog",
+  });
+
+  return (
+    <AuthRouteShell>
+      {(variant) => {
+        if (!ready || draft === undefined || guard !== null || kind === null) {
+          return null;
+        }
+
+        if (kind === "professional-services") {
+          return (
+            <BusinessProfessionalServicesScreen
+              variant={variant}
+              services={draft.catalog.services}
+              quota={quotas.services}
+              onChange={(services) => updateCatalog({ services: [...services] })}
+              tabs={tabs}
+              onSelectStep={(tab) => router.push(tab.target)}
+            />
+          );
+        }
+
+        return (
+          <BusinessTradeCatalogScreen
+            variant={variant}
+            step={variant === "mobile" ? 1 : "combined"}
+            services={draft.catalog.services}
+            servicesQuota={quotas.services}
+            works={draft.catalog.workEntries}
+            worksQuota={quotas.workEntries}
+            workPhotosOwnsMedia={draft.catalog.workPhotos.ownsMedia}
+            photosQuota={quotas.workPhotosPerEntry}
+            workServiceLinkQuota={quotas.workEntriesPerService}
+            servicePhotosQuota={quotas.photosPerService}
+            onChangeServices={(services) => updateCatalog({ services: [...services] })}
+            onChangeWorks={(workEntries) => updateCatalog({ workEntries: [...workEntries] })}
+            onChangeWorkPhotosOwnsMedia={(ownsMedia) =>
+              updateCatalog({ workPhotos: { ownsMedia } })
+            }
+            onPickPhoto={pickBusinessMedia}
+            onContinue={
+              variant === "mobile"
+                ? () => router.push(businessRegistrationRoutes.serviceWorks)
+                : undefined
+            }
+            tabs={tabs}
+            onSelectStep={(tab) => router.push(tab.target)}
+          />
+        );
+      }}
+    </AuthRouteShell>
+  );
+}

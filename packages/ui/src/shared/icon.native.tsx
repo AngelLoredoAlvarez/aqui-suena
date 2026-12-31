@@ -187,6 +187,23 @@ const shapes: Record<IconName, ReactNode> = {
       <Circle cx={19} cy={12} r={1.5} />
     </>
   ),
+  pencil: (
+    <>
+      <Path d="M4 20h4l10-10-4-4L4 16v4z" />
+      <Path d="M13.5 6.5l4 4" />
+    </>
+  ),
+  trash: (
+    <>
+      <Path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+    </>
+  ),
+  lock: (
+    <>
+      <Rect x={5} y={11} width={14} height={10} rx={2} />
+      <Path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
 };
 
 export function Icon({

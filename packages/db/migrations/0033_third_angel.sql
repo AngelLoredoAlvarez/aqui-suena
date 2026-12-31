@@ -1,0 +1,1 @@
+ALTER TABLE `business_drafts` ADD `catalog` text;

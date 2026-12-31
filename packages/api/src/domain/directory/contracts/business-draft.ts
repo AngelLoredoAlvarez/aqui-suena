@@ -1,3 +1,4 @@
+import { businessDraftCatalogSchema } from "@aqui-suena/api/domain/directory/contracts/business-catalog";
 import {
   businessCategorySchema,
   businessSubcategorySchema,
@@ -85,4 +86,5 @@ export const saveBusinessDraftInputSchema = v.object({
   details: businessDraftDetailsSchema,
   plan: businessDraftPlanSchema,
   flyer: businessDraftFlyerSchema,
+  catalog: businessDraftCatalogSchema,
 });

@@ -2,6 +2,19 @@ import type { BusinessCategory, BusinessSubcategory } from "@aqui-suena/api/cate
 import type { PlanId } from "@aqui-suena/api/client/plans";
 import type { BusinessBillingPeriod } from "@aqui-suena/ui/business-registration/plan";
 
+export type {
+  BusinessCatalogKind,
+  BusinessDraftCatalog,
+  BusinessDraftProduct,
+  BusinessDraftService,
+  BusinessDraftWorkEntry,
+  BusinessDraftWorkPhotos,
+  BusinessProductAllergen,
+  BusinessProductCondition,
+  BusinessProductTemplate,
+  BusinessServiceModality,
+} from "@aqui-suena/api/client/business-catalog";
+
 export type BusinessClassificationDraft = {
   readonly category: BusinessCategory | null;
   readonly subcategory: BusinessSubcategory | null;

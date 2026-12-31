@@ -4,7 +4,12 @@ import {
   isSubcategoryOf,
 } from "@aqui-suena/api/categories";
 import {
+  type BusinessCatalogKind,
+  businessCatalogKind,
+} from "@aqui-suena/api/client/business-catalog";
+import {
   businessDetailsPath,
+  businessRegistrationCatalogRootPath,
   businessRegistrationRoutes,
   businessSubcategoryPath,
 } from "@aqui-suena/ui/business-registration/routes";
@@ -12,11 +17,12 @@ import { validateBusinessDetails } from "@aqui-suena/ui/business-registration/ru
 import type {
   BusinessClassificationDraft,
   BusinessDetailsDraft,
+  BusinessFlyerDraft,
   BusinessPlanDraft,
 } from "@aqui-suena/ui/business-registration/types";
 
 export type BusinessRegistrationStepId =
-  "category" | "subcategory" | "details" | "plan" | "flyer" | "publish";
+  "category" | "subcategory" | "details" | "plan" | "flyer" | "catalog" | "publish";
 
 export type BusinessRegistrationStepTab = {
   readonly id: BusinessRegistrationStepId;
@@ -25,6 +31,7 @@ export type BusinessRegistrationStepTab = {
   readonly current: boolean;
   readonly completed: boolean;
   readonly subcategoryCategory?: "trades" | "professional";
+  readonly catalogKind?: BusinessCatalogKind;
 };
 
 export function businessRegistrationCategoryComplete(
@@ -77,15 +84,30 @@ export function businessRegistrationPlanAvailable(
   );
 }
 
+export function businessRegistrationCatalogKind({
+  classification,
+  plan,
+}: {
+  readonly classification: BusinessClassificationDraft;
+  readonly plan: BusinessPlanDraft | undefined;
+}): BusinessCatalogKind | null {
+  return businessCatalogKind({
+    category: classification.category,
+    planId: plan?.planId ?? null,
+  });
+}
+
 export function businessRegistrationStepTabs({
   classification,
   details,
   plan,
+  flyer,
   activeStep,
 }: {
   readonly classification: BusinessClassificationDraft;
   readonly details?: BusinessDetailsDraft;
   readonly plan?: BusinessPlanDraft;
+  readonly flyer?: BusinessFlyerDraft;
   readonly activeStep: BusinessRegistrationStepId;
 }): readonly BusinessRegistrationStepTab[] {
   const categoryComplete = businessRegistrationCategoryComplete(classification);
@@ -126,6 +148,8 @@ export function businessRegistrationStepTabs({
   });
 
   const flyerEnabled = detailsComplete && businessRegistrationPlanComplete(plan);
+  const catalogKind = businessRegistrationCatalogKind({ classification, plan });
+  const catalogEnabled = flyerEnabled && catalogKind !== null;
 
   tabs.push(
     {
@@ -140,16 +164,28 @@ export function businessRegistrationStepTabs({
       target: flyerEnabled ? businessRegistrationRoutes.flyer : "",
       enabled: flyerEnabled,
       current: activeStep === "flyer",
-      completed: false,
-    },
-    {
-      id: "publish",
-      target: "",
-      enabled: false,
-      current: activeStep === "publish",
-      completed: false,
+      completed: flyer?.ownsMedia === true,
     },
   );
+
+  if (catalogKind !== null) {
+    tabs.push({
+      id: "catalog",
+      target: catalogEnabled ? businessRegistrationCatalogRootPath(catalogKind) : "",
+      enabled: catalogEnabled,
+      current: activeStep === "catalog",
+      completed: false,
+      catalogKind,
+    });
+  }
+
+  tabs.push({
+    id: "publish",
+    target: "",
+    enabled: false,
+    current: activeStep === "publish",
+    completed: false,
+  });
 
   return tabs;
 }

@@ -113,6 +113,44 @@ describe("i18n contract", () => {
     expect(en.businessFlyerSave).toBe("Save flyer");
   });
 
+  it("ships the catalog copy in both locales", () => {
+    expect(es.businessStepProducts).toBe("Productos");
+    expect(en.businessStepProducts).toBe("Products");
+    expect(es.businessStepServices).toBe("Servicios");
+    expect(en.businessStepServices).toBe("Services");
+    expect(es.businessProductIngredients).toBe("Ingredientes");
+    expect(es.businessWorkRelatedService).toBe("Servicio relacionado (opcional)");
+    expect(es.businessWorkRelatedServiceLimit(3)).toContain("3");
+    expect(en.businessWorkRelatedServiceLimit(3)).toContain("3");
+    expect(en.businessWorkRelatedServiceTag("Cableado")).toBe("Service: Cableado");
+    expect(en.businessProductDescription).toBe("Product description");
+    expect(es.businessProductDescription).toBe("Descripción del producto");
+    expect(es.businessProductPricePlaceholder).toBe("$ 0.00");
+    expect(en.businessProductPricePlaceholder).toBe("$ 0.00");
+    expect(es.businessProductIngredientOptions).toContain("Queso");
+    expect(en.businessProductIngredientOptions).toContain("Cheese");
+    expect(es.businessProductIngredientOptions.length).toBeGreaterThanOrEqual(20);
+    expect(en.businessProductIngredientOptions).toHaveLength(
+      es.businessProductIngredientOptions.length,
+    );
+    expect(es.businessProductContains).toBe("Contiene");
+    expect(en.businessProductContains).toBe("Contains");
+    expect(es.businessAllergen("gluten")).toBe("Gluten");
+    expect(en.businessAllergen("shellfish")).toBe("Shellfish");
+    expect(es.businessServiceModalityOnline).toBe("En línea");
+    expect(en.businessServiceModalityOnline).toBe("Online");
+    expect(es.businessServiceQuoteTitle).toBe("Precio: cotización personalizada");
+    expect(en.businessServiceQuoteTitle).toBe("Price: custom quote");
+    expect(es.businessWorkPrivacyWarning).toBe(
+      "No incluyas nombres ni datos personales de tus clientes.",
+    );
+    expect(en.businessWorkPrivacyWarning).toBe(
+      "Don't include your clients' names or personal data.",
+    );
+    expect(es.businessCatalogQuota(3, 50)).toBe("3 de 50");
+    expect(en.businessCatalogQuota(3, 50)).toBe("3 of 50");
+  });
+
   it("ships the plan selection copy in both locales", () => {
     expect(es.businessPlanTitle).toBe("Elige tu plan");
     expect(en.businessPlanTitle).toBe("Choose your plan");

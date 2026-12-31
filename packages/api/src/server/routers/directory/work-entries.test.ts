@@ -146,7 +146,7 @@ describe("work entries router", () => {
   });
 
   it("enforces the trades work-entry quota", async () => {
-    const { caller } = setup(makeWorkEntries(10));
+    const { caller } = setup(makeWorkEntries(90));
 
     await expect(
       caller.create({ businessId: "biz-1", title: "Extra", description: null }),
@@ -157,7 +157,7 @@ describe("work entries router", () => {
   });
 
   it("allows the last work entry within the trades quota", async () => {
-    const { caller } = setup(makeWorkEntries(9));
+    const { caller } = setup(makeWorkEntries(89));
 
     const created = await caller.create({
       businessId: "biz-1",

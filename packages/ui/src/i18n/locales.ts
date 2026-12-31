@@ -229,6 +229,101 @@ export type Dictionary = {
   readonly businessStepPlan: string;
   readonly businessStepPublish: string;
   readonly businessStepFlyer: string;
+  readonly businessStepProducts: string;
+  readonly businessStepServices: string;
+  readonly businessAllergen: (value: string) => string;
+  readonly businessCatalogQuota: (used: number, max: number) => string;
+  readonly businessCatalogQuotaReached: (max: number) => string;
+  readonly businessCatalogEmptyProducts: string;
+  readonly businessCatalogEmptyServices: string;
+  readonly businessCatalogEmptyWorks: string;
+  readonly businessCatalogAdd: string;
+  readonly businessCatalogRemoveItem: (label: string) => string;
+  readonly businessCatalogAddPhoto: string;
+  readonly businessCatalogRemovePhoto: (index: number) => string;
+  readonly businessCatalogSaveProduct: string;
+  readonly businessCatalogEditProduct: (name: string) => string;
+  readonly businessCatalogPublish: string;
+  readonly businessCatalogSaveAndContinue: string;
+  readonly businessCatalogSaveAndPublish: string;
+  readonly businessCatalogDeleteConfirm: string;
+  readonly businessCatalogCancel: string;
+  readonly businessCatalogDelete: string;
+  readonly businessProductsTitle: string;
+  readonly businessProductsAdd: string;
+  readonly businessProductsPhotoPlaceholder: string;
+  readonly businessProductsNote: string;
+  readonly businessProductNewTitle: string;
+  readonly businessProductEditTitle: string;
+  readonly businessProductPhotos: string;
+  readonly businessProductPhoto: string;
+  readonly businessProductName: string;
+  readonly businessProductPrice: string;
+  readonly businessProductPricePlaceholder: string;
+  readonly businessProductDescription: string;
+  readonly businessProductIngredients: string;
+  readonly businessProductIngredientOptions: readonly string[];
+  readonly businessProductIngredientLabel: string;
+  readonly businessProductContains: string;
+  readonly businessProductPartCode: string;
+  readonly businessProductBrand: string;
+  readonly businessProductCondition: string;
+  readonly businessProductConditionNew: string;
+  readonly businessProductConditionUsed: string;
+  readonly businessProductConditionRebuilt: string;
+  readonly businessProductWarranty: string;
+  readonly businessProductCompatibility: string;
+  readonly businessProductCompatibilityLabel: string;
+  readonly businessProductAddCompatibility: string;
+  readonly businessProductDelete: string;
+  readonly businessProductDeleteQuestion: string;
+  readonly businessProductNameRequired: string;
+  readonly businessProductPriceRequired: string;
+  readonly businessProductPriceInvalid: string;
+  readonly businessProductConditionRequired: string;
+  readonly businessProfessionalServicesTitle: string;
+  readonly businessProfessionalServicesIntro: (max: number) => string;
+  readonly businessServiceName: string;
+  readonly businessServiceDescription: string;
+  readonly businessServiceModality: string;
+  readonly businessServiceModalityInPerson: string;
+  readonly businessServiceModalityOnline: string;
+  readonly businessServiceModalityHome: string;
+  readonly businessServiceQuoteTitle: string;
+  readonly businessServiceQuoteBody: string;
+  readonly businessServiceAdd: string;
+  readonly businessServiceAdded: (count: number) => string;
+  readonly businessServicesAdded: string;
+  readonly businessServiceNameRequired: string;
+  readonly businessServiceDescriptionRequired: string;
+  readonly businessServiceModalityRequired: string;
+  readonly businessServicePriceOptional: string;
+  readonly businessServicePriceInvalid: string;
+  readonly businessServiceDescriptionOptional: string;
+  readonly businessServiceSave: string;
+  readonly businessServiceEdit: (name: string) => string;
+  readonly businessServicePhotosLabel: string;
+  readonly businessTradeServicesTitle: string;
+  readonly businessTradeServicesIntro: string;
+  readonly businessTradeServicesStep: string;
+  readonly businessTradeWorksStep: string;
+  readonly businessWorksTitle: string;
+  readonly businessWorksIntro: string;
+  readonly businessWorkTitle: string;
+  readonly businessWorkDescription: string;
+  readonly businessWorkRelatedService: string;
+  readonly businessWorkRelatedServiceEmpty: string;
+  readonly businessWorkRelatedServiceLimit: (max: number) => string;
+  readonly businessWorkRelatedServiceTag: (name: string) => string;
+  readonly businessWorkAdd: string;
+  readonly businessWorkPrivacyWarning: string;
+  readonly businessWorksAdded: string;
+  readonly businessWorkTitleRequired: string;
+  readonly businessWorkDescriptionRequired: string;
+  readonly businessWorkPhotosLabel: string;
+  readonly businessWorkPhotosHint: string;
+  readonly businessTradeCatalogTitle: string;
+  readonly businessTradeCatalogIntro: string;
   readonly businessSectionIdentity: string;
   readonly businessSectionDetails: string;
   readonly businessSectionHours: string;
@@ -558,6 +653,24 @@ const businessPlanAudiencesEn: Readonly<Record<string, string>> = {
   commerce: "For stores, restaurants and businesses with products",
 };
 
+const businessAllergenLabelsEs: Readonly<Record<string, string>> = {
+  gluten: "Gluten",
+  egg: "Huevo",
+  dairy: "Lácteos",
+  "tree-nuts": "Frutos secos",
+  soy: "Soya",
+  shellfish: "Mariscos",
+};
+
+const businessAllergenLabelsEn: Readonly<Record<string, string>> = {
+  gluten: "Gluten",
+  egg: "Egg",
+  dairy: "Dairy",
+  "tree-nuts": "Tree nuts",
+  soy: "Soy",
+  shellfish: "Shellfish",
+};
+
 export const es: Dictionary = {
   playing: "Reproduciendo",
   paused: "En pausa",
@@ -882,6 +995,133 @@ export const es: Dictionary = {
     "Declaro ser titular de este flyer o tener permiso para usarlo, y que no infringe derechos de terceros.",
   businessFlyerRequired: "Selecciona el flyer de tu negocio.",
   businessFlyerSave: "Guardar flyer",
+  businessStepProducts: "Productos",
+  businessStepServices: "Servicios",
+  businessAllergen: (value: string) => businessAllergenLabelsEs[value] ?? "",
+  businessCatalogQuota: (used: number, max: number) => `${used} de ${max}`,
+  businessCatalogQuotaReached: (max: number) => `Llegaste al límite de ${max}.`,
+  businessCatalogEmptyProducts: "Aún no has agregado productos.",
+  businessCatalogEmptyServices: "Aún no has agregado servicios.",
+  businessCatalogEmptyWorks: "Aún no has agregado trabajos.",
+  businessCatalogAdd: "Agregar",
+  businessCatalogRemoveItem: (label: string) => `Quitar: ${label}`,
+  businessCatalogAddPhoto: "Agregar foto",
+  businessCatalogRemovePhoto: (index: number) => `Quitar foto ${index}`,
+  businessCatalogSaveProduct: "Guardar producto",
+  businessCatalogEditProduct: (name: string) => `Editar ${name}`,
+  businessCatalogPublish: "Publicar mi negocio",
+  businessCatalogSaveAndContinue: "Guardar y continuar",
+  businessCatalogSaveAndPublish: "Guardar y publicar",
+  businessCatalogDeleteConfirm: "Eliminar",
+  businessCatalogCancel: "Cancelar",
+  businessCatalogDelete: "Eliminar",
+  businessProductsTitle: "Tus productos",
+  businessProductsAdd: "Agregar producto",
+  businessProductsPhotoPlaceholder: "Foto",
+  businessProductsNote: "Puedes publicar ahora y seguir agregando productos después.",
+  businessProductNewTitle: "Nuevo producto",
+  businessProductEditTitle: "Editar producto",
+  businessProductPhotos: "Fotos",
+  businessProductPhoto: "Foto",
+  businessProductName: "Nombre",
+  businessProductPrice: "Precio",
+  businessProductPricePlaceholder: "$ 0.00",
+  businessProductDescription: "Descripción del producto",
+  businessProductIngredients: "Ingredientes",
+  businessProductIngredientOptions: [
+    "Queso",
+    "Jamón",
+    "Pollo",
+    "Carne de res",
+    "Cerdo",
+    "Pescado",
+    "Camarón",
+    "Huevo",
+    "Leche",
+    "Crema",
+    "Mantequilla",
+    "Harina",
+    "Azúcar",
+    "Chocolate",
+    "Fresa",
+    "Plátano",
+    "Manzana",
+    "Aguacate",
+    "Jitomate",
+    "Cebolla",
+    "Chile",
+    "Frijoles",
+    "Arroz",
+    "Tortilla",
+    "Pan",
+    "Miel",
+  ],
+  businessProductIngredientLabel: "Ingrediente",
+  businessProductContains: "Contiene",
+  businessProductPartCode: "Código de parte",
+  businessProductBrand: "Marca",
+  businessProductCondition: "Estado",
+  businessProductConditionNew: "Nuevo",
+  businessProductConditionUsed: "Usado",
+  businessProductConditionRebuilt: "Reconstruido",
+  businessProductWarranty: "Garantía",
+  businessProductCompatibility: "Compatible con",
+  businessProductCompatibilityLabel: "Vehículo compatible",
+  businessProductAddCompatibility: "Agregar vehículo",
+  businessProductDelete: "Eliminar producto",
+  businessProductDeleteQuestion: "¿Eliminar este producto? Esta acción no se puede deshacer.",
+  businessProductNameRequired: "Escribe el nombre del producto.",
+  businessProductPriceRequired: "Escribe el precio del producto.",
+  businessProductPriceInvalid: "Escribe un precio válido mayor a cero.",
+  businessProductConditionRequired: "Elige el estado de la pieza.",
+  businessProfessionalServicesTitle: "Agrega tus servicios",
+  businessProfessionalServicesIntro: (max: number) =>
+    `Publica lo que ofreces sin precio. Con Oficios & Servicios puedes agregar hasta ${max} servicios.`,
+  businessServiceName: "Nombre del servicio",
+  businessServiceDescription: "Descripción",
+  businessServiceModality: "Modalidad de atención",
+  businessServiceModalityInPerson: "Presencial",
+  businessServiceModalityOnline: "En línea",
+  businessServiceModalityHome: "A domicilio",
+  businessServiceQuoteTitle: "Precio: cotización personalizada",
+  businessServiceQuoteBody:
+    "Los honorarios dependen de cada caso, por eso las asesorías no muestran precios. El cliente te solicita una cotización.",
+  businessServiceAdd: "Agregar servicio",
+  businessServiceAdded: (count: number) => `Servicios agregados · ${count}`,
+  businessServicesAdded: "Servicios agregados",
+  businessServiceNameRequired: "Escribe el nombre del servicio.",
+  businessServiceDescriptionRequired: "Escribe la descripción del servicio.",
+  businessServiceModalityRequired: "Elige la modalidad de atención.",
+  businessServicePriceOptional: "Precio (opcional)",
+  businessServicePriceInvalid: "Escribe un precio válido mayor a cero.",
+  businessServiceDescriptionOptional: "Descripción (opcional)",
+  businessServiceSave: "Guardar",
+  businessServiceEdit: (name: string) => `Editar ${name}`,
+  businessServicePhotosLabel: "Fotos del servicio",
+  businessTradeServicesTitle: "Servicios que ofreces",
+  businessTradeServicesIntro:
+    "Lista lo que haces para que tus clientes te encuentren por servicio.",
+  businessTradeServicesStep: "Servicios (1 de 2)",
+  businessTradeWorksStep: "Trabajos realizados (2 de 2)",
+  businessWorksTitle: "Trabajos que ya realizaste",
+  businessWorksIntro: "Cuéntales a tus clientes qué trabajos has hecho antes.",
+  businessWorkTitle: "Título del trabajo",
+  businessWorkDescription: "Descripción del trabajo",
+  businessWorkRelatedService: "Servicio relacionado (opcional)",
+  businessWorkRelatedServiceEmpty: "Agrega un servicio para relacionarlo con este trabajo.",
+  businessWorkRelatedServiceLimit: (max: number) =>
+    `Puedes relacionar hasta ${max} trabajos por servicio.`,
+  businessWorkRelatedServiceTag: (name: string) => `Servicio: ${name}`,
+  businessWorkAdd: "Agregar trabajo",
+  businessWorkPrivacyWarning: "No incluyas nombres ni datos personales de tus clientes.",
+  businessWorksAdded: "Trabajos agregados",
+  businessWorkTitleRequired: "Escribe el título del trabajo.",
+  businessWorkDescriptionRequired: "Escribe la descripción del trabajo.",
+  businessWorkPhotosLabel: "Fotos del trabajo",
+  businessWorkPhotosHint:
+    "Hasta 3 fotos en JPG o PNG. Evita mostrar personas o datos de tus clientes.",
+  businessTradeCatalogTitle: "Servicios y trabajos",
+  businessTradeCatalogIntro: "Cuenta a tus clientes qué haces y muéstrales tu trabajo.",
   businessPhoneInvalid: "Ingresa un teléfono válido de 7 a 10 dígitos.",
   businessWhatsappInvalid: "Ingresa un WhatsApp válido de 7 a 10 dígitos.",
   businessPlanTitle: "Elige tu plan",
@@ -1274,6 +1514,131 @@ export const en: Dictionary = {
     "I declare I own this flyer or have permission to use it, and that it does not infringe third-party rights.",
   businessFlyerRequired: "Select your business flyer.",
   businessFlyerSave: "Save flyer",
+  businessStepProducts: "Products",
+  businessStepServices: "Services",
+  businessAllergen: (value: string) => businessAllergenLabelsEn[value] ?? "",
+  businessCatalogQuota: (used: number, max: number) => `${used} of ${max}`,
+  businessCatalogQuotaReached: (max: number) => `You reached the ${max} limit.`,
+  businessCatalogEmptyProducts: "You haven't added products yet.",
+  businessCatalogEmptyServices: "You haven't added services yet.",
+  businessCatalogEmptyWorks: "You haven't added jobs yet.",
+  businessCatalogAdd: "Add",
+  businessCatalogRemoveItem: (label: string) => `Remove: ${label}`,
+  businessCatalogAddPhoto: "Add photo",
+  businessCatalogRemovePhoto: (index: number) => `Remove photo ${index}`,
+  businessCatalogSaveProduct: "Save product",
+  businessCatalogEditProduct: (name: string) => `Edit ${name}`,
+  businessCatalogPublish: "Publish my business",
+  businessCatalogSaveAndContinue: "Save and continue",
+  businessCatalogSaveAndPublish: "Save and publish",
+  businessCatalogDeleteConfirm: "Delete",
+  businessCatalogCancel: "Cancel",
+  businessCatalogDelete: "Delete",
+  businessProductsTitle: "Your products",
+  businessProductsAdd: "Add product",
+  businessProductsPhotoPlaceholder: "Photo",
+  businessProductsNote: "You can publish now and keep adding products later.",
+  businessProductNewTitle: "New product",
+  businessProductEditTitle: "Edit product",
+  businessProductPhotos: "Photos",
+  businessProductPhoto: "Photo",
+  businessProductName: "Name",
+  businessProductPrice: "Price",
+  businessProductPricePlaceholder: "$ 0.00",
+  businessProductDescription: "Product description",
+  businessProductIngredients: "Ingredients",
+  businessProductIngredientOptions: [
+    "Cheese",
+    "Ham",
+    "Chicken",
+    "Beef",
+    "Pork",
+    "Fish",
+    "Shrimp",
+    "Egg",
+    "Milk",
+    "Cream",
+    "Butter",
+    "Flour",
+    "Sugar",
+    "Chocolate",
+    "Strawberry",
+    "Banana",
+    "Apple",
+    "Avocado",
+    "Tomato",
+    "Onion",
+    "Chili",
+    "Beans",
+    "Rice",
+    "Tortilla",
+    "Bread",
+    "Honey",
+  ],
+  businessProductIngredientLabel: "Ingredient",
+  businessProductContains: "Contains",
+  businessProductPartCode: "Part code",
+  businessProductBrand: "Brand",
+  businessProductCondition: "Condition",
+  businessProductConditionNew: "New",
+  businessProductConditionUsed: "Used",
+  businessProductConditionRebuilt: "Rebuilt",
+  businessProductWarranty: "Warranty",
+  businessProductCompatibility: "Compatible with",
+  businessProductCompatibilityLabel: "Compatible vehicle",
+  businessProductAddCompatibility: "Add vehicle",
+  businessProductDelete: "Delete product",
+  businessProductDeleteQuestion: "Delete this product? This action cannot be undone.",
+  businessProductNameRequired: "Enter the product name.",
+  businessProductPriceRequired: "Enter the product price.",
+  businessProductPriceInvalid: "Enter a valid price greater than zero.",
+  businessProductConditionRequired: "Choose the part condition.",
+  businessProfessionalServicesTitle: "Add your services",
+  businessProfessionalServicesIntro: (max: number) =>
+    `Publish what you offer without a price. With Trades & Services you can add up to ${max} services.`,
+  businessServiceName: "Service name",
+  businessServiceDescription: "Description",
+  businessServiceModality: "Service mode",
+  businessServiceModalityInPerson: "In person",
+  businessServiceModalityOnline: "Online",
+  businessServiceModalityHome: "At home",
+  businessServiceQuoteTitle: "Price: custom quote",
+  businessServiceQuoteBody:
+    "Fees depend on each case, so advisory services don't show prices. The client requests a quote.",
+  businessServiceAdd: "Add service",
+  businessServiceAdded: (count: number) => `Added services · ${count}`,
+  businessServicesAdded: "Added services",
+  businessServiceNameRequired: "Enter the service name.",
+  businessServiceDescriptionRequired: "Enter the service description.",
+  businessServiceModalityRequired: "Choose the service mode.",
+  businessServicePriceOptional: "Price (optional)",
+  businessServicePriceInvalid: "Enter a valid price greater than zero.",
+  businessServiceDescriptionOptional: "Description (optional)",
+  businessServiceSave: "Save",
+  businessServiceEdit: (name: string) => `Edit ${name}`,
+  businessServicePhotosLabel: "Service photos",
+  businessTradeServicesTitle: "Services you offer",
+  businessTradeServicesIntro: "List what you do so customers can find you by service.",
+  businessTradeServicesStep: "Services (1 of 2)",
+  businessTradeWorksStep: "Completed jobs (2 of 2)",
+  businessWorksTitle: "Jobs you've completed",
+  businessWorksIntro: "Tell your customers what jobs you've done before.",
+  businessWorkTitle: "Job title",
+  businessWorkDescription: "Job description",
+  businessWorkRelatedService: "Related service (optional)",
+  businessWorkRelatedServiceEmpty: "Add a service to link it to this job.",
+  businessWorkRelatedServiceLimit: (max: number) => `You can link up to ${max} jobs per service.`,
+  businessWorkRelatedServiceTag: (name: string) => `Service: ${name}`,
+  businessWorkAdd: "Add job",
+  businessWorkPrivacyWarning: "Don't include your clients' names or personal data.",
+  businessWorksAdded: "Added jobs",
+  businessWorkTitleRequired: "Enter the job title.",
+  businessWorkDescriptionRequired: "Enter the job description.",
+  businessWorkPhotosLabel: "Job photos",
+  businessWorkPhotosHint:
+    "Up to 3 photos in JPG or PNG. Avoid showing people or your clients' data.",
+  businessTradeCatalogTitle: "Services and jobs",
+  businessTradeCatalogIntro: "Tell your customers what you do and show them your work.",
   businessPhoneInvalid: "Enter a valid phone number with 7 to 10 digits.",
   businessWhatsappInvalid: "Enter a valid WhatsApp number with 7 to 10 digits.",
   businessPlanTitle: "Choose your plan",

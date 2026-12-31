@@ -54,6 +54,16 @@ export function BusinessScreenLayout({
       return dictionary.businessStepFlyer;
     }
 
+    if (tab.id === "catalog") {
+      if (tab.catalogKind === "products") {
+        return dictionary.businessStepProducts;
+      }
+
+      return tab.catalogKind === "professional-services"
+        ? dictionary.businessStepProfessional
+        : dictionary.businessStepServices;
+    }
+
     return tab.id === "plan" ? dictionary.businessStepPlan : dictionary.businessStepPublish;
   };
 

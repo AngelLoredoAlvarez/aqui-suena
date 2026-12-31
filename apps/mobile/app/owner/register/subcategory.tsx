@@ -42,6 +42,7 @@ export default function BusinessRegistrationSubcategoryRoute() {
     classification: effectiveClassification,
     details: draft?.details,
     plan: draft?.plan,
+    flyer: draft?.flyer,
     activeStep: "subcategory",
   });
 

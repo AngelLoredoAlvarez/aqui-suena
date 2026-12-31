@@ -54,6 +54,12 @@ const STORED_DRAFT = {
   flyer: {
     ownsMedia: true,
   },
+  catalog: {
+    products: [],
+    services: [],
+    workEntries: [],
+    workPhotos: { ownsMedia: false },
+  },
   updatedAt: "2026-12-29T12:00:00.000Z",
 };
 
@@ -89,6 +95,7 @@ describe("useBusinessRegistrationDraft", () => {
       details: STORED_DRAFT.details,
       plan: STORED_DRAFT.plan,
       flyer: STORED_DRAFT.flyer,
+      catalog: STORED_DRAFT.catalog,
     });
   });
 
@@ -107,6 +114,7 @@ describe("useBusinessRegistrationDraft", () => {
       details: STORED_DRAFT.details,
       plan: STORED_DRAFT.plan,
       flyer: STORED_DRAFT.flyer,
+      catalog: STORED_DRAFT.catalog,
     });
     expect(api.fetchBusinessDraft).toHaveBeenCalledTimes(1);
   });
@@ -150,6 +158,24 @@ describe("useBusinessRegistrationDraft", () => {
       result.current.updateDetails({ name: "Librería Norte" });
       result.current.updatePlan({ planId: "commerce", billingPeriod: "monthly" });
       result.current.updateFlyer({ ownsMedia: true });
+      result.current.updateCatalog({
+        products: [
+          {
+            id: "product-1",
+            name: "Cuernito",
+            priceCents: 4000,
+            description: "",
+            ingredients: [],
+            allergens: [],
+            partCode: "",
+            brand: "",
+            condition: null,
+            warranty: "",
+            compatibility: [],
+            ownsMedia: true,
+          },
+        ],
+      });
     });
 
     expect(result.current.draft?.details.name).toBe("Librería Norte");
@@ -158,6 +184,7 @@ describe("useBusinessRegistrationDraft", () => {
       billingPeriod: "monthly",
     });
     expect(result.current.draft?.flyer).toEqual({ ownsMedia: true });
+    expect(result.current.draft?.catalog.products[0]?.name).toBe("Cuernito");
     expect(api.saveBusinessDraft).not.toHaveBeenCalled();
 
     await waitFor(() => expect(api.saveBusinessDraft).toHaveBeenCalledTimes(1), {
@@ -193,6 +220,27 @@ describe("useBusinessRegistrationDraft", () => {
       },
       flyer: {
         ownsMedia: true,
+      },
+      catalog: {
+        products: [
+          {
+            id: "product-1",
+            name: "Cuernito",
+            priceCents: 4000,
+            description: "",
+            ingredients: [],
+            allergens: [],
+            partCode: "",
+            brand: "",
+            condition: null,
+            warranty: "",
+            compatibility: [],
+            ownsMedia: true,
+          },
+        ],
+        services: [],
+        workEntries: [],
+        workPhotos: { ownsMedia: false },
       },
     });
   });

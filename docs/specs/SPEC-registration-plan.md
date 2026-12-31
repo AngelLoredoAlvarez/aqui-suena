@@ -1,6 +1,6 @@
 # Spec: registration-plan — Aquí Suena (by 17Labs)
 
-> **Status: implemented (2026-12-30), uncommitted.** Adds step 3 of the business registration flow (account plan selection) on web, tablet and mobile, backed by the existing account-scoped registration draft. Migration `0030_brown_ultimo.sql` adds `plan_id` and `billing_period` to `business_drafts` and is not applied to staging or production yet. The follow-up flyer capture step ships in `SPEC-registration-flyer.md`; product/service capture and payment remain pending.
+> **Status: implemented (2026-12-30), uncommitted.** Adds step 3 of the business registration flow (account plan selection) on web, tablet and mobile, backed by the existing account-scoped registration draft. Migration `0030_brown_ultimo.sql` adds `plan_id` and `billing_period` to `business_drafts` and is not applied to staging or production yet. The follow-up flyer capture step ships in `SPEC-registration-flyer.md`, the product/service catalog in `SPEC-registration-catalog.md`; payment and the publish acceptance screen remain pending.
 
 ## Objective
 
@@ -15,7 +15,7 @@ Let an authenticated owner choose the account plan after completing the business
 - Draft persistence of `planId` (nullable) and `billingPeriod` (`monthly` | `annual`, default `annual`) through Drizzle migration, Valibot contract, domain normalization, D1/in-memory repositories, tRPC serialization, client fetch/save and the registration hook (`updatePlan`).
 - Web and mobile routes at `/owner/register/plan` and `/owner/register/plan/compare`; plan tab enabled when details are valid; details Continue moves to plan; both plan routes guard incomplete drafts; back control returns from plan to details and from compare to plan; `/owner` resume path advances to plan when details are complete.
 
-Out of scope: step 4 (flyer, products, services, work gallery), checkout/payment (Conekta), applying migrations remotely, changing prices or plan limits, clearing the draft on publish, and the web-only terms acceptance layout from screen 5.7 (`WebRegistro`).
+Out of scope: checkout/payment (Conekta), applying migrations remotely, changing prices or plan limits, clearing the draft on publish, and the web-only terms acceptance layout from screen 5.7 (`WebRegistro`). Flyer, catalog and publish live in their own specs.
 
 ## Requirements
 
@@ -102,4 +102,3 @@ const selection = { planId: "trades", billingPeriod: "annual" };
 ## Open Questions
 
 - Audio spots and push notifications are shown in the Commerce & Catalog comparison copy per design while `spotEligible` stays off in `ENTITLEMENTS` until the top-tier spot launch; aligned when the spot launch flag flips.
-- Step 4 routing after plan selection remains for the next registration slice.
