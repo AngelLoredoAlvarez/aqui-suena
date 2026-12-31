@@ -201,6 +201,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
         photosPerService: 0,
       };
     },
+    useBusinessRegistrationSpotTab: () => false,
     businessRegistrationStepTabs: () => [],
     upsertBusinessProduct,
     removeBusinessProduct: (products: readonly { id: string }[], id: string) =>

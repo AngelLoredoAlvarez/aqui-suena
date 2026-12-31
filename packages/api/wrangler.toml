@@ -32,6 +32,10 @@ AI_GATEWAY_ID = "aqui-suena-ai-gateway"
 # Fail-closed fallback for the T4 media context feature. The Flagship binding
 # takes precedence when attached; production stays off until quality and cost
 # are measured.
+# Spots upload view and audio uploads. Flagship key "spotsUpload" takes
+# precedence; this falls back when the binding is absent or fails. On for local
+# dev and staging while the upload view rolls out.
+SPOTS_UPLOAD_ENABLED = "true"
 MEDIA_CONTEXT_ENABLED = "false"
 # Global kill switch for the AI support assistant. The Flagship boolean flag
 # "supportAssistant" controls it at runtime; this env value is the fallback when
@@ -101,6 +105,8 @@ EMAIL_APP_URL = "https://aqui-suena-staging.17labs.workers.dev"
 AI_GATEWAY_ID = "aqui-suena-ai-gateway-staging"
 # Staging exercises the media ingest path; production stays off until validated.
 MEDIA_CONTEXT_ENABLED = "true"
+# Staging exercises the spots upload view while the entitlement is ready.
+SPOTS_UPLOAD_ENABLED = "true"
 SUPPORT_ASSISTANT_ENABLED = "true"
 # Staging exercises the conversation context path; production stays off.
 SUPPORT_CONVERSATIONS_ENABLED = "true"

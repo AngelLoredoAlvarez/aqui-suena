@@ -6,6 +6,7 @@ import {
 
 const ENV_NAMES: Record<FeatureFlagKey, string> = {
   mediaContext: "MEDIA_CONTEXT_ENABLED",
+  spotsUpload: "SPOTS_UPLOAD_ENABLED",
   supportAssistant: "SUPPORT_ASSISTANT_ENABLED",
   supportConversations: "SUPPORT_CONVERSATIONS_ENABLED",
   supportLearnedVariants: "SUPPORT_LEARNED_VARIANTS_ENABLED",

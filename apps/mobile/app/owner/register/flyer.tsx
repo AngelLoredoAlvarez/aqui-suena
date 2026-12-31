@@ -9,6 +9,7 @@ import {
   businessRegistrationResumePath,
   businessRegistrationStepTabs,
   EMPTY_BUSINESS_CLASSIFICATION,
+  useBusinessRegistrationSpotTab,
 } from "@aqui-suena/ui/business-registration";
 import { useBusinessRegistrationDraft } from "@aqui-suena/ui/business-registration/use-business-registration-draft";
 import { useRouter } from "expo-router";
@@ -24,11 +25,15 @@ export default function BusinessRegistrationFlyerRoute() {
     businessRegistrationPlanAvailable(classification, draft?.details) &&
     businessRegistrationPlanComplete(plan);
 
+  const spotTabEnabled = useBusinessRegistrationSpotTab();
+
   const tabs = businessRegistrationStepTabs({
     classification,
     details: draft?.details,
     plan,
     flyer: draft?.flyer,
+    catalog: draft?.catalog,
+    spotEnabled: spotTabEnabled,
     activeStep: "flyer",
   });
 

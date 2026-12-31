@@ -49,4 +49,16 @@ describe("EnvFeatureFlags", () => {
       ),
     ).toBe(true);
   });
+
+  it("keeps spots upload off by default and reads an explicit enable", async () => {
+    for (const value of [undefined, "", "TRUE", "1", "yes", "false"]) {
+      expect(
+        await new EnvFeatureFlags({ SPOTS_UPLOAD_ENABLED: value }).isEnabled("spotsUpload"),
+      ).toBe(false);
+    }
+
+    expect(
+      await new EnvFeatureFlags({ SPOTS_UPLOAD_ENABLED: "true" }).isEnabled("spotsUpload"),
+    ).toBe(true);
+  });
 });

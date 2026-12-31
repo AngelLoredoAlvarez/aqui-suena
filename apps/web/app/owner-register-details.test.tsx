@@ -100,6 +100,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
   },
   businessRegistrationClassificationComplete: () => true,
   businessRegistrationResumePath: () => "/owner/register",
+  useBusinessRegistrationSpotTab: () => false,
   businessRegistrationStepTabs: () => [],
   EMPTY_BUSINESS_CLASSIFICATION: {
     category: null,

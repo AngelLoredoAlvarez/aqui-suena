@@ -152,6 +152,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
 
     return classification.category !== null ? "/owner/register/details" : "/owner/register";
   },
+  useBusinessRegistrationSpotTab: () => false,
   businessRegistrationStepTabs: () => [
     {
       id: "details",

@@ -48,6 +48,14 @@ vi.mock("@aqui-suena/api/client/business-draft", () => api);
 
 vi.mock("@aqui-suena/mobile/lib/business-media", () => media);
 
+vi.mock("@aqui-suena/mobile/lib/spot-media", () => ({
+  pickSpotAudio: vi.fn(async () => null),
+}));
+
+vi.mock("@aqui-suena/ui/spots/spot-capture-section", () => ({
+  SpotCaptureSection: () => null,
+}));
+
 vi.mock("@aqui-suena/ui/business-registration", () => {
   const routes = {
     category: "/owner/register",
@@ -292,6 +300,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
   return {
     EMPTY_BUSINESS_CLASSIFICATION: emptyClassification,
     businessRegistrationRoutes: routes,
+    useBusinessRegistrationSpotTab: () => false,
     businessRegistrationStepTabs: stepTabs,
     businessRegistrationCatalogKind: catalogKind,
     businessRegistrationCatalogRootPath: (kind: string) =>

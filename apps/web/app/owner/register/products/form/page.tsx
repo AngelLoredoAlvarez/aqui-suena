@@ -25,6 +25,7 @@ function BusinessProductFormPageContent() {
           classification: draft.classification,
           details: draft.details,
           plan: draft.plan,
+          flyer: draft.flyer,
           allowed: ["products"],
         })
       : null;

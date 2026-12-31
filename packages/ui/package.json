@@ -54,6 +54,13 @@
       "default": "./src/menu/use-menu-scale.ts"
     },
     "./owner": "./src/owner/index.ts",
+    "./spots": "./src/spots/index.ts",
+    "./spots/spot-capture-section": "./src/spots/spot-capture-section.tsx",
+    "./spots/use-spot-audio-preview": {
+      "react-native": "./src/spots/use-spot-audio-preview.native.ts",
+      "default": "./src/spots/use-spot-audio-preview.ts"
+    },
+    "./spots/*": "./src/spots/*",
     "./owner/owner-home-screen": "./src/owner/owner-home-screen.tsx",
     "./owner/routes": "./src/owner/routes.ts",
     "./state": "./src/state/index.ts",

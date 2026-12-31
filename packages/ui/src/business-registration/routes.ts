@@ -1,6 +1,7 @@
 import {
   type BusinessCategory,
   type BusinessSubcategory,
+  businessCategoryKind,
   isRegistrationBusinessCategory,
   isRegistrationBusinessSubcategory,
   isSubcategoryOf,
@@ -24,6 +25,7 @@ export const businessRegistrationRoutes = {
   productForm: "/owner/register/products/form",
   services: "/owner/register/services",
   serviceWorks: "/owner/register/services/works",
+  spot: "/owner/register/spot",
 } as const;
 
 export function businessRegistrationCatalogRootPath(kind: BusinessCatalogKind): string {
@@ -112,6 +114,20 @@ export function businessRegistrationBackPath({
 
   if (normalized === businessRegistrationRoutes.serviceWorks) {
     return businessRegistrationRoutes.services;
+  }
+
+  if (normalized === businessRegistrationRoutes.spot) {
+    const kind = businessCategoryKind(classification?.category ?? null);
+
+    if (kind === "commerce") {
+      return businessRegistrationRoutes.products;
+    }
+
+    if (kind === "services") {
+      return businessRegistrationRoutes.services;
+    }
+
+    return businessRegistrationRoutes.flyer;
   }
 
   return null;

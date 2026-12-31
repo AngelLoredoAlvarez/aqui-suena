@@ -43,6 +43,10 @@ export type IconName =
   | "pencil"
   | "trash"
   | "lock"
-  | "more-horizontal";
+  | "more-horizontal"
+  | "mic"
+  | "play"
+  | "pause"
+  | "info";
 
 export type IconTone = "text" | "muted" | "accent" | "onAccent" | "ok" | "error";

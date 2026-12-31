@@ -60,6 +60,7 @@ describe("media router", () => {
       subscriptions?: InMemorySubscriptionRepository;
       imageModeration?: FakeImageModeration;
       moderationAbuse?: FakeModerationAbuse;
+      spotsUpload?: boolean;
     } = {},
   ) {
     const repository = new InMemoryMediaRepository([]);
@@ -81,6 +82,20 @@ describe("media router", () => {
       ...(options.moderationAbuse === undefined
         ? {}
         : { moderationAbuse: options.moderationAbuse }),
+      ...(options.spotsUpload === undefined
+        ? {}
+        : {
+            flags: {
+              isEnabled: async (
+                key:
+                  | "spotsUpload"
+                  | "mediaContext"
+                  | "supportAssistant"
+                  | "supportConversations"
+                  | "supportLearnedVariants",
+              ) => (key === "spotsUpload" ? options.spotsUpload === true : false),
+            },
+          }),
     });
 
     const caller = router.createCaller({ user: { id: "u1", accountId: "acc-1" } });
@@ -230,17 +245,39 @@ describe("media router", () => {
     );
   });
 
-  it("rejects spot audio while the spot entitlement is off", async () => {
-    const { caller } = setup({ subscriptions: await paidPlan("commerce") });
+  it("gates spot audio behind the spots upload flag and the commerce entitlement", async () => {
+    const off = setup({ subscriptions: await paidPlan("commerce"), spotsUpload: false });
 
     await expect(
-      caller.presignUpload({
+      off.caller.presignUpload({
         kind: "spot-audio",
         contentType: "audio/mpeg",
         sizeBytes: 512,
         businessId: "biz-1",
       }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    const trades = setup({ subscriptions: await paidPlan("trades"), spotsUpload: true });
+
+    await expect(
+      trades.caller.presignUpload({
+        kind: "spot-audio",
+        contentType: "audio/mpeg",
+        sizeBytes: 512,
+        businessId: "biz-1",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    const on = setup({ subscriptions: await paidPlan("commerce"), spotsUpload: true });
+
+    const result = await on.caller.presignUpload({
+      kind: "spot-audio",
+      contentType: "audio/mpeg",
+      sizeBytes: 512,
+      businessId: "biz-1",
+    });
+
+    expect(result.key).toMatch(/spot-audio\/[0-9a-f-]{36}\.mp3$/);
   });
 
   it("rejects invalid mime on presign", async () => {

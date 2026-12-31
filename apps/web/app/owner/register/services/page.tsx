@@ -9,6 +9,7 @@ import {
   businessRegistrationRoutes,
   businessRegistrationStepTabs,
   EMPTY_BUSINESS_CLASSIFICATION,
+  useBusinessRegistrationSpotTab,
 } from "@aqui-suena/ui/business-registration";
 import { useBusinessRegistrationDraft } from "@aqui-suena/ui/business-registration/use-business-registration-draft";
 import { AuthPageShell } from "@aqui-suena/web/app/auth-page-shell";
@@ -27,6 +28,7 @@ export default function BusinessRegistrationServicesPage() {
         classification,
         details: draft?.details,
         plan,
+        flyer: draft?.flyer,
         allowed: ["services", "professional-services"],
       })
     : null;
@@ -47,11 +49,15 @@ export default function BusinessRegistrationServicesPage() {
 
   const quotas = businessPlanQuotas(plan);
 
+  const spotTabEnabled = useBusinessRegistrationSpotTab();
+
   const tabs = businessRegistrationStepTabs({
     classification,
     details: draft?.details,
     plan,
     flyer: draft?.flyer,
+    catalog: draft?.catalog,
+    spotEnabled: spotTabEnabled,
     activeStep: "catalog",
   });
 

@@ -160,6 +160,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
     _details?: unknown,
     plan?: { planId: string | null },
   ) => (plan?.planId ? "/owner/register/flyer" : "/owner/register/plan"),
+  useBusinessRegistrationSpotTab: () => false,
   businessRegistrationStepTabs: () => [
     {
       id: "flyer",

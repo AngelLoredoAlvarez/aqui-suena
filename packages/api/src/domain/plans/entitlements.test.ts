@@ -72,7 +72,7 @@ describe("ENTITLEMENTS matrix", () => {
       media: "full",
       photosPerProduct: 3,
       priority: 20,
-      spotEligible: false,
+      spotEligible: true,
       delivery: true,
       productListingEnabled: true,
       services: 30,

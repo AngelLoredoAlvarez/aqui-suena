@@ -1,5 +1,6 @@
 export const FEATURE_FLAG_DEFAULTS = {
   mediaContext: false,
+  spotsUpload: false,
   supportAssistant: true,
   supportConversations: false,
   supportLearnedVariants: false,

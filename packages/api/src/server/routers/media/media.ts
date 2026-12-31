@@ -1,6 +1,7 @@
 import { resolvePlan } from "@aqui-suena/api/domain/ads/ad-plan";
 import type { SubscriptionRepository } from "@aqui-suena/api/domain/billing/subscriptions/model/subscription";
 import type { BusinessRepository } from "@aqui-suena/api/domain/directory/model/business";
+import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import { assertMediaContent } from "@aqui-suena/api/domain/media/content-validation";
 import { assertCanUploadMedia } from "@aqui-suena/api/domain/media/entitlement";
 import {
@@ -62,9 +63,33 @@ export type MediaRouterDeps = {
   readonly storage: ObjectStorage | undefined;
   readonly imageModeration?: Pick<ImageModeration, "check">;
   readonly moderationAbuse?: Pick<ModerationAbuseCounter, "record">;
+  readonly flags?: Pick<FeatureFlags, "isEnabled">;
 };
 
 const IMAGE_KINDS = new Set(["product-photo", "flyer", "cover"]);
+
+async function assertSpotsUploadEnabled(
+  kind: string,
+  flags: Pick<FeatureFlags, "isEnabled"> | undefined,
+): Promise<void> {
+  if (kind !== "spot-audio") {
+    return;
+  }
+
+  let enabled = false;
+
+  if (flags !== undefined) {
+    try {
+      enabled = await flags.isEnabled("spotsUpload");
+    } catch {
+      enabled = false;
+    }
+  }
+
+  if (!enabled) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "spots uploads are disabled" });
+  }
+}
 
 export function createMediaRouter(deps: MediaRouterDeps) {
   const { media: repository, business, subscription, storage } = deps;
@@ -108,6 +133,7 @@ export function createMediaRouter(deps: MediaRouterDeps) {
       const activeStorage = requireStorage(storage);
       const scope = resolveMediaScope(input.kind, input.businessId);
 
+      await assertSpotsUploadEnabled(input.kind, deps.flags);
       await assertBusinessOwned(business, ctx.user.accountId, scope.businessId);
 
       const plan = resolvePlan(await subscription.getActive(ctx.user.accountId));
@@ -192,6 +218,8 @@ export function createMediaRouter(deps: MediaRouterDeps) {
       if (IMAGE_KINDS.has(input.kind)) {
         await moderateImage(input.key, meta.bytes, meta.contentType, ctx.user.accountId);
       }
+
+      await assertSpotsUploadEnabled(input.kind, deps.flags);
 
       const plan = resolvePlan(await subscription.getActive(ctx.user.accountId));
       assertCanUploadMedia(plan, input.kind);

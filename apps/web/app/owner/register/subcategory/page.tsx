@@ -7,6 +7,7 @@ import {
   businessRegistrationStepTabs,
   EMPTY_BUSINESS_CLASSIFICATION,
   parseBusinessClassificationParams,
+  useBusinessRegistrationSpotTab,
 } from "@aqui-suena/ui/business-registration";
 import { useBusinessRegistrationDraft } from "@aqui-suena/ui/business-registration/use-business-registration-draft";
 import { AuthPageShell } from "@aqui-suena/web/app/auth-page-shell";
@@ -18,6 +19,7 @@ function BusinessRegistrationSubcategoryPageContent() {
   const params = useSearchParams();
   const parsed = parseBusinessClassificationParams(Object.fromEntries(params.entries()));
   const { ready, draft, updateClassification } = useBusinessRegistrationDraft();
+  const spotTabEnabled = useBusinessRegistrationSpotTab();
 
   const category =
     parsed.category === "trades" || parsed.category === "professional" ? parsed.category : null;
@@ -46,6 +48,8 @@ function BusinessRegistrationSubcategoryPageContent() {
     details: draft?.details,
     plan: draft?.plan,
     flyer: draft?.flyer,
+    catalog: draft?.catalog,
+    spotEnabled: spotTabEnabled,
     activeStep: "subcategory",
   });
 

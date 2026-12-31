@@ -49,6 +49,28 @@ describe("FlagshipFeatureFlags", () => {
     });
   });
 
+  it("uses the environment fallback as the Flagship default when the flag is unset", async () => {
+    const calls: Call[] = [];
+
+    const flags = new FlagshipFeatureFlags(
+      {
+        async getBooleanValue(key: string, defaultValue: boolean, context?: FeatureFlagContext) {
+          calls.push({ key, defaultValue, context });
+
+          return defaultValue;
+        },
+      },
+      new EnvFeatureFlags({ SPOTS_UPLOAD_ENABLED: "true" }),
+    );
+
+    expect(await flags.isEnabled("spotsUpload")).toBe(true);
+    expect(calls[0]).toEqual({
+      key: "spotsUpload",
+      defaultValue: true,
+      context: undefined,
+    });
+  });
+
   it("falls back to the environment when Flagship fails", async () => {
     const { flagship } = binding(new Error("flagship unavailable"));
 
