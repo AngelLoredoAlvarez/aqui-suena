@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import BusinessRegistrationSpotRoute from "@aqui-suena/mobile/app/owner/register/spot";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -77,12 +77,35 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
       completed: false,
     },
   ],
-  BusinessSpotScreen: ({ variant, tabs }: { variant: string; tabs: readonly { id: string }[] }) =>
-    React.createElement("div", {
-      "data-testid": "spot-registration-screen",
-      "data-variant": variant,
-      "data-tabs": tabs.map((tab) => tab.id).join(","),
-    }),
+  BusinessSpotScreen: ({
+    variant,
+    tabs,
+    onSelectStep,
+  }: {
+    variant: string;
+    tabs: readonly { id: string }[];
+    onSelectStep?: (tab: { id: string; target: string }) => void;
+  }) =>
+    React.createElement(
+      "div",
+      {
+        "data-testid": "spot-registration-screen",
+        "data-variant": variant,
+        "data-tabs": tabs.map((tab) => tab.id).join(","),
+      },
+      React.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: () =>
+            onSelectStep?.({
+              id: "catalog",
+              target: "/owner/register/products",
+            }),
+        },
+        "select-tab",
+      ),
+    ),
 }));
 
 afterEach(cleanup);
@@ -113,6 +136,20 @@ describe("BusinessRegistrationSpotRoute", () => {
 
     expect(router.replace).toHaveBeenCalledWith("/owner/register/products");
     expect(screen.queryByTestId("spot-registration-screen")).toBeNull();
+  });
+
+  it("renders nothing while the draft is loading", () => {
+    draftState.ready = false;
+    render(<BusinessRegistrationSpotRoute />);
+
+    expect(screen.queryByTestId("spot-registration-screen")).toBeNull();
+  });
+
+  it("navigates through the registration step tabs", () => {
+    render(<BusinessRegistrationSpotRoute />);
+
+    fireEvent.click(screen.getByText("select-tab"));
+    expect(router.push).toHaveBeenCalledWith("/owner/register/products");
   });
 
   it("redirects through the catalog guard when prerequisites are incomplete", () => {

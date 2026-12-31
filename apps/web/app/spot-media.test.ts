@@ -2,7 +2,10 @@ import { pickSpotAudio } from "@aqui-suena/web/app/spot-media";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 class FakeAudio {
-  duration = 24;
+  static durationValue = 24;
+  static fail = false;
+
+  duration = FakeAudio.durationValue;
   preload = "";
   listeners = new Map<string, (() => void)[]>();
   private source = "";
@@ -16,7 +19,9 @@ class FakeAudio {
 
     if (value.length > 0) {
       queueMicrotask(() => {
-        for (const listener of this.listeners.get("loadedmetadata") ?? []) {
+        const event = FakeAudio.fail ? "error" : "loadedmetadata";
+
+        for (const listener of this.listeners.get(event) ?? []) {
           listener();
         }
       });
@@ -35,8 +40,14 @@ class FakeAudio {
   }
 }
 
-function fakeInput(file: File | null) {
+function fakeInput(file: File | null, mode: "change" | "cancel" = "change") {
   const listeners = new Map<string, (() => void)[]>();
+
+  const emit = (event: string): void => {
+    for (const listener of listeners.get(event) ?? []) {
+      listener();
+    }
+  };
 
   return {
     files: file === null ? [] : [file],
@@ -51,14 +62,20 @@ function fakeInput(file: File | null) {
       );
     },
     click() {
-      for (const listener of listeners.get("change") ?? []) {
-        listener();
-      }
+      emit(mode);
     },
   };
 }
 
+const MP3_FILE = {
+  name: "Spot desayunos.mp3",
+  type: "audio/mpeg",
+  size: 2048,
+} as File;
+
 afterEach(() => {
+  FakeAudio.durationValue = 24;
+  FakeAudio.fail = false;
   vi.unstubAllGlobals();
 });
 
@@ -67,11 +84,7 @@ describe("pickSpotAudio", () => {
     vi.stubGlobal("Audio", FakeAudio);
     vi.stubGlobal("URL", { createObjectURL: () => "blob:spot-1" });
 
-    const input = fakeInput({
-      name: "Spot desayunos.mp3",
-      type: "audio/mpeg",
-      size: 2048,
-    } as File);
+    const input = fakeInput(MP3_FILE);
 
     const selection = await pickSpotAudio(input as unknown as HTMLInputElement);
 
@@ -84,7 +97,42 @@ describe("pickSpotAudio", () => {
     });
   });
 
-  it("resolves null when the input is missing", async () => {
+  it("resolves null when the input is missing or has no file", async () => {
     await expect(pickSpotAudio(null)).resolves.toBeNull();
+
+    await expect(pickSpotAudio(fakeInput(null) as unknown as HTMLInputElement)).resolves.toBeNull();
+  });
+
+  it("resolves null when the picker is cancelled", async () => {
+    await expect(
+      pickSpotAudio(fakeInput(MP3_FILE, "cancel") as unknown as HTMLInputElement),
+    ).resolves.toBeNull();
+  });
+
+  it("returns a selection without duration when audio metadata is unavailable", async () => {
+    vi.stubGlobal("URL", { createObjectURL: () => "blob:no-audio" });
+
+    const selection = await pickSpotAudio(fakeInput(MP3_FILE) as unknown as HTMLInputElement);
+
+    expect(selection).toMatchObject({
+      uri: "blob:no-audio",
+      durationSeconds: null,
+    });
+  });
+
+  it("returns a selection without duration when metadata loading fails or is non-finite", async () => {
+    vi.stubGlobal("Audio", FakeAudio);
+    vi.stubGlobal("URL", { createObjectURL: () => "blob:spot-error" });
+
+    FakeAudio.fail = true;
+    const failed = await pickSpotAudio(fakeInput(MP3_FILE) as unknown as HTMLInputElement);
+
+    expect(failed?.durationSeconds).toBeNull();
+
+    FakeAudio.fail = false;
+    FakeAudio.durationValue = Number.POSITIVE_INFINITY;
+    const nonFinite = await pickSpotAudio(fakeInput(MP3_FILE) as unknown as HTMLInputElement);
+
+    expect(nonFinite?.durationSeconds).toBeNull();
   });
 });

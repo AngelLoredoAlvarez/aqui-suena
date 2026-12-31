@@ -83,6 +83,20 @@ vi.mock("@aqui-suena/ui/spots/spot-upload-screen", () => ({
             "toggle-preview",
           )
         : null,
+      props.onReplace
+        ? React.createElement(
+            "button",
+            { type: "button", onClick: props.onReplace as () => void },
+            "replace",
+          )
+        : null,
+      props.onSave
+        ? React.createElement(
+            "button",
+            { type: "button", onClick: props.onSave as () => void },
+            "save",
+          )
+        : null,
       props.onRetry
         ? React.createElement("button", { type: "button", onClick: props.onRetry }, "retry")
         : null,
@@ -167,6 +181,29 @@ describe("OwnerSpotsRoute", () => {
     fireEvent.click(screen.getByText("toggle-preview"));
     expect(audio.seekTo).toHaveBeenCalledWith(0);
     expect(audio.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("pauses an active preview, replaces the spot and saves to owner home", async () => {
+    render(<OwnerSpotsRoute />);
+
+    fireEvent.click(screen.getByText("toggle-ownership"));
+    audio.playing = true;
+    fireEvent.click(screen.getByText("upload"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("spot-screen").getAttribute("data-mode")).toBe("ready"),
+    );
+
+    audio.pause.mockClear();
+    fireEvent.click(screen.getByText("toggle-preview"));
+    expect(audio.pause).toHaveBeenCalledTimes(1);
+    expect(audio.play).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText("replace"));
+    await waitFor(() => expect(media.pickSpotAudio).toHaveBeenCalledTimes(2));
+
+    fireEvent.click(screen.getByText("save"));
+    expect(router.push).toHaveBeenCalledWith("/owner");
   });
 
   it("shows the upload error state for invalid audio and retries", async () => {
