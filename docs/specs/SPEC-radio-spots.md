@@ -1,17 +1,20 @@
 # Spec: radio-spots — Aquí Suena (by 17Labs)
 
-> **Status: Comercios & Catálogo only, flag off until launch (2026-11-16).** The
-> entitlement belongs to the top, most expensive plan: Comunidad and Oficios &
-> Servicios never enable spots, and the design shows the blocked state for them.
-> The feature flag stays off in every environment until that tier is live with
-> real payments; `ENTITLEMENTS.commerce.spotEligible` stays `false` until then so
-> code and spec agree. See `SPEC-memberships.md`.
+> **Status: upload view slice implemented (2026-12-31), uncommitted.** Comercios & Catálogo only: Comunidad and Oficios & Servicios keep the blocked state. `ENTITLEMENTS.commerce.spotEligible` is true and the `spotsUpload` feature flag (`SPOTS_UPLOAD_ENABLED`) is enabled for local dev through the top-level Wrangler vars and enabled in staging; Flagship key `spotsUpload` takes precedence at runtime. The `/owner/spots` view covers empty, blocked, ready, uploading, error and load-error states with local MP3 selection, 30-second/5 MB validation and local preview. R2 persistence, `spots`/`spot_plays` tables, schedule rotation and the product-list spot card remain pending. See `SPEC-memberships.md`.
 
 ## Objective
 
 V1: recorded sponsor spots for Comercios & Catálogo members rotated automatically every 4 songs (backend-tunable). The owner uploads audio; the system schedules and logs plays. Users: owners supply audio; listeners hear it inline. Success = paid spots air reliably and provably.
 
 Future (V2, no design): announcer console with a Comercios & Catálogo request queue for live mentions.
+
+## Current implementation slice (2026-12-31)
+
+- `spots.status` protected tRPC query returns `{ enabled, eligible }`: `enabled` reads the `spotsUpload` flag fail-closed (flag missing or failing returns false) and `eligible` reads `ENTITLEMENTS[resolvePlan(activeSubscription)].spotEligible` (true only for Comercios & Catálogo). `media.presignUpload`/`media.confirm` reject `spot-audio` while the flag is off, so staging follows the same flag gate with the entitlement on.
+- Shared `SpotUploadScreen` under `packages/ui/src/spots` renders the designed `Tu spot de audio` states on mobile, tablet and web: empty with ownership declaration and "Subir spot", blocked for ineligible plans with "Ver planes", ready with preview play/pause, replace/delete, frequency note, active switch and "Guardar spot", uploading with progress, normalization note and legal links, upload error with retry, and a status load-error retry state. All copy ships in es/en and reuses the shared ownership card, switch, continue button and fitted text/layout primitives. Audio preview stays ephemeral and none of the actions persist to the backend yet.
+- `useSpotUploadSession` owns the pure upload state machine (`spot-upload-state.ts`), ownership gating, retry semantics and the `spot-audio.ts` validation (MP3 MIME, 5 MB size, 30 s duration, duration formatting). Platform adapters pick audio with a web file input (`HTMLAudioElement` metadata/preview) or `expo-document-picker` on native (`expo-audio` preview).
+- Web and mobile routes `/owner/spots` (shared route entry `ownerRoutes.spots`) wait for the authenticated session, require the feature flag (disabled redirects to `/owner`), show the blocked state for ineligible plans and otherwise run the local upload view flow.
+- The registration flow gets its own `Spot` step tab between the catalog tab (Productos / Servicios / Asesoría) and the disabled `Publicar` tab when the `spotsUpload` flag is enabled and a paid plan is selected. `businessRegistrationStepTabs({ spotEnabled, catalog })` inserts the tab targeting `/owner/register/spot`, enabled only after the catalog step is completed (at least one product, service or work entry for the selected plan) and after the flyer step; all registration routes read the flag through `useBusinessRegistrationSpotTab`. The shared `BusinessSpotScreen` renders the `Tu spot de audio` heading and `SpotCaptureSection` (`business-section-spot`) with ownership declaration, local picker, 30 s/5 MB/MP3 validation, preview, replace/delete and error/retry states. Web and mobile expose `/owner/register/spot`; incomplete prerequisites redirect through the catalog guard (to Flyer when the flyer is incomplete, or to the matching catalog root when the catalog is incomplete), and a disabled flag or status failure redirects to the matching catalog root.
 
 ## Owner preview
 
