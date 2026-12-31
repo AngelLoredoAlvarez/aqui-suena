@@ -206,6 +206,18 @@ describe("i18n contract", () => {
     expect(en.ownerLoadError).toBe("We couldn't load your businesses.");
   });
 
+  it("ships spot upload translations in both locales", () => {
+    expect(es.spotTitle).toBe("Tu spot de audio");
+    expect(en.spotTitle).toBe("Your audio spot");
+    expect(es.spotEmptyTitle).toBe("Aún no tienes spots");
+    expect(en.spotEmptyTitle).toBe("You don't have spots yet");
+    expect(es.spotBlockedTitle).toBe("Los spots son del plan Comercios & Catálogo");
+    expect(es.spotDurationOfMax("0:24", 30)).toBe("0:24 de 30 s máximo");
+    expect(en.spotDurationOfMax("0:24", 30)).toBe("0:24 of 30 s max");
+    expect(es.spotUploadingProgress(62)).toBe("Subiendo… 62 %");
+    expect(en.spotUploadingProgress(62)).toBe("Uploading… 62%");
+  });
+
   it("ships spot translations", () => {
     expect(es.playing).toBe("Reproduciendo");
     expect(en.playing).toBe("Playing");

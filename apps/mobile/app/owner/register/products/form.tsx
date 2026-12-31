@@ -23,6 +23,7 @@ export default function BusinessProductFormRoute() {
           classification: draft.classification,
           details: draft.details,
           plan: draft.plan,
+          flyer: draft.flyer,
           allowed: ["products"],
         })
       : null;

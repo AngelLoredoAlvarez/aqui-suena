@@ -31,8 +31,10 @@ import {
   validateBusinessDetails,
 } from "@aqui-suena/ui/business-registration/rules/business-registration-validation";
 import {
+  businessRegistrationCatalogComplete,
   businessRegistrationClassificationComplete,
   businessRegistrationDetailsComplete,
+  businessRegistrationFlyerComplete,
   businessRegistrationPlanAvailable,
   businessRegistrationPlanComplete,
   businessRegistrationStepTabs,
@@ -460,6 +462,21 @@ describe("business registration routes", () => {
     );
     expect(
       businessRegistrationBackPath({
+        pathname: "/owner/register/spot",
+        classification: { category: "food" },
+      }),
+    ).toBe("/owner/register/products");
+    expect(
+      businessRegistrationBackPath({
+        pathname: "/owner/register/spot",
+        classification: { category: "trades" },
+      }),
+    ).toBe("/owner/register/services");
+    expect(businessRegistrationBackPath({ pathname: "/owner/register/spot" })).toBe(
+      "/owner/register/flyer",
+    );
+    expect(
+      businessRegistrationBackPath({
         pathname: "/owner/register/plan",
         classification: { category: "trades", subcategory: "electrician" },
       }),
@@ -507,11 +524,39 @@ describe("business registration routes", () => {
       subcategoryOther: null,
     };
 
+    const emptyCatalog = {
+      products: [],
+      services: [],
+      workEntries: [],
+      workPhotos: { ownsMedia: false },
+    };
+
+    const completeCatalog = {
+      ...emptyCatalog,
+      products: [
+        {
+          id: "product-1",
+          name: "Cuernito",
+          priceCents: 4000,
+          description: "",
+          ingredients: [],
+          allergens: [],
+          partCode: "",
+          brand: "",
+          condition: null,
+          warranty: "",
+          compatibility: [],
+          ownsMedia: true,
+        },
+      ],
+    };
+
     expect(
       businessRegistrationCatalogRouteGuard({
         classification: emptyClassification,
         details,
         plan: { planId: "commerce", billingPeriod: "annual" },
+        flyer: { ownsMedia: true },
         allowed: ["products"],
       }),
     ).toBe("/owner/register");
@@ -520,6 +565,7 @@ describe("business registration routes", () => {
         classification: food,
         details: undefined,
         plan: { planId: "commerce", billingPeriod: "annual" },
+        flyer: { ownsMedia: true },
         allowed: ["products"],
       }),
     ).toBe("/owner/register/details?category=food");
@@ -528,6 +574,7 @@ describe("business registration routes", () => {
         classification: food,
         details,
         plan: { planId: null, billingPeriod: "annual" },
+        flyer: { ownsMedia: true },
         allowed: ["products"],
       }),
     ).toBe("/owner/register/plan");
@@ -536,6 +583,16 @@ describe("business registration routes", () => {
         classification: food,
         details,
         plan: { planId: "commerce", billingPeriod: "annual" },
+        flyer: { ownsMedia: false },
+        allowed: ["products"],
+      }),
+    ).toBe("/owner/register/flyer");
+    expect(
+      businessRegistrationCatalogRouteGuard({
+        classification: food,
+        details,
+        plan: { planId: "commerce", billingPeriod: "annual" },
+        flyer: { ownsMedia: true },
         allowed: ["products"],
       }),
     ).toBeNull();
@@ -544,6 +601,7 @@ describe("business registration routes", () => {
         classification: food,
         details,
         plan: { planId: "commerce", billingPeriod: "annual" },
+        flyer: { ownsMedia: true },
         allowed: ["services", "professional-services"],
       }),
     ).toBe("/owner/register/products");
@@ -552,6 +610,7 @@ describe("business registration routes", () => {
         classification: professional,
         details,
         plan: { planId: "trades", billingPeriod: "annual" },
+        flyer: { ownsMedia: true },
         allowed: ["services", "professional-services"],
       }),
     ).toBeNull();
@@ -560,6 +619,7 @@ describe("business registration routes", () => {
         classification: professional,
         details,
         plan: { planId: "trades", billingPeriod: "annual" },
+        flyer: { ownsMedia: true },
         allowed: ["services"],
       }),
     ).toBe("/owner/register/services");
@@ -568,9 +628,32 @@ describe("business registration routes", () => {
         classification: food,
         details,
         plan: { planId: "community", billingPeriod: "annual" },
+        flyer: { ownsMedia: true },
         allowed: ["products"],
       }),
     ).toBe("/owner/register/flyer");
+    expect(
+      businessRegistrationCatalogRouteGuard({
+        classification: food,
+        details,
+        plan: { planId: "commerce", billingPeriod: "annual" },
+        flyer: { ownsMedia: true },
+        catalog: emptyCatalog,
+        allowed: ["products"],
+        requireCatalogComplete: true,
+      }),
+    ).toBe("/owner/register/products");
+    expect(
+      businessRegistrationCatalogRouteGuard({
+        classification: food,
+        details,
+        plan: { planId: "commerce", billingPeriod: "annual" },
+        flyer: { ownsMedia: true },
+        catalog: completeCatalog,
+        allowed: ["products"],
+        requireCatalogComplete: true,
+      }),
+    ).toBeNull();
   });
 
   it("parses valid classification params and drops invalid values", () => {
@@ -646,6 +729,7 @@ describe("business registration step navigation", () => {
 
     const emptyTabs = businessRegistrationStepTabs({
       classification: emptyClassification,
+      catalog: undefined,
       activeStep: "category",
     });
 
@@ -659,6 +743,7 @@ describe("business registration step navigation", () => {
 
     const tradesTabs = businessRegistrationStepTabs({
       classification: { ...emptyClassification, category: "trades" },
+      catalog: undefined,
       activeStep: "category",
     });
 
@@ -732,6 +817,7 @@ describe("business registration step navigation", () => {
         offers24hService: false,
         ownsMedia: true,
       },
+      catalog: undefined,
       activeStep: "details",
     });
 
@@ -801,6 +887,7 @@ describe("business registration step navigation", () => {
       classification,
       details: completeDetails,
       plan: { planId: "commerce", billingPeriod: "monthly" },
+      catalog: undefined,
       activeStep: "plan",
     });
 
@@ -817,10 +904,10 @@ describe("business registration step navigation", () => {
       target: "/owner/register/flyer",
     });
     expect(tabs.find((tab) => tab.id === "catalog")).toMatchObject({
-      enabled: true,
+      enabled: false,
       current: false,
       completed: false,
-      target: "/owner/register/products",
+      target: "",
       catalogKind: "products",
     });
     expect(tabs.find((tab) => tab.id === "publish")).toMatchObject({
@@ -834,6 +921,7 @@ describe("business registration step navigation", () => {
       classification,
       details: completeDetails,
       plan: { planId: "commerce", billingPeriod: "monthly" },
+      catalog: undefined,
       activeStep: "flyer",
     });
 
@@ -844,9 +932,9 @@ describe("business registration step navigation", () => {
       target: "/owner/register/flyer",
     });
     expect(flyerTabs.find((tab) => tab.id === "catalog")).toMatchObject({
-      enabled: true,
+      enabled: false,
       current: false,
-      target: "/owner/register/products",
+      target: "",
     });
     expect(flyerTabs.find((tab) => tab.id === "publish")).toMatchObject({
       enabled: false,
@@ -854,11 +942,19 @@ describe("business registration step navigation", () => {
       target: "",
     });
 
+    const emptyCatalog = {
+      products: [],
+      services: [],
+      workEntries: [],
+      workPhotos: { ownsMedia: false },
+    };
+
     const savedFlyerTabs = businessRegistrationStepTabs({
       classification,
       details: completeDetails,
       plan: { planId: "commerce", billingPeriod: "monthly" },
       flyer: { ownsMedia: true },
+      catalog: emptyCatalog,
       activeStep: "catalog",
     });
 
@@ -867,6 +963,12 @@ describe("business registration step navigation", () => {
       current: false,
       completed: true,
       target: "/owner/register/flyer",
+    });
+    expect(savedFlyerTabs.find((tab) => tab.id === "catalog")).toMatchObject({
+      enabled: true,
+      current: true,
+      completed: false,
+      target: "/owner/register/products",
     });
   });
 
@@ -889,6 +991,13 @@ describe("business registration step navigation", () => {
       ownsMedia: true,
     };
 
+    const emptyCatalog = {
+      products: [],
+      services: [],
+      workEntries: [],
+      workPhotos: { ownsMedia: false },
+    };
+
     const professional = businessRegistrationStepTabs({
       classification: {
         category: "professional",
@@ -898,6 +1007,8 @@ describe("business registration step navigation", () => {
       },
       details,
       plan: { planId: "trades", billingPeriod: "annual" },
+      flyer: { ownsMedia: true },
+      catalog: emptyCatalog,
       activeStep: "catalog",
     });
 
@@ -910,6 +1021,8 @@ describe("business registration step navigation", () => {
       },
       details,
       plan: { planId: "trades", billingPeriod: "annual" },
+      flyer: { ownsMedia: true },
+      catalog: emptyCatalog,
       activeStep: "catalog",
     });
 
@@ -922,6 +1035,8 @@ describe("business registration step navigation", () => {
       },
       details,
       plan: { planId: "community", billingPeriod: "annual" },
+      flyer: { ownsMedia: true },
+      catalog: emptyCatalog,
       activeStep: "flyer",
     });
 
@@ -967,6 +1082,317 @@ describe("business registration step navigation", () => {
     );
   });
 
+  it("inserts the flag-gated spot tab after the catalog and before publish", () => {
+    const details = {
+      name: "Casa Rosa",
+      phone: "4871078749",
+      phoneCountry: "MX",
+      whatsapp: "",
+      whatsappCountry: "MX",
+      address: "Calle Hidalgo 214",
+      weeklyHours: [],
+      specialHours: [],
+      delivery: false,
+      deliveryPricing: "free" as const,
+      deliveryConditions: [],
+      deliveryConditionOther: "",
+      offersEmergency24h: false,
+      offers24hService: false,
+      ownsMedia: true,
+    };
+
+    const classification = {
+      ...emptyClassification,
+      category: "food" as const,
+    };
+
+    const plan = { planId: "commerce" as const, billingPeriod: "annual" as const };
+
+    const emptyCatalog = {
+      products: [],
+      services: [],
+      workEntries: [],
+      workPhotos: { ownsMedia: false },
+    };
+
+    const catalog = {
+      ...emptyCatalog,
+      products: [
+        {
+          id: "product-1",
+          name: "Cuernito",
+          priceCents: 4000,
+          description: "",
+          ingredients: [],
+          allergens: [],
+          partCode: "",
+          brand: "",
+          condition: null,
+          warranty: "",
+          compatibility: [],
+          ownsMedia: true,
+        },
+      ],
+    };
+
+    const withSpot = businessRegistrationStepTabs({
+      classification,
+      details,
+      plan,
+      flyer: { ownsMedia: true },
+      catalog,
+      spotEnabled: true,
+      activeStep: "spot",
+    });
+
+    const withoutSpot = businessRegistrationStepTabs({
+      classification,
+      details,
+      plan,
+      flyer: { ownsMedia: true },
+      catalog,
+      activeStep: "spot",
+    });
+
+    const community = businessRegistrationStepTabs({
+      classification,
+      details,
+      plan: { planId: "community", billingPeriod: "annual" },
+      flyer: { ownsMedia: true },
+      catalog,
+      spotEnabled: true,
+      activeStep: "spot",
+    });
+
+    expect(withSpot.map((tab) => tab.id)).toEqual([
+      "category",
+      "details",
+      "plan",
+      "flyer",
+      "catalog",
+      "spot",
+      "publish",
+    ]);
+    expect(withSpot.find((tab) => tab.id === "spot")).toEqual({
+      id: "spot",
+      target: "/owner/register/spot",
+      enabled: true,
+      current: true,
+      completed: false,
+    });
+    expect(withoutSpot.find((tab) => tab.id === "spot")).toBeUndefined();
+    expect(community.find((tab) => tab.id === "spot")).toBeUndefined();
+
+    const incompleteCatalog = businessRegistrationStepTabs({
+      classification,
+      details,
+      plan,
+      flyer: { ownsMedia: true },
+      catalog: emptyCatalog,
+      spotEnabled: true,
+      activeStep: "catalog",
+    });
+
+    expect(incompleteCatalog.find((tab) => tab.id === "spot")).toEqual({
+      id: "spot",
+      target: "",
+      enabled: false,
+      current: false,
+      completed: false,
+    });
+  });
+
+  it("gates the catalog and spot tabs behind the previous completed step", () => {
+    const details = {
+      name: "Casa Rosa",
+      phone: "4871078749",
+      phoneCountry: "MX",
+      whatsapp: "",
+      whatsappCountry: "MX",
+      address: "Calle Hidalgo 214",
+      weeklyHours: [],
+      specialHours: [],
+      delivery: false,
+      deliveryPricing: "free" as const,
+      deliveryConditions: [],
+      deliveryConditionOther: "",
+      offersEmergency24h: false,
+      offers24hService: false,
+      ownsMedia: true,
+    };
+
+    const classification = {
+      ...emptyClassification,
+      category: "food" as const,
+    };
+
+    const plan = { planId: "commerce" as const, billingPeriod: "annual" as const };
+
+    const emptyCatalog = {
+      products: [],
+      services: [],
+      workEntries: [],
+      workPhotos: { ownsMedia: false },
+    };
+
+    const product = {
+      id: "product-1",
+      name: "Cuernito",
+      priceCents: 4000,
+      description: "",
+      ingredients: [],
+      allergens: [],
+      partCode: "",
+      brand: "",
+      condition: null,
+      warranty: "",
+      compatibility: [],
+      ownsMedia: true,
+    };
+
+    expect(businessRegistrationFlyerComplete(undefined)).toBe(false);
+    expect(businessRegistrationFlyerComplete({ ownsMedia: false })).toBe(false);
+    expect(businessRegistrationFlyerComplete({ ownsMedia: true })).toBe(true);
+    expect(
+      businessRegistrationCatalogComplete({
+        classification,
+        plan,
+        catalog: emptyCatalog,
+      }),
+    ).toBe(false);
+    expect(
+      businessRegistrationCatalogComplete({
+        classification,
+        plan,
+        catalog: { ...emptyCatalog, products: [product] },
+      }),
+    ).toBe(true);
+    expect(
+      businessRegistrationCatalogComplete({
+        classification: {
+          category: "professional",
+          subcategory: "lawyer",
+          categoryOther: null,
+          subcategoryOther: null,
+        },
+        plan: { planId: "trades", billingPeriod: "annual" },
+        catalog: {
+          ...emptyCatalog,
+          services: [
+            {
+              id: "service-1",
+              name: "Asesoría legal",
+              description: "Contratos",
+              modality: "in-person",
+              priceCents: null,
+            },
+          ],
+        },
+      }),
+    ).toBe(true);
+    expect(
+      businessRegistrationCatalogComplete({
+        classification: {
+          category: "trades",
+          subcategory: "electrician",
+          categoryOther: null,
+          subcategoryOther: null,
+        },
+        plan: { planId: "trades", billingPeriod: "annual" },
+        catalog: {
+          ...emptyCatalog,
+          workEntries: [
+            {
+              id: "work-1",
+              title: "Instalación",
+              description: "Tablero nuevo",
+              serviceId: null,
+            },
+          ],
+        },
+      }),
+    ).toBe(true);
+    expect(
+      businessRegistrationCatalogComplete({
+        classification: { ...emptyClassification, category: "food" },
+        plan: { planId: "community", billingPeriod: "annual" },
+        catalog: { ...emptyCatalog, products: [product] },
+      }),
+    ).toBe(false);
+
+    const afterPlan = businessRegistrationStepTabs({
+      classification,
+      details,
+      plan,
+      flyer: undefined,
+      catalog: undefined,
+      spotEnabled: true,
+      activeStep: "flyer",
+    });
+
+    expect(afterPlan.find((tab) => tab.id === "flyer")).toMatchObject({
+      enabled: true,
+      completed: false,
+    });
+    expect(afterPlan.find((tab) => tab.id === "catalog")).toMatchObject({
+      enabled: false,
+      target: "",
+      completed: false,
+    });
+    expect(afterPlan.find((tab) => tab.id === "spot")).toMatchObject({
+      enabled: false,
+      target: "",
+    });
+
+    const afterFlyer = businessRegistrationStepTabs({
+      classification,
+      details,
+      plan,
+      flyer: { ownsMedia: true },
+      catalog: emptyCatalog,
+      spotEnabled: true,
+      activeStep: "catalog",
+    });
+
+    expect(afterFlyer.find((tab) => tab.id === "flyer")).toMatchObject({
+      enabled: true,
+      completed: true,
+    });
+    expect(afterFlyer.find((tab) => tab.id === "catalog")).toMatchObject({
+      enabled: true,
+      completed: false,
+      target: "/owner/register/products",
+    });
+    expect(afterFlyer.find((tab) => tab.id === "spot")).toMatchObject({
+      enabled: false,
+      target: "",
+    });
+
+    const afterCatalog = businessRegistrationStepTabs({
+      classification,
+      details,
+      plan,
+      flyer: { ownsMedia: true },
+      catalog: { ...emptyCatalog, products: [product] },
+      spotEnabled: true,
+      activeStep: "spot",
+    });
+
+    expect(afterCatalog.find((tab) => tab.id === "catalog")).toMatchObject({
+      enabled: true,
+      completed: true,
+      target: "/owner/register/products",
+    });
+    expect(afterCatalog.find((tab) => tab.id === "spot")).toMatchObject({
+      enabled: true,
+      target: "/owner/register/spot",
+      completed: false,
+    });
+    expect(afterCatalog.find((tab) => tab.id === "publish")).toMatchObject({
+      enabled: false,
+    });
+  });
+
   it("lets a selected plan open the flyer tab and navigate", () => {
     const classification = {
       ...emptyClassification,
@@ -995,6 +1421,7 @@ describe("business registration step navigation", () => {
       classification,
       details,
       plan: { planId: "commerce", billingPeriod: "annual" },
+      catalog: undefined,
       activeStep: "plan",
     });
 
@@ -1022,6 +1449,7 @@ describe("business registration step navigation", () => {
     };
     const tabs = businessRegistrationStepTabs({
       classification,
+      catalog: undefined,
       activeStep: "category",
     });
     const onSelectStep = vi.fn();
@@ -1050,6 +1478,7 @@ describe("business registration step navigation", () => {
   it("does not navigate to the details tab before the category is complete", () => {
     const tabs = businessRegistrationStepTabs({
       classification: emptyClassification,
+      catalog: undefined,
       activeStep: "category",
     });
     const onSelectStep = vi.fn();

@@ -77,6 +77,35 @@ export type Dictionary = {
   readonly ownerEmptyDescription: string;
   readonly ownerRegisterBusiness: string;
   readonly ownerLoadError: string;
+  readonly spotTitle: string;
+  readonly spotSectionTitle: string;
+  readonly spotCaptureTitle: string;
+  readonly spotCaptureHint: string;
+  readonly spotEmptyTitle: string;
+  readonly spotEmptyBody: string;
+  readonly spotOwnershipDeclaration: string;
+  readonly spotUploadAction: string;
+  readonly spotBlockedTitle: string;
+  readonly spotBlockedBody: string;
+  readonly spotSeePlans: string;
+  readonly spotPreviewPlay: string;
+  readonly spotPreviewPause: string;
+  readonly spotDurationOfMax: (duration: string, max: number) => string;
+  readonly spotMaxDuration: (max: number) => string;
+  readonly spotReplace: string;
+  readonly spotDelete: string;
+  readonly spotNormalizeNote: string;
+  readonly spotFrequencyTitle: string;
+  readonly spotFrequencyBody: string;
+  readonly spotActiveLabel: string;
+  readonly spotSave: string;
+  readonly spotUploadingProgress: (progress: number) => string;
+  readonly spotNormalizeAfterUpload: string;
+  readonly spotUploadLegalPrefix: string;
+  readonly spotCancelUpload: string;
+  readonly spotUploadError: string;
+  readonly spotRetry: string;
+  readonly spotLoadError: string;
   readonly closeMenu: string;
   readonly labsTagline: string;
   readonly labsDescription: string;
@@ -231,6 +260,7 @@ export type Dictionary = {
   readonly businessStepFlyer: string;
   readonly businessStepProducts: string;
   readonly businessStepServices: string;
+  readonly businessStepSpot: string;
   readonly businessAllergen: (value: string) => string;
   readonly businessCatalogQuota: (used: number, max: number) => string;
   readonly businessCatalogQuotaReached: (max: number) => string;
@@ -743,6 +773,40 @@ export const es: Dictionary = {
   ownerEmptyDescription: "Regístralo para aparecer en Aquí Suena. Solo te toma unos minutos.",
   ownerRegisterBusiness: "Registrar mi negocio",
   ownerLoadError: "No pudimos cargar tus negocios.",
+  spotTitle: "Tu spot de audio",
+  spotSectionTitle: "Spot de audio",
+  spotCaptureTitle: "Agrega tu spot de audio",
+  spotCaptureHint: "Opcional · suena entre canciones",
+  spotEmptyTitle: "Aún no tienes spots",
+  spotEmptyBody: "Sube un audio de hasta 30 segundos para que suene entre canciones.",
+  spotOwnershipDeclaration:
+    "Declaro ser titular de este audio o tener permiso para usarlo, y que no infringe derechos de terceros.",
+  spotUploadAction: "Subir spot",
+  spotBlockedTitle: "Los spots son del plan Comercios & Catálogo",
+  spotBlockedBody:
+    "Sube un audio de hasta 30 segundos y haz que suene entre canciones para todos los oyentes.",
+  spotSeePlans: "Ver planes",
+  spotPreviewPlay: "Escuchar spot",
+  spotPreviewPause: "Pausar spot",
+  spotDurationOfMax: (duration: string, max: number) => `${duration} de ${max} s máximo`,
+  spotMaxDuration: (max: number) => `Hasta ${max} s máximo`,
+  spotReplace: "Reemplazar",
+  spotDelete: "Eliminar",
+  spotNormalizeNote: "Normalizamos el volumen para que suene parejo con la música.",
+  spotFrequencyTitle: "Cada cuánto suena",
+  spotFrequencyBody: "La frecuencia la define Aquí Suena. Tu spot sonará entre canciones.",
+  spotActiveLabel: "Spot activo",
+  spotSave: "Guardar spot",
+  spotUploadingProgress: (progress: number) => `Subiendo… ${progress} %`,
+  spotNormalizeAfterUpload:
+    "Después normalizaremos el volumen para que suene parejo con la música.",
+  spotUploadLegalPrefix:
+    "Al subir este audio declaraste ser titular o tener permiso para usarlo. Consulta los ",
+  spotCancelUpload: "Cancelar subida",
+  spotUploadError:
+    "No pudimos subir el audio. Revisa tu conexión e inténtalo de nuevo. El archivo debe durar hasta 30 segundos.",
+  spotRetry: "Reintentar",
+  spotLoadError: "No pudimos cargar tu spot de audio.",
   closeMenu: "Cerrar menú",
   labsTagline: "Software a medida",
   labsDescription: "Creamos apps, sistemas y sitios web a la medida de tu negocio.",
@@ -997,6 +1061,7 @@ export const es: Dictionary = {
   businessFlyerSave: "Guardar flyer",
   businessStepProducts: "Productos",
   businessStepServices: "Servicios",
+  businessStepSpot: "Spot",
   businessAllergen: (value: string) => businessAllergenLabelsEs[value] ?? "",
   businessCatalogQuota: (used: number, max: number) => `${used} de ${max}`,
   businessCatalogQuotaReached: (max: number) => `Llegaste al límite de ${max}.`,
@@ -1265,6 +1330,40 @@ export const en: Dictionary = {
   ownerEmptyDescription: "Register it to appear on Aquí Suena. It only takes a few minutes.",
   ownerRegisterBusiness: "Register my business",
   ownerLoadError: "We couldn't load your businesses.",
+  spotTitle: "Your audio spot",
+  spotSectionTitle: "Audio spot",
+  spotCaptureTitle: "Add your audio spot",
+  spotCaptureHint: "Optional · plays between songs",
+  spotEmptyTitle: "You don't have spots yet",
+  spotEmptyBody: "Upload audio up to 30 seconds long so it plays between songs.",
+  spotOwnershipDeclaration:
+    "I declare that I own this audio or have permission to use it, and that it does not infringe third-party rights.",
+  spotUploadAction: "Upload spot",
+  spotBlockedTitle: "Spots are for the Retail & Catalog plan",
+  spotBlockedBody:
+    "Upload audio up to 30 seconds long and play it between songs for every listener.",
+  spotSeePlans: "See plans",
+  spotPreviewPlay: "Listen to spot",
+  spotPreviewPause: "Pause spot",
+  spotDurationOfMax: (duration: string, max: number) => `${duration} of ${max} s max`,
+  spotMaxDuration: (max: number) => `Up to ${max} s max`,
+  spotReplace: "Replace",
+  spotDelete: "Delete",
+  spotNormalizeNote: "We normalize the volume so it sounds even with the music.",
+  spotFrequencyTitle: "How often it plays",
+  spotFrequencyBody: "Aquí Suena defines the frequency. Your spot will play between songs.",
+  spotActiveLabel: "Spot active",
+  spotSave: "Save spot",
+  spotUploadingProgress: (progress: number) => `Uploading… ${progress}%`,
+  spotNormalizeAfterUpload:
+    "Afterwards we will normalize the volume so it sounds even with the music.",
+  spotUploadLegalPrefix:
+    "By uploading this audio you declared that you own it or have permission to use it. See the ",
+  spotCancelUpload: "Cancel upload",
+  spotUploadError:
+    "We couldn't upload the audio. Check your connection and try again. The file must last up to 30 seconds.",
+  spotRetry: "Retry",
+  spotLoadError: "We couldn't load your audio spot.",
   closeMenu: "Close menu",
   labsTagline: "Custom software",
   labsDescription: "We build apps, systems and websites tailored to your business.",
@@ -1516,6 +1615,7 @@ export const en: Dictionary = {
   businessFlyerSave: "Save flyer",
   businessStepProducts: "Products",
   businessStepServices: "Services",
+  businessStepSpot: "Spot",
   businessAllergen: (value: string) => businessAllergenLabelsEn[value] ?? "",
   businessCatalogQuota: (used: number, max: number) => `${used} of ${max}`,
   businessCatalogQuotaReached: (max: number) => `You reached the ${max} limit.`,

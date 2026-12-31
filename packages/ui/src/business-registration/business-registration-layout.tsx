@@ -54,6 +54,10 @@ export function BusinessScreenLayout({
       return dictionary.businessStepFlyer;
     }
 
+    if (tab.id === "spot") {
+      return dictionary.businessStepSpot;
+    }
+
     if (tab.id === "catalog") {
       if (tab.catalogKind === "products") {
         return dictionary.businessStepProducts;

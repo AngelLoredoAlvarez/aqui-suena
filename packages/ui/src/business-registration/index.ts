@@ -28,6 +28,7 @@ export { BusinessPlanScreen } from "@aqui-suena/ui/business-registration/busines
 export { BusinessProductFormScreen } from "@aqui-suena/ui/business-registration/business-product-form-screen";
 export { BusinessProductsScreen } from "@aqui-suena/ui/business-registration/business-products-screen";
 export { BusinessProfessionalServicesScreen } from "@aqui-suena/ui/business-registration/business-professional-services-screen";
+export { BusinessSpotScreen } from "@aqui-suena/ui/business-registration/business-spot-screen";
 export { BusinessSubcategoryScreen } from "@aqui-suena/ui/business-registration/business-subcategory-screen";
 export {
   BusinessTradeCatalogScreen,
@@ -100,10 +101,12 @@ export {
 export {
   type BusinessRegistrationStepId,
   type BusinessRegistrationStepTab,
+  businessRegistrationCatalogComplete,
   businessRegistrationCatalogKind,
   businessRegistrationCategoryComplete,
   businessRegistrationClassificationComplete,
   businessRegistrationDetailsComplete,
+  businessRegistrationFlyerComplete,
   businessRegistrationPlanAvailable,
   businessRegistrationPlanComplete,
   businessRegistrationStepTabs,
@@ -123,3 +126,4 @@ export {
   resetBusinessRegistrationDraftCacheForTests,
   useBusinessRegistrationDraft,
 } from "@aqui-suena/ui/business-registration/use-business-registration-draft";
+export { useBusinessRegistrationSpotTab } from "@aqui-suena/ui/business-registration/use-business-registration-spot-tab";

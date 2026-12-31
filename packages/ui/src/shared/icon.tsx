@@ -203,6 +203,20 @@ const shapes: Record<IconName, ReactNode> = {
       <path d="M8 11V8a4 4 0 0 1 8 0v3" />
     </>
   ),
+  mic: (
+    <>
+      <rect x={9} y={3} width={6} height={11} rx={3} />
+      <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" />
+    </>
+  ),
+  play: <path d="M8 5l11 7-11 7z" />,
+  pause: <path d="M8 5v14M16 5v14" />,
+  info: (
+    <>
+      <circle cx={12} cy={12} r={9} />
+      <path d="M12 11v6M12 7.5v.5" />
+    </>
+  ),
 };
 
 export function Icon({

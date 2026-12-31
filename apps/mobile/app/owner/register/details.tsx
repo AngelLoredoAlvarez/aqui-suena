@@ -8,6 +8,7 @@ import {
   businessRegistrationStepTabs,
   EMPTY_BUSINESS_CLASSIFICATION,
   parseBusinessClassificationParams,
+  useBusinessRegistrationSpotTab,
 } from "@aqui-suena/ui/business-registration";
 import { useBusinessRegistrationDraft } from "@aqui-suena/ui/business-registration/use-business-registration-draft";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -25,14 +26,21 @@ export default function BusinessRegistrationDetailsRoute() {
   const { ready, draft, updateClassification, updateDetails } = useBusinessRegistrationDraft();
   const synced = useRef(false);
   const redirected = useRef(false);
+
   const effectiveClassification =
     parsed.category !== null ? parsed : (draft?.classification ?? EMPTY_BUSINESS_CLASSIFICATION);
+
   const detailsAllowed = businessRegistrationClassificationComplete(effectiveClassification);
+
+  const spotTabEnabled = useBusinessRegistrationSpotTab();
+
   const tabs = businessRegistrationStepTabs({
     classification: effectiveClassification,
     details: draft?.details,
     plan: draft?.plan,
     flyer: draft?.flyer,
+    catalog: draft?.catalog,
+    spotEnabled: spotTabEnabled,
     activeStep: "details",
   });
 
