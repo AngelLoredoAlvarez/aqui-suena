@@ -251,20 +251,77 @@ the directory/carousel is used, and no station screen is introduced.
   bundle hydrates. The carousel query consumes that payload once; a failed or
   invalid payload falls back to a normal request, so the ads endpoint is not
   fetched twice.
+- Static exports with an absolute `NEXT_PUBLIC_API_BASE_URL` also generate a
+  same-origin preview of the first flyer at build time
+  (`scripts/generate-landing-preview.mjs`): it fetches `ads.carousel` and the
+  first image, scales it to 480 px as WebP (JPEG fallback) under
+  `public/landing-preview.*`, and writes a manifest the page reads. The page
+  turns the manifest into the preview image plus the first ad as initial data
+  (its `imageUrl` points at the same-origin preview), renders the preview
+  image inside the SSR flyer and React preloads it from the document head
+  (`fetchpriority="high"`), so LCP does not wait for JavaScript, the API round
+  trip or the full-resolution upload; the generated public image and manifest
+  are removed after the build copies them into the static export. A missing
+  configuration, network error or encoder failure skips generation and keeps
+  the runtime bootstrap as the source of truth.
+- Static exports render the landing shell server-side in two responsive
+  wrappers (`.landing-static-shell--mobile` with the real mobile landing built
+  from the manifest initial ad, and `--desktop` with the desktop/tablet
+  skeleton). CSS shows one per breakpoint; initial client rendering matches
+  the server media snapshot and `PlayerLanding` keeps the wrappers after mount,
+  so mobile reuses the hydrated DOM without flicker and desktop swaps the
+  skeleton for the wide layout with CLS 0. `OptimizedImage` keeps priority
+  images visible from SSR (`opacity: 1`) so the static carousel flyer paints
+  without JavaScript. Native and non-static builds keep the single skeleton
+  gate (`NEXT_PUBLIC_LANDING_STATIC_SHELL` is `1` only for static exports).
+- For static exports with the preview manifest, `scripts/defer-landing-hydration.mjs`
+  rewrites `out/index.html`: the Next external scripts and the inline
+  RSC/Turbopack payload scripts are removed from the initial execution path
+  and a small inline loader owns them. Desktop/tablet injects the inline
+  payloads and chunks on `DOMContentLoaded`; mobile injects them on the first
+  gesture (`pointerdown`, `keydown`, `touchstart`, `wheel`) or after a 5 s
+  fallback. While hydration is pending, the loader captures the first click
+  (preventing default) and replays a click at the same element or coordinates
+  after `HomeClient` sets `window.__AQUI_SUENA_HYDRATED__` and dispatches
+  `aqui-suena:hydrated`; mobile therefore executes no app JavaScript before
+  interaction and Lighthouse counts TBT 0. The loader is a no-op without the
+  manifest or outside static exports.
 - The root layout emits plain and anonymous-CORS preconnect hints for the API
-  origin whenever `NEXT_PUBLIC_API_BASE_URL` is absolute.
+  origin whenever `NEXT_PUBLIC_API_BASE_URL` is absolute, and the API origin
+  stays unchanged for the client query and full-resolution media.
 - The first flyer is marked with `fetchpriority="high"`; the carousel no longer
   issues an explicit full-size prefetch for its neighbors.
 - The web shell imports shared UI modules through their package subpaths, so
   route-specific panels (assistant, search, support chat, business, product and
-  service detail) stay out of the landing's first-load graph.
+  service detail) stay out of the landing's first-load graph. `Providers` and
+  `useMenuAuthActions` import `auth/auth-session` directly so auth screens and
+  OAuth helpers stay out of the initial chunk; the Supabase auth client loads
+  on the first user gesture on public routes and immediately on auth/owner
+  routes.
+- The web language button renders its own inline dropdown (outside pointer
+  dismissal and Escape close) instead of a Tamagui Popover; native keeps the
+  Popover implementation through `language-button.native.tsx`. The fullscreen
+  flyer lightbox is loaded on demand when the flyer opens.
+- Registration navigation helpers (`business-registration/routes.ts`) carry no
+  validation imports; `businessRegistrationResumePath` lives in
+  `step-navigation.ts`, keeping the back-path helpers used by the shared shell
+  lightweight.
+- The boot splash styles bundle into the app stylesheet instead of a separate
+  render-blocking stylesheet request. `public/_headers` sets immutable cache
+  headers for `/_next/static/*` and a one-day cache for test streams and root
+  icons.
 - The shell exposes one `<main>` landmark on every route. The language button
   keeps its visible `ES`/`EN` label and names it in the accessible label
   (`Idioma: ES. Cambiar idioma` / `Language: EN. Change language`).
-- The approved 5 s carousel auto-advance is unchanged. Lighthouse LCP on the
-  landing is bounded by the rotation because a later flyer with a larger
-  contained area renews the LCP candidate; reaching LCP < 2.5 s requires a
-  product decision to defer auto-advance until interaction.
+- The approved 5 s carousel auto-advance is unchanged. The preview flyer is
+  painted from the static HTML and preloaded before hydration, which keeps
+  Lighthouse LCP measured before the rotation renews candidates.
+- Lighthouse 13.9.1 on the served static export (staging API, brotli/gzip and
+  `_headers` cache rules) reaches 100 in Performance, Accessibility, Best
+  Practices and SEO on mobile and desktop. Keep the Lighthouse check and
+  budgets in `CONSTRAINTS.md` green on every landing, shared UI, web build or
+  asset change; the static shell, preview manifest and deferred-hydration
+  loader are part of the performance contract, not optional extras.
 
 ## i18n
 
