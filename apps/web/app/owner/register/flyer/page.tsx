@@ -7,6 +7,7 @@ import {
   businessRegistrationPlanAvailable,
   businessRegistrationPlanComplete,
   businessRegistrationResumePath,
+  businessRegistrationRoutes,
   businessRegistrationStepTabs,
   EMPTY_BUSINESS_CLASSIFICATION,
   useBusinessRegistrationSpotTab,
@@ -69,9 +70,11 @@ export default function BusinessRegistrationFlyerPage() {
 
                 const catalogKind = businessRegistrationCatalogKind({ classification, plan });
 
-                if (catalogKind !== null) {
-                  router.push(businessRegistrationCatalogRootPath(catalogKind));
-                }
+                router.push(
+                  catalogKind === null
+                    ? businessRegistrationRoutes.publish
+                    : businessRegistrationCatalogRootPath(catalogKind),
+                );
               }}
               onPickFlyer={pickFlyer}
             />

@@ -64,6 +64,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
     plan: "/owner/register/plan",
     planCompare: "/owner/register/plan/compare",
     flyer: "/owner/register/flyer",
+    publish: "/owner/register/publish",
     products: "/owner/register/products",
     productForm: "/owner/register/products/form",
     services: "/owner/register/services",
@@ -697,6 +698,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       quota,
       onAdd,
       onEdit,
+      onPublish,
       onSelectStep,
     }: {
       variant: string;
@@ -704,6 +706,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       quota: number;
       onAdd?: () => void;
       onEdit?: (id: string) => void;
+      onPublish?: () => void;
       onSelectStep?: (tab: {
         id: string;
         target: string;
@@ -726,6 +729,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
           { type: "button", onClick: () => onEdit?.("product-1") },
           "edit-product",
         ),
+        React.createElement("button", { type: "button", onClick: () => onPublish?.() }, "publish"),
         React.createElement(
           "button",
           {
@@ -797,12 +801,14 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       services,
       quota,
       onChange,
+      onPublish,
       onSelectStep,
     }: {
       variant: string;
       services: readonly unknown[];
       quota: number;
       onChange?: (services: readonly unknown[]) => void;
+      onPublish?: () => void;
       onSelectStep?: (tab: {
         id: string;
         target: string;
@@ -837,6 +843,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
           },
           "add-service",
         ),
+        React.createElement("button", { type: "button", onClick: () => onPublish?.() }, "publish"),
         React.createElement(
           "button",
           {
@@ -864,6 +871,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       onChangeWorkPhotosOwnsMedia,
       onPickPhoto,
       onContinue,
+      onComplete,
       onSelectStep,
     }: {
       variant: string;
@@ -876,6 +884,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       onChangeWorkPhotosOwnsMedia?: (ownsMedia: boolean) => void;
       onPickPhoto?: () => Promise<unknown>;
       onContinue?: () => void;
+      onComplete?: () => void;
       onSelectStep?: (tab: {
         id: string;
         target: string;
@@ -943,6 +952,11 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
           "button",
           { type: "button", onClick: () => onContinue?.() },
           "continue",
+        ),
+        React.createElement(
+          "button",
+          { type: "button", onClick: () => onComplete?.() },
+          "complete",
         ),
         React.createElement(
           "button",
@@ -1689,7 +1703,7 @@ describe("business registration mobile routes", () => {
     expect(router.push).toHaveBeenCalledWith("/owner/register/products");
   });
 
-  it("does not navigate after saving the flyer for Community", async () => {
+  it("navigates to publish after saving the flyer for Community", async () => {
     api.fetchBusinessDraft.mockResolvedValueOnce({
       classification: {
         category: "food",
@@ -1725,7 +1739,7 @@ describe("business registration mobile routes", () => {
 
     fireEvent.click(screen.getByText("submit-flyer"));
 
-    expect(router.push).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith("/owner/register/publish");
   });
 });
 
@@ -1816,10 +1830,12 @@ describe("business registration catalog mobile routes", () => {
     fireEvent.click(screen.getByText("add-product"));
     fireEvent.click(screen.getByText("edit-product"));
     fireEvent.click(screen.getByText("select-tab"));
+    fireEvent.click(screen.getByText("publish"));
 
     expect(router.push).toHaveBeenNthCalledWith(1, "/owner/register/products/form");
     expect(router.push).toHaveBeenNthCalledWith(2, "/owner/register/products/form?id=product-1");
     expect(router.push).toHaveBeenCalledWith("/owner/register/catalog");
+    expect(router.push).toHaveBeenCalledWith("/owner/register/publish");
   });
 
   it("redirects the products route through the catalog guard", async () => {
@@ -1930,8 +1946,10 @@ describe("business registration catalog mobile routes", () => {
 
     fireEvent.click(screen.getByText("add-service"));
     fireEvent.click(screen.getByText("select-tab"));
+    fireEvent.click(screen.getByText("publish"));
 
     expect(router.push).toHaveBeenCalledWith("/owner/register/services");
+    expect(router.push).toHaveBeenCalledWith("/owner/register/publish");
     await waitFor(
       () =>
         expect(savedDraft()).toMatchObject({
@@ -1971,10 +1989,12 @@ describe("business registration catalog mobile routes", () => {
     fireEvent.click(screen.getByText("pick"));
     fireEvent.click(screen.getByText("select-tab"));
     fireEvent.click(screen.getByText("continue"));
+    fireEvent.click(screen.getByText("complete"));
 
     expect(media.pickBusinessMedia).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith("/owner/register/services/works");
     expect(router.push).toHaveBeenCalledWith("/owner/register/services");
+    expect(router.push).toHaveBeenCalledWith("/owner/register/publish");
     await waitFor(
       () =>
         expect(savedDraft()).toMatchObject({
@@ -2034,8 +2054,10 @@ describe("business registration catalog mobile routes", () => {
     fireEvent.click(screen.getByText("add-work"));
     fireEvent.click(screen.getByText("toggle-photos"));
     fireEvent.click(screen.getByText("select-tab"));
+    fireEvent.click(screen.getByText("complete"));
 
     expect(router.push).toHaveBeenCalledWith("/owner/register/services");
+    expect(router.push).toHaveBeenCalledWith("/owner/register/publish");
     expect(router.push).not.toHaveBeenCalledWith("/owner/register/services/photos");
     await waitFor(
       () =>

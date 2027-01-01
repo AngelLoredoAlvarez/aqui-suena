@@ -9,6 +9,7 @@ import {
 import type { CancelInvoice } from "@aqui-suena/api/domain/billing/invoices/use-cases/cancel-invoice";
 import type { IssueInvoice } from "@aqui-suena/api/domain/billing/invoices/use-cases/issue-invoice";
 import type { ReconcileCancellations } from "@aqui-suena/api/domain/billing/invoices/use-cases/reconcile-cancellations";
+import { billingCheckoutInputSchema } from "@aqui-suena/api/domain/billing/payments/contract";
 import type {
   Payment,
   PaymentRepository,
@@ -44,16 +45,6 @@ const downloadInput = v.object({
 const cancelInput = v.object({
   id: v.pipe(v.string(), v.minLength(1)),
   motive: v.picklist(CFDI_CANCELLATION_MOTIVES),
-});
-
-const checkoutInput = v.object({
-  planId: v.picklist(["trades", "commerce"]),
-  billingInterval: v.picklist(["monthly", "annual"]),
-  method: v.picklist(["card", "cash", "spei"]),
-  idempotencyKey: v.pipe(v.string(), v.minLength(8), v.maxLength(128)),
-  cardToken: v.optional(v.pipe(v.string(), v.minLength(1))),
-  customerName: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(120)),
-  customerPhone: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(32))),
 });
 
 const paymentIdInput = v.object({
@@ -218,38 +209,40 @@ export function createBillingRouter(deps: BillingRouterDeps) {
     }),
 
     checkout: router({
-      create: protectedProcedure.input(checkoutInput).mutation(async ({ ctx, input }) => {
-        const checkout = deps.checkout;
+      create: protectedProcedure
+        .input(billingCheckoutInputSchema)
+        .mutation(async ({ ctx, input }) => {
+          const checkout = deps.checkout;
 
-        if (checkout === undefined) {
-          throw new TRPCError({
-            code: "SERVICE_UNAVAILABLE",
-            message: "Payments are not configured",
+          if (checkout === undefined) {
+            throw new TRPCError({
+              code: "SERVICE_UNAVAILABLE",
+              message: "Payments are not configured",
+            });
+          }
+
+          const account = await deps.account.getById(ctx.user.accountId);
+
+          if (account === null) {
+            throw new TRPCError({ code: "NOT_FOUND", message: "Account not found" });
+          }
+
+          const payment = await checkout.execute({
+            accountId: ctx.user.accountId,
+            planId: input.planId,
+            billingInterval: input.billingInterval,
+            method: input.method,
+            idempotencyKey: input.idempotencyKey,
+            ...(input.cardToken === undefined ? {} : { cardToken: input.cardToken }),
+            customer: {
+              name: input.customerName,
+              email: account.email,
+              ...(input.customerPhone === undefined ? {} : { phone: input.customerPhone }),
+            },
           });
-        }
 
-        const account = await deps.account.getById(ctx.user.accountId);
-
-        if (account === null) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "Account not found" });
-        }
-
-        const payment = await checkout.execute({
-          accountId: ctx.user.accountId,
-          planId: input.planId,
-          billingInterval: input.billingInterval,
-          method: input.method,
-          idempotencyKey: input.idempotencyKey,
-          ...(input.cardToken === undefined ? {} : { cardToken: input.cardToken }),
-          customer: {
-            name: input.customerName,
-            email: account.email,
-            ...(input.customerPhone === undefined ? {} : { phone: input.customerPhone }),
-          },
-        });
-
-        return { payment: toPaymentView(payment) };
-      }),
+          return { payment: toPaymentView(payment) };
+        }),
     }),
 
     payments: router({

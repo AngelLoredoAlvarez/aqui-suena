@@ -1,6 +1,6 @@
 # Spec: memberships — Aquí Suena (by 17Labs)
 
-> **Status: partial (2026-12-30).** Plan catalog, entitlements and quota/cooldown enforcement (service, work-entry and photo limits, Comunidad 15-day flyer replacement, paid-plan CFDI gate, typed `UPGRADE_REQUIRED` failures), subscription lifecycle, grace period, retention and carousel priority are implemented in `packages/api`. The registration plan-selection step ships in shared UI and `/owner/register/plan` with three plan cards, billing toggle, category recommendation, compare dialog and draft persistence (`SPEC-registration-plan.md`); the billing and full owner portal views are not built.
+> **Status: partial (2026-12-30).** Plan catalog, entitlements and quota/cooldown enforcement (service, work-entry and photo limits, Comunidad 15-day flyer replacement, paid-plan CFDI gate, typed `UPGRADE_REQUIRED` failures), subscription lifecycle, grace period, retention and carousel priority are implemented in `packages/api`. The registration plan-selection step ships in shared UI and `/owner/register/plan` with three plan cards, billing toggle, category recommendation, compare dialog and draft persistence (`SPEC-registration-plan.md`); the publish acceptance screen and paid-plan payment flow ship in `SPEC-registration-publish.md`, reusing `billing.checkout.create`/`billing.payments.get`; the billing and full owner portal views are still not built.
 
 ## Objective
 

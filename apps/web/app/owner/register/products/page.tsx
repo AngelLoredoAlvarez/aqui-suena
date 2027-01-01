@@ -68,6 +68,7 @@ export default function BusinessRegistrationProductsPage() {
             onSelectStep={(tab) => router.push(tab.target)}
             onAdd={() => router.push(businessRegistrationRoutes.productForm)}
             onEdit={(id) => router.push(businessProductFormPath(id))}
+            onPublish={() => router.push(businessRegistrationRoutes.publish)}
           />
         ) : null
       }

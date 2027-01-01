@@ -4,10 +4,14 @@ import { BusinessCategoryScreen } from "@aqui-suena/ui/business-registration/bus
 import { BusinessComparePlansScreen } from "@aqui-suena/ui/business-registration/business-compare-plans-screen";
 import { BusinessDetailsScreen } from "@aqui-suena/ui/business-registration/business-details-screen";
 import { BusinessFlyerScreen } from "@aqui-suena/ui/business-registration/business-flyer-screen";
+import { BusinessPaymentResultScreen } from "@aqui-suena/ui/business-registration/business-payment-result-screen";
+import { BusinessPaymentScreen } from "@aqui-suena/ui/business-registration/business-payment-screen";
 import { BusinessPlanScreen } from "@aqui-suena/ui/business-registration/business-plan-screen";
 import { BusinessProductFormScreen } from "@aqui-suena/ui/business-registration/business-product-form-screen";
 import { BusinessProductsScreen } from "@aqui-suena/ui/business-registration/business-products-screen";
 import { BusinessProfessionalServicesScreen } from "@aqui-suena/ui/business-registration/business-professional-services-screen";
+import { BusinessPublishScreen } from "@aqui-suena/ui/business-registration/business-publish-screen";
+import { BusinessPublishedScreen } from "@aqui-suena/ui/business-registration/business-published-screen";
 import { BusinessSubcategoryScreen } from "@aqui-suena/ui/business-registration/business-subcategory-screen";
 import { BusinessTradeCatalogScreen } from "@aqui-suena/ui/business-registration/business-trade-catalog-screen";
 import { businessRegistrationCatalogRouteGuard } from "@aqui-suena/ui/business-registration/catalog-navigation";
@@ -1389,7 +1393,8 @@ describe("business registration step navigation", () => {
       completed: false,
     });
     expect(afterCatalog.find((tab) => tab.id === "publish")).toMatchObject({
-      enabled: false,
+      enabled: true,
+      target: "/owner/register/publish",
     });
   });
 
@@ -4071,5 +4076,337 @@ describe("BusinessTradeCatalogScreen", () => {
     expect(screen.getByTestId("business-trade-complete").getAttribute("aria-disabled")).not.toBe(
       "true",
     );
+  });
+});
+
+describe("BusinessPublishScreen", () => {
+  it("renders the legal declarations and picks the CTA label by plan", () => {
+    const community = renderWithProviders(
+      <BusinessPublishScreen variant="mobile" planId="community" />,
+    );
+
+    expect(screen.getByText(en.businessPublishTitle)).not.toBeNull();
+    expect(screen.getByText(en.businessPublishTermsTitle)).not.toBeNull();
+    expect(screen.getByText(en.businessPublishTermsBody)).not.toBeNull();
+    expect(screen.getByText(en.businessPublishAgeDeclaration)).not.toBeNull();
+    expect(screen.getByText(en.businessPublishTermsDeclaration)).not.toBeNull();
+    expect(screen.getByTestId("business-publish-submit").textContent).toContain(
+      en.businessPublishAcceptAndPublish,
+    );
+    community.unmount();
+
+    renderWithProviders(<BusinessPublishScreen variant="mobile" planId="trades" />);
+    expect(screen.getByTestId("business-publish-submit").textContent).toContain(
+      en.businessPublishContinueToPayment,
+    );
+  });
+
+  it("requires both declarations before submitting and exposes the privacy summary link", () => {
+    const onSubmit = vi.fn();
+    const onPrivacy = vi.fn();
+
+    renderWithProviders(
+      <BusinessPublishScreen
+        variant="mobile"
+        planId="community"
+        onSubmit={onSubmit}
+        onPrivacy={onPrivacy}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("business-publish-submit"));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText(en.businessPublishAgeRequired)).not.toBeNull();
+    expect(screen.getByText(en.businessPublishTermsRequired)).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-publish-age"));
+    fireEvent.click(screen.getByTestId("business-publish-submit"));
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("business-publish-terms"));
+    fireEvent.click(screen.getByTestId("business-publish-submit"));
+    expect(onSubmit).toHaveBeenCalledWith({ ageConfirmed: true, termsAccepted: true });
+
+    fireEvent.click(screen.getByTestId("business-publish-privacy-link"));
+    expect(onPrivacy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("BusinessPaymentScreen", () => {
+  it("shows the plan summary, methods and method-specific actions", () => {
+    renderWithProviders(
+      <BusinessPaymentScreen variant="web" planId="commerce" billingPeriod="annual" />,
+    );
+
+    expect(screen.getByText(en.businessPaymentTitle)).not.toBeNull();
+    expect(screen.getByText(en.businessPlanName("commerce"))).not.toBeNull();
+    expect(screen.getByText(`$1,490 MXN / ${en.businessPaymentPeriodYear}`)).not.toBeNull();
+    expect(screen.getByText(en.businessPaymentCardSecureNote)).not.toBeNull();
+    expect(screen.getByTestId("business-payment-submit").textContent).toContain(
+      en.businessPaymentPayAmount("$1,490"),
+    );
+
+    fireEvent.click(screen.getByTestId("business-payment-method-cash"));
+    expect(screen.getByText(en.businessPaymentCashNote)).not.toBeNull();
+    expect(screen.getByTestId("business-payment-submit").textContent).toContain(
+      en.businessPaymentGenerateCash,
+    );
+
+    fireEvent.click(screen.getByTestId("business-payment-method-spei"));
+    expect(screen.getByText(en.businessPaymentSpeiNote)).not.toBeNull();
+    expect(screen.getByTestId("business-payment-submit").textContent).toContain(
+      en.businessPaymentGenerateSpei,
+    );
+  });
+
+  it("validates card fields and submits card and non-card methods", () => {
+    const onSubmit = vi.fn();
+
+    renderWithProviders(
+      <BusinessPaymentScreen
+        variant="mobile"
+        planId="trades"
+        billingPeriod="monthly"
+        onSubmit={onSubmit}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("business-payment-submit"));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText(en.businessPaymentCardNumberRequired)).not.toBeNull();
+    expect(screen.getByText(en.businessPaymentCardNameRequired)).not.toBeNull();
+    expect(screen.getByText(en.businessPaymentCardExpiryRequired)).not.toBeNull();
+    expect(screen.getByText(en.businessPaymentCardCvvRequired)).not.toBeNull();
+
+    fireEvent.change(screen.getByTestId("business-payment-card-number"), {
+      target: { value: "4242424242424242" },
+    });
+    fireEvent.change(screen.getByTestId("business-payment-card-name"), {
+      target: { value: "Ana Pérez" },
+    });
+    fireEvent.change(screen.getByTestId("business-payment-card-expiry"), {
+      target: { value: "1228" },
+    });
+    fireEvent.change(screen.getByTestId("business-payment-card-cvv"), {
+      target: { value: "123" },
+    });
+    fireEvent.click(screen.getByTestId("business-payment-submit"));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      method: "card",
+      card: { number: "4242 4242 4242 4242", name: "Ana Pérez", expiry: "12/28", cvv: "123" },
+    });
+
+    onSubmit.mockClear();
+    fireEvent.click(screen.getByTestId("business-payment-method-cash"));
+    fireEvent.click(screen.getByTestId("business-payment-submit"));
+    expect(onSubmit).toHaveBeenCalledWith({ method: "cash" });
+
+    onSubmit.mockClear();
+    fireEvent.click(screen.getByTestId("business-payment-method-spei"));
+    fireEvent.click(screen.getByTestId("business-payment-submit"));
+    expect(onSubmit).toHaveBeenCalledWith({ method: "spei" });
+  });
+
+  it("shows the submit error alert and disables the action while submitting", () => {
+    renderWithProviders(
+      <BusinessPaymentScreen
+        variant="web"
+        planId="trades"
+        billingPeriod="annual"
+        error
+        submitting
+      />,
+    );
+
+    expect(screen.getByText(en.businessPaymentSubmitError)).not.toBeNull();
+    expect(screen.getByTestId("business-payment-submit").getAttribute("aria-disabled")).toBe(
+      "true",
+    );
+  });
+});
+
+describe("BusinessPaymentResultScreen", () => {
+  const PAYMENT = {
+    id: "pay-1",
+    status: "pending" as const,
+    method: "cash" as const,
+    billingInterval: "annual" as const,
+    amount: 149000,
+    currency: "MXN",
+    reference: "1234 5678 9012 34",
+    nextActionUrl: null,
+    expiresAt: "2026-12-24T12:00:00.000Z",
+    failureReason: null,
+    periodStart: "2026-12-17T12:00:00.000Z",
+    periodEnd: "2027-12-17T12:00:00.000Z",
+    paidAt: null,
+    createdAt: "2026-12-17T12:00:00.000Z",
+  };
+
+  it("renders the cash reference, copies it and acknowledges the pending payment", () => {
+    const onRefresh = vi.fn();
+    const onCopy = vi.fn();
+    const onChooseMethod = vi.fn();
+
+    renderWithProviders(
+      <BusinessPaymentResultScreen
+        variant="web"
+        payment={PAYMENT}
+        planId="commerce"
+        onRefresh={onRefresh}
+        onCopy={onCopy}
+        onChooseMethod={onChooseMethod}
+      />,
+    );
+
+    expect(screen.getByText(en.businessPaymentCashTitle)).not.toBeNull();
+    expect(screen.getByText("1234 5678 9012 34")).not.toBeNull();
+    expect(screen.getAllByText("$1,490 MXN").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByTestId("business-payment-copy"));
+    expect(onCopy).toHaveBeenCalledWith("1234 5678 9012 34");
+    expect(screen.getByText(en.businessPaymentCopied)).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-payment-primary"));
+    expect(screen.getByText(en.businessPaymentPendingHeading)).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-payment-primary"));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId("business-payment-view-reference"));
+    expect(screen.getByText(en.businessPaymentCashTitle)).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("business-payment-secondary"));
+    expect(onChooseMethod).toHaveBeenCalledWith();
+  });
+
+  it("renders the SPEI reference and pending card verification", () => {
+    const onRefresh = vi.fn();
+    const onOpenNextAction = vi.fn();
+
+    const spei = renderWithProviders(
+      <BusinessPaymentResultScreen
+        variant="mobile"
+        payment={{ ...PAYMENT, method: "spei", reference: "012180001234567890" }}
+        planId="trades"
+        onRefresh={onRefresh}
+      />,
+    );
+
+    expect(screen.getByText(en.businessPaymentSpeiTitle)).not.toBeNull();
+    expect(screen.getByText("012180001234567890")).not.toBeNull();
+    spei.unmount();
+
+    renderWithProviders(
+      <BusinessPaymentResultScreen
+        variant="web"
+        payment={{
+          ...PAYMENT,
+          method: "card",
+          reference: null,
+          nextActionUrl: "https://3ds.conekta.com/session/1",
+        }}
+        planId="trades"
+        onRefresh={onRefresh}
+        onOpenNextAction={onOpenNextAction}
+      />,
+    );
+    expect(screen.getByText(en.businessPaymentRedirectHeading)).not.toBeNull();
+    fireEvent.click(screen.getByTestId("business-payment-primary"));
+    expect(onOpenNextAction).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("business-payment-secondary"));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders expired, declined, refunded and success payment states", () => {
+    const onRetry = vi.fn();
+    const onChooseMethod = vi.fn();
+    const onViewBusiness = vi.fn();
+
+    const expired = renderWithProviders(
+      <BusinessPaymentResultScreen
+        variant="web"
+        payment={{ ...PAYMENT, status: "expired" }}
+        planId="commerce"
+        onRetry={onRetry}
+        onChooseMethod={onChooseMethod}
+      />,
+    );
+    expect(screen.getByText(en.businessPaymentExpiredHeading)).not.toBeNull();
+    fireEvent.click(screen.getByTestId("business-payment-primary"));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("business-payment-secondary"));
+    expect(onChooseMethod).toHaveBeenCalledWith("card");
+    expired.unmount();
+
+    const declined = renderWithProviders(
+      <BusinessPaymentResultScreen
+        variant="web"
+        payment={{ ...PAYMENT, method: "card", status: "failed" }}
+        planId="commerce"
+        onRetry={onRetry}
+        onChooseMethod={onChooseMethod}
+      />,
+    );
+    expect(screen.getByText(en.businessPaymentDeclinedHeading)).not.toBeNull();
+    fireEvent.click(screen.getByTestId("business-payment-secondary"));
+    expect(onChooseMethod).toHaveBeenCalledWith("cash");
+    declined.unmount();
+
+    const refunded = renderWithProviders(
+      <BusinessPaymentResultScreen
+        variant="web"
+        payment={{ ...PAYMENT, method: "card", status: "refunded" }}
+        planId="commerce"
+        onRetry={onRetry}
+      />,
+    );
+    expect(screen.getByText(en.businessPaymentRefundedHeading)).not.toBeNull();
+    refunded.unmount();
+
+    renderWithProviders(
+      <BusinessPaymentResultScreen
+        variant="web"
+        payment={{ ...PAYMENT, method: "card", status: "completed", reference: null }}
+        planId="commerce"
+        email="owner@example.com"
+        onViewBusiness={onViewBusiness}
+      />,
+    );
+    expect(screen.getByText(en.businessPaymentSuccessHeading)).not.toBeNull();
+    expect(screen.getByText(en.businessPaymentReceiptEmail("owner@example.com"))).not.toBeNull();
+    fireEvent.click(screen.getByTestId("business-payment-primary"));
+    expect(onViewBusiness).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows refresh errors and pending states without a reference", () => {
+    renderWithProviders(
+      <BusinessPaymentResultScreen
+        variant="web"
+        payment={{ ...PAYMENT, method: "card", reference: null }}
+        planId="trades"
+        refreshError
+        refreshing
+      />,
+    );
+
+    expect(screen.getByText(en.businessPaymentPendingHeading)).not.toBeNull();
+    expect(screen.getByText(en.businessPaymentRefreshError)).not.toBeNull();
+    expect(screen.queryByTestId("business-payment-view-reference")).toBeNull();
+  });
+});
+
+describe("BusinessPublishedScreen", () => {
+  it("renders the published confirmation and navigates to the business", () => {
+    const onViewBusiness = vi.fn();
+    renderWithProviders(
+      <BusinessPublishedScreen variant="mobile" onViewBusiness={onViewBusiness} />,
+    );
+
+    expect(screen.getByText(en.businessPublishedHeading)).not.toBeNull();
+    expect(screen.getByText(en.businessPublishedBody)).not.toBeNull();
+    fireEvent.click(screen.getByTestId("business-published-view"));
+    expect(onViewBusiness).toHaveBeenCalledTimes(1);
   });
 });

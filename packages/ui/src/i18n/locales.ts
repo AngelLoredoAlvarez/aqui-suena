@@ -261,6 +261,91 @@ export type Dictionary = {
   readonly businessStepProducts: string;
   readonly businessStepServices: string;
   readonly businessStepSpot: string;
+  readonly businessPublishTitle: string;
+  readonly businessPublishTermsTitle: string;
+  readonly businessPublishTermsBody: string;
+  readonly businessPublishPrivacySummary: string;
+  readonly businessPublishAgeDeclaration: string;
+  readonly businessPublishTermsDeclaration: string;
+  readonly businessPublishAgeRequired: string;
+  readonly businessPublishTermsRequired: string;
+  readonly businessPublishAcceptAndPublish: string;
+  readonly businessPublishContinueToPayment: string;
+  readonly businessPaymentTitle: string;
+  readonly businessPaymentPlanLabel: string;
+  readonly businessPaymentAmountLabel: string;
+  readonly businessPaymentChargeNote: (period: string) => string;
+  readonly businessPaymentPeriodMonth: string;
+  readonly businessPaymentPeriodYear: string;
+  readonly businessPaymentMethodLabel: string;
+  readonly businessPaymentMethodCard: string;
+  readonly businessPaymentMethodCash: string;
+  readonly businessPaymentMethodSpei: string;
+  readonly businessPaymentCardSecureNote: string;
+  readonly businessPaymentCardNumberLabel: string;
+  readonly businessPaymentCardNumberPlaceholder: string;
+  readonly businessPaymentCardNumberRequired: string;
+  readonly businessPaymentCardNumberInvalid: string;
+  readonly businessPaymentCardNameLabel: string;
+  readonly businessPaymentCardNamePlaceholder: string;
+  readonly businessPaymentCardNameRequired: string;
+  readonly businessPaymentCardExpiryLabel: string;
+  readonly businessPaymentCardExpiryPlaceholder: string;
+  readonly businessPaymentCardExpiryRequired: string;
+  readonly businessPaymentCardExpiryInvalid: string;
+  readonly businessPaymentCardCvvLabel: string;
+  readonly businessPaymentCardCvvPlaceholder: string;
+  readonly businessPaymentCardCvvRequired: string;
+  readonly businessPaymentCardCvvInvalid: string;
+  readonly businessPaymentCashNote: string;
+  readonly businessPaymentSpeiNote: string;
+  readonly businessPaymentPayAmount: (amount: string) => string;
+  readonly businessPaymentGenerateCash: string;
+  readonly businessPaymentGenerateSpei: string;
+  readonly businessPaymentSubmitError: string;
+  readonly businessPaymentRefreshError: string;
+  readonly businessPaymentSuccessTitle: string;
+  readonly businessPaymentSuccessHeading: string;
+  readonly businessPaymentSuccessBody: string;
+  readonly businessPaymentReceiptEmail: (email: string) => string;
+  readonly businessPaymentViewBusiness: string;
+  readonly businessPaymentCashTitle: string;
+  readonly businessPaymentSpeiTitle: string;
+  readonly businessPaymentCashReferenceLabel: string;
+  readonly businessPaymentSpeiReferenceLabel: string;
+  readonly businessPaymentCopy: string;
+  readonly businessPaymentCopied: string;
+  readonly businessPaymentExpiresLabel: string;
+  readonly businessPaymentCashAfterNote: string;
+  readonly businessPaymentSpeiAfterNote: string;
+  readonly businessPaymentHaveReference: string;
+  readonly businessPaymentHaveTransfer: string;
+  readonly businessPaymentPendingTitle: string;
+  readonly businessPaymentPendingHeading: string;
+  readonly businessPaymentPendingBody: string;
+  readonly businessPaymentPendingNote: string;
+  readonly businessPaymentCheckPayment: string;
+  readonly businessPaymentViewReference: string;
+  readonly businessPaymentChangeMethod: string;
+  readonly businessPaymentExpiredHeading: string;
+  readonly businessPaymentExpiredBody: string;
+  readonly businessPaymentNewReference: string;
+  readonly businessPaymentPayWithCard: string;
+  readonly businessPaymentDeclinedHeading: string;
+  readonly businessPaymentDeclinedBody: string;
+  readonly businessPaymentRetry: string;
+  readonly businessPaymentPayWithCashOrSpei: string;
+  readonly businessPaymentRedirectHeading: string;
+  readonly businessPaymentRedirectBody: string;
+  readonly businessPaymentContinueVerification: string;
+  readonly businessPaymentRefundedHeading: string;
+  readonly businessPaymentRefundedBody: string;
+  readonly businessPaymentMethodValueCash: string;
+  readonly businessPaymentFolioLabel: string;
+  readonly businessPublishedTitle: string;
+  readonly businessPublishedHeading: string;
+  readonly businessPublishedBody: string;
+  readonly businessPublishedViewBusiness: string;
   readonly businessAllergen: (value: string) => string;
   readonly businessCatalogQuota: (used: number, max: number) => string;
   readonly businessCatalogQuotaReached: (max: number) => string;
@@ -1062,6 +1147,99 @@ export const es: Dictionary = {
   businessStepProducts: "Productos",
   businessStepServices: "Servicios",
   businessStepSpot: "Spot",
+  businessPublishTitle: "Antes de publicar",
+  businessPublishTermsTitle: "Términos y Condiciones",
+  businessPublishTermsBody: "Al publicar tu negocio aceptas las condiciones de uso de Aquí Suena.",
+  businessPublishPrivacySummary: "Ver resumen del Aviso de Privacidad",
+  businessPublishAgeDeclaration:
+    "Declaro ser mayor de 18 años y titular de los flyers, imágenes y spots que subiré (o tener permiso para usarlos).",
+  businessPublishTermsDeclaration: "Acepto los Términos y Condiciones y el Aviso de Privacidad.",
+  businessPublishAgeRequired: "Confirma que eres mayor de 18 años y titular del contenido.",
+  businessPublishTermsRequired: "Acepta los Términos y Condiciones y el Aviso de Privacidad.",
+  businessPublishAcceptAndPublish: "Aceptar y publicar",
+  businessPublishContinueToPayment: "Aceptar y continuar al pago",
+  businessPaymentTitle: "Pagar plan",
+  businessPaymentPlanLabel: "Plan",
+  businessPaymentAmountLabel: "Monto",
+  businessPaymentChargeNote: (period) => `Se cobra hoy y cada ${period}. Sin periodo de prueba.`,
+  businessPaymentPeriodMonth: "mes",
+  businessPaymentPeriodYear: "año",
+  businessPaymentMethodLabel: "Método de pago",
+  businessPaymentMethodCard: "Tarjeta",
+  businessPaymentMethodCash: "Efectivo",
+  businessPaymentMethodSpei: "SPEI",
+  businessPaymentCardSecureNote:
+    "Campos seguros de Conekta · los datos de tu tarjeta no pasan por nuestros servidores",
+  businessPaymentCardNumberLabel: "Número de tarjeta",
+  businessPaymentCardNumberPlaceholder: "0000 0000 0000 0000",
+  businessPaymentCardNumberRequired: "Escribe el número de tarjeta.",
+  businessPaymentCardNumberInvalid: "Escribe un número de tarjeta válido.",
+  businessPaymentCardNameLabel: "Nombre en la tarjeta",
+  businessPaymentCardNamePlaceholder: "Como aparece en la tarjeta",
+  businessPaymentCardNameRequired: "Escribe el nombre en la tarjeta.",
+  businessPaymentCardExpiryLabel: "Vence",
+  businessPaymentCardExpiryPlaceholder: "MM/AA",
+  businessPaymentCardExpiryRequired: "Escribe la fecha de vencimiento.",
+  businessPaymentCardExpiryInvalid: "Escribe una fecha válida MM/AA.",
+  businessPaymentCardCvvLabel: "CVV",
+  businessPaymentCardCvvPlaceholder: "•••",
+  businessPaymentCardCvvRequired: "Escribe el CVV.",
+  businessPaymentCardCvvInvalid: "Escribe un CVV válido.",
+  businessPaymentCashNote:
+    "Te damos un número de referencia para pagar en efectivo en tiendas participantes. Tu plan se activa en cuanto recibimos el pago.",
+  businessPaymentSpeiNote:
+    "Te damos una CLABE para transferir desde tu banca en línea. Tu plan se activa en cuanto recibimos la transferencia.",
+  businessPaymentPayAmount: (amount) => `Pagar ${amount} MXN`,
+  businessPaymentGenerateCash: "Generar referencia",
+  businessPaymentGenerateSpei: "Generar CLABE SPEI",
+  businessPaymentSubmitError: "No pudimos procesar el pago. Intenta de nuevo.",
+  businessPaymentRefreshError: "No pudimos verificar el pago. Intenta de nuevo.",
+  businessPaymentSuccessTitle: "Pago",
+  businessPaymentSuccessHeading: "¡Pago recibido!",
+  businessPaymentSuccessBody: "Tu plan ya está activo.",
+  businessPaymentReceiptEmail: (email) => `Te enviamos el recibo a ${email}`,
+  businessPaymentViewBusiness: "Ver mi negocio",
+  businessPaymentCashTitle: "Paga en efectivo",
+  businessPaymentSpeiTitle: "Paga por SPEI",
+  businessPaymentCashReferenceLabel: "Número de referencia",
+  businessPaymentSpeiReferenceLabel: "CLABE interbancaria",
+  businessPaymentCopy: "Copiar",
+  businessPaymentCopied: "Copiado",
+  businessPaymentExpiresLabel: "Vigente hasta",
+  businessPaymentCashAfterNote:
+    "Presenta este número de referencia en una tienda participante y paga en efectivo. También te lo enviamos por correo.",
+  businessPaymentSpeiAfterNote:
+    "Transfiere el monto exacto desde tu banca en línea. También te enviamos la CLABE por correo.",
+  businessPaymentHaveReference: "Listo, ya tengo mi referencia",
+  businessPaymentHaveTransfer: "Listo, ya hice la transferencia",
+  businessPaymentPendingTitle: "Pago pendiente",
+  businessPaymentPendingHeading: "Esperando tu pago",
+  businessPaymentPendingBody:
+    "Tu plan sigue en Comunidad hasta que recibamos el pago. Te avisamos por correo y en la app.",
+  businessPaymentPendingNote: "Si pagaste por SPEI o en efectivo no necesitas hacer nada más.",
+  businessPaymentCheckPayment: "Ya pagué, verificar",
+  businessPaymentViewReference: "Ver mi referencia",
+  businessPaymentChangeMethod: "Cambiar método de pago",
+  businessPaymentExpiredHeading: "Tu referencia venció",
+  businessPaymentExpiredBody: "Ya no se puede pagar con esta referencia. No se hizo ningún cargo.",
+  businessPaymentNewReference: "Generar nueva referencia",
+  businessPaymentPayWithCard: "Pagar con tarjeta",
+  businessPaymentDeclinedHeading: "Tu tarjeta fue rechazada",
+  businessPaymentDeclinedBody:
+    "El banco no autorizó el cargo. Revisa los datos o prueba con otra tarjeta. No se hizo ningún cargo.",
+  businessPaymentRetry: "Reintentar pago",
+  businessPaymentPayWithCashOrSpei: "Pagar en efectivo o SPEI",
+  businessPaymentRedirectHeading: "Verificación de pago",
+  businessPaymentRedirectBody: "Tu banco pide confirmar el cargo antes de continuar.",
+  businessPaymentContinueVerification: "Continuar verificación",
+  businessPaymentRefundedHeading: "Pago reembolsado",
+  businessPaymentRefundedBody: "El cargo fue reembolsado. Puedes intentar de nuevo.",
+  businessPaymentMethodValueCash: "Efectivo",
+  businessPaymentFolioLabel: "Folio",
+  businessPublishedTitle: "Registro",
+  businessPublishedHeading: "¡Tu negocio está publicado!",
+  businessPublishedBody: "Ya aparece en Aquí Suena.",
+  businessPublishedViewBusiness: "Ver mi negocio en la app",
   businessAllergen: (value: string) => businessAllergenLabelsEs[value] ?? "",
   businessCatalogQuota: (used: number, max: number) => `${used} de ${max}`,
   businessCatalogQuotaReached: (max: number) => `Llegaste al límite de ${max}.`,
@@ -1616,6 +1794,99 @@ export const en: Dictionary = {
   businessStepProducts: "Products",
   businessStepServices: "Services",
   businessStepSpot: "Spot",
+  businessPublishTitle: "Before publishing",
+  businessPublishTermsTitle: "Terms and Conditions",
+  businessPublishTermsBody: "By publishing your business you accept Aquí Suena's terms of use.",
+  businessPublishPrivacySummary: "View privacy notice summary",
+  businessPublishAgeDeclaration:
+    "I declare that I am 18 or older and own the flyers, images and spots I will upload (or have permission to use them).",
+  businessPublishTermsDeclaration: "I accept the Terms and Conditions and the Privacy Notice.",
+  businessPublishAgeRequired: "Confirm that you are 18 or older and own the content.",
+  businessPublishTermsRequired: "Accept the Terms and Conditions and the Privacy Notice.",
+  businessPublishAcceptAndPublish: "Accept and publish",
+  businessPublishContinueToPayment: "Accept and continue to payment",
+  businessPaymentTitle: "Pay plan",
+  businessPaymentPlanLabel: "Plan",
+  businessPaymentAmountLabel: "Amount",
+  businessPaymentChargeNote: (period) => `Charged today and every ${period}. No trial period.`,
+  businessPaymentPeriodMonth: "month",
+  businessPaymentPeriodYear: "year",
+  businessPaymentMethodLabel: "Payment method",
+  businessPaymentMethodCard: "Card",
+  businessPaymentMethodCash: "Cash",
+  businessPaymentMethodSpei: "SPEI",
+  businessPaymentCardSecureNote:
+    "Secure Conekta fields · your card details never pass through our servers",
+  businessPaymentCardNumberLabel: "Card number",
+  businessPaymentCardNumberPlaceholder: "0000 0000 0000 0000",
+  businessPaymentCardNumberRequired: "Enter the card number.",
+  businessPaymentCardNumberInvalid: "Enter a valid card number.",
+  businessPaymentCardNameLabel: "Name on card",
+  businessPaymentCardNamePlaceholder: "As it appears on the card",
+  businessPaymentCardNameRequired: "Enter the name on the card.",
+  businessPaymentCardExpiryLabel: "Expires",
+  businessPaymentCardExpiryPlaceholder: "MM/YY",
+  businessPaymentCardExpiryRequired: "Enter the expiration date.",
+  businessPaymentCardExpiryInvalid: "Enter a valid MM/YY date.",
+  businessPaymentCardCvvLabel: "CVV",
+  businessPaymentCardCvvPlaceholder: "•••",
+  businessPaymentCardCvvRequired: "Enter the CVV.",
+  businessPaymentCardCvvInvalid: "Enter a valid CVV.",
+  businessPaymentCashNote:
+    "We give you a reference number to pay cash at participating stores. Your plan activates as soon as we receive the payment.",
+  businessPaymentSpeiNote:
+    "We give you a CLABE to transfer from your online banking. Your plan activates as soon as we receive the transfer.",
+  businessPaymentPayAmount: (amount) => `Pay ${amount} MXN`,
+  businessPaymentGenerateCash: "Generate reference",
+  businessPaymentGenerateSpei: "Generate SPEI CLABE",
+  businessPaymentSubmitError: "We couldn't process the payment. Try again.",
+  businessPaymentRefreshError: "We couldn't verify the payment. Try again.",
+  businessPaymentSuccessTitle: "Payment",
+  businessPaymentSuccessHeading: "Payment received!",
+  businessPaymentSuccessBody: "Your plan is now active.",
+  businessPaymentReceiptEmail: (email) => `We sent the receipt to ${email}`,
+  businessPaymentViewBusiness: "View my business",
+  businessPaymentCashTitle: "Pay cash",
+  businessPaymentSpeiTitle: "Pay by SPEI",
+  businessPaymentCashReferenceLabel: "Reference number",
+  businessPaymentSpeiReferenceLabel: "CLABE",
+  businessPaymentCopy: "Copy",
+  businessPaymentCopied: "Copied",
+  businessPaymentExpiresLabel: "Valid until",
+  businessPaymentCashAfterNote:
+    "Show this reference number at a participating store and pay cash. We also email it to you.",
+  businessPaymentSpeiAfterNote:
+    "Transfer the exact amount from your online banking. We also email you the CLABE.",
+  businessPaymentHaveReference: "Done, I have my reference",
+  businessPaymentHaveTransfer: "Done, I made the transfer",
+  businessPaymentPendingTitle: "Payment pending",
+  businessPaymentPendingHeading: "Waiting for your payment",
+  businessPaymentPendingBody:
+    "Your plan stays on Community until we receive the payment. We notify you by email and in the app.",
+  businessPaymentPendingNote: "If you paid by SPEI or cash you don't need to do anything else.",
+  businessPaymentCheckPayment: "I've paid, verify",
+  businessPaymentViewReference: "View my reference",
+  businessPaymentChangeMethod: "Change payment method",
+  businessPaymentExpiredHeading: "Your reference expired",
+  businessPaymentExpiredBody: "This reference can no longer be paid. No charge was made.",
+  businessPaymentNewReference: "Generate new reference",
+  businessPaymentPayWithCard: "Pay with card",
+  businessPaymentDeclinedHeading: "Your card was declined",
+  businessPaymentDeclinedBody:
+    "The bank did not authorize the charge. Check the details or try another card. No charge was made.",
+  businessPaymentRetry: "Retry payment",
+  businessPaymentPayWithCashOrSpei: "Pay with cash or SPEI",
+  businessPaymentRedirectHeading: "Payment verification",
+  businessPaymentRedirectBody: "Your bank asks you to confirm the charge before continuing.",
+  businessPaymentContinueVerification: "Continue verification",
+  businessPaymentRefundedHeading: "Payment refunded",
+  businessPaymentRefundedBody: "The charge was refunded. You can try again.",
+  businessPaymentMethodValueCash: "Cash",
+  businessPaymentFolioLabel: "Folio",
+  businessPublishedTitle: "Registration",
+  businessPublishedHeading: "Your business is published!",
+  businessPublishedBody: "It now appears on Aquí Suena.",
+  businessPublishedViewBusiness: "View my business in the app",
   businessAllergen: (value: string) => businessAllergenLabelsEn[value] ?? "",
   businessCatalogQuota: (used: number, max: number) => `${used} of ${max}`,
   businessCatalogQuotaReached: (max: number) => `You reached the ${max} limit.`,

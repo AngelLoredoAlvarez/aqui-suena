@@ -5,6 +5,7 @@ import {
   businessPlanQuotas,
   businessRegistrationCatalogKind,
   businessRegistrationCatalogRouteGuard,
+  businessRegistrationRoutes,
   businessRegistrationStepTabs,
   EMPTY_BUSINESS_CLASSIFICATION,
   useBusinessRegistrationSpotTab,
@@ -87,6 +88,7 @@ export default function BusinessRegistrationServiceWorksPage() {
                 updateCatalog({ workPhotos: { ownsMedia } })
               }
               onPickPhoto={pickPhoto}
+              onComplete={() => router.push(businessRegistrationRoutes.publish)}
               tabs={tabs}
               onSelectStep={(tab) => router.push(tab.target)}
             />

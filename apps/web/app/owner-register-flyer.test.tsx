@@ -127,6 +127,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
       ),
     ),
   businessRegistrationRoutes: {
+    publish: "/owner/register/publish",
     category: "/owner/register",
     subcategory: "/owner/register/subcategory",
     details: "/owner/register/details",
@@ -259,14 +260,14 @@ describe("BusinessRegistrationFlyerPage", () => {
     expect(router.push).toHaveBeenCalledWith("/owner/register/flyer");
   });
 
-  it("keeps the saved flyer step for Community without navigating to publish", () => {
+  it("navigates to publish after saving the flyer for Community", () => {
     draft.draft.plan.planId = "community";
     renderComponent(createElement(BusinessRegistrationFlyerPage));
 
     click("submit-flyer");
 
     expect(draft.updateFlyer).toHaveBeenCalledWith({ ownsMedia: true });
-    expect(router.push).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith("/owner/register/publish");
     expect(router.replace).not.toHaveBeenCalled();
   });
 
