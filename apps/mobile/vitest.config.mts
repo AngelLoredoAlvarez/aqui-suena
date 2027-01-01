@@ -23,7 +23,7 @@ export default defineConfig({
       // (see test/setup.ts and the test/app/*.test.tsx + components/*.test.tsx
       // files). PlayerLanding and its behavior live in @aqui-suena/ui (covered
       // there), so it is mocked here to keep the surface small.
-      include: ["components/**/*.{ts,tsx}", "app/**/*.{ts,tsx}"],
+      include: ["components/**/*.{ts,tsx}", "app/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
       exclude: ["**/*.test.{ts,tsx}"],
       // Baseline on 2026-11-26: 100% across the board. Thresholds sit ~2 points
       // below to leave a little headroom for future refactors.

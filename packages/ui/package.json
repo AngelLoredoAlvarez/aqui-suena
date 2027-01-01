@@ -34,6 +34,7 @@
     "./auth/types": "./src/auth/types.ts",
     "./drivers": "./src/drivers/index.ts",
     "./i18n": "./src/i18n/index.ts",
+    "./support-chat/credential-store": "./src/support-chat/credential-store.ts",
     "./i18n/dictionary": "./src/i18n/dictionary.ts",
     "./i18n/locales": "./src/i18n/locales.ts",
     "./i18n/locales/en": "./src/i18n/locales/en.ts",
