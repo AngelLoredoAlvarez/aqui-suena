@@ -1,6 +1,9 @@
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
-import { transformLandingHtml } from "../../scripts/defer-landing-hydration.mjs";
+
+const { transformLandingHtml } = await import(
+  new URL("../../../scripts/defer-landing-hydration.mjs", import.meta.url).href
+);
 
 const PAGE = `<html><head><meta charset="utf-8"/><link rel="preload" as="script" href="/_next/static/chunks/b.js"/><script src="/_next/static/chunks/a.js" async=""></script><script src="/_next/static/chunks/b.js" async=""></script><script>self.__next_f.push([1,"payload"])</script><script>(function(){window.__app=1})()</script></head><body><button id="cta">go</button></body></html>`;
 
