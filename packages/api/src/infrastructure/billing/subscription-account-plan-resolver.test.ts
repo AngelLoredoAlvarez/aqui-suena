@@ -5,22 +5,18 @@ import type {
 import { SubscriptionAccountPlanResolver } from "@aqui-suena/api/infrastructure/billing/subscription-account-plan-resolver";
 import { describe, expect, it } from "vitest";
 
-const DAY = 24 * 60 * 60 * 1000;
-
 function subscription(overrides: Partial<Subscription> = {}): Subscription {
-  const now = Date.now();
-
   return {
     id: "sub-1",
     accountId: "acc-1",
     planId: "commerce",
     billingInterval: "monthly",
     status: "active",
-    startedAt: new Date(now - DAY),
-    endsAt: new Date(now + 30 * DAY),
+    startedAt: new Date("2020-01-01T00:00:00Z"),
+    endsAt: new Date("2099-01-01T00:00:00Z"),
     graceEnd: null,
-    createdAt: new Date(now - DAY),
-    updatedAt: new Date(now - DAY),
+    createdAt: new Date("2020-01-01T00:00:00Z"),
+    updatedAt: new Date("2020-01-01T00:00:00Z"),
     ...overrides,
   };
 }
@@ -54,7 +50,7 @@ describe("SubscriptionAccountPlanResolver", () => {
 
   it("keeps a cancelled plan until its period ends", async () => {
     const { resolver: resolve } = resolver(
-      subscription({ status: "cancelled", endsAt: new Date(Date.now() + DAY) }),
+      subscription({ status: "cancelled", endsAt: new Date("2099-01-01T00:00:00Z") }),
     );
 
     expect(await resolve.resolve("acc-3")).toBe("commerce");

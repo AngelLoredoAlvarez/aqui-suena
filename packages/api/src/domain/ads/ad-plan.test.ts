@@ -8,11 +8,11 @@ function makeSubscription(overrides: Partial<Subscription> = {}): Subscription {
     accountId: "acc-1",
     planId: "commerce",
     status: "active",
-    startedAt: new Date(Date.now() - 1000),
-    endsAt: new Date(Date.now() + 1000 * 60 * 60),
+    startedAt: new Date("2020-01-01T00:00:00Z"),
+    endsAt: new Date("2099-01-01T00:00:00Z"),
     graceEnd: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    createdAt: new Date("2020-01-01T00:00:00Z"),
+    updatedAt: new Date("2020-01-01T00:00:00Z"),
     ...overrides,
   } as Subscription;
 }
@@ -129,15 +129,17 @@ describe("resolvePlan", () => {
   });
 
   it("returns community when the subscription has not started yet", () => {
-    const sub = makeSubscription({ startedAt: new Date(Date.now() + 1000 * 60) });
+    const now = new Date("2026-06-15T00:00:00Z");
+    const sub = makeSubscription({ startedAt: new Date("2026-06-16T00:00:00Z") });
 
-    expect(resolvePlan(sub)).toBe("community");
+    expect(resolvePlan(sub, now)).toBe("community");
   });
 
   it("returns community when the subscription has expired", () => {
-    const sub = makeSubscription({ endsAt: new Date(Date.now() - 1000) });
+    const now = new Date("2026-06-15T00:00:00Z");
+    const sub = makeSubscription({ endsAt: new Date("2026-06-01T00:00:00Z") });
 
-    expect(resolvePlan(sub)).toBe("community");
+    expect(resolvePlan(sub, now)).toBe("community");
   });
 
   it("returns the planId when the subscription is active", () => {
