@@ -7,6 +7,16 @@ export function rateLimitKey(ip: string | null | undefined): string {
   return ip ?? "unknown";
 }
 
+const RATE_LIMIT_EXEMPT_PREFIXES: readonly string[] = ["/images/"];
+
+/**
+ * Public media is fetched many times per page view, so a per-IP limit would
+ * throttle normal browsing instead of abuse.
+ */
+export function isRateLimitExempt(path: string): boolean {
+  return RATE_LIMIT_EXEMPT_PREFIXES.some((prefix) => path.startsWith(prefix));
+}
+
 export function rateLimitingMiddleware(limiter: RateLimit): MiddlewareHandler {
   return async (context, next) => {
     const { success } = await limiter.limit({

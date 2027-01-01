@@ -38,6 +38,7 @@ export interface MediaRepository {
   listByBusiness(input: ListMediaByBusinessInput): Promise<OffsetPage<Media>>;
   listAllR2Keys(): Promise<string[]>;
   getById(id: string): Promise<Media | null>;
+  getByIds(ids: readonly string[]): Promise<Media[]>;
   findByR2Key(r2Key: string): Promise<Media | null>;
   create(input: CreateMediaInput): Promise<Media>;
   delete(id: string): Promise<boolean>;

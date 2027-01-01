@@ -13,6 +13,7 @@ import {
   presignR2ObjectUrl,
   type R2StorageOptions,
 } from "@aqui-suena/api/infrastructure/r2/sigv4";
+import { egressSignal } from "@aqui-suena/api/shared/egress";
 
 export interface R2ObjectStorageOptions extends R2StorageOptions {
   fetchFn?: typeof fetch;
@@ -80,7 +81,7 @@ export class R2ObjectStorage implements ObjectStorage {
   async readObject(key: string): Promise<StoredObjectContent | null> {
     const url = await presignR2ObjectUrl(this.options, "GET", key);
     const fetchFn = this.fetchFn;
-    const response = await fetchFn(url, { method: "GET" });
+    const response = await fetchFn(url, { method: "GET", signal: egressSignal() });
 
     if (response.status === 404) {
       return null;
@@ -99,10 +100,10 @@ export class R2ObjectStorage implements ObjectStorage {
   }
 
   async head(key: string): Promise<ObjectMetadata | null> {
-    const url = await presignR2ObjectUrl(this.options, "GET", key);
+    const url = await presignR2ObjectUrl(this.options, "HEAD", key);
     // Workers rejects a native fetch invoked as a method (`this.fetchFn()`).
     const fetchFn = this.fetchFn;
-    const response = await fetchFn(url, { method: "GET" });
+    const response = await fetchFn(url, { method: "HEAD", signal: egressSignal() });
 
     if (response.status === 404) {
       return null;
@@ -123,7 +124,7 @@ export class R2ObjectStorage implements ObjectStorage {
     do {
       const url = await presignR2ListUrl(this.options, prefix, token);
       const fetchFn = this.fetchFn;
-      const response = await fetchFn(url, { method: "GET" });
+      const response = await fetchFn(url, { method: "GET", signal: egressSignal() });
 
       if (!response.ok) {
         throw new Error(`R2 list failed: ${response.status}`);
@@ -146,7 +147,7 @@ export class R2ObjectStorage implements ObjectStorage {
     const url = await presignR2ObjectUrl(this.options, "DELETE", key);
     // Workers rejects a native fetch invoked as a method (`this.fetchFn()`).
     const fetchFn = this.fetchFn;
-    const response = await fetchFn(url, { method: "DELETE" });
+    const response = await fetchFn(url, { method: "DELETE", signal: egressSignal() });
 
     if (!response.ok && response.status !== 204 && response.status !== 404) {
       throw new Error(`R2 delete failed: ${response.status}`);

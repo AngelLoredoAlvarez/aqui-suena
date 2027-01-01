@@ -14,6 +14,7 @@ import {
   toBasicAuth,
   trimTrailingSlash,
 } from "@aqui-suena/api/infrastructure/billing/facturama/facturama-http";
+import { egressSignal } from "@aqui-suena/api/shared/egress";
 
 export type FacturamaInvoiceCancellerDependencies = {
   readonly credentials: FacturamaCredentials;
@@ -144,6 +145,7 @@ export class FacturamaInvoiceCanceller implements InvoiceCanceller {
 
     const response = await fetchFn(url, {
       method,
+      signal: egressSignal(),
       headers: {
         Accept: "application/json",
         Authorization: toBasicAuth(credentials.user, credentials.password),

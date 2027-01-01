@@ -245,4 +245,32 @@ describe("D1SubscriptionRepository", () => {
     expect(normalizeSql(fake.statements[0]?.sql)).toContain("grace_end <= ?");
     expect(fake.statements[0]?.params).toEqual([toEpoch(now), 5]);
   });
+
+  it("returns the best active subscription per account in one query", async () => {
+    const fake = new FakeD1Database(() => ({
+      all: [
+        { ...sampleRow, id: "sub-1", account_id: "acc-1", plan_id: "trades", status: "active" },
+        { ...sampleRow, id: "sub-2", account_id: "acc-1", plan_id: "commerce", status: "grace" },
+        { ...sampleRow, id: "sub-3", account_id: "acc-2", plan_id: "commerce", status: "active" },
+      ],
+    }));
+    const repo = new D1SubscriptionRepository(fake.db);
+
+    const active = await repo.getActiveByAccounts(
+      ["acc-1", "acc-2"],
+      new Date("2026-11-06T12:00:00Z"),
+    );
+
+    expect(active.map((row) => row.id)).toEqual(["sub-1", "sub-3"]);
+    expect(fake.statements).toHaveLength(1);
+    expect(fake.statements[0]?.sql).toContain("WHERE account_id IN (?, ?)");
+  });
+
+  it("skips the query when there are no account ids", async () => {
+    const fake = new FakeD1Database(() => ({ all: [] }));
+    const repo = new D1SubscriptionRepository(fake.db);
+
+    expect(await repo.getActiveByAccounts([])).toEqual([]);
+    expect(fake.statements).toHaveLength(0);
+  });
 });

@@ -1,6 +1,8 @@
 import { CheckoutService } from "@aqui-suena/api/domain/billing/payments/use-cases/checkout-service";
+import { CachedBusinessDirectoryReader } from "@aqui-suena/api/domain/directory/model/cached-business-directory-reader";
 import type { FeatureFlags } from "@aqui-suena/api/domain/flags/feature-flags";
 import type { PlanRepository } from "@aqui-suena/api/domain/plans/plans";
+import { CachedSupportVocabularySource } from "@aqui-suena/api/domain/support/answer/cached-vocabulary-source";
 import {
   type EmbeddingModel,
   FullCatalogRetriever,
@@ -19,6 +21,12 @@ import {
   BudgetedSupportAnswerModel,
 } from "@aqui-suena/api/domain/support/budget/budgeted-ai-models";
 import { ListenerImageQuota } from "@aqui-suena/api/domain/support/budget/listener-image-quota";
+import {
+  EmbeddingVectorCache,
+  MemoizedEmbeddingModel,
+  MemoizedMediaEmbeddingModel,
+  MemoizedScopeEmbedding,
+} from "@aqui-suena/api/domain/support/budget/memoized-embedding-models";
 import type { SupportCatalogRetriever } from "@aqui-suena/api/domain/support/catalog/support-catalog";
 import { BackfillSupportCatalog } from "@aqui-suena/api/domain/support/catalog/use-cases/backfill-support-catalog";
 import { RetrieveSupportCatalog } from "@aqui-suena/api/domain/support/catalog/use-cases/retrieve-support-catalog";
@@ -75,7 +83,6 @@ import { WorkersAiMediaEmbeddingModel } from "@aqui-suena/api/infrastructure/sup
 import { WorkersAiMediaVisionModel } from "@aqui-suena/api/infrastructure/support/workers-ai/workers-ai-media-vision-model";
 import { WorkersAiScopeEmbedding } from "@aqui-suena/api/infrastructure/support/workers-ai/workers-ai-scope-embedding";
 import { WorkersAiSupportAnswerModel } from "@aqui-suena/api/infrastructure/support/workers-ai/workers-ai-support-answer-model";
-import { type BackgroundTasks, noopBackgroundTasks } from "@aqui-suena/api/server/background";
 import { createAiBudget } from "@aqui-suena/api/server/composition/ai-budget";
 import {
   createCfdiNotifier,
@@ -140,6 +147,7 @@ export interface WorkerCore {
   readonly imageModeration?: OpenAiImageModeration;
   readonly contentReports: ContentReportRepository;
   readonly supportConversations: SupportConversationRepository;
+  readonly queryVectorCache: EmbeddingVectorCache;
 }
 
 /**
@@ -150,6 +158,7 @@ export interface WorkerCore {
  */
 export function createWorkerCore(env: WorkerEnv): WorkerCore {
   const ai = env.AI as unknown as AiBinding;
+  const queryVectorCache = new EmbeddingVectorCache();
 
   const gatewayId = env.AI_GATEWAY_ID;
 
@@ -157,9 +166,12 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
 
   const embeddingModel =
     env.AI && env.PLAN_VECTORS && aiBudget !== undefined
-      ? new BudgetedEmbeddingModel(
-          new WorkersAiEmbeddingModel(env.AI as never, EMBEDDING_MODEL, gatewayId),
-          aiBudget,
+      ? new MemoizedEmbeddingModel(
+          new BudgetedEmbeddingModel(
+            new WorkersAiEmbeddingModel(env.AI as never, EMBEDDING_MODEL, gatewayId),
+            aiBudget,
+          ),
+          queryVectorCache,
         )
       : undefined;
 
@@ -194,9 +206,12 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
   const mediaEmbedding =
     env.AI === undefined || aiBudget === undefined
       ? undefined
-      : new BudgetedMediaEmbeddingModel(
-          new WorkersAiMediaEmbeddingModel(env.AI as never, MEDIA_EMBEDDING_MODEL, gatewayId),
-          aiBudget,
+      : new MemoizedMediaEmbeddingModel(
+          new BudgetedMediaEmbeddingModel(
+            new WorkersAiMediaEmbeddingModel(env.AI as never, MEDIA_EMBEDDING_MODEL, gatewayId),
+            aiBudget,
+          ),
+          queryVectorCache,
         );
 
   const mediaVision =
@@ -343,6 +358,7 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
     imageModeration,
     contentReports: new D1ContentReports(env.aqui_suena_db),
     supportConversations: new D1SupportConversations(env.aqui_suena_db),
+    queryVectorCache,
   };
 }
 
@@ -351,11 +367,7 @@ export function createWorkerCore(env: WorkerEnv): WorkerCore {
  * invoicing, payments and the Hono router. Called only after the admin
  * endpoints have declined the request.
  */
-export function createWorkerApp(
-  env: WorkerEnv,
-  core: WorkerCore,
-  backgroundTasks: BackgroundTasks = noopBackgroundTasks,
-) {
+export function createWorkerApp(env: WorkerEnv, core: WorkerCore) {
   const {
     ai,
     gatewayId,
@@ -380,9 +392,13 @@ export function createWorkerApp(
   const scopeEmbedding =
     ai === undefined || core.aiBudget === undefined
       ? undefined
-      : new BudgetedScopeEmbedding(
-          new WorkersAiScopeEmbedding(ai as never, MEDIA_EMBEDDING_MODEL, gatewayId),
-          core.aiBudget,
+      : new MemoizedScopeEmbedding(
+          new BudgetedScopeEmbedding(
+            new WorkersAiScopeEmbedding(ai as never, MEDIA_EMBEDDING_MODEL, gatewayId),
+            core.aiBudget,
+          ),
+          MEDIA_EMBEDDING_MODEL,
+          core.queryVectorCache,
         );
 
   const scope =
@@ -398,7 +414,9 @@ export function createWorkerApp(
 
   const assistantMetrics = new D1AssistantMetrics(env.aqui_suena_db);
 
-  const businessDirectoryReader = new D1BusinessDirectoryReader(env.aqui_suena_db);
+  const businessDirectoryReader = new CachedBusinessDirectoryReader(
+    new D1BusinessDirectoryReader(env.aqui_suena_db),
+  );
 
   const supportCategoryGroups = new D1SupportCategoryGroupRepository(env.aqui_suena_db);
 
@@ -453,7 +471,7 @@ export function createWorkerApp(
           answer: supportAnswerModel,
           describeHighlighted: supportAnswerModel,
           rewriteQuery: supportAnswerModel,
-          productVocabulary: productCatalogSearch,
+          productVocabulary: new CachedSupportVocabularySource(productCatalogSearch),
           flags: featureFlags,
           plan: new SubscriptionAccountPlanResolver(directoryRepositories.subscription),
           metrics: assistantMetrics,
@@ -622,7 +640,6 @@ export function createWorkerApp(
     answerImage: core.answerImage,
     supportMetrics: assistantMetrics,
     contentReports: core.contentReports,
-    backgroundTasks,
     subscriptionNotifier,
     billing: {
       checkout,

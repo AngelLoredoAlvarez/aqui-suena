@@ -22,7 +22,6 @@ import type {
   ImageModeration,
   ModerationAbuseCounter,
 } from "@aqui-suena/api/domain/support/moderation/support-moderation";
-import type { BackgroundTasks } from "@aqui-suena/api/server/background";
 import type { DirectoryRepositories } from "@aqui-suena/api/server/composition/repositories";
 import { createAccountRouter } from "@aqui-suena/api/server/routers/account/account";
 import { createCarouselRouter } from "@aqui-suena/api/server/routers/ads/carousel";
@@ -70,7 +69,6 @@ export function createAppRouter(
   deleteAccount?: Pick<DeleteAccount, "execute">,
   featureFlags?: FeatureFlags,
   mediaIngest?: Pick<IngestMediaInsight, "execute">,
-  backgroundTasks?: BackgroundTasks,
   supportAnswer?: SupportAnswerer,
   describeMediaImage?: Pick<DescribeMediaImage, "execute">,
   answerImage?: Pick<AnswerImageQuery, "execute">,
@@ -111,7 +109,6 @@ export function createAppRouter(
       storage: mediaStorage,
       flags: featureFlags,
       ingest: mediaIngest,
-      background: backgroundTasks,
     }),
     hours: createHoursRouter({
       hour: directoryRepositories.hour,
@@ -135,7 +132,6 @@ export function createAppRouter(
       storage: mediaStorage,
       flags: featureFlags,
       ingest: mediaIngest,
-      background: backgroundTasks,
     }),
     products: createProductsRouter({
       product: directoryRepositories.product,

@@ -177,7 +177,7 @@ describe("D1BusinessRepository cascade deletion", () => {
 
     const repository = new D1BusinessRepository(createD1Adapter(database));
 
-    const expired = await repository.listExpired(new Date(2000));
+    const expired = await repository.listExpired(new Date(2000), 50);
 
     expect(expired.map((business) => business.id)).toEqual(["biz-1"]);
     expect(await repository.delete("biz-1")).toBe(true);

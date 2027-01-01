@@ -265,14 +265,16 @@ export class D1BusinessRepository implements BusinessRepository {
     return result.success ? (result.meta?.changes ?? 0) : 0;
   }
 
-  async listExpired(now: Date): Promise<Business[]> {
+  async listExpired(now: Date, limit: number): Promise<Business[]> {
     const result = await this.db
       .prepare(
         `SELECT ${BUSINESS_COLUMNS}
         FROM businesses
-        WHERE retained_until IS NOT NULL AND retained_until <= ?`,
+        WHERE retained_until IS NOT NULL AND retained_until <= ?
+        ORDER BY retained_until
+        LIMIT ?`,
       )
-      .bind(toEpoch(now))
+      .bind(toEpoch(now), limit)
       .all();
 
     return result.results.map((row) => this.mapRow(row as BusinessRow));

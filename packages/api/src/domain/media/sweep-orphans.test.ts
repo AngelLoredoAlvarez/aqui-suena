@@ -58,4 +58,18 @@ describe("SweepMediaOrphans", () => {
     expect(await sweep.execute(NOW)).toEqual({ deleted: 0 });
     expect(await storage.list("cfdi/")).toHaveLength(1);
   });
+
+  it("caps deletions per run and leaves the rest for the next sweep", async () => {
+    const media = new InMemoryMediaRepository([]);
+    const storage = new InMemoryObjectStorage();
+
+    for (const name of ["a", "b", "c"]) {
+      storage.confirm(`media/v1/acc-1/businesses/biz-1/cover/${name}.png`, 512, "image/png", OLD);
+    }
+
+    const sweep = new SweepMediaOrphans({ media, storage, maxDeletes: 2 });
+
+    expect(await sweep.execute(NOW)).toEqual({ deleted: 2 });
+    expect(await storage.list("media/")).toHaveLength(1);
+  });
 });

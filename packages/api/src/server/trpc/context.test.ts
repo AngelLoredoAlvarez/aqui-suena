@@ -227,3 +227,93 @@ describe("createContext", () => {
     log.mockRestore();
   });
 });
+
+describe("createContext local JWKS verification", () => {
+  it("trusts the verifier claims and skips the remote getUser", async () => {
+    const accounts = new InMemoryAccountRepository([]);
+    const supabase = supabaseWith({ id: "remote-user", email: "remote@example.com" });
+    const verifyJwt = vi
+      .fn()
+      .mockResolvedValue({ sub: "u1", email: "owner@example.com", accountId: "acc-1" });
+
+    const ctx = await createContext(
+      requestWith("Bearer good-token"),
+      supabase,
+      accounts,
+      undefined,
+      undefined,
+      verifyJwt,
+    );
+
+    expect(ctx.user).toEqual({ id: "u1", accountId: "acc-1" });
+    expect(supabase.auth.getUser).not.toHaveBeenCalled();
+    expect(await accounts.getById("acc-1")).not.toBeNull();
+  });
+
+  it("falls back to the remote check when local verification declines", async () => {
+    const accounts = new InMemoryAccountRepository([]);
+    const supabase = supabaseWith({ id: "u1", email: "owner@example.com" });
+    const verifyJwt = vi.fn().mockResolvedValue(null);
+
+    const ctx = await createContext(
+      requestWith("Bearer good-token"),
+      supabase,
+      accounts,
+      undefined,
+      undefined,
+      verifyJwt,
+    );
+
+    expect(ctx.user).toEqual({ id: "u1", accountId: "u1" });
+    expect(supabase.auth.getUser).toHaveBeenCalledWith("good-token");
+  });
+
+  it("rejects locally declined tokens when no remote client exists", async () => {
+    const accounts = new InMemoryAccountRepository([]);
+    const verifyJwt = vi.fn().mockResolvedValue(null);
+
+    const ctx = await createContext(
+      requestWith("Bearer good-token"),
+      null,
+      accounts,
+      undefined,
+      undefined,
+      verifyJwt,
+    );
+
+    expect(ctx.user).toBeNull();
+    expect(await accounts.getById("u1")).toBeNull();
+  });
+});
+
+describe("createContext account provisioning cache", () => {
+  it("ensures an account once across consecutive requests", async () => {
+    const accounts = new InMemoryAccountRepository([]);
+    const ensure = vi.spyOn(accounts, "ensure");
+    const supabase = supabaseWith({ id: "u1", email: "owner@example.com" });
+
+    await createContext(requestWith("Bearer token"), supabase, accounts);
+    await createContext(requestWith("Bearer token"), supabase, accounts);
+
+    expect(ensure).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-checks the account after the cache window expires", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-01T00:00:00Z"));
+
+    try {
+      const accounts = new InMemoryAccountRepository([]);
+      const ensure = vi.spyOn(accounts, "ensure");
+      const supabase = supabaseWith({ id: "u1", email: "owner@example.com" });
+
+      await createContext(requestWith("Bearer token"), supabase, accounts);
+      vi.advanceTimersByTime(30_001);
+      await createContext(requestWith("Bearer token"), supabase, accounts);
+
+      expect(ensure).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

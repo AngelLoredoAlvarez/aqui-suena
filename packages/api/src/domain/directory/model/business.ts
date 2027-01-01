@@ -73,5 +73,5 @@ export interface BusinessRepository {
   update(id: string, input: UpdateBusinessInput): Promise<Business | null>;
   delete(id: string): Promise<boolean | null>;
   deleteByAccount(accountId: string): Promise<number>;
-  listExpired(now: Date): Promise<Business[]>;
+  listExpired(now: Date, limit: number): Promise<Business[]>;
 }

@@ -15,7 +15,7 @@ import { InMemoryHourRepository } from "@aqui-suena/api/infrastructure/memory/di
 import { InMemoryPhotoRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-photo-repository";
 import { InMemoryMediaRepository } from "@aqui-suena/api/infrastructure/memory/media/in-memory-media-repository";
 import { InMemoryObjectStorage } from "@aqui-suena/api/infrastructure/memory/media/in-memory-object-storage";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 function makeBusiness(overrides: Partial<Business> = {}): Business {
   return {
@@ -68,8 +68,8 @@ function makeSubscription(accountId: string, planId: Subscription["planId"]): Su
     planId,
     billingInterval: "monthly",
     status: "active",
-    startedAt: new Date(Date.now() - 1000),
-    endsAt: new Date(Date.now() + 1000 * 60 * 60),
+    startedAt: new Date("2026-01-01T00:00:00Z"),
+    endsAt: new Date("2027-01-01T00:00:00Z"),
     graceEnd: null,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -200,6 +200,32 @@ describe("getBusinessCarousel", () => {
       if (names[i] === names[i - 1]) consecutivePairs++;
     }
     expect(consecutivePairs).toBeLessThanOrEqual(1);
+  });
+
+  it("loads every business with one batch call per repository", async () => {
+    const first = makeBusiness({ id: "b-1", accountId: "acc-1" });
+    const second = makeBusiness({ id: "b-2", accountId: "acc-2" });
+    const deps = makeDeps(
+      [first, second],
+      [makeFlyer("b-1"), makeFlyer("b-2")],
+      [makeHour("b-1"), makeHour("b-2")],
+    );
+
+    const flyerBatch = vi.spyOn(deps.flyerRepository, "listByBusinesses");
+    const flyerSingle = vi.spyOn(deps.flyerRepository, "listByBusiness");
+    const hourBatch = vi.spyOn(deps.hourRepository, "listByBusinesses");
+    const photoBatch = vi.spyOn(deps.photoRepository, "listAllByBusinesses");
+    const subscriptionBatch = vi.spyOn(deps.subscriptionRepository, "getActiveByAccounts");
+
+    await getBusinessCarousel(deps, now, "https://api.test");
+
+    expect(flyerBatch).toHaveBeenCalledTimes(1);
+    expect(flyerBatch).toHaveBeenCalledWith(["b-1", "b-2"]);
+    expect(flyerSingle).not.toHaveBeenCalled();
+    expect(hourBatch).toHaveBeenCalledTimes(1);
+    expect(photoBatch).toHaveBeenCalledTimes(1);
+    expect(subscriptionBatch).toHaveBeenCalledTimes(1);
+    expect(subscriptionBatch.mock.calls[0]?.[0]).toEqual(["acc-1", "acc-2"]);
   });
 
   it("uses recency as tie-breaker within the same plan", async () => {

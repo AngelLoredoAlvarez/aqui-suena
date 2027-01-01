@@ -54,6 +54,12 @@ export class InMemoryPhotoRepository implements PhotoRepository {
     return this.photos.filter((photo) => photo.businessId === businessId);
   }
 
+  async listAllByBusinesses(businessIds: readonly string[]): Promise<Photo[]> {
+    const ids = new Set(businessIds);
+
+    return this.photos.filter((photo) => ids.has(photo.businessId));
+  }
+
   async create(input: CreatePhotoInput): Promise<Photo> {
     this.assertSingleCover(input.businessId, input.kind);
 

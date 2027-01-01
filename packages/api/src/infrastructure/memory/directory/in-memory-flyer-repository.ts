@@ -47,6 +47,12 @@ export class InMemoryFlyerRepository implements FlyerRepository {
     return this.flyers.filter((flyer) => flyer.businessId === businessId);
   }
 
+  async listByBusinesses(businessIds: readonly string[]): Promise<Flyer[]> {
+    const ids = new Set(businessIds);
+
+    return this.flyers.filter((flyer) => ids.has(flyer.businessId));
+  }
+
   async create(input: CreateFlyerInput): Promise<Flyer> {
     const now = new Date();
     const flyer: Flyer = {

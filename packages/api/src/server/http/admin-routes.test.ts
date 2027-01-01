@@ -1,4 +1,5 @@
 import { BuildSupportEvidence } from "@aqui-suena/api/domain/support/answer/use-cases/build-support-evidence";
+import { EmbeddingVectorCache } from "@aqui-suena/api/domain/support/budget/memoized-embedding-models";
 import { EnvFeatureFlags } from "@aqui-suena/api/infrastructure/flags/env-feature-flags";
 import { InMemoryPlanRepository } from "@aqui-suena/api/infrastructure/memory/plans/in-memory-plan-repository";
 import { InMemoryContentReports } from "@aqui-suena/api/infrastructure/memory/support/in-memory-content-reports";
@@ -42,6 +43,7 @@ function fakeCore(overrides: Partial<WorkerCore> = {}): WorkerCore {
     answerImage: undefined,
     contentReports: new InMemoryContentReports(),
     supportConversations: new InMemorySupportConversations(),
+    queryVectorCache: new EmbeddingVectorCache(),
     ...overrides,
   };
 }

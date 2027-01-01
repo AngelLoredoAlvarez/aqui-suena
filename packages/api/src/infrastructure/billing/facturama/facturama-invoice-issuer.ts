@@ -17,6 +17,7 @@ import {
   toBasicAuth,
   trimTrailingSlash,
 } from "@aqui-suena/api/infrastructure/billing/facturama/facturama-http";
+import { egressSignal } from "@aqui-suena/api/shared/egress";
 
 export type FacturamaInvoiceIssuerDependencies = {
   readonly credentials: FacturamaCredentials;
@@ -59,6 +60,7 @@ export class FacturamaInvoiceIssuer implements InvoiceIssuer {
 
     const response = await fetchFn(`${trimTrailingSlash(credentials.baseUrl)}${endpoint}`, {
       method: "POST",
+      signal: egressSignal(),
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
@@ -127,6 +129,7 @@ export class FacturamaInvoiceIssuer implements InvoiceIssuer {
     const response = await fetchFn(
       `${trimTrailingSlash(credentials.baseUrl)}${DOWNLOAD_ENDPOINT}/${format}/${type}/${id}`,
       {
+        signal: egressSignal(),
         headers: {
           Accept: "application/json",
           Authorization: toBasicAuth(credentials.user, credentials.password),

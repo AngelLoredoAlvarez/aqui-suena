@@ -5,6 +5,7 @@ import type {
   ListFlyersInput,
   UpdateFlyerInput,
 } from "@aqui-suena/api/domain/directory/model/flyer";
+import { placeholders, selectInChunks } from "@aqui-suena/api/infrastructure/d1/d1-batch";
 import { toEpoch } from "@aqui-suena/api/infrastructure/d1/d1-epoch";
 import { ConflictError } from "@aqui-suena/api/shared/domain-error";
 import { decodeCursor } from "@aqui-suena/api/shared/pagination/cursor";
@@ -93,6 +94,26 @@ export class D1FlyerRepository implements FlyerRepository {
       .all();
 
     return results.results.map((row) => this.mapRow(row as FlyerRow));
+  }
+
+  async listByBusinesses(businessIds: readonly string[]): Promise<Flyer[]> {
+    const flyers: Flyer[] = [];
+
+    for (const chunk of selectInChunks(businessIds)) {
+      const results = await this.db
+        .prepare(
+          `SELECT id, business_id, media_id, url, replaced_at, created_at, updated_at
+          FROM flyers
+          WHERE business_id IN (${placeholders(chunk.length)})
+          ORDER BY business_id`,
+        )
+        .bind(...chunk)
+        .all();
+
+      flyers.push(...results.results.map((row) => this.mapRow(row as FlyerRow)));
+    }
+
+    return flyers;
   }
 
   async create(input: CreateFlyerInput): Promise<Flyer> {

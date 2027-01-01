@@ -124,11 +124,14 @@ export function createPhotosRouter(deps: PhotosRouterDeps) {
 
       const created = await repository.create(input);
 
-      scheduleMediaIngest(deps, {
-        mediaId: created.mediaId,
-        businessId: created.businessId,
-        accountId: ctx.user.accountId,
-      });
+      scheduleMediaIngest(
+        { ...deps, background: ctx.background },
+        {
+          mediaId: created.mediaId,
+          businessId: created.businessId,
+          accountId: ctx.user.accountId,
+        },
+      );
 
       return toView(created);
     }),
@@ -230,11 +233,14 @@ export function createPhotosRouter(deps: PhotosRouterDeps) {
         current.kind !== updated.kind;
 
       if (mediaContextChanged) {
-        scheduleMediaIngest(deps, {
-          mediaId: updated.mediaId,
-          businessId: updated.businessId,
-          accountId: ctx.user.accountId,
-        });
+        scheduleMediaIngest(
+          { ...deps, background: ctx.background },
+          {
+            mediaId: updated.mediaId,
+            businessId: updated.businessId,
+            accountId: ctx.user.accountId,
+          },
+        );
       }
 
       return toView(updated);

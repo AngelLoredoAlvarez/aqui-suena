@@ -39,6 +39,20 @@ describe("rate limiting middleware", () => {
     expect(response.status).toBe(200);
   });
 
+  it("skips the limiter for public image requests", async () => {
+    const app = createApp({
+      allowedOrigins: [],
+      logRequests: false,
+      rateLimiter: { limit: async () => ({ success: false }) },
+    });
+
+    const response = await app.request(
+      "https://api.test/images/media/v1/acc-1/businesses/b/flyer/m.jpg",
+    );
+
+    expect(response.status).not.toBe(429);
+  });
+
   it("does not rate limit when no limiter is wired", async () => {
     const app = createApp({ allowedOrigins: [], logRequests: false });
 

@@ -84,11 +84,14 @@ export function createFlyersRouter(deps: FlyersRouterDeps) {
 
       const created = await repository.create(input);
 
-      scheduleMediaIngest(deps, {
-        mediaId: created.mediaId,
-        businessId: created.businessId,
-        accountId: ctx.user.accountId,
-      });
+      scheduleMediaIngest(
+        { ...deps, background: ctx.background },
+        {
+          mediaId: created.mediaId,
+          businessId: created.businessId,
+          accountId: ctx.user.accountId,
+        },
+      );
 
       return toView(created);
     }),
@@ -139,11 +142,14 @@ export function createFlyersRouter(deps: FlyersRouterDeps) {
       }
 
       if (current.mediaId !== updated.mediaId) {
-        scheduleMediaIngest(deps, {
-          mediaId: updated.mediaId,
-          businessId: updated.businessId,
-          accountId: ctx.user.accountId,
-        });
+        scheduleMediaIngest(
+          { ...deps, background: ctx.background },
+          {
+            mediaId: updated.mediaId,
+            businessId: updated.businessId,
+            accountId: ctx.user.accountId,
+          },
+        );
       }
 
       return toView(updated);

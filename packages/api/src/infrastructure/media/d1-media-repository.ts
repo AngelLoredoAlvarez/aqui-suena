@@ -5,6 +5,7 @@ import type {
   Media,
   MediaRepository,
 } from "@aqui-suena/api/domain/media/media";
+import { placeholders, selectInChunks } from "@aqui-suena/api/infrastructure/d1/d1-batch";
 import { toEpoch } from "@aqui-suena/api/infrastructure/d1/d1-epoch";
 import type { OffsetPage } from "@aqui-suena/api/shared/pagination/page";
 import { paginateOffset } from "@aqui-suena/api/shared/pagination/page";
@@ -51,6 +52,21 @@ export class D1MediaRepository implements MediaRepository {
       .first();
 
     return row ? this.mapRow(row as MediaRow) : null;
+  }
+
+  async getByIds(ids: readonly string[]): Promise<Media[]> {
+    const media: Media[] = [];
+
+    for (const chunk of selectInChunks(ids)) {
+      const results = await this.db
+        .prepare(`SELECT ${MEDIA_COLUMNS} FROM media WHERE id IN (${placeholders(chunk.length)})`)
+        .bind(...chunk)
+        .all();
+
+      media.push(...results.results.map((row) => this.mapRow(row as MediaRow)));
+    }
+
+    return media;
   }
 
   async listByBusiness(input: ListMediaByBusinessInput): Promise<OffsetPage<Media>> {

@@ -127,4 +127,24 @@ describe("D1ProductRepository", () => {
 
     expect(await repository.delete("nonexistent")).toBe(false);
   });
+
+  it("lists products for several businesses in one query", async () => {
+    const fake = new FakeD1Database(() => ({ all: [sampleRow] }));
+    const repository = new D1ProductRepository(fake.db);
+
+    const products = await repository.listAllByBusinesses(["biz-1", "biz-2"]);
+
+    expect(products).toHaveLength(1);
+    expect(fake.statements).toHaveLength(1);
+    expect(fake.statements[0]?.sql).toContain("WHERE business_id IN (?, ?)");
+    expect(fake.statements[0]?.params).toEqual(["biz-1", "biz-2"]);
+  });
+
+  it("skips the query when there are no business ids (products)", async () => {
+    const fake = new FakeD1Database(() => ({ all: [] }));
+    const repository = new D1ProductRepository(fake.db);
+
+    expect(await repository.listAllByBusinesses([])).toEqual([]);
+    expect(fake.statements).toHaveLength(0);
+  });
 });

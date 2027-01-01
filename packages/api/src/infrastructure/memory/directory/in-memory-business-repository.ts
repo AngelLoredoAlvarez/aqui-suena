@@ -127,10 +127,16 @@ export class InMemoryBusinessRepository implements BusinessRepository {
     return deleted;
   }
 
-  async listExpired(now: Date): Promise<Business[]> {
-    return this.businesses.filter(
-      (business) =>
-        business.retainedUntil !== null && isRetentionExpired(business.retainedUntil, now),
-    );
+  async listExpired(now: Date, limit: number): Promise<Business[]> {
+    return this.businesses
+      .filter(
+        (business) =>
+          business.retainedUntil !== null && isRetentionExpired(business.retainedUntil, now),
+      )
+      .sort(
+        (left, right) =>
+          (left.retainedUntil?.getTime() ?? 0) - (right.retainedUntil?.getTime() ?? 0),
+      )
+      .slice(0, limit);
   }
 }

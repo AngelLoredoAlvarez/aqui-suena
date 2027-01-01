@@ -21,6 +21,7 @@ import { SupabaseUserDirectory } from "@aqui-suena/api/infrastructure/accounts/s
 import { InMemoryStationRepository } from "@aqui-suena/api/infrastructure/memory/radio/in-memory-station-repository";
 import { InMemoryContentReports } from "@aqui-suena/api/infrastructure/memory/support/in-memory-content-reports";
 import { createSupabaseAdminClient } from "@aqui-suena/api/server/auth/supabase";
+import { createSupabaseJwtVerifier } from "@aqui-suena/api/server/auth/supabase-jwt";
 import type { BackgroundTasks } from "@aqui-suena/api/server/background";
 import { createDeleteAccount } from "@aqui-suena/api/server/composition/accounts";
 import { defaultPlanRepository } from "@aqui-suena/api/server/composition/plans";
@@ -39,7 +40,10 @@ import {
   requestLogging,
   silentErrorHandler,
 } from "@aqui-suena/api/server/http/middleware/observability";
-import { rateLimitingMiddleware } from "@aqui-suena/api/server/http/middleware/rate-limit";
+import {
+  isRateLimitExempt,
+  rateLimitingMiddleware,
+} from "@aqui-suena/api/server/http/middleware/rate-limit";
 import { createPublicImageHandler } from "@aqui-suena/api/server/http/public-images";
 import type {
   SupportAnswerer,
@@ -90,6 +94,15 @@ export interface AppOptions {
   rateLimiter?: RateLimit;
 }
 
+function backgroundTasksFrom(
+  env: unknown,
+  fallback: BackgroundTasks | undefined,
+): BackgroundTasks | undefined {
+  if (typeof env !== "object" || env === null) return fallback;
+
+  return (env as { backgroundTasks?: BackgroundTasks }).backgroundTasks ?? fallback;
+}
+
 export function createApp(options: AppOptions): Hono {
   const upstreamFetch = options.upstreamFetch ?? fetch;
 
@@ -127,7 +140,6 @@ export function createApp(options: AppOptions): Hono {
     deleteAccount,
     options.featureFlags,
     options.mediaIngest,
-    options.backgroundTasks,
     options.supportAnswer,
     options.describeMediaImage,
     options.answerImage,
@@ -140,6 +152,11 @@ export function createApp(options: AppOptions): Hono {
   );
 
   const supabase = createSupabaseFromEnv(options.supabaseUrl, options.supabaseAnonKey);
+
+  const verifyJwt =
+    options.supabaseJwksUrl === undefined
+      ? undefined
+      : createSupabaseJwtVerifier({ jwksUrl: options.supabaseJwksUrl });
 
   const userDirectory =
     options.userDirectory ??
@@ -183,7 +200,8 @@ export function createApp(options: AppOptions): Hono {
 
   // After CORS so a 429 still carries the CORS headers the browser needs.
   if (options.rateLimiter) {
-    app.use("*", rateLimitingMiddleware(options.rateLimiter));
+    const limit = rateLimitingMiddleware(options.rateLimiter);
+    app.use("*", (c, next) => (isRateLimitExempt(c.req.path) ? next() : limit(c, next)));
   }
 
   app.get("/health", (c) =>
@@ -198,7 +216,8 @@ export function createApp(options: AppOptions): Hono {
     c.json({ status: "ok", media: await probeMediaStorage(options.mediaStorage) }),
   );
 
-  app.get(
+  app.on(
+    ["GET", "HEAD"],
     "/images/*",
     createPublicImageHandler({
       media: directoryRepositories.media,
@@ -227,8 +246,15 @@ export function createApp(options: AppOptions): Hono {
     "/trpc/*",
     trpcServer({
       router: appRouter,
-      createContext: ({ req }) =>
-        createContext(req, supabase, directoryRepositories.account, userDirectory),
+      createContext: ({ req }, c) =>
+        createContext(
+          req,
+          supabase,
+          directoryRepositories.account,
+          userDirectory,
+          backgroundTasksFrom(c.env, options.backgroundTasks),
+          verifyJwt,
+        ),
     }),
   );
 

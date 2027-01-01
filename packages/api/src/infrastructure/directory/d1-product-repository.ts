@@ -5,6 +5,7 @@ import type {
   ProductRepository,
   UpdateProductInput,
 } from "@aqui-suena/api/domain/directory/model/product";
+import { placeholders, selectInChunks } from "@aqui-suena/api/infrastructure/d1/d1-batch";
 import { toEpoch } from "@aqui-suena/api/infrastructure/d1/d1-epoch";
 import type { OffsetPage } from "@aqui-suena/api/shared/pagination/page";
 import { paginateOffset } from "@aqui-suena/api/shared/pagination/page";
@@ -61,6 +62,26 @@ export class D1ProductRepository implements ProductRepository {
       .all();
 
     return results.results.map((row) => this.mapRow(row as ProductRow));
+  }
+
+  async listAllByBusinesses(businessIds: readonly string[]): Promise<Product[]> {
+    const products: Product[] = [];
+
+    for (const chunk of selectInChunks(businessIds)) {
+      const results = await this.db
+        .prepare(
+          `SELECT id, business_id, name, description, price, created_at
+          FROM products
+          WHERE business_id IN (${placeholders(chunk.length)})
+          ORDER BY business_id`,
+        )
+        .bind(...chunk)
+        .all();
+
+      products.push(...results.results.map((row) => this.mapRow(row as ProductRow)));
+    }
+
+    return products;
   }
 
   async create(input: CreateProductInput): Promise<Product> {

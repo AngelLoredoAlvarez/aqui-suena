@@ -1,4 +1,8 @@
+import { egressSignal } from "@aqui-suena/api/shared/egress";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+const fetchWithEgressTimeout: typeof fetch = (input, init) =>
+  fetch(input, { ...init, signal: init?.signal ?? egressSignal() });
 
 // Supabase Auth client factory (T4 stack). The factory is env-agnostic so each
 // platform supplies its own pair: the server reads SUPABASE_URL/ANON_KEY,
@@ -16,7 +20,7 @@ export function createSupabaseClient(
     return null;
   }
 
-  return createClient(url, anonKey);
+  return createClient(url, anonKey, { global: { fetch: fetchWithEgressTimeout } });
 }
 
 /**
@@ -33,5 +37,6 @@ export function createSupabaseAdminClient(
 
   return createClient(url, secretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
+    global: { fetch: fetchWithEgressTimeout },
   });
 }

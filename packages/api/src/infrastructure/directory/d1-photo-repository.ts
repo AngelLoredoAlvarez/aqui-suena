@@ -6,6 +6,7 @@ import type {
   PhotoRepository,
   UpdatePhotoInput,
 } from "@aqui-suena/api/domain/directory/model/photo";
+import { placeholders, selectInChunks } from "@aqui-suena/api/infrastructure/d1/d1-batch";
 import { toEpoch } from "@aqui-suena/api/infrastructure/d1/d1-epoch";
 import { ConflictError } from "@aqui-suena/api/shared/domain-error";
 import type { OffsetPage } from "@aqui-suena/api/shared/pagination/page";
@@ -111,6 +112,26 @@ export class D1PhotoRepository implements PhotoRepository {
       .all();
 
     return results.results.map((row) => this.mapRow(row as PhotoRow));
+  }
+
+  async listAllByBusinesses(businessIds: readonly string[]): Promise<Photo[]> {
+    const photos: Photo[] = [];
+
+    for (const chunk of selectInChunks(businessIds)) {
+      const results = await this.db
+        .prepare(
+          `SELECT id, business_id, work_entry_id, product_id, kind, media_id, url, created_at
+          FROM photos
+          WHERE business_id IN (${placeholders(chunk.length)})
+          ORDER BY business_id, created_at, id`,
+        )
+        .bind(...chunk)
+        .all();
+
+      photos.push(...results.results.map((row) => this.mapRow(row as PhotoRow)));
+    }
+
+    return photos;
   }
 
   async create(input: CreatePhotoInput): Promise<Photo> {

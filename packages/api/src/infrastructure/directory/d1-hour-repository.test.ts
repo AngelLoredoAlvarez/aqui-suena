@@ -134,4 +134,24 @@ describe("D1HourRepository", () => {
 
     expect(await repository.delete("nonexistent")).toBe(false);
   });
+
+  it("splits business ids past the D1 bound parameter limit", async () => {
+    const fake = new FakeD1Database(() => ({ all: [] }));
+    const repository = new D1HourRepository(fake.db);
+    const ids = Array.from({ length: 101 }, (_, index) => `biz-${index}`);
+
+    await repository.listByBusinesses(ids);
+
+    expect(fake.statements).toHaveLength(2);
+    expect(fake.statements[0]?.params).toHaveLength(100);
+    expect(fake.statements[1]?.params).toEqual(["biz-100"]);
+  });
+
+  it("skips the query when there are no business ids", async () => {
+    const fake = new FakeD1Database(() => ({ all: [] }));
+    const repository = new D1HourRepository(fake.db);
+
+    expect(await repository.listByBusinesses([])).toEqual([]);
+    expect(fake.statements).toHaveLength(0);
+  });
 });

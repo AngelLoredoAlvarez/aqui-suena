@@ -123,4 +123,24 @@ describe("D1MediaRepository", () => {
 
     expect(await repository.delete("nonexistent")).toBe(false);
   });
+
+  it("loads several media rows in one query", async () => {
+    const fake = new FakeD1Database(() => ({ all: [sampleRow] }));
+    const repository = new D1MediaRepository(fake.db);
+
+    const media = await repository.getByIds(["med-1", "med-2"]);
+
+    expect(media).toHaveLength(1);
+    expect(fake.statements).toHaveLength(1);
+    expect(fake.statements[0]?.sql).toContain("WHERE id IN (?, ?)");
+    expect(fake.statements[0]?.params).toEqual(["med-1", "med-2"]);
+  });
+
+  it("skips the query when there are no media ids", async () => {
+    const fake = new FakeD1Database(() => ({ all: [] }));
+    const repository = new D1MediaRepository(fake.db);
+
+    expect(await repository.getByIds([])).toEqual([]);
+    expect(fake.statements).toHaveLength(0);
+  });
 });

@@ -86,10 +86,12 @@ function setup(
     storage,
     ...(options.flags === undefined ? {} : { flags: options.flags }),
     ...(options.ingest === undefined ? {} : { ingest: options.ingest }),
-    ...(options.background === undefined ? {} : { background: options.background }),
   });
 
-  const caller = router.createCaller({ user: { id: "u1", accountId: "acc-1" } });
+  const caller = router.createCaller({
+    user: { id: "u1", accountId: "acc-1" },
+    ...(options.background === undefined ? {} : { background: options.background }),
+  });
 
   return { repository, media, storage, caller };
 }

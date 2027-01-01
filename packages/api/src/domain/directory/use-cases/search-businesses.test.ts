@@ -22,7 +22,7 @@ import { InMemoryPhotoRepository } from "@aqui-suena/api/infrastructure/memory/d
 import { InMemoryProductRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-product-repository";
 import { InMemoryMediaRepository } from "@aqui-suena/api/infrastructure/memory/media/in-memory-media-repository";
 import { InMemoryObjectStorage } from "@aqui-suena/api/infrastructure/memory/media/in-memory-object-storage";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 // 2026-12-01T18:00:00Z is 12:00 in America/Mexico_City, a Tuesday.
 const NOW = new Date("2026-12-01T18:00:00Z");
@@ -94,8 +94,11 @@ function deps(options: {
     photo: new InMemoryPhotoRepository(options.photos ?? []),
     media: new InMemoryMediaRepository(options.media ?? []),
     storage: new InMemoryObjectStorage(),
-    resolvePlan: async (accountId, now) =>
-      resolvePlan(await subscription.getActive(accountId, now), now),
+    resolvePlans: async (accountIds, now) => {
+      const active = await subscription.getActiveByAccounts(accountIds, now);
+
+      return new Map(active.map((row) => [row.accountId, resolvePlan(row, now)]));
+    },
   };
 }
 
@@ -112,6 +115,55 @@ function query(q: string, overrides: Partial<BusinessSearchFilters> = {}): Searc
 }
 
 describe("searchBusinesses", () => {
+  it("loads candidates with one batch call per repository", async () => {
+    const first = business({ id: "casa", name: "Casa Rosa", category: "food" });
+    const second = business({ id: "taller", name: "Taller Sur", category: "food" });
+    const searchDeps = deps({
+      businesses: [first, second],
+      products: [product("p-1", "casa", "Licuado", 4500)],
+      hours: [...openHours("casa"), ...openHours("taller")],
+      photos: [
+        {
+          id: "ph-1",
+          businessId: "casa",
+          workEntryId: null,
+          productId: null,
+          kind: "logo",
+          mediaId: "med-logo",
+          url: null,
+          createdAt: NOW,
+        },
+      ],
+      media: [
+        {
+          id: "med-logo",
+          ownerId: "acc-casa",
+          businessId: "casa",
+          kind: "product-photo",
+          r2Key: "media/v1/acc-casa/businesses/casa/logo.jpg",
+          mime: "image/jpeg",
+          size: 1,
+          createdAt: NOW,
+        },
+      ],
+    });
+
+    const productBatch = vi.spyOn(searchDeps.product, "listAllByBusinesses");
+    const hourBatch = vi.spyOn(searchDeps.hour, "listByBusinesses");
+    const photoBatch = vi.spyOn(searchDeps.photo, "listAllByBusinesses");
+    const mediaBatch = vi.spyOn(searchDeps.media, "getByIds");
+    const plans = vi.spyOn(searchDeps, "resolvePlans");
+
+    await searchBusinesses(searchDeps, query("", { category: "food" }), NOW);
+
+    expect(productBatch).toHaveBeenCalledTimes(1);
+    expect(hourBatch).toHaveBeenCalledTimes(1);
+    expect(photoBatch).toHaveBeenCalledTimes(1);
+    expect(mediaBatch).toHaveBeenCalledTimes(1);
+    expect(plans).toHaveBeenCalledTimes(1);
+    expect(plans.mock.calls[0]?.[0]).toEqual(["acc-casa", "acc-taller"]);
+  });
+
   it("matches the name without accents or case", async () => {
     const ferreteria = business({
       id: "ferreteria",

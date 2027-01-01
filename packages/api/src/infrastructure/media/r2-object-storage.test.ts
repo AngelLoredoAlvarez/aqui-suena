@@ -26,6 +26,22 @@ describe("R2ObjectStorage", () => {
     expect(receivers).toEqual([undefined, undefined]);
   });
 
+  it("sends an egress deadline on every R2 request", async () => {
+    const inits: (RequestInit | undefined)[] = [];
+    const fakeFetch: typeof fetch = async (_input, init) => {
+      inits.push(init);
+      return new Response(null, { status: 200 });
+    };
+
+    const storage = new R2ObjectStorage({ ...baseOptions, fetchFn: fakeFetch });
+
+    await storage.head("present");
+    await storage.delete("present");
+
+    expect(inits).toHaveLength(2);
+    for (const init of inits) expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
   it("rejects the removed avatar kind before signing", async () => {
     const fakeFetch: typeof fetch = async () => new Response(null, { status: 200 });
 
@@ -175,6 +191,23 @@ describe("R2ObjectStorage", () => {
     await storage.delete("flyer/acc-1/1");
 
     expect(method).toBe("DELETE");
+  });
+
+  it("head calls HEAD so probes never download the object body", async () => {
+    let method = "";
+    let signedOnce = "";
+
+    const fakeFetch: typeof fetch = async (url, init) => {
+      method = init?.method ?? "";
+      signedOnce = String(url);
+      return new Response(null, { status: 200, headers: { "content-length": "4" } });
+    };
+
+    const storage = new R2ObjectStorage({ ...baseOptions, fetchFn: fakeFetch });
+
+    await expect(storage.head("health/probe")).resolves.toMatchObject({ key: "health/probe" });
+    expect(method).toBe("HEAD");
+    expect(signedOnce).toBeTruthy();
   });
 
   it("tolerates a 404 when deleting an already missing object", async () => {

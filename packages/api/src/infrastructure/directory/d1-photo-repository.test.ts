@@ -227,4 +227,25 @@ describe("D1PhotoRepository", () => {
 
     expect(await repository.delete("nonexistent")).toBe(false);
   });
+
+  it("lists photos for several businesses in one ordered query", async () => {
+    const fake = new FakeD1Database(() => ({ all: [sampleRow] }));
+    const repository = new D1PhotoRepository(fake.db);
+
+    const photos = await repository.listAllByBusinesses(["biz-1", "biz-2"]);
+
+    expect(photos).toHaveLength(1);
+    expect(fake.statements).toHaveLength(1);
+    expect(fake.statements[0]?.sql).toContain("WHERE business_id IN (?, ?)");
+    expect(fake.statements[0]?.sql).toContain("ORDER BY business_id, created_at, id");
+    expect(fake.statements[0]?.params).toEqual(["biz-1", "biz-2"]);
+  });
+
+  it("skips the query when there are no business ids (photos)", async () => {
+    const fake = new FakeD1Database(() => ({ all: [] }));
+    const repository = new D1PhotoRepository(fake.db);
+
+    expect(await repository.listAllByBusinesses([])).toEqual([]);
+    expect(fake.statements).toHaveLength(0);
+  });
 });
