@@ -136,5 +136,8 @@ export const cfdiInvoices = sqliteTable(
       .notNull()
       .$defaultFn(() => new Date()),
   },
-  (table) => [index("cfdi_invoices_status_updated_idx").on(table.status, table.updatedAt)],
+  (table) => [
+    index("cfdi_invoices_status_updated_idx").on(table.status, table.updatedAt),
+    index("cfdi_invoices_account_id_idx").on(table.accountId),
+  ],
 );
