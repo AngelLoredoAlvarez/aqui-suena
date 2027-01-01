@@ -19,6 +19,7 @@ import {
   useSupportChat,
 } from "@aqui-suena/ui";
 import { useAdsCarousel } from "@aqui-suena/ui/ads-carousel";
+import { optionalLocalStorage } from "@aqui-suena/web/app/browser-storage";
 import { AssistantRouteSkeleton } from "@aqui-suena/web/app/route-skeletons";
 import { prepareSupportImage } from "@aqui-suena/web/app/support-image";
 import { supportLinkPath } from "@aqui-suena/web/app/support-routes";
@@ -37,9 +38,7 @@ export default function AssistantPage() {
   // Recreated per render on purpose: during the static prerender `window` is
   // absent, and the client render must hand the hook a store backed by
   // localStorage. The hook keeps it in a ref and restores once.
-  const credentials = createSyncSupportCredentialStore(
-    typeof window === "undefined" ? undefined : window.localStorage,
-  );
+  const credentials = createSyncSupportCredentialStore(optionalLocalStorage());
 
   const chat = useSupportChat({
     send: sendSupportChat,
@@ -120,9 +119,7 @@ export default function AssistantPage() {
                 <LandingSidebar
                   items={ads.data ?? []}
                   width={isDesktop ? 380 : 300}
-                  recentSearchStore={
-                    typeof window === "undefined" ? undefined : window.localStorage
-                  }
+                  recentSearchStore={optionalLocalStorage()}
                   onSelectBusiness={(businessId) =>
                     router.push(`/business?id=${encodeURIComponent(businessId)}`)
                   }

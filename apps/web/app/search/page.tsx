@@ -2,6 +2,7 @@
 
 import { pageCanvasWidth } from "@aqui-suena/config/breakpoints";
 import { MobileSearchScreen } from "@aqui-suena/ui";
+import { optionalLocalStorage } from "@aqui-suena/web/app/browser-storage";
 import { useResponsive } from "@aqui-suena/web/app/use-responsive";
 import { useRouter } from "next/navigation";
 import { YStack } from "tamagui";
@@ -14,7 +15,7 @@ export default function SearchPage() {
   return (
     <YStack flex={1} width="100%" maxW={maxW} minH={0} mx="auto" bg="bg">
       <MobileSearchScreen
-        recentSearchStore={typeof window === "undefined" ? undefined : window.localStorage}
+        recentSearchStore={optionalLocalStorage()}
         onSelectBusiness={(item) => router.push(`/business?id=${encodeURIComponent(item.id)}`)}
       />
     </YStack>

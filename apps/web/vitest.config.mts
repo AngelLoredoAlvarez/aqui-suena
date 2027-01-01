@@ -35,7 +35,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["app/**/*.test.{ts,tsx}"],
+    include: ["app/**/*.test.{ts,tsx,mjs}"],
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],

@@ -321,7 +321,12 @@ test("moving the player does not restart playback", async ({ page }, testInfo) =
 
   await page.getByRole("button", { name: moveLabel }).click();
 
-  await page.waitForTimeout(300);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
 
   const after = await page.evaluate(
     () => (window as unknown as { __playCalls?: number }).__playCalls ?? 0,
