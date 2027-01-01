@@ -99,7 +99,7 @@ Conventions: valibot schemas shared between API and forms; hours stored as weekl
 ## Testing Strategy
 
 - Framework: Vitest + Testing Library; Playwright headed for sheet flows.
-- Locations: `packages/api/src/server/routers/**/*.test.ts`, `packages/ui/src/*.test.tsx`, e2e `apps/web/e2e/business.spec.ts`.
+- Locations: `packages/api/src/server/routers/**/*.test.ts`, `packages/ui/src/*.test.tsx`, e2e `apps/web/e2e/business-navigation.spec.ts`.
 - Coverage: 100% on open/closed derivation and price formatting.
 - Levels: unit (hours→open, phone/address formatting) → integration (tRPC list/get) → e2e (open listing from carousel, audio keeps playing).
 

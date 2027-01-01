@@ -77,9 +77,8 @@ Conventions: only Comercios & Catálogo eligibility schedules spots; every play 
 ## Testing Strategy
 
 - Framework: Vitest for queue/schedule; headed playback test for injection.
-- Locations: `packages/player/src/spot-queue.test.ts`, e2e `apps/web/e2e/spots.spec.ts`.
-- Coverage: 100% on `nextSpot` + eligibility filter.
-- Levels: unit (rotation, eligibility) → integration (upload→air→logged) → headed (spot airs inline without killing the stream).
+- Locations: `packages/ui/src/spots/*.test.{ts,tsx}`, `apps/web/app/spot-media.test.ts`, `apps/web/app/owner-register-spot.test.tsx` and `apps/mobile/test/app/owner-register-spot-route.test.tsx`.
+- Coverage: upload validation, capture state and route guards. Queue/rotation unit tests (`packages/player/src/spot-queue.test.ts`) and the Playwright spot playback spec (`apps/web/e2e/spots.spec.ts`) land with the rotation work still pending per the status above.
 
 ## Boundaries
 
