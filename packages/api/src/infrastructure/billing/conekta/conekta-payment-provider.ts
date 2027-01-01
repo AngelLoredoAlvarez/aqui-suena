@@ -9,6 +9,7 @@ import type {
   PaymentProvider,
 } from "@aqui-suena/api/domain/billing/payments/ports/payment-provider";
 import { PaymentProviderRejection } from "@aqui-suena/api/domain/billing/payments/ports/payment-provider";
+import { egressSignal } from "@aqui-suena/api/shared/egress";
 
 const DEFAULT_BASE_URL = "https://api.conekta.io";
 const API_VERSION = "application/vnd.conekta-v2.3.0+json";
@@ -209,7 +210,12 @@ export class ConektaPaymentProvider implements PaymentProvider {
     init: RequestInit,
   ): Promise<{ readonly ok: boolean; readonly status: number; readonly body: unknown }> {
     const fetchImpl = this.injectedFetch ?? fetch;
-    const response = await fetchImpl(`${this.baseUrl}${path}`, init);
+
+    const response = await fetchImpl(`${this.baseUrl}${path}`, {
+      ...init,
+      signal: init.signal ?? egressSignal(),
+    });
+
     const body = await readJson(response);
 
     return { ok: response.ok, status: response.status, body };

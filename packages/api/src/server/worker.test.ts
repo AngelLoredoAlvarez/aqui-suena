@@ -304,6 +304,35 @@ describe("admin retention purge", () => {
   });
 });
 
+describe("request composition", () => {
+  const invoicingLogs = () =>
+    errorLog.mock.calls.filter((call: unknown[]) =>
+      String(call[0]).includes("invoicing is unconfigured"),
+    );
+
+  it("composes the worker app once per database binding across requests", async () => {
+    const { db } = makeDb();
+    const env = { aqui_suena_db: db } as unknown as WorkerEnv;
+
+    const first = await worker.fetch(new Request("https://worker.test/health"), env);
+    const second = await worker.fetch(new Request("https://worker.test/health"), env);
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(invoicingLogs()).toHaveLength(1);
+  });
+
+  it("composes a separate app for a different database binding", async () => {
+    const envA = { aqui_suena_db: makeDb().db } as unknown as WorkerEnv;
+    const envB = { aqui_suena_db: makeDb().db } as unknown as WorkerEnv;
+
+    await worker.fetch(new Request("https://worker.test/health"), envA);
+    await worker.fetch(new Request("https://worker.test/health"), envB);
+
+    expect(invoicingLogs()).toHaveLength(2);
+  });
+});
+
 describe("daily media maintenance", () => {
   const r2Env = {
     R2_ACCOUNT_ID: "acc",

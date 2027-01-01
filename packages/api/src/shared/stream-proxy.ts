@@ -4,6 +4,8 @@
 // becoming an open proxy. Pure in its inputs: the fetch implementation is
 // injected so tests never touch the network.
 
+import { EGRESS_TIMEOUT_MS } from "@aqui-suena/api/shared/egress";
+
 const ALLOWED_STREAM_HOSTS: readonly string[] = [
   "ice1.somafm.com",
   "ice2.somafm.com",
@@ -29,7 +31,18 @@ export async function fetchProxiedStream(
     return new Response("forbidden host", { status: 403 });
   }
 
-  const upstream = await upstreamFetch(target);
+  // Bound connect and response headers only: aborting after the headers would
+  // cut a long-lived audio stream mid-playback.
+  const controller = new AbortController();
+  const deadline = setTimeout(() => controller.abort(), EGRESS_TIMEOUT_MS);
+  let upstream: Response;
+
+  try {
+    upstream = await upstreamFetch(target, { signal: controller.signal });
+  } finally {
+    clearTimeout(deadline);
+  }
+
   if (!upstream.ok || !upstream.body) {
     return new Response("upstream failed", { status: 502 });
   }

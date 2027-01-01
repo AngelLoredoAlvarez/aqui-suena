@@ -32,6 +32,7 @@ export interface ProductRepository {
   getById(id: string): Promise<Product | null>;
   listByBusiness(input: ListProductsByBusinessInput): Promise<OffsetPage<Product>>;
   listAllByBusiness(businessId: string): Promise<Product[]>;
+  listAllByBusinesses(businessIds: readonly string[]): Promise<Product[]>;
   create(input: CreateProductInput): Promise<Product>;
   update(id: string, input: UpdateProductInput): Promise<Product | null>;
   delete(id: string): Promise<boolean>;

@@ -488,6 +488,15 @@ are excluded by the candidate query join.
 
 > **Pending (2026-12-24):** the demo catalog product and service descriptions
 > were expanded in staging. The stored `business` and `product` vectors
+> Short-lived in-isolate caches keep one answer from repeating the same reads: the
+> visible directory reader (`DIRECTORY_VISIBLE_CACHE_TTL_MS`, 30 s), the product
+> vocabulary source (`VOCABULARY_CACHE_TTL_MS`, 30 s) and a query-embedding memo
+> (`EMBEDDING_CACHE_TTL_MS`, 60 s) shared between the scope gate and media query
+> retrieval; rejected loads are never cached and the budgeted wrappers only run on
+> a cache miss. In-flight loads are shared between concurrent callers. The caches
+> are per isolate and expire on their own, so owner writes stay visible within the
+> window.
+
 > in `support_catalog_embeddings` still correspond to the previous descriptions;
 > refreshing them is deferred until the Workers AI daily neuron allocation
 > renews.

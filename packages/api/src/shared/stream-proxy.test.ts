@@ -23,6 +23,21 @@ describe("fetchProxiedStream", () => {
     expect(upstreamFetch).toHaveBeenCalledTimes(1);
   });
 
+  it("bounds the upstream handshake with an abort signal", async () => {
+    const upstreamFetch = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
+      upstreamOk(),
+    );
+
+    await fetchProxiedStream(
+      upstreamFetch as unknown as typeof fetch,
+      "https://ice1.somafm.com/groovesalad-128-mp3",
+    );
+
+    const init = upstreamFetch.mock.calls[0]?.[1] as RequestInit | undefined;
+
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
   it("rejects non-allowlisted hosts without touching the network", async () => {
     const upstreamFetch = vi.fn();
 

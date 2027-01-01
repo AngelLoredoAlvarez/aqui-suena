@@ -14,20 +14,27 @@ import {
 // Media rows (R2-backed) and the directory attachments that point at them.
 // Photos and flyers live here because they reference `media`; keeping them in
 // `directory` would make directory -> media -> directory an import cycle.
-export const media = sqliteTable("media", {
-  id: text("id").primaryKey(),
-  ownerId: text("owner_id")
-    .notNull()
-    .references(() => accounts.id),
-  businessId: text("business_id").references(() => businesses.id),
-  kind: text("kind").notNull(), // "product-photo" | "flyer" | "spot-audio" | "cover"
-  r2Key: text("r2_key").notNull().unique(),
-  mime: text("mime").notNull(),
-  size: integer("size").notNull(),
-  createdAt: integer("created_at", { mode: "timestamp" })
-    .notNull()
-    .$defaultFn(() => new Date()),
-});
+export const media = sqliteTable(
+  "media",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => accounts.id),
+    businessId: text("business_id").references(() => businesses.id),
+    kind: text("kind").notNull(), // "product-photo" | "flyer" | "spot-audio" | "cover"
+    r2Key: text("r2_key").notNull().unique(),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [
+    index("media_owner_id_idx").on(table.ownerId),
+    index("media_business_id_idx").on(table.businessId),
+  ],
+);
 
 export const photos = sqliteTable(
   "photos",
@@ -46,6 +53,7 @@ export const photos = sqliteTable(
       .$defaultFn(() => new Date()),
   },
   (table) => [
+    index("photos_business_id_idx").on(table.businessId),
     uniqueIndex("photos_media_id_unique").on(table.mediaId),
     uniqueIndex("photos_business_cover_unique")
       .on(table.businessId)

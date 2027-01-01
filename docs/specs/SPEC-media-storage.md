@@ -193,15 +193,20 @@ model is allowed.
   lists and deletes the account prefixes (`media/v1/{accountId}/` plus the four
   legacy `{kind}/{accountId}/` prefixes). A fail-safe error is reported and does
   not abort the rest of the deletion.
-- **Retention.** The `*/15` cron keeps its existing jobs. A separate daily cron
-  (`0 3 * * *`) runs media maintenance: it calls `PurgeExpiredBusinesses`, which
-  lists businesses past `retained_until`, deletes their media objects and rows,
-  and only then deletes the business. The admin endpoint
+- **Retention.** The `*/15` cron keeps its existing jobs, grouped so independent
+  domains overlap (invoicing cancellation then archive recovery, payment sweeps
+  then renewal reminders, onboarding reminders, media insight retries, support
+  cleanup then feedback maintenance) with each job isolated so one failure never
+  skips the rest. A separate daily cron (`0 3 * * *`) runs media maintenance: it
+  calls `PurgeExpiredBusinesses`, which lists up to `PURGE_BATCH_LIMIT` (50)
+  businesses past `retained_until` oldest-first, deletes their media objects and
+  rows, and only then deletes the business. The admin endpoint
   `GET /admin/purge-expired-businesses` runs the same service and answers
   `{ businesses, media }`; it answers `503` when media storage is unconfigured.
 - **Orphan uploads.** The same daily cron runs `SweepMediaOrphans`: it lists the
   `media/` prefix, keeps every key with a row, and deletes unreferenced objects
-  older than 24 hours. Legacy presigns stopped with T2, so legacy orphan keys are
+  older than 24 hours, capped at `ORPHAN_SWEEP_BATCH_LIMIT` (200) deletions per
+  run so a large backlog drains across runs. Legacy presigns stopped with T2, so legacy orphan keys are
   not swept automatically; account deletion still covers them per account.
 - **Legacy scope.** Retention purges media rows scoped to the business
   (`business_id`). Legacy rows with `business_id NULL` stay tied only to the
@@ -247,7 +252,11 @@ receive one signed object per row.
   rechecks that the object is flyer media attached to a flyer of a visible
   business, answers `404` for anything else and `503` when storage is
   unconfigured, and serves the bytes with `Cache-Control: public,
-  max-age=86400`, `ETag` and `X-Content-Type-Options: nosniff`. The URL is
+  max-age=86400`, `ETag` and `X-Content-Type-Options: nosniff`. A matching
+  `If-None-Match` answers `304` before reading the object, `HEAD` answers the
+  same headers from the object metadata without downloading the body, and the
+  route is exempt from the per-IP rate limiter because one page view fetches
+  many images. The URL is
   stable because the key is immutable, so the web and desktop caches work
   without a service worker. A business hidden after a client fetched its flyer
   answers `404` on the next uncached request, but that client may keep the

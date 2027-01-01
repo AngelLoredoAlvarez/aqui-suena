@@ -848,3 +848,24 @@ describe("contentReports business reference", () => {
     expect(foreignKey?.onDelete).toBe("set null");
   });
 });
+
+describe("hot query indexes", () => {
+  const expected: [Parameters<typeof indexColumns>[0], string, string[]][] = [
+    [businesses, "businesses_created_at_idx", ["created_at"]],
+    [businesses, "businesses_retained_until_idx", ["retained_until"]],
+    [services, "services_business_id_idx", ["business_id"]],
+    [workEntries, "work_entries_business_id_idx", ["business_id"]],
+    [products, "products_business_id_idx", ["business_id"]],
+    [hours, "hours_business_id_idx", ["business_id"]],
+    [media, "media_owner_id_idx", ["owner_id"]],
+    [media, "media_business_id_idx", ["business_id"]],
+    [photos, "photos_business_id_idx", ["business_id"]],
+    [cfdiInvoices, "cfdi_invoices_account_id_idx", ["account_id"]],
+  ];
+
+  for (const [table, name, columns] of expected) {
+    it(`indexes ${name}`, () => {
+      expect(indexColumns(table, name)).toEqual(columns);
+    });
+  }
+});

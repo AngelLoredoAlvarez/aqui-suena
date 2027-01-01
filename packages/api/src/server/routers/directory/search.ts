@@ -11,21 +11,30 @@ import type { ProductRepository } from "@aqui-suena/api/domain/directory/model/p
 import { searchBusinesses } from "@aqui-suena/api/domain/directory/use-cases/search-businesses";
 import type { MediaRepository } from "@aqui-suena/api/domain/media/media";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
+import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import { publicProcedure, router } from "@aqui-suena/api/server/trpc/trpc";
 
 export type SearchRouterDeps = {
   readonly business: BusinessRepository;
   readonly product: ProductRepository;
   readonly hour: HourRepository;
-  readonly photo: Pick<PhotoRepository, "listAllByBusiness">;
+  readonly photo: Pick<PhotoRepository, "listAllByBusinesses">;
   readonly media: MediaRepository;
   readonly storage: ObjectStorage | undefined;
   readonly subscription: SubscriptionRepository;
 };
 
 export function createSearchRouter(deps: SearchRouterDeps) {
-  const resolveBusinessPlan = async (accountId: string, now: Date) =>
-    resolvePlan(await deps.subscription.getActive(accountId, now), now);
+  const resolveBusinessPlans = async (accountIds: readonly string[], now: Date) => {
+    const subscriptions = await deps.subscription.getActiveByAccounts(accountIds, now);
+    const plans = new Map<string, PlanId>();
+
+    for (const subscription of subscriptions) {
+      plans.set(subscription.accountId, resolvePlan(subscription, now));
+    }
+
+    return plans;
+  };
 
   return router({
     businesses: publicProcedure
@@ -40,7 +49,7 @@ export function createSearchRouter(deps: SearchRouterDeps) {
             photo: deps.photo,
             media: deps.media,
             storage: deps.storage,
-            resolvePlan: resolveBusinessPlan,
+            resolvePlans: resolveBusinessPlans,
           },
           {
             q: input.q,

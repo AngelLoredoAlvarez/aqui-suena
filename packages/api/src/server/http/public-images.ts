@@ -46,19 +46,40 @@ export function createPublicImageHandler(deps: PublicImageDeps): Handler {
       return context.text("not found", 404, { "cache-control": "no-store" });
     }
 
+    const etag = `"${media.id}"`;
+
+    if (context.req.header("if-none-match") === etag) {
+      return new Response(null, {
+        status: 304,
+        headers: { "cache-control": CACHE_CONTROL, etag },
+      });
+    }
+
+    const headers = {
+      "cache-control": CACHE_CONTROL,
+      "content-type": media.mime,
+      etag,
+      "x-content-type-options": "nosniff",
+    };
+
+    if (context.req.method === "HEAD") {
+      const metadata = await deps.storage.head(key);
+
+      if (metadata === null) {
+        return context.text("not found", 404, { "cache-control": "no-store" });
+      }
+
+      return new Response(null, {
+        headers: { ...headers, "content-length": String(metadata.size) },
+      });
+    }
+
     const object = await deps.storage.readObject(key);
 
     if (object === null) {
       return context.text("not found", 404, { "cache-control": "no-store" });
     }
 
-    return new Response(object.bytes, {
-      headers: {
-        "cache-control": CACHE_CONTROL,
-        "content-type": media.mime,
-        etag: `"${media.id}"`,
-        "x-content-type-options": "nosniff",
-      },
-    });
+    return new Response(object.bytes, { headers });
   };
 }

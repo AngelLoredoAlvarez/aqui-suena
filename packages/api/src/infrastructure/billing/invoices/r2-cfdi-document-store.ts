@@ -3,6 +3,7 @@ import type {
   CfdiDocumentStore,
 } from "@aqui-suena/api/domain/billing/invoices/model/invoice";
 import { presignR2ObjectUrl, type R2StorageOptions } from "@aqui-suena/api/infrastructure/r2/sigv4";
+import { egressSignal } from "@aqui-suena/api/shared/egress";
 
 /** Five minutes: enough to start a download, short enough to be useless if leaked. */
 const DOWNLOAD_EXPIRES_SECONDS = 300;
@@ -68,6 +69,7 @@ export class R2CfdiDocumentStore implements CfdiDocumentStore, CfdiDocumentLinke
 
     const response = await fetchFn(url, {
       method: "PUT",
+      signal: egressSignal(),
       headers: { "Content-Type": contentType },
       body,
     });

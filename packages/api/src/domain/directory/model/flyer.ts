@@ -29,6 +29,7 @@ export interface FlyerRepository {
   getById(id: string): Promise<Flyer | null>;
   findByMediaId(mediaId: string): Promise<Flyer | null>;
   listByBusiness(businessId: string): Promise<Flyer[]>;
+  listByBusinesses(businessIds: readonly string[]): Promise<Flyer[]>;
   create(input: CreateFlyerInput): Promise<Flyer>;
   update(id: string, input: UpdateFlyerInput): Promise<Flyer | null>;
   delete(id: string): Promise<boolean>;

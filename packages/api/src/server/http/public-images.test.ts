@@ -181,6 +181,28 @@ describe("GET /images/*", () => {
     expectNotFound(await app.request("https://api.test/images/"));
   });
 
+  it("answers 304 when the validator matches the media etag", async () => {
+    const { app, key, media } = await setup();
+
+    const response = await app.request(`https://api.test/images/${key}`, {
+      headers: { "if-none-match": `"${media.id}"` },
+    });
+
+    expect(response.status).toBe(304);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("etag")).toBe(`"${media.id}"`);
+  });
+
+  it("answers HEAD with metadata and no body", async () => {
+    const { app, key } = await setup();
+
+    const response = await app.request(`https://api.test/images/${key}`, { method: "HEAD" });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/jpeg");
+    expect(await response.text()).toBe("");
+  });
+
   it("answers 503 when storage is not configured", async () => {
     const { key } = await setup();
 

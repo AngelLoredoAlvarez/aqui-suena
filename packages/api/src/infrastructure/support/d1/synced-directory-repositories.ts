@@ -47,6 +47,10 @@ export class SyncedProductRepository implements ProductRepository {
     return this.inner.listAllByBusiness(businessId);
   }
 
+  listAllByBusinesses(businessIds: readonly string[]): Promise<Product[]> {
+    return this.inner.listAllByBusinesses(businessIds);
+  }
+
   async create(input: CreateProductInput): Promise<Product> {
     const product = await this.inner.create(input);
 
@@ -222,8 +226,8 @@ export class SyncedBusinessRepository implements BusinessRepository {
     return deleted;
   }
 
-  listExpired(now: Date): Promise<Business[]> {
-    return this.inner.listExpired(now);
+  listExpired(now: Date, limit: number): Promise<Business[]> {
+    return this.inner.listExpired(now, limit);
   }
 
   private async invalidateCatalog(businessId: string): Promise<void> {

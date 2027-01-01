@@ -36,6 +36,12 @@ export class InMemoryMediaRepository implements MediaRepository {
     return this.items.find((media) => media.id === id) ?? null;
   }
 
+  async getByIds(ids: readonly string[]): Promise<Media[]> {
+    const wanted = new Set(ids);
+
+    return this.items.filter((media) => wanted.has(media.id));
+  }
+
   async findByR2Key(r2Key: string): Promise<Media | null> {
     return this.items.find((media) => media.r2Key === r2Key) ?? null;
   }

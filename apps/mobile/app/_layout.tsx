@@ -1,5 +1,4 @@
 import { MobileAppHeader } from "@aqui-suena/mobile/components/app-header";
-import { createMobileAuthSessionClient } from "@aqui-suena/mobile/lib/supabase-auth-client";
 import {
   type AsyncLocaleStore,
   detectNativeLocale,
@@ -52,7 +51,26 @@ export default function RootLayout() {
 
   const [locale, setLocale] = useState<SupportedLocale>(initialNativeLocale);
   const [theme, setTheme] = useState<ThemePreference>("noche");
-  const [authClient] = useState<AuthSessionClient | null>(() => createMobileAuthSessionClient());
+  const [authClient, setAuthClient] = useState<AuthSessionClient | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    // Auth is not needed for the first frame: a macrotask after mount plus a
+    // dynamic import keeps the Supabase client off the boot path.
+    const timer = setTimeout(() => {
+      void import("@aqui-suena/mobile/lib/supabase-auth-client")
+        .then(({ createMobileAuthSessionClient }) => {
+          if (active) setAuthClient(createMobileAuthSessionClient());
+        })
+        .catch(() => {});
+    }, 0);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     if (!fontsLoaded) {

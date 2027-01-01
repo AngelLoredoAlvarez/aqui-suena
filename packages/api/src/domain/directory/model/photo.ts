@@ -40,6 +40,7 @@ export interface PhotoRepository {
   findByBusinessAndKind(businessId: string, kind: PhotoKind): Promise<Photo | null>;
   listByBusiness(input: ListPhotosByBusinessInput): Promise<OffsetPage<Photo>>;
   listAllByBusiness(businessId: string): Promise<Photo[]>;
+  listAllByBusinesses(businessIds: readonly string[]): Promise<Photo[]>;
   create(input: CreatePhotoInput): Promise<Photo>;
   update(id: string, input: UpdatePhotoInput): Promise<Photo | null>;
   delete(id: string): Promise<boolean>;

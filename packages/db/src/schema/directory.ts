@@ -27,7 +27,11 @@ export const businesses = sqliteTable(
       .notNull()
       .$defaultFn(() => new Date()),
   },
-  (table) => [index("businesses_account_idx").on(table.accountId)],
+  (table) => [
+    index("businesses_account_idx").on(table.accountId),
+    index("businesses_created_at_idx").on(table.createdAt),
+    index("businesses_retained_until_idx").on(table.retainedUntil),
+  ],
 );
 
 export const businessDrafts = sqliteTable("business_drafts", {
@@ -64,56 +68,72 @@ export const businessDrafts = sqliteTable("business_drafts", {
     .$defaultFn(() => new Date()),
 });
 
-export const services = sqliteTable("services", {
-  id: text("id").primaryKey(),
-  businessId: text("business_id")
-    .notNull()
-    .references(() => businesses.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  description: text("description"),
-  basePrice: integer("base_price"),
-  createdAt: integer("created_at", { mode: "timestamp" })
-    .notNull()
-    .$defaultFn(() => new Date()),
-  updatedAt: integer("updated_at", { mode: "timestamp" })
-    .notNull()
-    .$defaultFn(() => new Date()),
-});
+export const services = sqliteTable(
+  "services",
+  {
+    id: text("id").primaryKey(),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    basePrice: integer("base_price"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [index("services_business_id_idx").on(table.businessId)],
+);
 
-export const workEntries = sqliteTable("work_entries", {
-  id: text("id").primaryKey(),
-  businessId: text("business_id")
-    .notNull()
-    .references(() => businesses.id, { onDelete: "cascade" }),
-  title: text("title").notNull(),
-  description: text("description"),
-  createdAt: integer("created_at", { mode: "timestamp" })
-    .notNull()
-    .$defaultFn(() => new Date()),
-  updatedAt: integer("updated_at", { mode: "timestamp" })
-    .notNull()
-    .$defaultFn(() => new Date()),
-});
+export const workEntries = sqliteTable(
+  "work_entries",
+  {
+    id: text("id").primaryKey(),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [index("work_entries_business_id_idx").on(table.businessId)],
+);
 
-export const products = sqliteTable("products", {
-  id: text("id").primaryKey(),
-  businessId: text("business_id")
-    .notNull()
-    .references(() => businesses.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  description: text("description"),
-  price: integer("price").notNull(),
-  createdAt: integer("created_at", { mode: "timestamp" })
-    .notNull()
-    .$defaultFn(() => new Date()),
-});
+export const products = sqliteTable(
+  "products",
+  {
+    id: text("id").primaryKey(),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    price: integer("price").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [index("products_business_id_idx").on(table.businessId)],
+);
 
-export const hours = sqliteTable("hours", {
-  id: text("id").primaryKey(),
-  businessId: text("business_id")
-    .notNull()
-    .references(() => businesses.id, { onDelete: "cascade" }),
-  day: integer("day").notNull(), // 0..6 (Sun..Sat)
-  openMinute: integer("open_minute").notNull(), // minutes since midnight
-  closeMinute: integer("close_minute").notNull(),
-});
+export const hours = sqliteTable(
+  "hours",
+  {
+    id: text("id").primaryKey(),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    day: integer("day").notNull(), // 0..6 (Sun..Sat)
+    openMinute: integer("open_minute").notNull(), // minutes since midnight
+    closeMinute: integer("close_minute").notNull(),
+  },
+  (table) => [index("hours_business_id_idx").on(table.businessId)],
+);

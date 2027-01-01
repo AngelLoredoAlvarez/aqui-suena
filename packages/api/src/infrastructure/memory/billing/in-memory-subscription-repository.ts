@@ -36,6 +36,17 @@ export class InMemorySubscriptionRepository implements SubscriptionRepository {
     return cancelled ?? null;
   }
 
+  async getActiveByAccounts(
+    accountIds: readonly string[],
+    now: Date = new Date(),
+  ): Promise<Subscription[]> {
+    const results = await Promise.all(
+      accountIds.map((accountId) => this.getActive(accountId, now)),
+    );
+
+    return results.filter((subscription): subscription is Subscription => subscription !== null);
+  }
+
   async getById(id: string): Promise<Subscription | null> {
     return this.store.find((s) => s.id === id) ?? null;
   }

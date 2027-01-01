@@ -23,6 +23,10 @@ A single branded boot experience across desktop (Tauri), native (Expo) and the i
 - The system splash uses the transparent `splash-logo-dark.png` on `#0F1720` with `imageWidth: 140`. Android 12+ uses the app icon for its system splash; the full composition lives in the in-app screen.
 - The in-app boot screen is an overlay above `PlayerLanding`; the player and its queries start behind it. Completion is tracked per app process, so navigating back to `/` after sign-out or remounting the landing route does not replay the overlay; a cold start still shows it.
 - Current duration: 2 s fixed.
+- The Supabase auth client is created after the first frame (`setTimeout` 0 plus
+  a dynamic import of the auth module), so its module evaluation stays off the
+  boot path; the provider starts with a null client and re-renders when it
+  resolves.
 - Files: `apps/mobile/app.json`, `apps/mobile/app/_layout.tsx`, `apps/mobile/app/index.tsx`, `apps/mobile/components/native-boot-splash.tsx`.
 
 ### Browser and PWA

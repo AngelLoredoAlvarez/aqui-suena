@@ -6,21 +6,25 @@ import type {
 } from "@aqui-suena/api/domain/directory/contracts/search";
 import type { BusinessRepository } from "@aqui-suena/api/domain/directory/model/business";
 import type { HourRepository } from "@aqui-suena/api/domain/directory/model/hour";
-import { resolveMediaUrl } from "@aqui-suena/api/domain/directory/model/media-url";
+import { resolveMediaUrlFromRow } from "@aqui-suena/api/domain/directory/model/media-url";
 import type { PhotoRepository } from "@aqui-suena/api/domain/directory/model/photo";
 import type { ProductRepository } from "@aqui-suena/api/domain/directory/model/product";
 import type { MediaRepository } from "@aqui-suena/api/domain/media/media";
 import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
 import { getEntitlements, type PlanId } from "@aqui-suena/api/domain/plans/entitlements";
+import { groupBy, indexFirst } from "@aqui-suena/api/shared/group-by";
 
 export type SearchBusinessesDeps = {
   readonly business: BusinessRepository;
-  readonly product: ProductRepository;
+  readonly product: Pick<ProductRepository, "listAllByBusinesses">;
   readonly hour: HourRepository;
-  readonly photo: Pick<PhotoRepository, "listAllByBusiness">;
-  readonly media: MediaRepository;
+  readonly photo: Pick<PhotoRepository, "listAllByBusinesses">;
+  readonly media: Pick<MediaRepository, "getByIds">;
   readonly storage: ObjectStorage | undefined;
-  readonly resolvePlan: (accountId: string, now: Date) => Promise<PlanId>;
+  readonly resolvePlans: (
+    accountIds: readonly string[],
+    now: Date,
+  ) => Promise<ReadonlyMap<string, PlanId>>;
 };
 
 export type SearchBusinessesInput = BusinessSearchFilters & { q: string };
@@ -56,24 +60,59 @@ export async function searchBusinesses(
   if (browsing && input.category === null && input.subcategory === null) return [];
 
   const businesses = await deps.business.listAll();
+
+  const candidates = businesses.filter(
+    (business) =>
+      (input.category === null || business.category === input.category) &&
+      (input.subcategory === null || business.subcategory === input.subcategory) &&
+      (!input.delivery || business.delivery),
+  );
+
+  if (candidates.length === 0) return [];
+
+  const businessIds = candidates.map((business) => business.id);
+  const accountIds = [...new Set(candidates.map((business) => business.accountId))];
+
+  const [products, hours, photos, plans] = await Promise.all([
+    deps.product.listAllByBusinesses(businessIds),
+    deps.hour.listByBusinesses(businessIds),
+    deps.photo.listAllByBusinesses(businessIds),
+    deps.resolvePlans(accountIds, now),
+  ]);
+
+  const productsByBusiness = groupBy(products, (product) => product.businessId);
+  const hoursByBusiness = groupBy(hours, (hour) => hour.businessId);
+
+  const logoPhotoByBusiness = indexFirst(
+    photos.filter((photo) => photo.kind === "logo"),
+    (photo) => photo.businessId,
+  );
+
+  const logoMediaIds = [...logoPhotoByBusiness.values()]
+    .map((photo) => photo.mediaId)
+    .filter((mediaId): mediaId is string => mediaId !== null);
+
+  const mediaById = indexFirst(
+    logoMediaIds.length === 0 ? [] : await deps.media.getByIds(logoMediaIds),
+    (row) => row.id,
+  );
+
   const ranked: { item: BusinessSearchItem; priority: number }[] = [];
 
-  for (const business of businesses) {
-    if (input.category !== null && business.category !== input.category) continue;
-    if (input.subcategory !== null && business.subcategory !== input.subcategory) continue;
-    if (input.delivery && !business.delivery) continue;
-
-    const [products, hours, plan, photos] = await Promise.all([
-      deps.product.listAllByBusiness(business.id),
-      deps.hour.listByBusiness(business.id),
-      deps.resolvePlan(business.accountId, now),
-      deps.photo.listAllByBusiness(business.id),
-    ]);
-
-    const logoPhoto = photos.find((photo) => photo.kind === "logo") ?? null;
+  for (const business of candidates) {
+    const products = productsByBusiness.get(business.id) ?? [];
+    const hours = hoursByBusiness.get(business.id) ?? [];
+    const plan = plans.get(business.accountId) ?? "community";
+    const logoPhoto = logoPhotoByBusiness.get(business.id) ?? null;
 
     const logoUrl =
-      logoPhoto === null ? null : await resolveMediaUrl(deps.media, deps.storage, logoPhoto);
+      logoPhoto === null
+        ? null
+        : await resolveMediaUrlFromRow(
+            deps.storage,
+            logoPhoto.mediaId === null ? null : (mediaById.get(logoPhoto.mediaId) ?? null),
+            logoPhoto,
+          );
 
     const isOpen = isOpenNow(hours, business.timezone, now);
 

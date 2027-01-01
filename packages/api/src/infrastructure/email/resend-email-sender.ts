@@ -1,4 +1,5 @@
 import type { EmailMessage, EmailSender } from "@aqui-suena/api/domain/email/email";
+import { egressSignal } from "@aqui-suena/api/shared/egress";
 
 const RESEND_API_URL = "https://api.resend.com/emails";
 
@@ -32,6 +33,7 @@ export class ResendEmailSender implements EmailSender {
 
     const response = await fetchFn(RESEND_API_URL, {
       method: "POST",
+      signal: egressSignal(),
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${this.options.apiKey}`,

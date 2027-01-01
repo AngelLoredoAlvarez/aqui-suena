@@ -106,6 +106,12 @@ vi.mock("@aqui-suena/ui", () => ({
 
 afterEach(cleanup);
 
+async function flushMacrotask(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
 beforeEach(() => {
   vi.mocked(useFonts as unknown as { mockReturnValue: (value: unknown) => void }).mockReturnValue([
     true,
@@ -125,12 +131,24 @@ describe("RootLayout", () => {
     expect(ui.loadPersistedLocaleAsync).toHaveBeenCalled();
   });
 
-  it("wraps the app in the auth session provider with the native client", () => {
+  it("defers creating the auth client past the first render", async () => {
     auth.createMobileAuthSessionClient.mockReturnValueOnce({ id: "native-client" });
 
     render(<RootLayout />);
 
+    expect(auth.createMobileAuthSessionClient).not.toHaveBeenCalled();
+
+    await flushMacrotask();
+
     expect(auth.createMobileAuthSessionClient).toHaveBeenCalled();
+  });
+
+  it("wraps the app in the auth session provider with the native client", async () => {
+    auth.createMobileAuthSessionClient.mockReturnValueOnce({ id: "native-client" });
+
+    render(<RootLayout />);
+    await flushMacrotask();
+
     expect(screen.getByTestId("auth-provider").dataset.client).toBe("native-client");
     expect(screen.getByTestId("stack")).toBeTruthy();
   });

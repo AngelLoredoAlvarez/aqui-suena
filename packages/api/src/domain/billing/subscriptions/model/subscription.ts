@@ -30,6 +30,7 @@ export type Subscription = {
 
 export interface SubscriptionRepository {
   getActive(accountId: string, now?: Date): Promise<Subscription | null>;
+  getActiveByAccounts(accountIds: readonly string[], now?: Date): Promise<Subscription[]>;
   getById(id: string): Promise<Subscription | null>;
   create(
     accountId: string,

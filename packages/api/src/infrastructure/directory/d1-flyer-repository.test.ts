@@ -125,4 +125,24 @@ describe("D1FlyerRepository", () => {
 
     expect(await repository.delete("nonexistent")).toBe(false);
   });
+
+  it("lists flyers for several businesses in one query", async () => {
+    const fake = new FakeD1Database(() => ({ all: [sampleRow] }));
+    const repository = new D1FlyerRepository(fake.db);
+
+    const flyers = await repository.listByBusinesses(["biz-1", "biz-2"]);
+
+    expect(flyers).toHaveLength(1);
+    expect(fake.statements).toHaveLength(1);
+    expect(fake.statements[0]?.sql).toContain("WHERE business_id IN (?, ?)");
+    expect(fake.statements[0]?.params).toEqual(["biz-1", "biz-2"]);
+  });
+
+  it("skips the query when there are no business ids (flyers)", async () => {
+    const fake = new FakeD1Database(() => ({ all: [] }));
+    const repository = new D1FlyerRepository(fake.db);
+
+    expect(await repository.listByBusinesses([])).toEqual([]);
+    expect(fake.statements).toHaveLength(0);
+  });
 });

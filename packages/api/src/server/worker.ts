@@ -3,7 +3,11 @@ import {
   noopBackgroundTasks,
   waitUntilBackground,
 } from "@aqui-suena/api/server/background";
-import { createWorkerApp, createWorkerCore } from "@aqui-suena/api/server/composition/worker-app";
+import {
+  createWorkerApp,
+  createWorkerCore,
+  type WorkerCore,
+} from "@aqui-suena/api/server/composition/worker-app";
 import { handleAdminRequest } from "@aqui-suena/api/server/http/admin-routes";
 import { withRequestLogging } from "@aqui-suena/api/server/http/middleware/observability";
 import { runArchiveRecovery } from "@aqui-suena/api/server/jobs/archive-recovery";
@@ -29,60 +33,78 @@ export default {
   scheduled: handleScheduled,
 };
 
+type ScheduledJob = {
+  readonly name: string;
+  readonly run: (env: WorkerEnv) => Promise<void>;
+};
+
+async function runScheduledJob(job: ScheduledJob, env: WorkerEnv): Promise<void> {
+  try {
+    await job.run(env);
+  } catch (error) {
+    console.error(
+      `worker: ${job.name} failed: ${error instanceof Error ? error.message : "unknown error"}`,
+    );
+  }
+}
+
+async function runJobGroup(jobs: readonly ScheduledJob[], env: WorkerEnv): Promise<void> {
+  for (const job of jobs) {
+    await runScheduledJob(job, env);
+  }
+}
+
 async function handleScheduled(controller: ScheduledController, env: WorkerEnv): Promise<void> {
   if (controller.cron === MEDIA_SWEEP_CRON) {
-    await runMediaMaintenance(env);
-
-    try {
-      await runMediaInsightPurge(env);
-    } catch (error) {
-      console.error(
-        `worker: media insight purge failed: ${error instanceof Error ? error.message : "unknown error"}`,
-      );
-    }
+    await runScheduledJob({ name: "media maintenance", run: runMediaMaintenance }, env);
+    await runScheduledJob({ name: "media insight purge", run: runMediaInsightPurge }, env);
 
     return;
   }
 
-  try {
-    await runCancellationSweep(env);
-  } catch (error) {
-    console.error(
-      `worker: cancellation sweep failed: ${error instanceof Error ? error.message : "unknown error"}`,
-    );
-  }
+  // Groups keep their internal order (invoicing, then billing, then the rest)
+  // while independent groups overlap instead of running back to back.
+  const groups: readonly (readonly ScheduledJob[])[] = [
+    [
+      { name: "cancellation sweep", run: runCancellationSweep },
+      { name: "archive recovery", run: runArchiveRecovery },
+    ],
+    [
+      { name: "payment sweeps", run: runPaymentSweeps },
+      { name: "renewal reminder sweep", run: runRenewalReminders },
+    ],
+    [{ name: "onboarding reminder sweep", run: runOnboardingReminders }],
+    [{ name: "media insight retries", run: runMediaInsightRetries }],
+    [
+      { name: "support conversation cleanup", run: runSupportConversationCleanup },
+      { name: "support feedback maintenance", run: runSupportFeedbackMaintenance },
+    ],
+  ];
 
-  await runArchiveRecovery(env);
+  await Promise.allSettled(groups.map((group) => runJobGroup(group, env)));
+}
 
-  await runPaymentSweeps(env);
+interface WorkerInstance {
+  readonly core: WorkerCore;
+  readonly app: ReturnType<typeof createWorkerApp>;
+}
 
-  try {
-    await runRenewalReminders(env);
-  } catch (error) {
-    console.error(
-      `worker: renewal reminder sweep failed: ${error instanceof Error ? error.message : "unknown error"}`,
-    );
-  }
+const workerInstances = new WeakMap<object, WorkerInstance>();
 
-  try {
-    await runOnboardingReminders(env);
-  } catch (error) {
-    console.error(
-      `worker: onboarding reminder sweep failed: ${error instanceof Error ? error.message : "unknown error"}`,
-    );
-  }
+function resolveWorker(env: WorkerEnv): WorkerInstance {
+  const key = (env.aqui_suena_db ?? env) as object;
 
-  try {
-    await runMediaInsightRetries(env);
-  } catch (error) {
-    console.error(
-      `worker: media insight retries failed: ${error instanceof Error ? error.message : "unknown error"}`,
-    );
-  }
+  const cached = workerInstances.get(key);
 
-  await runSupportConversationCleanup(env);
+  if (cached !== undefined) return cached;
 
-  await runSupportFeedbackMaintenance(env);
+  const core = createWorkerCore(env);
+
+  const instance: WorkerInstance = { core, app: createWorkerApp(env, core) };
+
+  workerInstances.set(key, instance);
+
+  return instance;
 }
 
 async function handleFetch(
@@ -90,7 +112,7 @@ async function handleFetch(
   env: WorkerEnv,
   ctx?: ExecutionContext,
 ): Promise<Response> {
-  const core = createWorkerCore(env);
+  const { core, app } = resolveWorker(env);
 
   const adminResponse = await handleAdminRequest(request, env, core);
 
@@ -101,7 +123,5 @@ async function handleFetch(
   const background: BackgroundTasks =
     ctx === undefined ? noopBackgroundTasks : waitUntilBackground(ctx);
 
-  const app = createWorkerApp(env, core, background);
-
-  return app.fetch(request, env);
+  return app.fetch(request, { backgroundTasks: background });
 }

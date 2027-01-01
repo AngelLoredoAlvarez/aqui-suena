@@ -26,6 +26,12 @@ export class InMemoryProductRepository implements ProductRepository {
     return this.products.filter((product) => product.businessId === businessId);
   }
 
+  async listAllByBusinesses(businessIds: readonly string[]): Promise<Product[]> {
+    const ids = new Set(businessIds);
+
+    return this.products.filter((product) => ids.has(product.businessId));
+  }
+
   async getById(id: string): Promise<Product | null> {
     return this.products.find((p) => p.id === id) ?? null;
   }

@@ -1,8 +1,11 @@
-import { PurgeExpiredBusinesses } from "@aqui-suena/api/domain/directory/use-cases/purge-expired-businesses";
+import {
+  PURGE_BATCH_LIMIT,
+  PurgeExpiredBusinesses,
+} from "@aqui-suena/api/domain/directory/use-cases/purge-expired-businesses";
 import { InMemoryBusinessRepository } from "@aqui-suena/api/infrastructure/memory/directory/in-memory-business-repository";
 import { InMemoryMediaRepository } from "@aqui-suena/api/infrastructure/memory/media/in-memory-media-repository";
 import { InMemoryObjectStorage } from "@aqui-suena/api/infrastructure/memory/media/in-memory-object-storage";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const NOW = new Date("2026-02-01T00:00:00Z");
 
@@ -98,5 +101,15 @@ describe("PurgeExpiredBusinesses", () => {
 
     expect(await purge.execute(NOW)).toEqual({ businesses: 1, media: 0 });
     expect(await businesses.getByIdForOwner(businessId)).toBeNull();
+  });
+
+  it("asks for one bounded batch of expired businesses", async () => {
+    const { businesses, purge } = setup();
+    const spy = vi.spyOn(businesses, "listExpired");
+
+    await createBusiness(businesses, new Date("2026-01-15T00:00:00Z"));
+    await purge.execute(NOW);
+
+    expect(spy).toHaveBeenCalledWith(NOW, PURGE_BATCH_LIMIT);
   });
 });

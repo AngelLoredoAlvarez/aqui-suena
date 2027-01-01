@@ -8,6 +8,7 @@ import type {
 import { parseSubscriptionStatus } from "@aqui-suena/api/domain/billing/subscriptions/model/subscription";
 import type { PlanId } from "@aqui-suena/api/domain/plans/entitlements";
 import { parsePlanId } from "@aqui-suena/api/domain/plans/entitlements";
+import { placeholders, selectInChunks } from "@aqui-suena/api/infrastructure/d1/d1-batch";
 import { fromEpoch, toEpoch } from "@aqui-suena/api/infrastructure/d1/d1-epoch";
 
 type SubscriptionRow = {
@@ -53,6 +54,42 @@ export class D1SubscriptionRepository implements SubscriptionRepository {
       .first();
 
     return row ? this.mapRow(row as SubscriptionRow) : null;
+  }
+
+  async getActiveByAccounts(
+    accountIds: readonly string[],
+    now: Date = new Date(),
+  ): Promise<Subscription[]> {
+    const active: Subscription[] = [];
+    const seen = new Set<string>();
+    const epoch = toEpoch(now);
+
+    for (const chunk of selectInChunks(accountIds)) {
+      const results = await this.db
+        .prepare(
+          `SELECT id, account_id, plan_id, billing_interval, status, started_at, ends_at, grace_end, created_at, updated_at
+          FROM subscriptions
+          WHERE account_id IN (${placeholders(chunk.length)})
+            AND ((status = 'active' AND started_at <= ? AND (ends_at IS NULL OR ends_at > ?))
+              OR (status = 'grace' AND grace_end IS NOT NULL AND grace_end >= ?)
+              OR (status = 'cancelled' AND ends_at > ?))
+          ORDER BY account_id,
+            CASE WHEN status = 'active' THEN 0 WHEN status = 'grace' THEN 1 ELSE 2 END`,
+        )
+        .bind(...chunk, epoch, epoch, epoch, epoch)
+        .all();
+
+      for (const row of results.results) {
+        const subscription = this.mapRow(row as SubscriptionRow);
+
+        if (seen.has(subscription.accountId)) continue;
+
+        seen.add(subscription.accountId);
+        active.push(subscription);
+      }
+    }
+
+    return active;
   }
 
   async getById(id: string): Promise<Subscription | null> {

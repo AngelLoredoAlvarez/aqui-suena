@@ -1,3 +1,4 @@
+import type { BackgroundTasks } from "@aqui-suena/api/server/background";
 import {
   ConflictError,
   DataIntegrityError,
@@ -17,6 +18,7 @@ export type Context = {
   user: User | null;
   origin?: string;
   clientIpHash?: string;
+  background?: BackgroundTasks;
 };
 
 const t = initTRPC.context<Context>().create();

@@ -4,6 +4,8 @@ import type { ObjectStorage } from "@aqui-suena/api/domain/media/storage";
 
 const MEDIA_PAGE_SIZE = 100;
 
+export const PURGE_BATCH_LIMIT = 50;
+
 export type PurgeExpiredBusinessesDeps = {
   readonly businesses: BusinessRepository;
   readonly media: MediaRepository;
@@ -19,7 +21,7 @@ export class PurgeExpiredBusinesses {
   constructor(private readonly deps: PurgeExpiredBusinessesDeps) {}
 
   async execute(now: Date = new Date()): Promise<PurgeExpiredBusinessesResult> {
-    const expired = await this.deps.businesses.listExpired(now);
+    const expired = await this.deps.businesses.listExpired(now, PURGE_BATCH_LIMIT);
     let media = 0;
 
     for (const business of expired) {

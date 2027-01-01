@@ -84,7 +84,7 @@ describe("InMemoryBusinessRepository", () => {
 
     const now = new Date("2026-02-01T00:00:00Z");
 
-    const expiredBusinesses = await repo.listExpired(now);
+    const expiredBusinesses = await repo.listExpired(now, 50);
 
     expect(expiredBusinesses.map((business) => business.id)).toEqual([expired.id]);
   });
@@ -113,7 +113,7 @@ describe("InMemoryBusinessRepository", () => {
 
     const now = new Date("2026-02-01T00:00:00Z");
 
-    const expiredBusinesses = await repo.listExpired(now);
+    const expiredBusinesses = await repo.listExpired(now, 50);
 
     expect(expiredBusinesses).toEqual([]);
     expect(await repo.getByIdForOwner(retained.id)).not.toBeNull();

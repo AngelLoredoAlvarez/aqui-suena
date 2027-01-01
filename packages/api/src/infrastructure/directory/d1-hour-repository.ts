@@ -4,6 +4,7 @@ import type {
   HourRepository,
   UpdateHourInput,
 } from "@aqui-suena/api/domain/directory/model/hour";
+import { placeholders, selectInChunks } from "@aqui-suena/api/infrastructure/d1/d1-batch";
 
 type HourRow = {
   id: string;
@@ -12,8 +13,6 @@ type HourRow = {
   open_minute: number;
   close_minute: number;
 };
-
-const D1_BOUND_PARAMETER_LIMIT = 100;
 
 export class D1HourRepository implements HourRepository {
   constructor(private readonly db: D1Database) {}
@@ -43,15 +42,12 @@ export class D1HourRepository implements HourRepository {
 
     const hours: Hour[] = [];
 
-    for (let index = 0; index < businessIds.length; index += D1_BOUND_PARAMETER_LIMIT) {
-      const chunk = businessIds.slice(index, index + D1_BOUND_PARAMETER_LIMIT);
-      const placeholders = chunk.map(() => "?").join(", ");
-
+    for (const chunk of selectInChunks(businessIds)) {
       const results = await this.db
         .prepare(
           `SELECT id, business_id, day, open_minute, close_minute
           FROM hours
-          WHERE business_id IN (${placeholders})
+          WHERE business_id IN (${placeholders(chunk.length)})
           ORDER BY business_id, day`,
         )
         .bind(...chunk)
