@@ -162,6 +162,8 @@ export function businessRegistrationStepTabs({
   const catalogComplete =
     catalogEnabled && businessRegistrationCatalogComplete({ classification, plan, catalog });
 
+  const publishEnabled = catalogKind !== null ? catalogComplete : flyerComplete;
+
   const tabs: BusinessRegistrationStepTab[] = [
     {
       id: "category",
@@ -233,8 +235,8 @@ export function businessRegistrationStepTabs({
 
   tabs.push({
     id: "publish",
-    target: "",
-    enabled: false,
+    target: publishEnabled ? businessRegistrationRoutes.publish : "",
+    enabled: publishEnabled,
     current: activeStep === "publish",
     completed: false,
   });

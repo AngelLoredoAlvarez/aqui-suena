@@ -26,6 +26,9 @@ export const businessRegistrationRoutes = {
   services: "/owner/register/services",
   serviceWorks: "/owner/register/services/works",
   spot: "/owner/register/spot",
+  publish: "/owner/register/publish",
+  payment: "/owner/register/payment",
+  published: "/owner/register/published",
 } as const;
 
 export function businessRegistrationCatalogRootPath(kind: BusinessCatalogKind): string {
@@ -116,7 +119,10 @@ export function businessRegistrationBackPath({
     return businessRegistrationRoutes.services;
   }
 
-  if (normalized === businessRegistrationRoutes.spot) {
+  if (
+    normalized === businessRegistrationRoutes.spot ||
+    normalized === businessRegistrationRoutes.publish
+  ) {
     const kind = businessCategoryKind(classification?.category ?? null);
 
     if (kind === "commerce") {
@@ -127,6 +133,14 @@ export function businessRegistrationBackPath({
       return businessRegistrationRoutes.services;
     }
 
+    return businessRegistrationRoutes.flyer;
+  }
+
+  if (normalized === businessRegistrationRoutes.payment) {
+    return businessRegistrationRoutes.publish;
+  }
+
+  if (normalized === businessRegistrationRoutes.published) {
     return businessRegistrationRoutes.flyer;
   }
 

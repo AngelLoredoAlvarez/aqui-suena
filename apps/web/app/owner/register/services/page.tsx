@@ -76,6 +76,7 @@ export default function BusinessRegistrationServicesPage() {
                 services={draft.catalog.services}
                 quota={quotas.services}
                 onChange={(services) => updateCatalog({ services: [...services] })}
+                onPublish={() => router.push(businessRegistrationRoutes.publish)}
                 tabs={tabs}
                 onSelectStep={(tab) => router.push(tab.target)}
               />
@@ -105,6 +106,7 @@ export default function BusinessRegistrationServicesPage() {
                   ? () => router.push(businessRegistrationRoutes.serviceWorks)
                   : undefined
               }
+              onComplete={() => router.push(businessRegistrationRoutes.publish)}
               tabs={tabs}
               onSelectStep={(tab) => router.push(tab.target)}
             />

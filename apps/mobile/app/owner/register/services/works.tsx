@@ -5,6 +5,7 @@ import {
   businessPlanQuotas,
   businessRegistrationCatalogKind,
   businessRegistrationCatalogRouteGuard,
+  businessRegistrationRoutes,
   businessRegistrationStepTabs,
   EMPTY_BUSINESS_CLASSIFICATION,
   useBusinessRegistrationSpotTab,
@@ -30,6 +31,7 @@ export default function BusinessRegistrationServiceWorksRoute() {
     : null;
 
   const kind = businessRegistrationCatalogKind({ classification, plan });
+
   const redirected = useRef(false);
 
   useEffect(() => {
@@ -82,6 +84,7 @@ export default function BusinessRegistrationServiceWorksRoute() {
               updateCatalog({ workPhotos: { ownsMedia } })
             }
             onPickPhoto={pickBusinessMedia}
+            onComplete={() => router.push(businessRegistrationRoutes.publish)}
             tabs={tabs}
             onSelectStep={(tab) => router.push(tab.target)}
           />

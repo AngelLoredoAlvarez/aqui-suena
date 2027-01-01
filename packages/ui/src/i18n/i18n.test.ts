@@ -66,6 +66,29 @@ describe("i18n contract", () => {
     expect(en.businessCategoryHint("beverages")).toBe("Cold drinks and spirits");
   });
 
+  it("describes cash payments with a generic reference and no store chain", () => {
+    expect(es.businessPaymentMethodCash).toBe("Efectivo");
+    expect(en.businessPaymentMethodCash).toBe("Cash");
+    expect(es.businessPaymentGenerateCash).toBe("Generar referencia");
+    expect(en.businessPaymentGenerateCash).toBe("Generate reference");
+    expect(es.businessPaymentCashTitle).toBe("Paga en efectivo");
+    expect(en.businessPaymentCashTitle).toBe("Pay cash");
+    expect(es.businessPaymentCashReferenceLabel).toBe("Número de referencia");
+    expect(en.businessPaymentCashReferenceLabel).toBe("Reference number");
+    expect(es.businessPaymentCashNote).toContain("tiendas participantes");
+    expect(en.businessPaymentCashNote).toContain("participating stores");
+    expect(es.businessPaymentPendingNote).toContain("efectivo");
+    expect(en.businessPaymentPendingNote).toContain("cash");
+
+    for (const dictionary of [es, en]) {
+      for (const value of Object.values(dictionary)) {
+        if (typeof value === "string") {
+          expect(value.toLowerCase()).not.toContain("oxxo");
+        }
+      }
+    }
+  });
+
   it("ships the business details section titles in both locales", () => {
     expect(es.businessSectionIdentity).toBe("Logo y portada");
     expect(es.businessSectionDetails).toBe("Datos del negocio");
