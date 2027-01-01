@@ -1,6 +1,7 @@
 import { earlyAdsScript } from "@aqui-suena/ui/ads-carousel/early-ads";
 import "@aqui-suena/web/app/ads-carousel.css";
 import "@aqui-suena/web/app/app-chrome.css";
+import "@aqui-suena/web/app/boot-splash.css";
 import { apiPreconnectOrigin } from "@aqui-suena/web/app/api-origin";
 import { BootSplash } from "@aqui-suena/web/app/boot-splash";
 import { Providers } from "@aqui-suena/web/app/providers";
@@ -39,7 +40,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </>
         )}
         <script dangerouslySetInnerHTML={{ __html: earlyAdsScript(apiBaseUrl) }} />
-        <link rel="stylesheet" href="/boot-splash.css" />
         <script
           dangerouslySetInnerHTML={{
             __html:

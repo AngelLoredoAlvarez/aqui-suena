@@ -22,14 +22,13 @@ import {
   enterOffset,
   type StripDirection,
 } from "@aqui-suena/ui/ads-carousel/utils/strip-motion";
-import { FlyerLightbox } from "@aqui-suena/ui/flyer-lightbox/flyer-lightbox";
 import { useLocale } from "@aqui-suena/ui/i18n";
 import { Icon } from "@aqui-suena/ui/shared";
 import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
 import { fitNameFontSize } from "@aqui-suena/ui/shared/utils/fit-name-font-size";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import {
   Button,
@@ -44,21 +43,35 @@ import {
   YStack,
 } from "tamagui";
 
+export type AdsCarouselPreview = {
+  readonly imageUrl: string;
+  readonly alt: string;
+};
+
 export type AdsCarouselProps = {
   readonly items?: readonly AdsCarouselItem[];
   readonly autoAdvanceMs?: number;
   readonly onOpenBusiness?: (businessId: string) => void;
   readonly loading?: boolean;
+  readonly previewAd?: AdsCarouselPreview;
 };
 
 const DEFAULT_AUTO_ADVANCE_MS = 5000;
 
+const FlyerLightbox = lazy(() =>
+  import("@aqui-suena/ui/flyer-lightbox/flyer-lightbox").then((module) => ({
+    default: module.FlyerLightbox,
+  })),
+);
+
 function AdsCarouselSkeleton({
   maxW,
   flyerWidth,
+  preview,
 }: {
   maxW: number | undefined;
   flyerWidth: number | undefined;
+  preview?: AdsCarouselPreview;
 }) {
   const media = useMedia();
   const isWide = flyerWidth !== undefined;
@@ -68,7 +81,19 @@ function AdsCarouselSkeleton({
     return (
       <div data-testid="ads-carousel-loading" className="ads-carousel-skeleton">
         <div data-testid="ads-carousel-loading-flyer" className="ads-carousel-skeleton-flyer">
-          <Skeleton height="100%" rounded={0} />
+          {preview ? (
+            <div className="ads-carousel-skeleton-flyer-preview">
+              <img
+                src={preview.imageUrl}
+                alt={preview.alt}
+                fetchPriority="high"
+                decoding="async"
+                draggable={false}
+              />
+            </div>
+          ) : (
+            <Skeleton height="100%" rounded={0} />
+          )}
         </div>
         <div data-testid="ads-carousel-loading-details" className="ads-carousel-skeleton-details">
           <div className="ads-carousel-skeleton-name">
@@ -327,6 +352,7 @@ export function AdsCarousel({
   autoAdvanceMs = DEFAULT_AUTO_ADVANCE_MS,
   onOpenBusiness,
   loading = false,
+  previewAd,
 }: AdsCarouselProps) {
   const media = useMedia();
   const { dictionary } = useLocale();
@@ -388,9 +414,9 @@ export function AdsCarousel({
     return () => clearInterval(id);
   }, [hasItems, isPaused, autoAdvanceMs, advance, safeIndex]);
 
-  if (!hasItems) {
+  if (loading || !hasItems) {
     return loading ? (
-      <AdsCarouselSkeleton maxW={maxW} flyerWidth={flyerWidth} />
+      <AdsCarouselSkeleton maxW={maxW} flyerWidth={flyerWidth} preview={previewAd} />
     ) : (
       <AdsCarouselPlaceholder maxW={maxW} />
     );
@@ -543,7 +569,11 @@ export function AdsCarousel({
       </YStack>
       {/* Outside the drag surface: modal fibers keep this component as their
           ancestry, so the capture-phase pan would steal the lightbox gestures. */}
-      <FlyerLightbox item={openFlyer} onClose={closeFlyer} />
+      {openFlyer === null ? null : (
+        <Suspense fallback={null}>
+          <FlyerLightbox item={openFlyer} onClose={closeFlyer} />
+        </Suspense>
+      )}
     </>
   );
 }

@@ -7,12 +7,7 @@ import {
   isSubcategoryOf,
 } from "@aqui-suena/api/categories";
 import type { BusinessCatalogKind } from "@aqui-suena/api/client/business-catalog";
-import { validateBusinessDetails } from "@aqui-suena/ui/business-registration/rules/business-registration-validation";
-import type {
-  BusinessClassificationDraft,
-  BusinessDetailsDraft,
-  BusinessPlanDraft,
-} from "@aqui-suena/ui/business-registration/types";
+import type { BusinessClassificationDraft } from "@aqui-suena/ui/business-registration/types";
 
 export const businessRegistrationRoutes = {
   category: "/owner/register",
@@ -145,41 +140,6 @@ export function businessRegistrationBackPath({
   }
 
   return null;
-}
-
-export function businessRegistrationResumePath(
-  classification: BusinessClassificationDraft,
-  details?: BusinessDetailsDraft,
-  plan?: BusinessPlanDraft,
-): string {
-  const { category } = classification;
-
-  if (category === null || !isRegistrationBusinessCategory(category)) {
-    return businessRegistrationRoutes.category;
-  }
-
-  if (category === "trades" || category === "professional") {
-    const subcategory = classification.subcategory;
-
-    const complete =
-      subcategory !== null &&
-      isRegistrationBusinessSubcategory(subcategory) &&
-      isSubcategoryOf(category, subcategory);
-
-    if (!complete) {
-      return businessSubcategoryPath(category);
-    }
-  }
-
-  if (details !== undefined && Object.keys(validateBusinessDetails(details)).length === 0) {
-    if (plan !== undefined && plan.planId !== null) {
-      return businessRegistrationRoutes.flyer;
-    }
-
-    return businessRegistrationRoutes.plan;
-  }
-
-  return businessDetailsPath(classification);
 }
 
 export function businessDetailsPath(selection: BusinessClassificationDraft): string {

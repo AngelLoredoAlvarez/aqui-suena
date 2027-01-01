@@ -94,9 +94,10 @@ flowchart LR
 
 ## ✅ Quality gates
 
-- ✅ More than 3,800 automated tests across the API, UI, mobile, web, db, player and config packages (plus 86 repository script tests).
+- ✅ More than 3,800 automated tests across the API, UI, mobile, web, db, player and config packages (plus 116 repository script tests).
 - 🔒 `main` is protected: changes land through pull requests with `verify` and `scan` passing.
 - 🧪 Typecheck, Biome, architecture rules (`pnpm arch`) and per-package coverage thresholds run in CI on every pull request.
+- 🚦 Lighthouse 13.9.1 on the served static landing: **100** Performance, Accessibility, Best Practices and SEO on mobile and desktop (procedure and budgets in `CONSTRAINTS.md`).
 
 ## 🚧 Current scope
 
@@ -133,24 +134,26 @@ The rest of this README covers the commands, layout, deploys and conventions.
 
 ## 🛠️ Scripts
 
-| Command                                  | Effect                                                                                                                                                                                                               |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                               | Everything: web on :3000, Metro on :8081 and the desktop window (`--android` opens the app on the emulator, `--emulator` only starts it). Reuses any service already listening on its port instead of restarting it. |
-| `pnpm dev:web`                           | Web dev server                                                                                                                                                                                                       |
-| `pnpm dev:desktop`                       | Desktop shell via Tauri dev (serves the web app on :3000)                                                                                                                                                            |
-| `pnpm dev:mobile`                        | Mobile via Expo Go                                                                                                                                                                                                   |
-| `pnpm dev:mobile:lan`                    | Mobile via Expo Go with LAN IP injected (use when web already running)                                                                                                                                               |
-| `pnpm dev:mobile:android`                | Mobile on the Android emulator (boots an available AVD and opens the app; web must already be running)                                                                                                               |
-| `pnpm dev:mobile:build`                  | Development build on the emulator, with lock-screen controls and background audio                                                                                                                                    |
-| `pnpm build:desktop:web`                 | Static export of the web app for the Tauri bundle                                                                                                                                                                    |
-| `node scripts/generate-test-streams.mjs` | Generates/remuxes local temporary `test-streams/*.m4a` fixtures with `moov` first (faststart); the web `dev`/`build` scripts also run it automatically                                                               |
-| `pnpm build:mobile:staging`              | Release Android APK pointing at the deployed backend (see `apps/mobile/STAGING.md`)                                                                                                                                  |
-| `pnpm deploy:web`                        | Deploy the web static export to the Cloudflare Workers static-assets Worker (see `apps/web/DEPLOY.md`)                                                                                                               |
-| `pnpm deploy:api`                        | Bookmark, apply pending D1 migrations and deploy the API Worker (`--env production --yes` for prod)                                                                                                                  |
-| `pnpm --filter desktop build`            | Packaged desktop app (Tauri; builds that export first)                                                                                                                                                               |
-| `pnpm build` / `test` / `typecheck`      | Turbo pipelines across workspaces                                                                                                                                                                                    |
-| `pnpm lint`                              | `biome check --write .`                                                                                                                                                                                              |
-| `pnpm arch`                              | Dependency-cruiser architecture check                                                                                                                                                                                |
+| Command                                     | Effect                                                                                                                                                                                                               |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                  | Everything: web on :3000, Metro on :8081 and the desktop window (`--android` opens the app on the emulator, `--emulator` only starts it). Reuses any service already listening on its port instead of restarting it. |
+| `pnpm dev:web`                              | Web dev server                                                                                                                                                                                                       |
+| `pnpm dev:desktop`                          | Desktop shell via Tauri dev (serves the web app on :3000)                                                                                                                                                            |
+| `pnpm dev:mobile`                           | Mobile via Expo Go                                                                                                                                                                                                   |
+| `pnpm dev:mobile:lan`                       | Mobile via Expo Go with LAN IP injected (use when web already running)                                                                                                                                               |
+| `pnpm dev:mobile:android`                   | Mobile on the Android emulator (boots an available AVD and opens the app; web must already be running)                                                                                                               |
+| `pnpm dev:mobile:build`                     | Development build on the emulator, with lock-screen controls and background audio                                                                                                                                    |
+| `pnpm build:desktop:web`                    | Static export of the web app for the Tauri bundle                                                                                                                                                                    |
+| `node scripts/generate-test-streams.mjs`    | Generates/remuxes local temporary `test-streams/*.m4a` fixtures with `moov` first (faststart); the web `dev`/`build` scripts also run it automatically                                                               |
+| `node scripts/generate-landing-preview.mjs` | Generates the build-time same-origin flyer preview and first-ad manifest for static exports (uses web build automatically; `--clean` removes the generated files)                                                    |
+| `node scripts/defer-landing-hydration.mjs`  | Rewrites the static landing `index.html` to defer Next chunks and inline payloads on mobile until the first gesture or 5 s fallback (runs on static exports with the preview manifest)                               |
+| `pnpm build:mobile:staging`                 | Release Android APK pointing at the deployed backend (see `apps/mobile/STAGING.md`)                                                                                                                                  |
+| `pnpm deploy:web`                           | Deploy the web static export to the Cloudflare Workers static-assets Worker (see `apps/web/DEPLOY.md`)                                                                                                               |
+| `pnpm deploy:api`                           | Bookmark, apply pending D1 migrations and deploy the API Worker (`--env production --yes` for prod)                                                                                                                  |
+| `pnpm --filter desktop build`               | Packaged desktop app (Tauri; builds that export first)                                                                                                                                                               |
+| `pnpm build` / `test` / `typecheck`         | Turbo pipelines across workspaces                                                                                                                                                                                    |
+| `pnpm lint`                                 | `biome check --write .`                                                                                                                                                                                              |
+| `pnpm arch`                                 | Dependency-cruiser architecture check                                                                                                                                                                                |
 
 ## 📦 Dependency policy
 

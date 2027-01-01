@@ -1,5 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
 
+async function waitForHydration(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () =>
+      (window as unknown as { __AQUI_SUENA_HYDRATED__?: boolean }).__AQUI_SUENA_HYDRATED__ === true,
+  );
+}
+
 const BUSINESS = {
   id: "biz-casa",
   name: "Casa Rosa",
@@ -319,6 +326,7 @@ test.describe("mobile web business navigation", () => {
 
   test("opens the business from the search results", async ({ page }) => {
     await page.goto("/search", { waitUntil: "domcontentloaded" });
+    await waitForHydration(page);
 
     await page.getByTestId("sidebar-search-input").fill("casa");
     await page.getByTestId("business-card-search-casa").click();
@@ -329,6 +337,7 @@ test.describe("mobile web business navigation", () => {
 
   test("opens the business from the assistant search results", async ({ page }) => {
     await page.goto("/assistant", { waitUntil: "domcontentloaded" });
+    await waitForHydration(page);
 
     await page.getByTestId("sidebar-search-input").fill("casa");
     await page.getByTestId("business-card-search-casa").click();

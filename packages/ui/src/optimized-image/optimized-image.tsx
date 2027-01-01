@@ -123,7 +123,7 @@ export function OptimizedImage({
           objectPosition={objectPosition}
           onLoad={() => setStatus((current) => (current === "error" ? current : "loaded"))}
           onError={() => setStatus("error")}
-          opacity={status === "loaded" ? 1 : 0}
+          opacity={priority || status === "loaded" ? 1 : 0}
           transition="quick"
           style={{ position: "absolute", inset: 0, objectPosition }}
         />

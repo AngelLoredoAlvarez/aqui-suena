@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { AppChrome } from "@aqui-suena/web/app/app-chrome";
+import { HomeClient } from "@aqui-suena/web/app/home-client";
 import MenuPage from "@aqui-suena/web/app/menu/page";
-import HomePage from "@aqui-suena/web/app/page";
 import { act, createElement, type ReactElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -287,7 +287,7 @@ describe("web menu shell session wiring", () => {
   });
 
   it("passes the authenticated session to the landing dialog and signs out", () => {
-    renderComponent(createElement(HomePage));
+    renderComponent(createElement(HomeClient, {}));
 
     expect(
       container?.querySelector('[data-testid="menu-dialog"]')?.getAttribute("data-authenticated"),

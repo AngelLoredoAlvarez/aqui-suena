@@ -1,3 +1,4 @@
+import type { AdsCarouselItem } from "@aqui-suena/api/client/ads";
 import { defaultStationId } from "@aqui-suena/config";
 import { layoutVariantForMedia, pageCanvasWidth } from "@aqui-suena/config/breakpoints";
 import { noopTrayBridge, type TrayBridge } from "@aqui-suena/player";
@@ -37,6 +38,8 @@ export function PlayerLanding({
   onOpenAssistant,
   onOpenMenu,
   onSelectBusiness,
+  previewAd,
+  initialAds,
 }: {
   trayBridge?: TrayBridge;
   onPositionChange?: (position: PlayerCardPosition) => void;
@@ -46,6 +49,8 @@ export function PlayerLanding({
   onOpenAssistant?: () => void;
   onOpenMenu?: () => void;
   onSelectBusiness?: (businessId: string) => void;
+  previewAd?: { readonly imageUrl: string; readonly alt: string };
+  initialAds?: readonly AdsCarouselItem[];
 }) {
   const [mounted, setMounted] = useState(false);
   const [selectedStationId, setSelectedStationId] = useAtom(selectedStationIdAtom);
@@ -58,7 +63,7 @@ export function PlayerLanding({
   }, [initialPosition, setPosition]);
 
   const listenerQuery = useListenerStatus(defaultStationId);
-  const adsQuery = useAdsCarousel();
+  const adsQuery = useAdsCarousel(initialAds);
   const supportStatus = useSupportStatus();
   const assistantEnabled = supportStatus.data?.enabled ?? true;
   const media = useMedia();
@@ -99,79 +104,74 @@ export function PlayerLanding({
 
   const contentPaddingX = isDesktopLayout ? 24 : 12;
 
-  if (!mounted) {
-    return (
+  const skeleton = (
+    <YStack
+      flex={1}
+      width="100%"
+      maxW={isWeb ? undefined : maxW}
+      className={isWeb ? "app-shell-width app-shell-padding" : undefined}
+      minH={isWeb ? "100vh" : undefined}
+      mx="auto"
+      bg="bg"
+      overflow="hidden"
+      pt={isWeb ? undefined : insets.top + 8}
+      pb={isWeb ? undefined : insets.bottom + 16}
+    >
+      <LandingHeaderSkeleton />
       <YStack
         flex={1}
-        width="100%"
-        maxW={isWeb ? undefined : maxW}
-        className={isWeb ? "app-shell-width app-shell-padding" : undefined}
-        minH={isWeb ? "100vh" : undefined}
-        mx="auto"
-        bg="bg"
-        overflow="hidden"
-        pt={isWeb ? undefined : insets.top + 8}
-        pb={isWeb ? undefined : insets.bottom + 16}
+        minH={0}
+        gap={12}
+        className={isWeb ? "landing-skeleton-body" : undefined}
+        pt={isWeb ? undefined : landingTopPadding(position, false)}
+        flexDirection={position === "top" ? "column-reverse" : "column"}
       >
-        <LandingHeaderSkeleton />
-        <YStack
-          flex={1}
-          minH={0}
-          gap={12}
-          className={isWeb ? "landing-skeleton-body" : undefined}
-          pt={isWeb ? undefined : landingTopPadding(position, false)}
-          flexDirection={position === "top" ? "column-reverse" : "column"}
-        >
-          <YStack flex={1} minH={0} className={isWeb ? "landing-skeleton-content" : undefined}>
-            <XStack
-              flex={1}
-              minH={0}
-              className={isWeb ? "landing-skeleton-row" : undefined}
-              gap={isWeb ? undefined : 16}
-            >
-              <YStack
-                className={isWeb ? "landing-skeleton-sidebar" : undefined}
-                display={isWeb ? undefined : "none"}
-                shrink={0}
-                gap={10}
-                overflow="hidden"
-              >
-                <Skeleton height={48} rounded={999} />
-                <XStack gap={8}>
-                  {[0, 1, 2, 3].map((index) => (
-                    <Skeleton key={index} width={64} height={34} rounded={999} />
-                  ))}
-                </XStack>
-                <Skeleton width={90} height={18} />
-                <YStack flex={1} minH={0} gap={10} overflow="hidden">
-                  {Array.from({ length: sidebarSkeletonCards }, (_, index) => (
-                    <BusinessCardSkeleton key={index} />
-                  ))}
-                </YStack>
-              </YStack>
-              <YStack
-                flex={1}
-                minW={0}
-                minH={0}
-                mx={isWeb ? undefined : 12}
-                className={isWeb ? "landing-skeleton-carousel" : undefined}
-              >
-                <AdsCarousel items={items} loading />
-              </YStack>
-            </XStack>
-          </YStack>
-          <YStack
-            mx={isWeb ? undefined : 12}
-            className={isWeb ? "landing-skeleton-dock" : undefined}
+        <YStack flex={1} minH={0} className={isWeb ? "landing-skeleton-content" : undefined}>
+          <XStack
+            flex={1}
+            minH={0}
+            className={isWeb ? "landing-skeleton-row" : undefined}
+            gap={isWeb ? undefined : 16}
           >
-            <Skeleton testID="player-dock-loading" height={102} rounded={24} />
-          </YStack>
+            <YStack
+              className={isWeb ? "landing-skeleton-sidebar" : undefined}
+              display={isWeb ? undefined : "none"}
+              shrink={0}
+              gap={10}
+              overflow="hidden"
+            >
+              <Skeleton height={48} rounded={999} />
+              <XStack gap={8}>
+                {[0, 1, 2, 3].map((index) => (
+                  <Skeleton key={index} width={64} height={34} rounded={999} />
+                ))}
+              </XStack>
+              <Skeleton width={90} height={18} />
+              <YStack flex={1} minH={0} gap={10} overflow="hidden">
+                {Array.from({ length: sidebarSkeletonCards }, (_, index) => (
+                  <BusinessCardSkeleton key={index} />
+                ))}
+              </YStack>
+            </YStack>
+            <YStack
+              flex={1}
+              minW={0}
+              minH={0}
+              mx={isWeb ? undefined : 12}
+              className={isWeb ? "landing-skeleton-carousel" : undefined}
+            >
+              <AdsCarousel items={items} loading previewAd={previewAd} />
+            </YStack>
+          </XStack>
+        </YStack>
+        <YStack mx={isWeb ? undefined : 12} className={isWeb ? "landing-skeleton-dock" : undefined}>
+          <Skeleton testID="player-dock-loading" height={102} rounded={24} />
         </YStack>
       </YStack>
-    );
-  }
+    </YStack>
+  );
 
-  return (
+  const landing = (
     <YStack
       testID="landing-root"
       flex={1}
@@ -211,6 +211,7 @@ export function PlayerLanding({
                   items={items}
                   onOpenBusiness={onSelectBusiness}
                   loading={adsQuery.isPending}
+                  previewAd={previewAd}
                 />
               </YStack>
             </YStack>
@@ -228,6 +229,7 @@ export function PlayerLanding({
                   items={items}
                   onOpenBusiness={onSelectBusiness}
                   loading={adsQuery.isPending}
+                  previewAd={previewAd}
                 />
               </YStack>
             </XStack>
@@ -238,4 +240,32 @@ export function PlayerLanding({
       </YStack>
     </YStack>
   );
+
+  if (process.env.NEXT_PUBLIC_LANDING_STATIC_SHELL === "1") {
+    if (!mounted) {
+      return (
+        <>
+          <div className="landing-static-shell landing-static-shell--mobile">{landing}</div>
+          <div className="landing-static-shell landing-static-shell--desktop">{skeleton}</div>
+        </>
+      );
+    }
+
+    return (
+      <>
+        {isWide ? null : (
+          <div className="landing-static-shell landing-static-shell--mobile">{landing}</div>
+        )}
+        <div className="landing-static-shell landing-static-shell--desktop">
+          {isWide ? landing : null}
+        </div>
+      </>
+    );
+  }
+
+  if (!mounted) {
+    return skeleton;
+  }
+
+  return landing;
 }

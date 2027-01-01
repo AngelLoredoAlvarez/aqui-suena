@@ -112,5 +112,20 @@ describe("LanguageButton", () => {
     fireEvent.click(english);
 
     expect(onChange).toHaveBeenCalledWith("en");
+    expect(screen.queryByTestId("landing-language-menu")).toBeNull();
+  });
+
+  it("closes the menu with Escape and outside pointer presses", () => {
+    renderLanguageButton("es");
+
+    fireEvent.click(screen.getByTestId("landing-language"));
+    expect(screen.getByTestId("landing-language-menu")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("landing-language-menu")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("landing-language"));
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId("landing-language-menu")).toBeNull();
+    expect(screen.getByTestId("landing-language").getAttribute("aria-expanded")).toBe("false");
   });
 });

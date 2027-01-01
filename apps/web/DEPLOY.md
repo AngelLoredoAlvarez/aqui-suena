@@ -67,6 +67,25 @@ It builds the static export with `STATIC_EXPORT=1` and
 `assets.directory: "./out"` with `html_handling: "auto-trailing-slash"` (matching
 Next's exported `.html` routes) and `not_found_handling: "404-page"`.
 
+The web build runs `scripts/generate-landing-preview.mjs` before `next build`,
+then `scripts/prune-static-export.mjs` and `scripts/defer-landing-hydration.mjs`
+after it, and finally `generate-landing-preview.mjs --clean`. For static exports
+with an absolute API base URL the generator fetches `ads.carousel` and the
+first flyer, writes a 480 px WebP (JPEG fallback) same-origin preview plus a
+manifest (preview plus first ad for SSR initial data) that the landing page
+reads, and cleans both files from the source tree once the export has copied
+the preview. `defer-landing-hydration.mjs` rewrites `out/index.html` so the
+server-rendered mobile landing (inside `.landing-static-shell--mobile` with the
+desktop/tablet skeleton in `--desktop`) stays static: Next chunks and the
+inline RSC/Turbopack payloads load on the first mobile gesture or after a 5 s
+fallback (desktop/tablet hydrate on `DOMContentLoaded`) and the first queued
+click is replayed after hydration. The build needs outbound access to the API
+URL; a failed fetch or encoder skips the preview without failing the build,
+and the landing keeps its client-side early-ads bootstrap.
+`apps/web/public/_headers` is copied to the export root and configures Workers
+static-asset cache headers (immutable hashed `/_next/static/*`, one-day test
+streams and root icons).
+
 `pnpm build:desktop:web` still uses the same static export for the Tauri bundle;
 do not add route handlers under `apps/web/app`.
 

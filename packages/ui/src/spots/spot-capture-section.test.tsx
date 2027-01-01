@@ -2,7 +2,7 @@
 
 import { SpotCaptureSection } from "@aqui-suena/ui/spots/spot-capture-section";
 import { renderWithProviders } from "@aqui-suena/ui/test-utils";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const spotStatus = vi.hoisted(() => ({
@@ -70,12 +70,16 @@ describe("SpotCaptureSection", () => {
 
     await waitFor(() => expect(screen.getByText("Spot desayunos.mp3")).not.toBeNull());
     expect(screen.getByText("0:24 of 30 s max")).not.toBeNull();
+    await act(async () => {});
+    expect(screen.getByTestId("spot-capture-preview").getAttribute("aria-label")).toBe(
+      "Listen to spot",
+    );
 
-    fireEvent.click(screen.getByTestId("spot-capture-preview"));
-    await waitFor(() =>
-      expect(screen.getByTestId("spot-capture-preview").getAttribute("aria-label")).toBe(
-        "Pause spot",
-      ),
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("spot-capture-preview"));
+    });
+    expect(screen.getByTestId("spot-capture-preview").getAttribute("aria-label")).toBe(
+      "Pause spot",
     );
 
     fireEvent.click(screen.getByTestId("spot-capture-delete"));

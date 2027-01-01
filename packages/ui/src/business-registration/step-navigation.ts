@@ -35,6 +35,41 @@ export type BusinessRegistrationStepTab = {
   readonly catalogKind?: BusinessCatalogKind;
 };
 
+export function businessRegistrationResumePath(
+  classification: BusinessClassificationDraft,
+  details?: BusinessDetailsDraft,
+  plan?: BusinessPlanDraft,
+): string {
+  const { category } = classification;
+
+  if (category === null || !isRegistrationBusinessCategory(category)) {
+    return businessRegistrationRoutes.category;
+  }
+
+  if (category === "trades" || category === "professional") {
+    const subcategory = classification.subcategory;
+
+    const complete =
+      subcategory !== null &&
+      isRegistrationBusinessSubcategory(subcategory) &&
+      isSubcategoryOf(category, subcategory);
+
+    if (!complete) {
+      return businessSubcategoryPath(category);
+    }
+  }
+
+  if (details !== undefined && Object.keys(validateBusinessDetails(details)).length === 0) {
+    if (plan !== undefined && plan.planId !== null) {
+      return businessRegistrationRoutes.flyer;
+    }
+
+    return businessRegistrationRoutes.plan;
+  }
+
+  return businessDetailsPath(classification);
+}
+
 export function businessRegistrationCategoryComplete(
   classification: BusinessClassificationDraft,
 ): boolean {
