@@ -4,6 +4,12 @@
 /test-streams/*
   Cache-Control: public, max-age=86400
 
+/landing-preview.webp
+  Cache-Control: public, max-age=86400
+
+/landing-preview.jpg
+  Cache-Control: public, max-age=86400
+
 /icon.png
   Cache-Control: public, max-age=86400
 

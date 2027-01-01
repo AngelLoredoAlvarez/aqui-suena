@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { LocaleProvider } from "@aqui-suena/ui/i18n";
+import { getDictionary } from "@aqui-suena/ui/i18n/locales";
 import { AssistantButton } from "@aqui-suena/ui/player-landing/components/header/assistant-button";
 import { IconButton } from "@aqui-suena/ui/player-landing/components/header/icon-button";
 import { LanguageButton } from "@aqui-suena/ui/player-landing/components/header/language-button";
@@ -71,7 +72,7 @@ function renderLanguageButton(
 ) {
   return render(
     <UiProvider>
-      <LocaleProvider locale={locale} onChange={onChange}>
+      <LocaleProvider locale={locale} dictionary={getDictionary(locale)} onChange={onChange}>
         <LanguageButton />
       </LocaleProvider>
     </UiProvider>,

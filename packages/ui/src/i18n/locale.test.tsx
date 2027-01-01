@@ -13,6 +13,7 @@ import {
   savePersistedLocaleAsync,
 } from "@aqui-suena/ui/i18n/locale-storage";
 import { LocaleSwitcher } from "@aqui-suena/ui/i18n/locale-switcher";
+import { getDictionary } from "@aqui-suena/ui/i18n/locales";
 import { UiProvider } from "@aqui-suena/ui/shared";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -49,7 +50,7 @@ describe("LocaleProvider", () => {
 
   it("supplies the es dictionary", () => {
     render(
-      <LocaleProvider locale="es" onChange={() => {}}>
+      <LocaleProvider locale="es" dictionary={getDictionary("es")} onChange={() => {}}>
         <LocaleEcho />
       </LocaleProvider>,
     );
@@ -60,7 +61,7 @@ describe("LocaleProvider", () => {
 
   it("supplies the en dictionary", () => {
     render(
-      <LocaleProvider locale="en" onChange={() => {}}>
+      <LocaleProvider locale="en" dictionary={getDictionary("en")} onChange={() => {}}>
         <LocaleEcho />
       </LocaleProvider>,
     );
@@ -79,7 +80,7 @@ describe("LocaleSwitcher", () => {
     const onChange = vi.fn();
     render(
       <UiProvider>
-        <LocaleProvider locale="es" onChange={onChange}>
+        <LocaleProvider locale="es" dictionary={getDictionary("es")} onChange={onChange}>
           <LocaleSwitcher />
         </LocaleProvider>
       </UiProvider>,
@@ -95,7 +96,7 @@ describe("LocaleSwitcher", () => {
     const onChange = vi.fn();
     render(
       <UiProvider>
-        <LocaleProvider locale="en" onChange={onChange}>
+        <LocaleProvider locale="en" dictionary={getDictionary("en")} onChange={onChange}>
           <LocaleSwitcher />
         </LocaleProvider>
       </UiProvider>,

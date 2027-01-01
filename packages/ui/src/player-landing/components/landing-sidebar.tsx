@@ -27,7 +27,7 @@ import { ScrollbarThumb } from "@aqui-suena/ui/shared/scrollbar/scrollbar-thumb"
 import { useDragScroll } from "@aqui-suena/ui/shared/scrollbar/use-drag-scroll";
 import { useHoverScrollbar } from "@aqui-suena/ui/shared/scrollbar/use-hover-scrollbar";
 import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   type GetRef,
@@ -41,6 +41,32 @@ import {
 } from "tamagui";
 
 type ScrollViewElement = GetRef<typeof ScrollView>;
+
+const SidebarCardRow = memo(function SidebarCardRow({
+  item,
+  selected,
+  product,
+  query,
+  onSelect,
+}: {
+  item: BusinessCardItem;
+  selected: boolean;
+  product: { name: string; price: number } | null;
+  query: string | undefined;
+  onSelect: (businessId: string) => void;
+}) {
+  const handlePress = useCallback(() => onSelect(item.id), [item.id, onSelect]);
+
+  return (
+    <BusinessCard
+      item={item}
+      selected={selected}
+      product={product}
+      query={query}
+      onPress={handlePress}
+    />
+  );
+});
 
 export function LandingSidebar({
   items,
@@ -135,13 +161,17 @@ export function LandingSidebar({
     [dictionary],
   );
 
-  const visible = businesses.filter((item) => {
-    if (filter === "all") return true;
-    if (filter === "open") return item.isOpen;
-    if (filter === "delivery") return item.delivery;
+  const visible = useMemo(
+    () =>
+      businesses.filter((item) => {
+        if (filter === "all") return true;
+        if (filter === "open") return item.isOpen;
+        if (filter === "delivery") return item.delivery;
 
-    return item.category === filter.slice("category:".length);
-  });
+        return item.category === filter.slice("category:".length);
+      }),
+    [businesses, filter],
+  );
 
   const loadingResults = activeSearch && (waitingForDebounce || search.isPending);
   const loadingList = loading && !activeSearch && businesses.length === 0;
@@ -156,10 +186,23 @@ export function LandingSidebar({
         })
       : null;
 
-  const cards: { item: BusinessCardItem; product: { name: string; price: number } | null }[] =
-    activeSearch
-      ? results.map((item) => ({ item, product: item.product }))
-      : visible.map((item) => ({ item, product: null }));
+  const cards = useMemo<
+    { item: BusinessCardItem; product: { name: string; price: number } | null }[]
+  >(
+    () =>
+      activeSearch
+        ? results.map((item) => ({ item, product: item.product }))
+        : visible.map((item) => ({ item, product: null })),
+    [activeSearch, results, visible],
+  );
+
+  const handleSelectBusiness = useCallback(
+    (businessId: string) => {
+      setSelectedBusinessId(businessId);
+      onSelectBusiness?.(businessId);
+    },
+    [onSelectBusiness],
+  );
 
   const activeBusinessId = selectedBusinessId;
 
@@ -251,16 +294,13 @@ export function LandingSidebar({
   let listContent = (
     <YStack gap={10} pr={2}>
       {cards.map((entry) => (
-        <BusinessCard
+        <SidebarCardRow
           key={entry.item.id}
           item={entry.item}
           selected={entry.item.id === activeBusinessId}
           product={entry.product}
           query={searching ? trimmedQuery : undefined}
-          onPress={() => {
-            setSelectedBusinessId(entry.item.id);
-            onSelectBusiness?.(entry.item.id);
-          }}
+          onSelect={handleSelectBusiness}
         />
       ))}
     </YStack>

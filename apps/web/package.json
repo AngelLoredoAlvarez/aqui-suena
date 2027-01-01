@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node ../../scripts/generate-test-streams.mjs && next dev --port 3000",
-    "build": "node ../../scripts/generate-test-streams.mjs && node ../../scripts/generate-landing-preview.mjs && next build && node ../../scripts/prune-static-export.mjs && node ../../scripts/defer-landing-hydration.mjs && node ../../scripts/generate-landing-preview.mjs --clean",
+    "build": "node ../../scripts/generate-test-streams.mjs && node ../../scripts/generate-landing-preview.mjs && node ../../scripts/web-build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

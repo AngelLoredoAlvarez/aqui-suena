@@ -10,6 +10,7 @@ export const LANDING_DEFER_FALLBACK_MS = 5000;
 export const LANDING_MOBILE_MAX_WIDTH = 767;
 
 const EXTERNAL_SCRIPT = /<script\b([^>]*\bsrc="([^"]+)"[^>]*)><\/script>/gu;
+const NEXT_SCRIPT_SRC = /<script\b[^>]*\bsrc="\/_next\/static\//u;
 const INLINE_SCRIPT = /<script([^>]*)>([\s\S]*?)<\/script>/gu;
 const SCRIPT_PRELOAD = /<link\b[^>]*\bas="script"[^>]*>/gu;
 function loaderScript(srcs, fallbackMs, mobileMaxWidth) {
@@ -81,14 +82,26 @@ export function applyLandingHydrationDeferral({
   indexPath = defaultIndexPath,
   manifestPath = defaultManifestPath,
 } = {}) {
-  if (env.STATIC_EXPORT !== "1" || !existsSync(indexPath) || !existsSync(manifestPath)) {
+  if (env.STATIC_EXPORT !== "1" || !existsSync(indexPath)) {
     return { status: "skipped", scripts: [] };
+  }
+
+  if (!existsSync(manifestPath)) {
+    throw new Error(
+      "landing hydration deferral needs the landing preview manifest: build the static export with NEXT_PUBLIC_API_BASE_URL set so the preview step writes it",
+    );
   }
 
   const html = readFileSync(indexPath, "utf8");
   const result = transformLandingHtml(html);
 
   if (result.scripts.length === 0) {
+    if (NEXT_SCRIPT_SRC.test(html)) {
+      throw new Error(
+        "landing hydration deferral found Next script tags but deferred none: verify the static export script markup",
+      );
+    }
+
     return { status: "skipped", scripts: [] };
   }
 

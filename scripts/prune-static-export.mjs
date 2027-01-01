@@ -23,6 +23,18 @@ function collectTextFiles(dir, files = []) {
   return files;
 }
 
+function rootCandidates(outDir, name, extension) {
+  const candidates = [];
+
+  for (let index = name.indexOf("."); index !== -1; index = name.indexOf(".", index + 1)) {
+    if (index >= name.length - extension.length) break;
+
+    candidates.push(path.join(outDir, `${name.slice(0, index)}${extension}`));
+  }
+
+  return candidates;
+}
+
 export function pruneStaticExport(outDir) {
   const mediaDir = path.join(outDir, "_next/static/media");
 
@@ -39,17 +51,23 @@ export function pruneStaticExport(outDir) {
   for (const name of readdirSync(mediaDir)) {
     const mediaFile = path.join(mediaDir, name);
     const extension = path.extname(name);
-    const rootFile = path.join(outDir, `${name.slice(0, name.indexOf("."))}${extension}`);
+    const rootFiles = rootCandidates(outDir, name, extension);
 
-    if (!existsSync(rootFile) || statSync(rootFile).size !== statSync(mediaFile).size) {
-      continue;
-    }
+    for (const rootFile of rootFiles) {
+      if (!existsSync(rootFile) || statSync(rootFile).size !== statSync(mediaFile).size) {
+        continue;
+      }
 
-    if (readFileSync(rootFile).equals(readFileSync(mediaFile))) {
+      if (!readFileSync(rootFile).equals(readFileSync(mediaFile))) {
+        continue;
+      }
+
       if (!text.includes(`/_next/static/media/${name}`)) {
         rmSync(mediaFile);
         removed.push(name);
       }
+
+      break;
     }
   }
 

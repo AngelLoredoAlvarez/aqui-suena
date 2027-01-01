@@ -1,4 +1,5 @@
-import { type Dictionary, getDictionary, type SupportedLocale } from "@aqui-suena/ui/i18n/locales";
+import type { Dictionary, SupportedLocale } from "@aqui-suena/ui/i18n/dictionary";
+import { es } from "@aqui-suena/ui/i18n/locales/es";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 
 export type LocaleContextValue = {
@@ -11,6 +12,7 @@ const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 export type LocaleProviderProps = {
   readonly locale: SupportedLocale;
+  readonly dictionary?: Dictionary;
   readonly onChange: (locale: SupportedLocale) => void;
   readonly children: ReactNode;
 };
@@ -19,10 +21,15 @@ export type LocaleProviderProps = {
 // detection (navigator.language on web, expo-localization on native) and
 // persistence, then passes the resolved locale plus onChange down. Card and
 // Landing only read, never detect.
-export function LocaleProvider({ locale, onChange, children }: LocaleProviderProps) {
+export function LocaleProvider({
+  locale,
+  dictionary = es,
+  onChange,
+  children,
+}: LocaleProviderProps) {
   const value = useMemo<LocaleContextValue>(
-    () => ({ locale, dictionary: getDictionary(locale), onChange }),
-    [locale, onChange],
+    () => ({ locale, dictionary, onChange }),
+    [locale, dictionary, onChange],
   );
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }

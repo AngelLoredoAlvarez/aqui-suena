@@ -3,13 +3,15 @@
 import { AuthSessionProvider } from "@aqui-suena/ui/auth/auth-session";
 import { authRoutes } from "@aqui-suena/ui/auth/routes";
 import type { AuthSessionClient } from "@aqui-suena/ui/auth/types";
+import type { Dictionary, SupportedLocale } from "@aqui-suena/ui/i18n/dictionary";
+import { defaultLocale } from "@aqui-suena/ui/i18n/dictionary";
 import { LocaleProvider } from "@aqui-suena/ui/i18n/locale-context";
 import {
   detectWebLocale,
   loadPersistedLocale,
   savePersistedLocale,
 } from "@aqui-suena/ui/i18n/locale-storage";
-import { defaultLocale, type SupportedLocale } from "@aqui-suena/ui/i18n/locales";
+import { es } from "@aqui-suena/ui/i18n/locales/es";
 import { PlaybackProvider } from "@aqui-suena/ui/playback";
 import { UiProvider } from "@aqui-suena/ui/shared";
 import { loadPersistedTheme, savePersistedTheme, type ThemePreference } from "@aqui-suena/ui/state";
@@ -23,7 +25,19 @@ type ProvidersProps = {
   children: ReactNode;
 };
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } },
+});
+
+async function loadDictionary(locale: SupportedLocale): Promise<Dictionary> {
+  if (locale === defaultLocale) {
+    return es;
+  }
+
+  const module = await import("@aqui-suena/ui/i18n/locales/en");
+
+  return module.en;
+}
 const authPaths = new Set<string>(Object.values(authRoutes));
 
 function needsAuthImmediately(pathname: string): boolean {
@@ -60,6 +74,7 @@ async function createBrowserAuthSessionClient(): Promise<AuthSessionClient | nul
 export function Providers({ children }: ProvidersProps) {
   const pathname = usePathname();
   const [locale, setLocale] = useState<SupportedLocale>(defaultLocale);
+  const [dictionary, setDictionary] = useState<Dictionary>(es);
   const [theme, setTheme] = useState<ThemePreference>("noche");
   const [authClient, setAuthClient] = useState<AuthSessionClient | null>(null);
   const [authClientReady, setAuthClientReady] = useState(false);
@@ -81,8 +96,20 @@ export function Providers({ children }: ProvidersProps) {
   }, []);
 
   useEffect(() => {
-    setLocale(loadPersistedLocale(window.localStorage) ?? detectWebLocale());
+    let active = true;
+    const resolved = loadPersistedLocale(window.localStorage) ?? detectWebLocale();
+
+    void loadDictionary(resolved).then((next) => {
+      if (!active) return;
+
+      setDictionary(next);
+      setLocale(resolved);
+    });
     setTheme(loadPersistedTheme(window.localStorage) ?? "noche");
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -118,7 +145,10 @@ export function Providers({ children }: ProvidersProps) {
   }, [loadAuthClient, pathname]);
 
   const handleChange = useCallback((next: SupportedLocale) => {
-    setLocale(next);
+    void loadDictionary(next).then((resolvedDictionary) => {
+      setDictionary(resolvedDictionary);
+      setLocale(next);
+    });
     savePersistedLocale(window.localStorage, next);
   }, []);
 
@@ -129,7 +159,7 @@ export function Providers({ children }: ProvidersProps) {
 
   return (
     <UiProvider queryClient={queryClient} theme={theme} onThemeChange={handleThemeChange}>
-      <LocaleProvider locale={locale} onChange={handleChange}>
+      <LocaleProvider locale={locale} dictionary={dictionary} onChange={handleChange}>
         <PlaybackProvider>
           <AuthSessionProvider client={authClient} initializing={!authClientReady}>
             <AppChrome>{children}</AppChrome>

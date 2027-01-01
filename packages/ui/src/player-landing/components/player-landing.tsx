@@ -7,7 +7,6 @@ import {
   LandingHeader,
   LandingHeaderSkeleton,
 } from "@aqui-suena/ui/player-landing/components/landing-header";
-import { LandingSidebar } from "@aqui-suena/ui/player-landing/components/landing-sidebar";
 import { BusinessCardSkeleton } from "@aqui-suena/ui/player-landing/components/sidebar/business-card-skeleton";
 import { StationPlayer } from "@aqui-suena/ui/player-landing/components/station-player";
 import { useListenerStatus } from "@aqui-suena/ui/player-landing/hooks/use-listener-status";
@@ -26,8 +25,33 @@ import { Skeleton } from "@aqui-suena/ui/shared/skeleton";
 import type { PlayerCardPosition } from "@aqui-suena/ui/state";
 import { playerCardPositionAtom, selectedStationIdAtom } from "@aqui-suena/ui/state";
 import { useAtom } from "jotai";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { isWeb, useMedia, XStack, YStack } from "tamagui";
+
+const LandingSidebar = lazy(() =>
+  import("@aqui-suena/ui/player-landing/components/landing-sidebar").then((module) => ({
+    default: module.LandingSidebar,
+  })),
+);
+
+function SidebarFallback({ width }: { width: number }) {
+  return (
+    <YStack width={width} shrink={0} minH={0} gap={10} aria-hidden>
+      <Skeleton height={48} rounded={999} />
+      <XStack gap={8}>
+        {[0, 1, 2, 3].map((index) => (
+          <Skeleton key={index} width={64} height={34} rounded={999} />
+        ))}
+      </XStack>
+      <Skeleton width={90} height={18} />
+      <YStack flex={1} minH={0} gap={10} overflow="hidden">
+        {Array.from({ length: 3 }, (_, index) => (
+          <BusinessCardSkeleton key={index} />
+        ))}
+      </YStack>
+    </YStack>
+  );
+}
 
 export function PlayerLanding({
   trayBridge = noopTrayBridge,
@@ -217,13 +241,15 @@ export function PlayerLanding({
             </YStack>
           ) : (
             <XStack flex={1} minH={0} gap={isDesktopLayout ? 20 : 16}>
-              <LandingSidebar
-                items={items}
-                width={isDesktopLayout ? 380 : 300}
-                recentSearchStore={recentSearchStore}
-                onSelectBusiness={onSelectBusiness}
-                loading={adsQuery.isPending}
-              />
+              <Suspense fallback={<SidebarFallback width={isDesktopLayout ? 380 : 300} />}>
+                <LandingSidebar
+                  items={items}
+                  width={isDesktopLayout ? 380 : 300}
+                  recentSearchStore={recentSearchStore}
+                  onSelectBusiness={onSelectBusiness}
+                  loading={adsQuery.isPending}
+                />
+              </Suspense>
               <YStack flex={1} minW={0} minH={0}>
                 <AdsCarousel
                   items={items}

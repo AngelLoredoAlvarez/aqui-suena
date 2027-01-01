@@ -1,5 +1,6 @@
 import type { SupportedLocale } from "@aqui-suena/ui/i18n";
 import { LocaleProvider } from "@aqui-suena/ui/i18n";
+import { getDictionary } from "@aqui-suena/ui/i18n/locales";
 import { UiProvider } from "@aqui-suena/ui/shared";
 import type { ThemePreference } from "@aqui-suena/ui/state";
 import { type RenderOptions, type RenderResult, render } from "@testing-library/react";
@@ -20,7 +21,7 @@ export function renderWithProviders(
   const { locale = "en", theme, onThemeChange, ...renderOptions } = options ?? {};
   const wrapper = ({ children }: { children: ReactNode }) => (
     <UiProvider theme={theme} onThemeChange={onThemeChange}>
-      <LocaleProvider locale={locale} onChange={() => {}}>
+      <LocaleProvider locale={locale} dictionary={getDictionary(locale)} onChange={() => {}}>
         {children}
       </LocaleProvider>
     </UiProvider>

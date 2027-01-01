@@ -19,7 +19,12 @@ export function UiProvider({
   theme = "noche",
   onThemeChange,
 }: UiProviderProps) {
-  const [fallbackClient] = useState(() => new QueryClient());
+  const [fallbackClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } },
+      }),
+  );
   const client = queryClient ?? fallbackClient;
 
   return (

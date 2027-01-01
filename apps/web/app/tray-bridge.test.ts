@@ -44,6 +44,10 @@ vi.mock("@aqui-suena/player", () => ({
   writeStoredCloseToTray: mocks.writeStoredCloseToTray,
 }));
 
+function flushEvents(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 describe("tray-bridge", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -91,6 +95,7 @@ describe("tray-bridge", () => {
       const onTogglePlayback = vi.fn();
 
       trayBridge.onTogglePlayback(onTogglePlayback);
+      await flushEvents();
 
       expect(mocks.listen).toHaveBeenCalledWith("tray-toggle", expect.any(Function));
       const handler = mocks.listen.mock.calls[0]?.[1] as () => void;
@@ -103,6 +108,7 @@ describe("tray-bridge", () => {
       const onSelectStation = vi.fn();
 
       trayBridge.onSelectStation(onSelectStation);
+      await flushEvents();
 
       expect(mocks.listen).toHaveBeenCalledWith("tray-select-station", expect.any(Function));
       const handler = mocks.listen.mock.calls[0]?.[1] as (event: { payload: string }) => void;
@@ -115,6 +121,7 @@ describe("tray-bridge", () => {
       const onToggleCloseToTray = vi.fn();
 
       trayBridge.onToggleCloseToTray(onToggleCloseToTray);
+      await flushEvents();
 
       expect(mocks.listen).toHaveBeenCalledWith("tray-toggle-close-to-tray", expect.any(Function));
       const handler = mocks.listen.mock.calls[0]?.[1] as () => void;
