@@ -99,6 +99,32 @@ describe("useAdsCarousel", () => {
     expect(apiClient.fetchAdsCarousel).toHaveBeenCalledWith("https://api.example.com");
   });
 
+  it("starts with the build-time initial ads before refetching", async () => {
+    const initialAds = [
+      {
+        id: "build-ad",
+        imageUrl: "/landing-preview.webp",
+        alt: "Flyer de Casa Rosa",
+        name: "Casa Rosa",
+        category: "food",
+        delivery: true,
+        plan: "community" as const,
+        isOpen: true,
+      },
+    ];
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    const { result } = renderHook(() => useAdsCarousel(initialAds), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    });
+
+    expect(result.current.data).toEqual(initialAds);
+    expect(result.current.isPending).toBe(false);
+  });
+
   it("exposes the fetched items as query data", async () => {
     const items = [
       {

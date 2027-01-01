@@ -24,7 +24,6 @@ import {
   businessProductFormPath,
   businessRegistrationBackPath,
   businessRegistrationCatalogRootPath,
-  businessRegistrationResumePath,
   businessRegistrationRoutes,
   businessSubcategoryPath,
   parseBusinessClassificationParams,
@@ -41,6 +40,7 @@ import {
   businessRegistrationFlyerComplete,
   businessRegistrationPlanAvailable,
   businessRegistrationPlanComplete,
+  businessRegistrationResumePath,
   businessRegistrationStepTabs,
 } from "@aqui-suena/ui/business-registration/step-navigation";
 import { en, es } from "@aqui-suena/ui/i18n/locales";

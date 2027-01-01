@@ -1,9 +1,13 @@
-import { fetchAdsCarousel, parseAdsCarousel } from "@aqui-suena/api/client/ads";
+import {
+  type AdsCarouselItem,
+  fetchAdsCarousel,
+  parseAdsCarousel,
+} from "@aqui-suena/api/client/ads";
 import { resolveApiBaseUrl } from "@aqui-suena/api/client/core";
 import { takeEarlyAdsPayload } from "@aqui-suena/ui/ads-carousel/early-ads";
 import { useQuery } from "@tanstack/react-query";
 
-export function useAdsCarousel() {
+export function useAdsCarousel(initialAds?: readonly AdsCarouselItem[]) {
   return useQuery({
     queryKey: ["ads-carousel"],
     queryFn: async () => {
@@ -17,5 +21,6 @@ export function useAdsCarousel() {
 
       return fetchAdsCarousel(resolveApiBaseUrl());
     },
+    initialData: initialAds === undefined || initialAds.length === 0 ? undefined : [...initialAds],
   });
 }

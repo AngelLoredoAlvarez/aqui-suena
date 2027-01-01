@@ -28,6 +28,7 @@
     "./business-registration/types": "./src/business-registration/types.ts",
     "./business-registration/use-business-registration-draft": "./src/business-registration/use-business-registration-draft.ts",
     "./business-registration/use-business-registration-payment": "./src/business-registration/use-business-registration-payment.ts",
+    "./auth/auth-session": "./src/auth/auth-session.tsx",
     "./auth/routes": "./src/auth/routes.ts",
     "./auth/supabase-auth-client": "./src/auth/supabase-auth-client.ts",
     "./auth/types": "./src/auth/types.ts",

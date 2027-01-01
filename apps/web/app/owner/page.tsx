@@ -3,10 +3,8 @@
 import { fetchBusinessDraft } from "@aqui-suena/api/client/business-draft";
 import { useAuthSession } from "@aqui-suena/ui/auth";
 import { authRoutes } from "@aqui-suena/ui/auth/routes";
-import {
-  businessRegistrationResumePath,
-  businessRegistrationRoutes,
-} from "@aqui-suena/ui/business-registration/routes";
+import { businessRegistrationRoutes } from "@aqui-suena/ui/business-registration/routes";
+import { businessRegistrationResumePath } from "@aqui-suena/ui/business-registration/step-navigation";
 import { OwnerHomeScreen } from "@aqui-suena/ui/owner/owner-home-screen";
 import { AuthPageShell } from "@aqui-suena/web/app/auth-page-shell";
 import { useRouter } from "next/navigation";

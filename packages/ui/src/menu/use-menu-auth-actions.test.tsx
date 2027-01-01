@@ -9,7 +9,7 @@ const session = vi.hoisted(() => ({
   signOut: vi.fn<() => Promise<void>>(),
 }));
 
-vi.mock("@aqui-suena/ui/auth", () => ({
+vi.mock("@aqui-suena/ui/auth/auth-session", () => ({
   useAuthSession: () => session,
 }));
 

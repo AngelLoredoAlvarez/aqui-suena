@@ -119,7 +119,6 @@ export {
   businessProductFormPath,
   businessRegistrationBackPath,
   businessRegistrationCatalogRootPath,
-  businessRegistrationResumePath,
   businessRegistrationRoutes,
   businessSubcategoryPath,
   parseBusinessClassificationParams,
@@ -148,6 +147,7 @@ export {
   businessRegistrationFlyerComplete,
   businessRegistrationPlanAvailable,
   businessRegistrationPlanComplete,
+  businessRegistrationResumePath,
   businessRegistrationStepTabs,
 } from "@aqui-suena/ui/business-registration/step-navigation";
 export type {

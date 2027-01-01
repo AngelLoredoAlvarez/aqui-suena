@@ -10,6 +10,9 @@ const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:3001";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  env: {
+    NEXT_PUBLIC_LANDING_STATIC_SHELL: isStaticExport ? "1" : "0",
+  },
   transpilePackages: ["@aqui-suena/ui", "@aqui-suena/config"],
   turbopack: {
     resolveAlias: {

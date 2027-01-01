@@ -2,10 +2,8 @@ import { fetchBusinessDraft } from "@aqui-suena/api/client/business-draft";
 import { AuthRouteShell } from "@aqui-suena/mobile/components/auth-route-shell";
 import { useAuthSession } from "@aqui-suena/ui/auth";
 import { authRoutes } from "@aqui-suena/ui/auth/routes";
-import {
-  businessRegistrationResumePath,
-  businessRegistrationRoutes,
-} from "@aqui-suena/ui/business-registration/routes";
+import { businessRegistrationRoutes } from "@aqui-suena/ui/business-registration/routes";
+import { businessRegistrationResumePath } from "@aqui-suena/ui/business-registration/step-navigation";
 import { OwnerHomeScreen } from "@aqui-suena/ui/owner/owner-home-screen";
 import { useRouter } from "expo-router";
 import { useCallback } from "react";

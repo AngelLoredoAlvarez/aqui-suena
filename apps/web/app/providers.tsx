@@ -1,7 +1,8 @@
 "use client";
 
-import { type AuthSessionClient, AuthSessionProvider } from "@aqui-suena/ui/auth";
+import { AuthSessionProvider } from "@aqui-suena/ui/auth/auth-session";
 import { authRoutes } from "@aqui-suena/ui/auth/routes";
+import type { AuthSessionClient } from "@aqui-suena/ui/auth/types";
 import { LocaleProvider } from "@aqui-suena/ui/i18n/locale-context";
 import {
   detectWebLocale,
@@ -24,7 +25,10 @@ type ProvidersProps = {
 
 const queryClient = new QueryClient();
 const authPaths = new Set<string>(Object.values(authRoutes));
-const AUTH_IDLE_TIMEOUT_MS = 1500;
+
+function needsAuthImmediately(pathname: string): boolean {
+  return authPaths.has(pathname) || pathname === "/owner" || pathname.startsWith("/owner/");
+}
 
 async function createBrowserAuthSessionClient(): Promise<AuthSessionClient | null> {
   if (typeof window === "undefined") {
@@ -82,22 +86,35 @@ export function Providers({ children }: ProvidersProps) {
   }, []);
 
   useEffect(() => {
-    if (authPaths.has(pathname) || pathname === "/owner" || pathname.startsWith("/owner/")) {
+    const host = window as unknown as { __AQUI_SUENA_HYDRATED__?: boolean };
+
+    host.__AQUI_SUENA_HYDRATED__ = true;
+    window.dispatchEvent(new Event("aqui-suena:hydrated"));
+  }, []);
+
+  useEffect(() => {
+    if (needsAuthImmediately(pathname)) {
       loadAuthClient();
       return;
     }
 
-    if (typeof window.requestIdleCallback === "function") {
-      const idleId = window.requestIdleCallback(loadAuthClient, {
-        timeout: AUTH_IDLE_TIMEOUT_MS,
-      });
-
-      return () => window.cancelIdleCallback(idleId);
+    function cleanup(): void {
+      window.removeEventListener("pointerdown", onInteraction, true);
+      window.removeEventListener("keydown", onInteraction, true);
+      window.removeEventListener("touchstart", onInteraction, true);
+      window.removeEventListener("wheel", onInteraction, true);
+    }
+    function onInteraction(): void {
+      cleanup();
+      loadAuthClient();
     }
 
-    const timeoutId = window.setTimeout(loadAuthClient, 1);
+    window.addEventListener("pointerdown", onInteraction, true);
+    window.addEventListener("keydown", onInteraction, true);
+    window.addEventListener("touchstart", onInteraction, true);
+    window.addEventListener("wheel", onInteraction, true);
 
-    return () => window.clearTimeout(timeoutId);
+    return cleanup;
   }, [loadAuthClient, pathname]);
 
   const handleChange = useCallback((next: SupportedLocale) => {

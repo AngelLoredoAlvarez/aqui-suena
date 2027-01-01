@@ -250,32 +250,54 @@ describe("AdsCarousel", () => {
     expect(window.getComputedStyle(img).objectFit).toBe("contain");
   });
 
-  it("opens the fullscreen flyer from the image", () => {
+  it("paints a baked preview flyer while the carousel is loading", () => {
+    renderWithProviders(
+      <AdsCarousel
+        loading
+        previewAd={{ imageUrl: "https://example.com/preview.jpg", alt: "Ad A" }}
+      />,
+      { locale: "es" },
+    );
+
+    const image = screen.getByAltText("Ad A");
+
+    expect(image.getAttribute("fetchpriority")).toBe("high");
+    expect(image.getAttribute("src")).toBe("https://example.com/preview.jpg");
+  });
+
+  it("keeps the skeleton without a preview image when loading has no baked ad", () => {
+    renderWithProviders(<AdsCarousel loading />, { locale: "es" });
+
+    expect(screen.getByTestId("ads-carousel-loading-flyer").querySelector("img")).toBeNull();
+  });
+
+  it("opens the fullscreen flyer from the image", async () => {
     renderWithProviders(<AdsCarousel items={ITEMS} />, { locale: "es" });
 
     fireEvent.click(screen.getByTestId("ads-carousel-open-flyer"));
 
-    const lightbox = screen.getByTestId("flyer-lightbox");
+    const lightbox = await screen.findByTestId("flyer-lightbox");
 
     expect(within(lightbox).getByAltText("Ad A")).toBeTruthy();
     expect(within(lightbox).getByLabelText("Cerrar flyer")).toBeTruthy();
   });
 
-  it("renders the fullscreen flyer outside the drag surface", () => {
+  it("renders the fullscreen flyer outside the drag surface", async () => {
     renderWithProviders(<AdsCarousel items={ITEMS} />, { locale: "es" });
 
     fireEvent.click(screen.getByTestId("ads-carousel-open-flyer"));
 
     const surface = screen.getByTestId("ads-carousel");
-    const lightbox = screen.getByTestId("flyer-lightbox");
+    const lightbox = await screen.findByTestId("flyer-lightbox");
 
     expect(surface.contains(lightbox)).toBe(false);
   });
 
-  it("closes the fullscreen flyer with Escape", () => {
+  it("closes the fullscreen flyer with Escape", async () => {
     renderWithProviders(<AdsCarousel items={ITEMS} />, { locale: "es" });
 
     fireEvent.click(screen.getByTestId("ads-carousel-open-flyer"));
+    await screen.findByTestId("flyer-lightbox");
     fireEvent.keyDown(document, { key: "Escape" });
 
     expect(screen.queryByTestId("flyer-lightbox")).toBeNull();

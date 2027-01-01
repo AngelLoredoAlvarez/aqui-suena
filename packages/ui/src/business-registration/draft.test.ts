@@ -8,9 +8,9 @@ import {
 } from "@aqui-suena/ui/business-registration/draft";
 import {
   businessDetailsPath,
-  businessRegistrationResumePath,
   businessSubcategoryPath,
 } from "@aqui-suena/ui/business-registration/routes";
+import { businessRegistrationResumePath } from "@aqui-suena/ui/business-registration/step-navigation";
 import { describe, expect, it } from "vitest";
 
 describe("business registration draft model", () => {

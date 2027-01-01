@@ -1,14 +1,12 @@
 import type { BusinessCatalogKind } from "@aqui-suena/api/client/business-catalog";
-import {
-  businessRegistrationCatalogRootPath,
-  businessRegistrationResumePath,
-} from "@aqui-suena/ui/business-registration/routes";
+import { businessRegistrationCatalogRootPath } from "@aqui-suena/ui/business-registration/routes";
 import {
   businessRegistrationCatalogComplete,
   businessRegistrationCatalogKind,
   businessRegistrationFlyerComplete,
   businessRegistrationPlanAvailable,
   businessRegistrationPlanComplete,
+  businessRegistrationResumePath,
 } from "@aqui-suena/ui/business-registration/step-navigation";
 import type {
   BusinessClassificationDraft,

@@ -1,4 +1,4 @@
-import { useAuthSession } from "@aqui-suena/ui/auth";
+import { useAuthSession } from "@aqui-suena/ui/auth/auth-session";
 import { createMenuAuthActions, type MenuAuthActions } from "@aqui-suena/ui/menu/menu-actions";
 
 export type MenuSessionActions = MenuAuthActions & {
