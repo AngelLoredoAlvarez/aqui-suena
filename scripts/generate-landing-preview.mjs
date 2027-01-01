@@ -164,7 +164,11 @@ export async function generateLandingPreview({
     writeFileSync(manifestPath, `${JSON.stringify({ ...preview, ad: initialAd })}\n`);
 
     return { status: "generated", ...preview };
-  } catch {
+  } catch (error) {
+    console.error(
+      `landing preview generation failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
+
     return { status: "skipped" };
   } finally {
     if (workDir !== null) {

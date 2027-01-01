@@ -78,7 +78,7 @@ describe("transformLandingHtml", () => {
 });
 
 describe("applyLandingHydrationDeferral", () => {
-  it("skips when the build is not a static export or files are missing", () => {
+  it("skips when the build is not a static export or the index is missing", () => {
     const dir = scratchDir();
     const indexPath = path.join(dir, "index.html");
     const manifestPath = path.join(dir, "manifest.json");
@@ -93,12 +93,47 @@ describe("applyLandingHydrationDeferral", () => {
     assert.equal(
       applyLandingHydrationDeferral({
         env: { STATIC_EXPORT: "1" },
-        indexPath,
-        manifestPath: path.join(dir, "missing.json"),
+        indexPath: path.join(dir, "missing.html"),
+        manifestPath,
       }).status,
       "skipped",
     );
     assert.equal(readFileSync(indexPath, "utf8"), PAGE);
+  });
+
+  it("fails when a static export has no preview manifest", () => {
+    const dir = scratchDir();
+    const indexPath = path.join(dir, "index.html");
+    writeFileSync(indexPath, PAGE);
+
+    assert.throws(
+      () =>
+        applyLandingHydrationDeferral({
+          env: { STATIC_EXPORT: "1" },
+          indexPath,
+          manifestPath: path.join(dir, "missing.json"),
+        }),
+      /landing preview manifest/,
+    );
+    assert.equal(readFileSync(indexPath, "utf8"), PAGE);
+  });
+
+  it("fails when Next scripts are present but none could be deferred", () => {
+    const dir = scratchDir();
+    const indexPath = path.join(dir, "index.html");
+    const manifestPath = path.join(dir, "manifest.json");
+    writeFileSync(indexPath, '<script src="/_next/static/chunks/a.js"></script>');
+    writeFileSync(manifestPath, "{}");
+
+    assert.throws(
+      () =>
+        applyLandingHydrationDeferral({
+          env: { STATIC_EXPORT: "1" },
+          indexPath,
+          manifestPath,
+        }),
+      /deferred none/,
+    );
   });
 
   it("rewrites index.html when the preview manifest exists", () => {

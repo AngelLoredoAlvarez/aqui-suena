@@ -66,4 +66,18 @@ describe("pruneStaticExport", () => {
 
     assert.deepEqual(pruneStaticExport(root), []);
   });
+
+  it("matches a root metadata image whose name contains several dots", () => {
+    const out = fixture({
+      "apple.touch.icon.png": "png",
+      "_next/static/media/apple.touch.icon.9f8e7d.png": "png",
+      "index.html": '<link rel="icon" href="/apple.touch.icon.png">',
+    });
+
+    assert.deepEqual(pruneStaticExport(out), ["apple.touch.icon.9f8e7d.png"]);
+    assert.equal(
+      existsSync(path.join(out, "_next/static/media/apple.touch.icon.9f8e7d.png")),
+      false,
+    );
+  });
 });
