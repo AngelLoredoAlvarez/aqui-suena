@@ -168,7 +168,6 @@ let container: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 function renderComponent(element: ReactElement): void {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -238,7 +237,6 @@ afterEach(() => {
   container?.remove();
   root = null;
   container = null;
-  delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
 });
 
 describe("BusinessRegistrationPlanPage", () => {
@@ -297,6 +295,15 @@ describe("BusinessRegistrationPlanPage", () => {
 
     await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/owner/register"));
   });
+
+  it("redirects to the category step when no draft exists", async () => {
+    draft.draft = undefined;
+
+    renderComponent(createElement(BusinessRegistrationPlanPage));
+
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/owner/register"));
+    expect(container?.querySelector('[data-testid="plan-screen"]')).toBeNull();
+  });
 });
 
 describe("BusinessRegistrationPlanComparePage", () => {
@@ -315,6 +322,15 @@ describe("BusinessRegistrationPlanComparePage", () => {
     renderComponent(createElement(BusinessRegistrationPlanComparePage));
 
     await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/owner/register/details"));
+    expect(container?.querySelector('[data-testid="compare-screen"]')).toBeNull();
+  });
+
+  it("redirects to the category step when no draft exists", async () => {
+    draft.draft = undefined;
+
+    renderComponent(createElement(BusinessRegistrationPlanComparePage));
+
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/owner/register"));
     expect(container?.querySelector('[data-testid="compare-screen"]')).toBeNull();
   });
 });

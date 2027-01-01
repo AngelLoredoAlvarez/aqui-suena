@@ -214,7 +214,6 @@ let container: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 function renderComponent(element: ReactElement): void {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -254,7 +253,6 @@ afterEach(() => {
   container?.remove();
   root = null;
   container = null;
-  delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
 });
 
 describe("web menu shell session wiring", () => {

@@ -35,7 +35,9 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    pool: "threads",
     include: ["app/**/*.test.{ts,tsx,mjs}"],
+    setupFiles: ["./test-setup.ts"],
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],
@@ -46,7 +48,7 @@ export default defineConfig({
       // tray-runtime.ts and tray-bridge.ts, both fully covered. The node-only
       // environment does not render React components, and rolldown cannot parse
       // uncovered .tsx files, so the .tsx entrypoints are deliberately out of scope.
-      include: ["app/**/*.ts"],
+      include: ["app/**/*.ts", "app/**/page.tsx"],
       exclude: ["**/*.test.ts"],
       // Baseline on 2026-11-26: statements 100, branches 100,
       // functions 100, lines 100. Thresholds sit ~2 points below.

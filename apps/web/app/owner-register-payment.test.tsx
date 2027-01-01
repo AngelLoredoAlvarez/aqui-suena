@@ -24,10 +24,25 @@ const draftState = vi.hoisted(() => ({
 }));
 
 const session = vi.hoisted(() => ({
-  user: { id: "user-1", email: "owner@example.com" } as { id: string; email: string | null },
+  user: undefined as { id: string; email: string | null } | undefined,
 }));
 
 const nav = vi.hoisted(() => ({ guard: null as string | null }));
+
+const tokenize = vi.hoisted(() => ({
+  card: vi.fn(
+    async (_input: {
+      readonly card: {
+        readonly number: string;
+        readonly name: string;
+        readonly expMonth: string;
+        readonly expYear: string;
+        readonly cvc: string;
+      };
+      readonly publicKey: string | undefined;
+    }) => "tok_1",
+  ),
+}));
 
 const paymentState = vi.hoisted(() => ({
   payment: null as null | Record<string, unknown>,
@@ -39,8 +54,20 @@ const paymentState = vi.hoisted(() => ({
   reset: vi.fn(),
 }));
 
+type CardInput = {
+  readonly number: string;
+  readonly name: string;
+  readonly expMonth: string;
+  readonly expYear: string;
+  readonly cvc: string;
+};
+
 const paymentHook = vi.hoisted(() => ({
-  options: null as null | Record<string, unknown>,
+  options: null as null | {
+    readonly customerName: string;
+    readonly customerPhone?: string;
+    readonly tokenizeCard: (card: CardInput) => Promise<string>;
+  },
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -61,8 +88,12 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
     subcategoryOther: null,
   },
   businessRegistrationPaymentRouteGuard: () => nav.guard,
-  tokenizeConektaCard: vi.fn(async () => "tok_1"),
-  useBusinessRegistrationPayment: (options: Record<string, unknown>) => {
+  tokenizeConektaCard: tokenize.card,
+  useBusinessRegistrationPayment: (options: {
+    readonly customerName: string;
+    readonly customerPhone?: string;
+    readonly tokenizeCard: (card: CardInput) => Promise<string>;
+  }) => {
     paymentHook.options = options;
     return paymentState;
   },
@@ -165,7 +196,6 @@ let container: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 function renderComponent(element: ReactElement): void {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -213,7 +243,6 @@ afterEach(() => {
   container?.remove();
   root = null;
   container = null;
-  delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
   vi.unstubAllGlobals();
 });
 
@@ -236,6 +265,7 @@ beforeEach(() => {
   session.user = { id: "user-1", email: "owner@example.com" };
   nav.guard = null;
   paymentHook.options = null;
+  tokenize.card.mockClear();
   paymentState.payment = null;
   paymentState.submitting = false;
   paymentState.refreshing = false;
@@ -243,6 +273,7 @@ beforeEach(() => {
   paymentState.submit.mockClear();
   paymentState.refresh.mockClear();
   paymentState.reset.mockClear();
+  Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
 });
 
 describe("BusinessRegistrationPaymentPage", () => {
@@ -314,5 +345,62 @@ describe("BusinessRegistrationPaymentPage", () => {
     draftState.draft = undefined;
     renderComponent(createElement(BusinessRegistrationPaymentPage));
     expect(node("payment-screen")).toBeNull();
+  });
+
+  it("tokenizes the card with the configured public key", async () => {
+    renderComponent(createElement(BusinessRegistrationPaymentPage));
+
+    const card = {
+      number: "4242424242424242",
+      name: "Casa Rosa",
+      expMonth: "12",
+      expYear: "2030",
+      cvc: "123",
+    };
+
+    expect(paymentHook.options).not.toBeNull();
+    await expect(paymentHook.options?.tokenizeCard(card)).resolves.toBe("tok_1");
+    expect(tokenize.card).toHaveBeenCalledWith({
+      card,
+      publicKey: process.env.NEXT_PUBLIC_CONEKTA_PUBLIC_KEY,
+    });
+  });
+
+  it("renders nothing until the draft hook is ready", () => {
+    draftState.ready = false;
+
+    renderComponent(createElement(BusinessRegistrationPaymentPage));
+
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(node("payment-screen")).toBeNull();
+  });
+
+  it("hides the account email when the session has no address", () => {
+    session.user = undefined;
+    paymentState.payment = PAYMENT;
+
+    renderComponent(createElement(BusinessRegistrationPaymentPage));
+
+    expect(node("payment-result-screen")?.getAttribute("data-email")).toBe("");
+  });
+
+  it("skips clipboard writes when the browser exposes no clipboard", () => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    paymentState.payment = PAYMENT;
+
+    renderComponent(createElement(BusinessRegistrationPaymentPage));
+
+    expect(() => click("copy")).not.toThrow();
+  });
+
+  it("ignores the next action when the payment has no redirect URL", () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { assign });
+    paymentState.payment = { ...PAYMENT, nextActionUrl: null };
+
+    renderComponent(createElement(BusinessRegistrationPaymentPage));
+
+    click("next-action");
+    expect(assign).not.toHaveBeenCalled();
   });
 });

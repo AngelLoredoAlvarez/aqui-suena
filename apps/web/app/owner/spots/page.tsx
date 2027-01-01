@@ -5,6 +5,7 @@ import { authRoutes } from "@aqui-suena/ui/auth/routes";
 import type { AuthVariant } from "@aqui-suena/ui/auth/types";
 import { businessRegistrationRoutes } from "@aqui-suena/ui/business-registration/routes";
 import { ownerRoutes } from "@aqui-suena/ui/owner/routes";
+import type { SpotAudioSelection } from "@aqui-suena/ui/spots/spot-audio";
 import { SpotUploadScreen } from "@aqui-suena/ui/spots/spot-upload-screen";
 import { useSpotStatus } from "@aqui-suena/ui/spots/use-spot-status";
 import { useSpotUploadSession } from "@aqui-suena/ui/spots/use-spot-upload-session";
@@ -52,30 +53,29 @@ export default function OwnerSpotsPage() {
     setIsPlaying(false);
   }, [readyUri]);
 
-  const togglePreview = useCallback((): void => {
-    if (readySpot === null) {
-      return;
-    }
+  const togglePreview = useCallback(
+    (spot: SpotAudioSelection): void => {
+      let audio = audioRef.current;
 
-    let audio = audioRef.current;
+      if (audio === null) {
+        audio = new Audio(spot.uri);
+        audio.addEventListener("ended", () => setIsPlaying(false));
+        audioRef.current = audio;
+      }
 
-    if (audio === null) {
-      audio = new Audio(readySpot.uri);
-      audio.addEventListener("ended", () => setIsPlaying(false));
-      audioRef.current = audio;
-    }
+      if (isPlaying) {
+        audio.pause();
+        setIsPlaying(false);
+        return;
+      }
 
-    if (isPlaying) {
-      audio.pause();
-      setIsPlaying(false);
-      return;
-    }
-
-    void audio
-      .play()
-      .then(() => setIsPlaying(true))
-      .catch(() => setIsPlaying(false));
-  }, [isPlaying, readySpot]);
+      void audio
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch(() => setIsPlaying(false));
+    },
+    [isPlaying],
+  );
 
   function screenFor(variant: AuthVariant): ReactNode {
     if (!authenticated) {
@@ -122,6 +122,8 @@ export default function OwnerSpotsPage() {
     }
 
     if (session.state.kind === "ready") {
+      const spot = session.state.spot;
+
       return (
         <SpotUploadScreen
           variant={variant}
@@ -130,12 +132,12 @@ export default function OwnerSpotsPage() {
           onToggleOwnership={session.toggleOwnership}
           ownershipError={session.ownershipError}
           spot={{
-            fileName: session.state.spot.fileName,
-            durationSeconds: session.state.spot.durationSeconds,
+            fileName: spot.fileName,
+            durationSeconds: spot.durationSeconds,
           }}
           active={session.state.active}
           isPlaying={isPlaying}
-          onTogglePreview={togglePreview}
+          onTogglePreview={() => togglePreview(spot)}
           onReplace={() => void session.replaceSpot()}
           onDelete={session.deleteSpot}
           onToggleActive={session.toggleActive}

@@ -62,7 +62,6 @@ let container: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 function renderComponent(element: ReactElement): void {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -94,7 +93,6 @@ afterEach(() => {
   container?.remove();
   root = null;
   container = null;
-  delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
 });
 
 beforeEach(() => {
@@ -259,5 +257,14 @@ describe("OwnerHomePage", () => {
 
     await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
     expect(session.signOut).toHaveBeenCalledOnce();
+  });
+
+  it("returns to the landing even when sign-out fails", async () => {
+    session.signOut.mockRejectedValueOnce(new Error("network"));
+    renderComponent(createElement(OwnerHomePage));
+
+    click("sign-out");
+
+    await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
   });
 });

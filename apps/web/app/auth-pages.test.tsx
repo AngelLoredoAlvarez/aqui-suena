@@ -60,14 +60,13 @@ const locale = vi.hoisted(() => ({
   onChange: () => {},
 }));
 
+type RegistrationDraft = {
+  classification: { category: string | null; subcategory?: string | null };
+};
+
 const draft = vi.hoisted(() => ({
   ready: true,
-  draft: {
-    classification: {
-      category: "food" as string | null,
-      subcategory: null as string | null | undefined,
-    } as { category: string | null; subcategory?: string | null },
-  },
+  draft: undefined as RegistrationDraft | undefined,
   updateClassification: vi.fn(),
 }));
 
@@ -296,7 +295,6 @@ let container: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 function renderComponent(element: ReactElement): void {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -594,6 +592,26 @@ describe("AuthCallbackPage", () => {
 
     expect(router.replace).not.toHaveBeenCalled();
   });
+
+  it("handles the callback only once across session status changes", async () => {
+    session.status = "authenticated";
+
+    renderComponent(<AuthCallbackPage />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(router.replace).toHaveBeenCalledTimes(1);
+
+    session.status = "unauthenticated";
+    await act(async () => {
+      root?.render(<AuthCallbackPage />);
+      await Promise.resolve();
+    });
+
+    expect(routes.webOAuthCallbackDestination).toHaveBeenCalledTimes(1);
+    expect(router.replace).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("BusinessRegistrationCategoryPage", () => {
@@ -603,6 +621,20 @@ describe("BusinessRegistrationCategoryPage", () => {
     renderComponent(<BusinessRegistrationCategoryPage />);
 
     expect(container?.querySelector('[data-testid="category-screen"]')).toBeNull();
+  });
+
+  it("renders the empty classification when no draft exists", () => {
+    draft.draft = undefined;
+
+    renderComponent(<BusinessRegistrationCategoryPage />);
+
+    expect(byTestId("category-screen")).toBeTruthy();
+    expect(registration.businessRegistrationStepTabs).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        classification: { category: null },
+        activeStep: "category",
+      }),
+    );
   });
 
   it("wires step, draft, subcategory and submit navigation", async () => {
