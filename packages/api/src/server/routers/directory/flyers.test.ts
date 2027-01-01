@@ -12,7 +12,13 @@ import { InMemoryObjectStorage } from "@aqui-suena/api/infrastructure/memory/med
 import type { BackgroundTasks } from "@aqui-suena/api/server/background";
 import { createFlyersRouter } from "@aqui-suena/api/server/routers/directory/flyers";
 import { subscriptionFor } from "@aqui-suena/api/testing/plan-fixtures";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const COOLDOWN_NOW = new Date("2026-12-31T12:00:00Z");
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const sample: Flyer = {
   id: "fly-1",
@@ -203,9 +209,16 @@ describe("flyers router", () => {
   });
 
   it("enforces the Comunidad flyer cooldown", async () => {
-    const { caller } = setup([{ ...sample, replacedAt: new Date() }], [business], {
-      subscriptions: [subscriptionFor("community")],
-    });
+    vi.useFakeTimers();
+    vi.setSystemTime(COOLDOWN_NOW);
+
+    const { caller } = setup(
+      [{ ...sample, replacedAt: new Date("2026-12-30T12:00:00Z") }],
+      [business],
+      {
+        subscriptions: [subscriptionFor("community")],
+      },
+    );
 
     await expect(caller.update({ id: "fly-1", mediaId: "med-2" })).rejects.toMatchObject({
       code: "CONFLICT",
@@ -214,7 +227,11 @@ describe("flyers router", () => {
   });
 
   it("allows a Comunidad replacement after the cooldown", async () => {
-    const replacedAt = new Date(Date.now() - 16 * 24 * 60 * 60 * 1000);
+    vi.useFakeTimers();
+    vi.setSystemTime(COOLDOWN_NOW);
+
+    // Sixteen days before the frozen clock: past the 15-day Comunidad cooldown.
+    const replacedAt = new Date("2026-12-15T12:00:00Z");
 
     const { caller } = setup([{ ...sample, replacedAt }], [business], {
       subscriptions: [subscriptionFor("community")],

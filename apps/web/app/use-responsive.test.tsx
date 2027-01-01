@@ -2,7 +2,7 @@
 import { useResponsive, type WebResponsiveState } from "@aqui-suena/web/app/use-responsive";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const media = vi.hoisted(() => ({ md: false, xl: false }));
 
@@ -10,14 +10,8 @@ vi.mock("tamagui", () => ({
   useMedia: () => media,
 }));
 
-afterEach(() => {
-  delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
-});
-
 describe("useResponsive", () => {
   it("marks the viewport ready after mount and follows the media flags", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
     const states: WebResponsiveState[] = [];
     const root = createRoot(document.createElement("div"));
 

@@ -174,7 +174,7 @@ Contract note: Comercios & Catálogo catalog categories are a controlled shared 
 
 - Framework: Vitest + Testing Library + headed Playwright for the owner happy path.
 - Locations: `packages/ui/src/owner/owner-home-screen.test.tsx`, `packages/ui/src/business-registration/**/*.test.*`, `packages/api/src/server/routers/account/account.test.ts`, `apps/web/app/owner-*.test.tsx` and `apps/mobile/test/app/owner-*.test.tsx`.
-- Coverage: unit (draft contract, entitlements, validators) → integration (tRPC account/draft procedures) → route tests for `/owner` and the registration routes on web and mobile. A Playwright owner happy-path spec is still pending with the server submission work.
+- Coverage: unit (draft contract, entitlements, validators) → integration (tRPC account/draft procedures) → route tests for `/owner` and the registration routes on web and mobile. Playwright covers the owner registration happy path (`apps/web/e2e/owner-registration.spec.ts`) with a seeded browser session and `/auth/v1/*` + `/trpc/*` (draft, spots flag) fulfilled through `page.route`: `/owner/register` → details → plan → flyer → products → publish, asserting the `businessDrafts.get` read and the debounced `businessDrafts.save` payloads (classification, details, plan, flyer, catalog). The guards stay covered by `apps/web/e2e/owner-routes.spec.ts`. Server submission and R2 persistence remain pending, so the mocked draft dialog stands in for the backend until that work lands.
 
 ## Boundaries
 

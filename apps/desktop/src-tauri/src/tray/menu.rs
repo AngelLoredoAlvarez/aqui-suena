@@ -220,8 +220,15 @@ fn on_tray_icon_event(tray: &TrayIcon, event: TrayIconEvent) {
 mod tests {
     use super::*;
 
-    // The wire contract lives in two languages. This test is the only thing
-    // that fails when one side renames a channel and the other does not.
+    // The wire contract lives in two languages (Rust tray and TypeScript
+    // webview) and there is no shared build-time artifact between them: adding
+    // one would mean a codegen step in both toolchains for four constants and a
+    // boolean. Reading the TypeScript source at compile time is therefore the
+    // narrowest guard that fails when one side renames a channel or flips the
+    // close default. Two things keep the coupling acceptable: the parse only
+    // looks at declaration lines (`_EVENT = "..."` and the
+    // `DEFAULT_CLOSE_TO_TRAY` export) and it fails loudly instead of silently
+    // passing when a rename lands, so the fix is always to update both sides.
     const WEB_BRIDGE: &str = include_str!("../../../../../apps/web/app/tray-bridge.ts");
 
     #[test]

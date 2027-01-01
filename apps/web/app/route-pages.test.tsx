@@ -332,7 +332,6 @@ let container: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 function renderComponent(element: ReactElement): void {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -675,6 +674,16 @@ describe("BusinessServicesPage", () => {
 
     expect(node("services-loading")).not.toBeNull();
   });
+
+  it("reports a missing business when the id parameter is absent", () => {
+    router.params = new URLSearchParams();
+
+    renderComponent(<BusinessServicesPage />);
+
+    expect(node("services-screen")).toBeNull();
+    expect(container?.textContent).toContain("businessNotFound");
+    expect(router.replace).not.toHaveBeenCalled();
+  });
 });
 
 describe("AssistantPage", () => {
@@ -743,6 +752,17 @@ describe("AssistantPage", () => {
       channel: "directory",
       mediaId: "med-1",
     });
+  });
+
+  it("still navigates to the link when the click cannot be recorded", async () => {
+    responsive.state = { isWide: false, isDesktop: false, isCompact: true, ready: true };
+    api.recordSupportLinkClick.mockRejectedValueOnce(new Error("offline"));
+
+    renderComponent(<AssistantPage />);
+
+    await click("open-link");
+
+    expect(router.push).toHaveBeenCalledWith("/support-link");
   });
 
   it("resolves null when the image input has a selected file", async () => {

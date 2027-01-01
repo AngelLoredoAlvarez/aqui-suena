@@ -1,11 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { flyerAssetPath, TRADES_CATALOG, workAssetPath } from "./seed-demo-data.mjs";
 
 const REPO = resolve(import.meta.dirname, "..");
-const ASSETS_DIR = resolve(REPO, ".dev", "staging-seed-assets");
-const FLYERS_DIR = join(ASSETS_DIR, "flyers");
 
 const PALETTES = {
   electrician: { accent: "#f59e0b", dark: "#1f2937" },
@@ -105,7 +104,7 @@ function serviceRows(services) {
   return { rows: rows.join("\n"), nextY: y };
 }
 
-function flyerSvg(trade, heroBase64) {
+export function flyerSvg(trade, heroBase64) {
   const palette = PALETTES[trade.palette] ?? PALETTES.electrician;
   const label = SUBCATEGORY_LABELS[trade.subcategory] ?? "Servicios";
   const { rows, nextY } = serviceRows(trade.services);
@@ -138,33 +137,54 @@ function flyerSvg(trade, heroBase64) {
 </svg>`;
 }
 
-function main() {
-  mkdirSync(FLYERS_DIR, { recursive: true });
+export function composeSeedFlyers({
+  trades = TRADES_CATALOG,
+  root = REPO,
+  exists = existsSync,
+  read = readFileSync,
+  write = writeFileSync,
+  size = (path) => statSync(path).size,
+  mkdir = mkdirSync,
+  exec = execFileSync,
+  log = (message) => console.log(message),
+} = {}) {
+  mkdir(resolve(root, ".dev", "staging-seed-assets", "flyers"), { recursive: true });
 
-  for (const trade of TRADES_CATALOG) {
+  const composed = [];
+
+  for (const trade of trades) {
     const hero = workAssetPath(trade.services[0].workEntry.id);
-    const heroPath = resolve(REPO, hero);
+    const heroPath = resolve(root, hero);
 
-    if (!existsSync(heroPath)) {
+    if (!exists(heroPath)) {
       throw new Error(`missing hero image for ${trade.name}: ${hero}`);
     }
 
-    const heroBase64 = readFileSync(heroPath).toString("base64");
+    const heroBase64 = read(heroPath).toString("base64");
     const svg = flyerSvg(trade, heroBase64);
-    const target = resolve(REPO, flyerAssetPath(trade.businessId));
+    const target = resolve(root, flyerAssetPath(trade.businessId));
     const svgPath = target.replace(/\.jpg$/, ".svg");
     const pngPath = target.replace(/\.jpg$/, ".png");
 
-    writeFileSync(svgPath, svg);
-    execFileSync("rsvg-convert", ["-w", "1024", "-h", "1536", "-f", "png", "-o", pngPath, svgPath]);
-    execFileSync("magick", [pngPath, "-strip", "-quality", "86", target]);
+    write(svgPath, svg);
+    exec("rsvg-convert", ["-w", "1024", "-h", "1536", "-f", "png", "-o", pngPath, svgPath]);
+    exec("magick", [pngPath, "-strip", "-quality", "86", target]);
 
-    if (statSync(target).size > 1_000_000) {
-      execFileSync("magick", [pngPath, "-strip", "-quality", "72", target]);
+    if (size(target) > 1_000_000) {
+      exec("magick", [pngPath, "-strip", "-quality", "72", target]);
     }
 
-    console.log(`flyer: ${target} (${statSync(target).size} bytes)`);
+    composed.push(target);
+    log(`flyer: ${target} (${size(target)} bytes)`);
   }
+
+  return composed;
 }
 
-main();
+function isInvokedDirectly() {
+  return process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+}
+
+if (isInvokedDirectly()) {
+  composeSeedFlyers();
+}

@@ -28,7 +28,15 @@ const status = vi.hoisted(() => ({
   isPending: false,
 }));
 
-const nav = vi.hoisted(() => ({ guard: null as string | null }));
+const nav = vi.hoisted(() => ({
+  guard: null as string | null,
+  kind: "products" as "products" | "services" | "professional-services" | null,
+  spotTab: true,
+}));
+
+const media = vi.hoisted(() => ({
+  pickSpotAudio: vi.fn(async (_input: HTMLInputElement | null) => null),
+}));
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
@@ -40,9 +48,7 @@ vi.mock("@aqui-suena/ui/spots/use-spot-status", () => ({
   useSpotStatus: () => status,
 }));
 
-vi.mock("@aqui-suena/web/app/spot-media", () => ({
-  pickSpotAudio: vi.fn(async () => null),
-}));
+vi.mock("@aqui-suena/web/app/spot-media", () => media);
 
 vi.mock("@aqui-suena/web/app/auth-page-shell", () => ({
   AuthPageShell: ({ children }: { children: (variant: "web") => React.ReactNode }) =>
@@ -56,11 +62,11 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
     categoryOther: null,
     subcategoryOther: null,
   },
-  businessRegistrationCatalogKind: () => "products",
+  businessRegistrationCatalogKind: () => nav.kind,
   businessRegistrationCatalogRootPath: () => "/owner/register/products",
   businessRegistrationCatalogRouteGuard: () => nav.guard,
   businessRegistrationResumePath: () => "/owner/register/flyer",
-  useBusinessRegistrationSpotTab: () => true,
+  useBusinessRegistrationSpotTab: () => nav.spotTab,
   businessRegistrationStepTabs: ({ activeStep }: { activeStep: string }) => [
     {
       id: "catalog",
@@ -81,6 +87,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
     variant,
     tabs,
     onSelectStep,
+    pickAudio,
   }: {
     variant: string;
     tabs: readonly { id: string; target: string }[];
@@ -91,6 +98,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
       current: boolean;
       completed: boolean;
     }) => void;
+    pickAudio?: () => Promise<unknown>;
   }) =>
     createElement(
       "div",
@@ -114,6 +122,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
         },
         "select-tab",
       ),
+      createElement("button", { type: "button", onClick: () => void pickAudio?.() }, "pick-audio"),
     ),
 }));
 
@@ -121,7 +130,6 @@ let container: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 function renderComponent(element: ReactElement): void {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -152,17 +160,30 @@ afterEach(() => {
   container?.remove();
   root = null;
   container = null;
-  delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
 });
 
 beforeEach(() => {
   router.push.mockClear();
   router.replace.mockClear();
   draftState.ready = true;
+  draftState.draft = {
+    classification: {
+      category: "food",
+      subcategory: null,
+      categoryOther: null,
+      subcategoryOther: null,
+    },
+    details: { name: "Casa Rosa" },
+    plan: { planId: "commerce", billingPeriod: "annual" },
+    flyer: { ownsMedia: true },
+  };
   status.data = { enabled: true, eligible: true };
   status.isError = false;
   status.isPending = false;
   nav.guard = null;
+  nav.kind = "products";
+  nav.spotTab = true;
+  media.pickSpotAudio.mockClear();
 });
 
 describe("BusinessRegistrationSpotPage", () => {
@@ -176,6 +197,16 @@ describe("BusinessRegistrationSpotPage", () => {
 
     click("select-tab");
     expect(router.push).toHaveBeenCalledWith("/owner/register/products");
+  });
+
+  it("picks spot audio through the hidden file input", async () => {
+    renderComponent(createElement(BusinessRegistrationSpotPage));
+
+    click("pick-audio");
+
+    expect(media.pickSpotAudio).toHaveBeenCalledTimes(1);
+    expect(media.pickSpotAudio.mock.calls[0]?.[0]).toBeInstanceOf(HTMLInputElement);
+    await expect(media.pickSpotAudio.mock.results[0]?.value).resolves.toBeNull();
   });
 
   it("redirects incomplete registrations through the catalog guard", () => {
@@ -200,6 +231,46 @@ describe("BusinessRegistrationSpotPage", () => {
     renderComponent(createElement(BusinessRegistrationSpotPage));
 
     expect(router.replace).toHaveBeenCalledWith("/owner/register/products");
+    expect(node("spot-registration-screen")).toBeNull();
+  });
+
+  it("falls back to the resume path when the plan has no catalog kind and spots are off", () => {
+    status.data = { enabled: false, eligible: true };
+    nav.kind = null;
+    nav.spotTab = false;
+
+    renderComponent(createElement(BusinessRegistrationSpotPage));
+
+    expect(router.replace).toHaveBeenCalledWith("/owner/register/flyer");
+    expect(node("spot-registration-screen")).toBeNull();
+  });
+
+  it("enables the tab from the status when the registration flag is off", () => {
+    nav.spotTab = false;
+
+    renderComponent(createElement(BusinessRegistrationSpotPage));
+
+    expect(node("spot-registration-screen")).not.toBeNull();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("renders nothing until the draft hook is ready or when no draft exists", () => {
+    draftState.ready = false;
+
+    renderComponent(createElement(BusinessRegistrationSpotPage));
+
+    expect(node("spot-registration-screen")).toBeNull();
+    expect(router.replace).not.toHaveBeenCalled();
+
+    act(() => root?.unmount());
+    container?.remove();
+    root = null;
+    container = null;
+
+    draftState.ready = true;
+    draftState.draft = undefined;
+    renderComponent(createElement(BusinessRegistrationSpotPage));
+
     expect(node("spot-registration-screen")).toBeNull();
   });
 });

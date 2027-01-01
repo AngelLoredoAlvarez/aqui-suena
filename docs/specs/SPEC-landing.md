@@ -458,3 +458,14 @@ screens ship.
   suite covering shared header and dock presence plus top/bottom spacing
   geometry on `/search` and `/report` at 390×844, 1024×768 and 1440×900, and
   report playback continuity, and the existing player/splash specs.
+- E2E against the static export (`apps/web/playwright.static.config.ts`,
+  `apps/web/e2e-static/landing-deferral.spec.ts`): the build runs with
+  `STATIC_EXPORT=1` and `scripts/serve-static-export.mjs` serves `apps/web/out`
+  with gzip and the `_headers` cache rules, because `next start` never applies
+  the deferral transform. On mobile the spec asserts zero `/_next/static/chunks/*.js`
+  requests and no hydration marker before the first gesture, that a gesture
+  loads the chunks and sets `window.__AQUI_SUENA_HYDRATED__`, that the 5 s
+  fallback hydrates without a gesture, and that the first tap (the header theme
+  toggle) is replayed once hydration lands; on desktop it asserts hydration on
+  `DOMContentLoaded` with no gesture. The JSDOM loader test stays in
+  `apps/web/app/landing-deferral.test.mjs`.

@@ -11,6 +11,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    pool: "threads",
     include: ["src/**/*.test.ts", "tests/**/*.test.mjs"],
     coverage: {
       provider: "v8",

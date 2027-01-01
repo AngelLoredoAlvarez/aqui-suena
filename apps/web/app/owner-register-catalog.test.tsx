@@ -128,6 +128,7 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
     productForm: "/owner/register/products/form",
     services: "/owner/register/services",
     serviceWorks: "/owner/register/services/works",
+    publish: "/owner/register/publish",
   };
 
   const upsertBusinessProduct = (products: readonly { id: string }[], product: { id: string }) =>
@@ -202,7 +203,15 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       };
     },
     useBusinessRegistrationSpotTab: () => false,
-    businessRegistrationStepTabs: () => [],
+    businessRegistrationStepTabs: () => [
+      {
+        id: "catalog",
+        target: "/owner/register/products",
+        enabled: true,
+        current: false,
+        completed: false,
+      },
+    ],
     upsertBusinessProduct,
     removeBusinessProduct: (products: readonly { id: string }[], id: string) =>
       products.filter((current) => current.id !== id),
@@ -210,14 +219,20 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       variant,
       products,
       quota,
+      tabs,
       onAdd,
       onEdit,
+      onPublish,
+      onSelectStep,
     }: {
       variant: string;
       products: readonly { id: string }[];
       quota: number;
+      tabs?: readonly { id: string; target: string }[];
       onAdd?: () => void;
       onEdit?: (id: string) => void;
+      onPublish?: () => void;
+      onSelectStep?: (tab: { id: string; target: string }) => void;
     }) =>
       createElement(
         "div",
@@ -232,6 +247,25 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
           "button",
           { type: "button", onClick: () => onEdit?.("product-1") },
           "edit-product",
+        ),
+        createElement(
+          "button",
+          { type: "button", onClick: () => onPublish?.() },
+          "publish-products",
+        ),
+        createElement(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              const tab = tabs?.[0];
+
+              if (tab !== undefined) {
+                onSelectStep?.(tab);
+              }
+            },
+          },
+          "select-catalog-tab",
         ),
       ),
     BusinessProductFormScreen: ({
@@ -288,12 +322,18 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       variant,
       services,
       quota,
+      tabs,
       onChange,
+      onPublish,
+      onSelectStep,
     }: {
       variant: string;
       services: readonly unknown[];
       quota: number;
+      tabs?: readonly { id: string; target: string }[];
       onChange?: (services: readonly unknown[]) => void;
+      onPublish?: () => void;
+      onSelectStep?: (tab: { id: string; target: string }) => void;
     }) =>
       createElement(
         "div",
@@ -321,6 +361,21 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
           },
           "add-service",
         ),
+        createElement("button", { type: "button", onClick: () => onPublish?.() }, "publish"),
+        createElement(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              const tab = tabs?.[0];
+
+              if (tab !== undefined) {
+                onSelectStep?.(tab);
+              }
+            },
+          },
+          "select-tab",
+        ),
       ),
     BusinessTradeCatalogScreen: ({
       variant,
@@ -328,10 +383,13 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       services,
       works,
       workPhotosOwnsMedia,
+      tabs,
       onChangeServices,
       onChangeWorks,
       onChangeWorkPhotosOwnsMedia,
       onPickPhoto,
+      onComplete,
+      onSelectStep,
       onContinue,
     }: {
       variant: string;
@@ -339,10 +397,13 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
       services: readonly unknown[];
       works: readonly unknown[];
       workPhotosOwnsMedia: boolean;
+      tabs?: readonly { id: string; target: string }[];
       onChangeServices?: (services: readonly unknown[]) => void;
       onChangeWorks?: (works: readonly unknown[]) => void;
       onChangeWorkPhotosOwnsMedia?: (ownsMedia: boolean) => void;
       onPickPhoto?: () => Promise<unknown>;
+      onComplete?: () => void;
+      onSelectStep?: (tab: { id: string; target: string }) => void;
       onContinue?: () => void;
     }) =>
       createElement(
@@ -397,6 +458,21 @@ vi.mock("@aqui-suena/ui/business-registration", () => {
         ),
         createElement("button", { type: "button", onClick: () => void onPickPhoto?.() }, "pick"),
         createElement("button", { type: "button", onClick: () => onContinue?.() }, "continue"),
+        createElement("button", { type: "button", onClick: () => onComplete?.() }, "complete"),
+        createElement(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              const tab = tabs?.[0];
+
+              if (tab !== undefined) {
+                onSelectStep?.(tab);
+              }
+            },
+          },
+          "tab",
+        ),
       ),
   };
 });
@@ -405,7 +481,6 @@ let container: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 function renderComponent(element: ReactElement): void {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -455,7 +530,6 @@ afterEach(() => {
   container?.remove();
   root = null;
   container = null;
-  delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
 });
 
 describe("BusinessRegistrationProductsPage", () => {
@@ -481,6 +555,37 @@ describe("BusinessRegistrationProductsPage", () => {
     renderComponent(createElement(BusinessRegistrationProductsPage));
 
     await vi.waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/owner/register/flyer"));
+    expect(screenNode("products-screen")).toBeNull();
+  });
+
+  it("navigates to publish and across registration steps from the product list", () => {
+    renderComponent(createElement(BusinessRegistrationProductsPage));
+
+    click("publish-products");
+    click("select-catalog-tab");
+
+    expect(nav.push).toHaveBeenNthCalledWith(1, "/owner/register/publish");
+    expect(nav.push).toHaveBeenNthCalledWith(2, "/owner/register/products");
+  });
+
+  it("renders nothing until the draft hook is ready or when no draft exists", () => {
+    state.ready = false;
+
+    renderComponent(createElement(BusinessRegistrationProductsPage));
+
+    expect(nav.replace).not.toHaveBeenCalled();
+    expect(screenNode("products-screen")).toBeNull();
+
+    act(() => root?.unmount());
+    container?.remove();
+    root = null;
+    container = null;
+
+    state.ready = true;
+    state.draft = undefined;
+    renderComponent(createElement(BusinessRegistrationProductsPage));
+
+    expect(nav.replace).not.toHaveBeenCalled();
     expect(screenNode("products-screen")).toBeNull();
   });
 });
@@ -541,6 +646,15 @@ describe("BusinessProductFormPage", () => {
     renderComponent(createElement(BusinessProductFormPage));
 
     await vi.waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/owner/register/flyer"));
+    expect(screenNode("product-form-screen")).toBeNull();
+  });
+
+  it("renders nothing until the draft hook is ready", () => {
+    state.ready = false;
+
+    renderComponent(createElement(BusinessProductFormPage));
+
+    expect(nav.replace).not.toHaveBeenCalled();
     expect(screenNode("product-form-screen")).toBeNull();
   });
 });
@@ -629,6 +743,55 @@ describe("BusinessRegistrationServicesPage", () => {
     expect(screenNode("professional-services-screen")).toBeNull();
     expect(screenNode("trade-catalog-screen")).toBeNull();
   });
+
+  it("navigates to publish and across steps from the professional services screen", () => {
+    state.draft = completeDraft({ category: "professional", planId: "trades" });
+
+    renderComponent(createElement(BusinessRegistrationServicesPage));
+
+    expect(screenNode("professional-services-screen")).not.toBeNull();
+
+    click("publish");
+    click("select-tab");
+
+    expect(nav.push).toHaveBeenNthCalledWith(1, "/owner/register/publish");
+    expect(nav.push).toHaveBeenNthCalledWith(2, "/owner/register/products");
+  });
+
+  it("navigates to publish and across steps from the trade catalog screen", () => {
+    state.draft = completeDraft({ category: "trades", planId: "trades" });
+
+    renderComponent(createElement(BusinessRegistrationServicesPage));
+
+    expect(screenNode("trade-catalog-screen")).not.toBeNull();
+
+    click("complete");
+    click("tab");
+
+    expect(nav.push).toHaveBeenNthCalledWith(1, "/owner/register/publish");
+    expect(nav.push).toHaveBeenNthCalledWith(2, "/owner/register/products");
+  });
+
+  it("renders nothing until the draft hook is ready or when no draft exists", () => {
+    state.ready = false;
+
+    renderComponent(createElement(BusinessRegistrationServicesPage));
+
+    expect(nav.replace).not.toHaveBeenCalled();
+    expect(screenNode("trade-catalog-screen")).toBeNull();
+
+    act(() => root?.unmount());
+    container?.remove();
+    root = null;
+    container = null;
+
+    state.ready = true;
+    state.draft = undefined;
+    renderComponent(createElement(BusinessRegistrationServicesPage));
+
+    expect(nav.replace).not.toHaveBeenCalled();
+    expect(screenNode("trade-catalog-screen")).toBeNull();
+  });
 });
 
 describe("BusinessRegistrationServiceWorksPage", () => {
@@ -672,6 +835,51 @@ describe("BusinessRegistrationServiceWorksPage", () => {
     renderComponent(createElement(BusinessRegistrationServiceWorksPage));
 
     await vi.waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/owner/register/services"));
+    expect(screenNode("trade-catalog-screen")).toBeNull();
+  });
+
+  it("wires every catalog change, the photo picker and publish navigation", () => {
+    nav.variant = "mobile";
+    state.draft = completeDraft({ category: "trades", planId: "trades" });
+
+    renderComponent(createElement(BusinessRegistrationServiceWorksPage));
+
+    click("pick");
+    click("add-service");
+    click("toggle-photos");
+    click("complete");
+    click("tab");
+
+    expect(media.pickBusinessImage).toHaveBeenCalledTimes(1);
+    expect(media.pickBusinessImage.mock.calls[0]?.[0]).toBeInstanceOf(HTMLInputElement);
+    expect(state.updateCatalog).toHaveBeenNthCalledWith(1, {
+      services: [
+        { id: "service-new", name: "Cableado", description: "", modality: null, priceCents: null },
+      ],
+    });
+    expect(state.updateCatalog).toHaveBeenNthCalledWith(2, { workPhotos: { ownsMedia: true } });
+    expect(nav.push).toHaveBeenNthCalledWith(1, "/owner/register/publish");
+    expect(nav.push).toHaveBeenNthCalledWith(2, "/owner/register/products");
+  });
+
+  it("renders nothing until the draft hook is ready or when no draft exists", () => {
+    state.ready = false;
+
+    renderComponent(createElement(BusinessRegistrationServiceWorksPage));
+
+    expect(nav.replace).not.toHaveBeenCalled();
+    expect(screenNode("trade-catalog-screen")).toBeNull();
+
+    act(() => root?.unmount());
+    container?.remove();
+    root = null;
+    container = null;
+
+    state.ready = true;
+    state.draft = undefined;
+    renderComponent(createElement(BusinessRegistrationServiceWorksPage));
+
+    expect(nav.replace).not.toHaveBeenCalled();
     expect(screenNode("trade-catalog-screen")).toBeNull();
   });
 });

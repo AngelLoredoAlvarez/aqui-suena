@@ -88,7 +88,10 @@ async function fixture(enabled = true) {
     },
   });
 
-  const nowEpoch = Math.floor(Date.now() / 1000);
+  // Fixed conversation clock: every test that records feedback freezes time at
+  // 2026-12-15T12:00:00Z, so the row is deterministic instead of following the
+  // machine clock.
+  const nowEpoch = Math.floor(Date.parse("2026-12-15T12:00:00Z") / 1000);
 
   database
     .prepare(
@@ -233,11 +236,8 @@ describe("learned variant lexicon on local SQLite", () => {
       database.prepare("SELECT COUNT(*) AS count FROM support_learned_variants").get(),
     ).toEqual({ count: 1 });
 
-    vi.setSystemTime(
-      new Date(
-        Date.now() + DEFAULT_SUPPORT_FEEDBACK_POLICY.learnedVariantRetentionSeconds * 1000 + 60_000,
-      ),
-    );
+    // Just past the 30-day learned-variant retention.
+    vi.setSystemTime(new Date("2027-01-16T13:01:00Z"));
     await feedback.maintain();
 
     expect(

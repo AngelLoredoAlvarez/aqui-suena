@@ -9,6 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    pool: "threads",
     setupFiles: ["./test/setup.ts"],
     // Tests must live outside app/: Expo Router bundles every file under app/
     // as a route, so importing vitest there pulls vite into the Metro bundle

@@ -43,6 +43,17 @@ const draft = vi.hoisted(() => ({
   updateDetails: vi.fn(),
 }));
 
+const params = vi.hoisted(() => ({
+  parsed: {
+    category: "food" as string | null,
+    subcategory: null,
+    categoryOther: null,
+    subcategoryOther: null,
+  },
+  classificationComplete: true,
+  hasDraft: true,
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
   useSearchParams: () => new URLSearchParams({ category: "food" }),
@@ -56,18 +67,29 @@ vi.mock("@aqui-suena/web/app/auth-page-shell", () => ({
 vi.mock("@aqui-suena/web/app/business-media", () => media);
 
 vi.mock("@aqui-suena/ui/business-registration/use-business-registration-draft", () => ({
-  useBusinessRegistrationDraft: () => draft,
+  useBusinessRegistrationDraft: () => ({
+    ready: draft.ready,
+    draft: params.hasDraft ? draft.draft : undefined,
+    updateClassification: draft.updateClassification,
+    updateDetails: draft.updateDetails,
+  }),
 }));
 
 vi.mock("@aqui-suena/ui/business-registration", () => ({
   BusinessDetailsScreen: ({
     category,
+    tabs,
+    onSelectStep,
+    onDraftChange,
     onPickLogo,
     onPickCover,
     onSubmit,
     variant,
   }: {
     category?: string | null;
+    tabs?: readonly { id: string; target: string }[];
+    onSelectStep?: (tab: { id: string; target: string }) => void;
+    onDraftChange?: (value: Record<string, unknown>) => void;
     onPickLogo?: () => Promise<unknown>;
     onPickCover?: () => Promise<unknown>;
     onSubmit?: (value: Record<string, unknown>) => void;
@@ -91,6 +113,25 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
         { type: "button", onClick: () => onSubmit?.({ name: "Casa Rosa" }) },
         "submit-details",
       ),
+      createElement(
+        "button",
+        {
+          type: "button",
+          onClick: () => {
+            const tab = tabs?.[0];
+
+            if (tab !== undefined) {
+              onSelectStep?.(tab);
+            }
+          },
+        },
+        "select-details-tab",
+      ),
+      createElement(
+        "button",
+        { type: "button", onClick: () => onDraftChange?.({ name: "Casa Rosa" }) },
+        "draft-details",
+      ),
     ),
   businessRegistrationRoutes: {
     category: "/owner/register",
@@ -98,29 +139,25 @@ vi.mock("@aqui-suena/ui/business-registration", () => ({
     details: "/owner/register/details",
     plan: "/owner/register/plan",
   },
-  businessRegistrationClassificationComplete: () => true,
+  businessRegistrationClassificationComplete: () => params.classificationComplete,
   businessRegistrationResumePath: () => "/owner/register",
   useBusinessRegistrationSpotTab: () => false,
-  businessRegistrationStepTabs: () => [],
+  businessRegistrationStepTabs: () => [
+    { id: "details", target: "/owner/register/details", enabled: true },
+  ],
   EMPTY_BUSINESS_CLASSIFICATION: {
     category: null,
     subcategory: null,
     categoryOther: null,
     subcategoryOther: null,
   },
-  parseBusinessClassificationParams: () => ({
-    category: "food",
-    subcategory: null,
-    categoryOther: null,
-    subcategoryOther: null,
-  }),
+  parseBusinessClassificationParams: () => params.parsed,
 }));
 
 let container: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 function renderComponent(element: ReactElement): void {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -146,8 +183,17 @@ beforeEach(() => {
   router.push.mockClear();
   router.replace.mockClear();
   media.pickBusinessImage.mockClear();
+  draft.ready = true;
   draft.updateClassification.mockClear();
   draft.updateDetails.mockClear();
+  params.parsed = {
+    category: "food",
+    subcategory: null,
+    categoryOther: null,
+    subcategoryOther: null,
+  };
+  params.classificationComplete = true;
+  params.hasDraft = true;
 });
 
 afterEach(() => {
@@ -160,7 +206,6 @@ afterEach(() => {
   container?.remove();
   root = null;
   container = null;
-  delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
 });
 
 describe("BusinessRegistrationDetailsPage", () => {
@@ -191,5 +236,66 @@ describe("BusinessRegistrationDetailsPage", () => {
 
     expect(draft.updateDetails).toHaveBeenCalledWith({ name: "Casa Rosa" });
     expect(router.push).toHaveBeenCalledWith("/owner/register/plan");
+  });
+
+  it("wires tab selection and draft changes", () => {
+    renderComponent(createElement(BusinessRegistrationDetailsPage));
+
+    click("select-details-tab");
+    click("draft-details");
+
+    expect(router.push).toHaveBeenCalledWith("/owner/register/details");
+    expect(draft.updateDetails).toHaveBeenCalledWith({ name: "Casa Rosa" });
+  });
+
+  it("falls back to the saved classification when the URL carries no category", () => {
+    params.parsed = {
+      category: null,
+      subcategory: null,
+      categoryOther: null,
+      subcategoryOther: null,
+    };
+
+    renderComponent(createElement(BusinessRegistrationDetailsPage));
+
+    expect(
+      container?.querySelector('[data-testid="details-screen"]')?.getAttribute("data-category"),
+    ).toBe("food");
+    expect(draft.updateClassification).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the empty classification when neither the URL nor a draft exists", () => {
+    params.parsed = {
+      category: null,
+      subcategory: null,
+      categoryOther: null,
+      subcategoryOther: null,
+    };
+    params.hasDraft = false;
+
+    renderComponent(createElement(BusinessRegistrationDetailsPage));
+
+    expect(
+      container?.querySelector('[data-testid="details-screen"]')?.getAttribute("data-category"),
+    ).toBe("");
+    expect(draft.updateClassification).not.toHaveBeenCalled();
+  });
+
+  it("redirects to the first incomplete step when the classification is incomplete", () => {
+    params.classificationComplete = false;
+
+    renderComponent(createElement(BusinessRegistrationDetailsPage));
+
+    expect(router.replace).toHaveBeenCalledWith("/owner/register");
+    expect(container?.querySelector('[data-testid="details-screen"]')).toBeNull();
+  });
+
+  it("renders nothing until the draft hook is ready", () => {
+    draft.ready = false;
+
+    renderComponent(createElement(BusinessRegistrationDetailsPage));
+
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(container?.querySelector('[data-testid="details-screen"]')).toBeNull();
   });
 });

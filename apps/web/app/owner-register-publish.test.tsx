@@ -8,9 +8,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 
-const draftState = vi.hoisted(() => ({
-  ready: true,
-  draft: {
+type PublishDraft = {
+  classification: {
+    category: string | null;
+    subcategory: null;
+    categoryOther: null;
+    subcategoryOther: null;
+  };
+  details: { name: string; phone: string };
+  plan?: { planId: string | null; billingPeriod: string };
+  flyer: { ownsMedia: boolean };
+  catalog: {
+    products: unknown[];
+    services: unknown[];
+    workEntries: unknown[];
+    workPhotos: { ownsMedia: boolean };
+  };
+};
+
+function baseDraft(): PublishDraft {
+  return {
     classification: {
       category: "food",
       subcategory: null,
@@ -21,7 +38,12 @@ const draftState = vi.hoisted(() => ({
     plan: { planId: "commerce", billingPeriod: "annual" },
     flyer: { ownsMedia: true },
     catalog: { products: [{}], services: [], workEntries: [], workPhotos: { ownsMedia: false } },
-  } as unknown,
+  };
+}
+
+const draftState = vi.hoisted(() => ({
+  ready: true,
+  draft: undefined as PublishDraft | undefined,
 }));
 
 const nav = vi.hoisted(() => ({
@@ -132,7 +154,6 @@ let container: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 function renderComponent(element: ReactElement): void {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -163,25 +184,13 @@ afterEach(() => {
   container?.remove();
   root = null;
   container = null;
-  delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
 });
 
 beforeEach(() => {
   router.push.mockClear();
   router.replace.mockClear();
   draftState.ready = true;
-  draftState.draft = {
-    classification: {
-      category: "food",
-      subcategory: null,
-      categoryOther: null,
-      subcategoryOther: null,
-    },
-    details: { name: "Casa Rosa", phone: "4871078749" },
-    plan: { planId: "commerce", billingPeriod: "annual" },
-    flyer: { ownsMedia: true },
-    catalog: { products: [{}], services: [], workEntries: [], workPhotos: { ownsMedia: false } },
-  };
+  draftState.draft = baseDraft();
   nav.publishGuard = null;
   nav.publishedGuard = null;
 });
@@ -201,8 +210,21 @@ describe("BusinessRegistrationPublishPage", () => {
   });
 
   it("sends community plans to the published confirmation", () => {
-    (draftState.draft as { plan: { planId: string | null } }).plan.planId = "community";
+    draftState.draft = {
+      ...baseDraft(),
+      plan: { planId: "community", billingPeriod: "annual" },
+    };
     renderComponent(createElement(BusinessRegistrationPublishPage));
+
+    click("submit-publish");
+    expect(router.push).toHaveBeenCalledWith("/owner/register/published");
+  });
+
+  it("renders without a plan selected", () => {
+    draftState.draft = { ...baseDraft(), plan: undefined };
+    renderComponent(createElement(BusinessRegistrationPublishPage));
+
+    expect(node("publish-screen")?.getAttribute("data-plan")).toBe("");
 
     click("submit-publish");
     expect(router.push).toHaveBeenCalledWith("/owner/register/published");
@@ -213,6 +235,23 @@ describe("BusinessRegistrationPublishPage", () => {
     renderComponent(createElement(BusinessRegistrationPublishPage));
 
     expect(router.replace).toHaveBeenCalledWith("/owner/register/products");
+    expect(node("publish-screen")).toBeNull();
+  });
+
+  it("renders nothing until the draft hook is ready or when no draft exists", () => {
+    draftState.ready = false;
+    renderComponent(createElement(BusinessRegistrationPublishPage));
+    expect(node("publish-screen")).toBeNull();
+    expect(router.replace).not.toHaveBeenCalled();
+
+    act(() => root?.unmount());
+    container?.remove();
+    root = null;
+    container = null;
+
+    draftState.ready = true;
+    draftState.draft = undefined;
+    renderComponent(createElement(BusinessRegistrationPublishPage));
     expect(node("publish-screen")).toBeNull();
   });
 });
@@ -236,6 +275,13 @@ describe("BusinessRegistrationPublishedPage", () => {
 
   it("renders nothing while the draft is loading", () => {
     draftState.ready = false;
+    renderComponent(createElement(BusinessRegistrationPublishedPage));
+
+    expect(node("published-screen")).toBeNull();
+  });
+
+  it("renders nothing when no draft exists", () => {
+    draftState.draft = undefined;
     renderComponent(createElement(BusinessRegistrationPublishedPage));
 
     expect(node("published-screen")).toBeNull();

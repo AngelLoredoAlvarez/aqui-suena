@@ -16,6 +16,7 @@ const media = vi.hoisted(() => ({
 
 const draft = vi.hoisted(() => ({
   ready: true,
+  hasDraft: true,
   draft: {
     classification: {
       category: "food" as const,
@@ -61,7 +62,11 @@ vi.mock("@aqui-suena/web/app/auth-page-shell", () => ({
 vi.mock("@aqui-suena/web/app/business-media", () => media);
 
 vi.mock("@aqui-suena/ui/business-registration/use-business-registration-draft", () => ({
-  useBusinessRegistrationDraft: () => draft,
+  useBusinessRegistrationDraft: () => ({
+    ready: draft.ready,
+    draft: draft.hasDraft ? draft.draft : undefined,
+    updateFlyer: draft.updateFlyer,
+  }),
 }));
 
 vi.mock("@aqui-suena/ui/business-registration", () => ({
@@ -183,7 +188,6 @@ let container: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 function renderComponent(element: ReactElement): void {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -210,6 +214,7 @@ beforeEach(() => {
   router.replace.mockClear();
   media.pickBusinessImage.mockClear();
   draft.ready = true;
+  draft.hasDraft = true;
   draft.draft.plan.planId = "commerce";
   draft.updateFlyer.mockClear();
 });
@@ -224,7 +229,6 @@ afterEach(() => {
   container?.remove();
   root = null;
   container = null;
-  delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
 });
 
 describe("BusinessRegistrationFlyerPage", () => {
@@ -273,6 +277,15 @@ describe("BusinessRegistrationFlyerPage", () => {
 
   it("redirects to the first incomplete form when no plan is selected", async () => {
     draft.draft.plan.planId = null;
+
+    renderComponent(createElement(BusinessRegistrationFlyerPage));
+
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/owner/register/plan"));
+    expect(container?.querySelector('[data-testid="flyer-screen"]')).toBeNull();
+  });
+
+  it("redirects to the plan step when no draft exists", async () => {
+    draft.hasDraft = false;
 
     renderComponent(createElement(BusinessRegistrationFlyerPage));
 

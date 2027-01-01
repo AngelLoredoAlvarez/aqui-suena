@@ -42,8 +42,8 @@ vi.mock("@aqui-suena/web/app/auth-page-shell", () => ({
 }));
 
 vi.mock("@aqui-suena/ui/spots/spot-upload-screen", () => ({
-  SpotUploadScreen: (props: Record<string, unknown>) =>
-    createElement(
+  SpotUploadScreen: (props: Record<string, unknown>) => {
+    return createElement(
       "div",
       {
         "data-testid": "spot-screen",
@@ -101,11 +101,13 @@ vi.mock("@aqui-suena/ui/spots/spot-upload-screen", () => ({
       props.onRetry
         ? createElement("button", { type: "button", onClick: props.onRetry }, "retry")
         : null,
-    ),
+    );
+  },
 }));
 
 class FakeAudio {
   static instances: FakeAudio[] = [];
+  static rejectPlay = false;
   src: string;
   paused = true;
   preload = "";
@@ -132,8 +134,18 @@ class FakeAudio {
   }
 
   play(): Promise<void> {
+    if (FakeAudio.rejectPlay) {
+      return Promise.reject(new Error("blocked"));
+    }
+
     this.paused = false;
     return Promise.resolve();
+  }
+
+  emit(event: string): void {
+    for (const listener of this.listeners.get(event) ?? []) {
+      listener();
+    }
   }
 }
 
@@ -149,7 +161,6 @@ let container: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 function renderComponent(element: ReactElement): void {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -183,7 +194,6 @@ afterEach(() => {
   container?.remove();
   root = null;
   container = null;
-  delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
   vi.unstubAllGlobals();
 });
 
@@ -197,6 +207,7 @@ beforeEach(() => {
   spotStatus.refetch.mockReset();
   media.pickSpotAudio.mockReset().mockResolvedValue(MP3);
   FakeAudio.instances = [];
+  FakeAudio.rejectPlay = false;
   vi.stubGlobal("Audio", FakeAudio);
 });
 
@@ -278,5 +289,57 @@ describe("OwnerSpotsPage", () => {
     click("retry");
     await vi.waitFor(() => expect(node("spot-screen")?.getAttribute("data-mode")).toBe("ready"));
     expect(media.pickSpotAudio).toHaveBeenCalledTimes(2);
+  });
+
+  it("pauses the preview on a second toggle and resets it when playback ends", async () => {
+    renderComponent(createElement(OwnerSpotsPage));
+
+    click("toggle-ownership");
+    click("upload");
+    await vi.waitFor(() => expect(node("spot-screen")?.getAttribute("data-mode")).toBe("ready"));
+
+    click("toggle-preview");
+    await vi.waitFor(() => expect(node("spot-screen")?.getAttribute("data-playing")).toBe("true"));
+    expect(FakeAudio.instances).toHaveLength(1);
+
+    click("toggle-preview");
+    expect(node("spot-screen")?.getAttribute("data-playing")).toBe("false");
+
+    click("toggle-preview");
+    await vi.waitFor(() => expect(node("spot-screen")?.getAttribute("data-playing")).toBe("true"));
+
+    act(() => {
+      FakeAudio.instances[0]?.emit("ended");
+    });
+
+    expect(node("spot-screen")?.getAttribute("data-playing")).toBe("false");
+  });
+
+  it("keeps the preview stopped when playback is blocked", async () => {
+    FakeAudio.rejectPlay = true;
+    renderComponent(createElement(OwnerSpotsPage));
+
+    click("toggle-ownership");
+    click("upload");
+    await vi.waitFor(() => expect(node("spot-screen")?.getAttribute("data-mode")).toBe("ready"));
+
+    click("toggle-preview");
+
+    await vi.waitFor(() => expect(FakeAudio.instances).toHaveLength(1));
+    expect(node("spot-screen")?.getAttribute("data-playing")).toBe("false");
+  });
+
+  it("replaces the ready spot by picking audio again", async () => {
+    renderComponent(createElement(OwnerSpotsPage));
+
+    click("toggle-ownership");
+    click("upload");
+    await vi.waitFor(() => expect(node("spot-screen")?.getAttribute("data-mode")).toBe("ready"));
+
+    click("replace");
+
+    await vi.waitFor(() => expect(media.pickSpotAudio).toHaveBeenCalledTimes(2));
+    expect(node("spot-screen")?.getAttribute("data-mode")).toBe("ready");
+    expect(node("spot-screen")?.getAttribute("data-file")).toBe("Spot desayunos.mp3");
   });
 });
