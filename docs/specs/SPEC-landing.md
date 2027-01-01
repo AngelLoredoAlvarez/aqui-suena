@@ -247,10 +247,15 @@ the directory/carousel is used, and no station screen is introduced.
 ## Performance (web landing)
 
 - The static landing embeds an inline bootstrap that runs only on `/`:
-  it starts `ads.carousel` and prefetches the first flyer before the client
-  bundle hydrates. The carousel query consumes that payload once; a failed or
-  invalid payload falls back to a normal request, so the ads endpoint is not
-  fetched twice.
+  it starts `ads.carousel` and prefetches the first flyer on viewports at
+  least 768 px wide before the client bundle hydrates; mobile viewports skip
+  that full-size preload so it never competes with the same-origin preview
+  image for LCP, while the carousel request still starts. The carousel query
+  consumes that payload once; a failed or invalid payload falls back to a
+  normal request, so the ads endpoint is not fetched twice. The web
+  `QueryClient` defaults to a 30 s stale time with no refetch on window focus;
+  the carousel keeps build-time initial data fresh for 60 s and the listener
+  status for 15 s.
 - Static exports with an absolute `NEXT_PUBLIC_API_BASE_URL` also generate a
   same-origin preview of the first flyer at build time
   (`scripts/generate-landing-preview.mjs`): it fetches `ads.carousel` and the
@@ -262,8 +267,10 @@ the directory/carousel is used, and no station screen is introduced.
   (`fetchpriority="high"`), so LCP does not wait for JavaScript, the API round
   trip or the full-resolution upload; the generated public image and manifest
   are removed after the build copies them into the static export. A missing
-  configuration, network error or encoder failure skips generation and keeps
-  the runtime bootstrap as the source of truth.
+  configuration, network error or encoder failure logs the reason, skips
+  generation and keeps the runtime bootstrap as the source of truth.
+  `_headers` gives `landing-preview.webp` and `landing-preview.jpg` a one-day
+  browser cache.
 - Static exports render the landing shell server-side in two responsive
   wrappers (`.landing-static-shell--mobile` with the real mobile landing built
   from the manifest initial ad, and `--desktop` with the desktop/tablet
@@ -274,6 +281,12 @@ the directory/carousel is used, and no station screen is introduced.
   images visible from SSR (`opacity: 1`) so the static carousel flyer paints
   without JavaScript. Native and non-static builds keep the single skeleton
   gate (`NEXT_PUBLIC_LANDING_STATIC_SHELL` is `1` only for static exports).
+  The tablet/web sidebar and its search stack load in a separate chunk behind
+  `Suspense` with a dimensions-matching skeleton fallback, so the mobile
+  landing never requests it. Spanish ships with the shell; the English
+  dictionary is a separate chunk loaded on demand when the resolved locale is
+  English, and the sidebar's business cards are memoized with a stable select
+  callback so parent re-renders do not re-render every card.
 - For static exports with the preview manifest, `scripts/defer-landing-hydration.mjs`
   rewrites `out/index.html`: the Next external scripts and the inline
   RSC/Turbopack payload scripts are removed from the initial execution path
@@ -284,8 +297,14 @@ the directory/carousel is used, and no station screen is introduced.
   (preventing default) and replays a click at the same element or coordinates
   after `HomeClient` sets `window.__AQUI_SUENA_HYDRATED__` and dispatches
   `aqui-suena:hydrated`; mobile therefore executes no app JavaScript before
-  interaction and Lighthouse counts TBT 0. The loader is a no-op without the
-  manifest or outside static exports.
+  interaction and Lighthouse counts TBT 0. The loader is a no-op outside static
+  exports. The post-build chain (`scripts/web-build.mjs`) runs `next build`,
+  the export pruner and the deferral and always removes the generated preview
+  artifacts in a `finally`, so a failed build leaves no stale preview; the
+  pruner resolves root metadata images whose names contain several dots. A
+  static export without the preview manifest, or with Next script tags that
+  the deferral cannot extract, fails the build instead of shipping un-deferred
+  chunks. The web shell imports `@tauri-apps/api/event` only inside Tauri.
 - The root layout emits plain and anonymous-CORS preconnect hints for the API
   origin whenever `NEXT_PUBLIC_API_BASE_URL` is absolute, and the API origin
   stays unchanged for the client query and full-resolution media.
