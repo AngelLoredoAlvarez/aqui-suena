@@ -9,44 +9,90 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = resolve(repoRoot, "apps/web/out");
-const DEFAULT_API_BASE_URL = "http://localhost:3001";
-const DEFAULT_STREAM_BASE_URL = "https://aqui-suena-staging.17labs.workers.dev";
-const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || DEFAULT_API_BASE_URL;
-const streamBaseUrl = process.env.NEXT_PUBLIC_STREAM_BASE_URL || DEFAULT_STREAM_BASE_URL;
 
-if (!process.env.NEXT_PUBLIC_API_BASE_URL) {
-  console.warn(
-    `warning: NEXT_PUBLIC_API_BASE_URL is unset, baking ${DEFAULT_API_BASE_URL}.\n` +
-      "         A packaged app pointing at localhost is a development artifact, not a release.",
-  );
+export const DEFAULT_API_BASE_URL = "http://localhost:3001";
+export const DEFAULT_STREAM_BASE_URL = "https://aqui-suena-staging.17labs.workers.dev";
+
+export function desktopWebBuildPlan(env = process.env, root = repoRoot) {
+  const apiBaseUrl = env.NEXT_PUBLIC_API_BASE_URL || DEFAULT_API_BASE_URL;
+  const streamBaseUrl = env.NEXT_PUBLIC_STREAM_BASE_URL || DEFAULT_STREAM_BASE_URL;
+  const warnings = [];
+
+  if (!env.NEXT_PUBLIC_API_BASE_URL) {
+    warnings.push(
+      `warning: NEXT_PUBLIC_API_BASE_URL is unset, baking ${DEFAULT_API_BASE_URL}.\n` +
+        "         A packaged app pointing at localhost is a development artifact, not a release.",
+    );
+  }
+
+  if (!env.NEXT_PUBLIC_STREAM_BASE_URL) {
+    warnings.push(
+      `warning: NEXT_PUBLIC_STREAM_BASE_URL is unset, baking ${DEFAULT_STREAM_BASE_URL}.\n` +
+        "         Desktop consumes the temporary test-stream fixtures from the deployed web origin.",
+    );
+  }
+
+  const outDir = resolve(root, "apps/web/out");
+
+  return {
+    commands: [{ command: "pnpm", args: ["--filter", "web", "build"] }],
+    env: {
+      ...env,
+      STATIC_EXPORT: "1",
+      NEXT_PUBLIC_API_BASE_URL: apiBaseUrl,
+      NEXT_PUBLIC_STREAM_BASE_URL: streamBaseUrl,
+      SKIP_TEST_STREAMS: "1",
+    },
+    warnings,
+    // Fixtures load from the deployed stream base, not the Tauri bundle.
+    cleanup: [resolve(outDir, "test-streams")],
+  };
 }
 
-if (!process.env.NEXT_PUBLIC_STREAM_BASE_URL) {
-  console.warn(
-    `warning: NEXT_PUBLIC_STREAM_BASE_URL is unset, baking ${DEFAULT_STREAM_BASE_URL}.\n` +
-      "         Desktop consumes the temporary test-stream fixtures from the deployed web origin.",
-  );
+export function runDesktopWebBuild({
+  env = process.env,
+  root = repoRoot,
+  platform = process.platform,
+  spawn = spawnSync,
+  remove = rmSync,
+  warn = (message) => console.warn(message),
+  exit = (code) => process.exit(code),
+} = {}) {
+  const plan = desktopWebBuildPlan(env, root);
+
+  for (const warning of plan.warnings) {
+    warn(warning);
+  }
+
+  for (const { command, args } of plan.commands) {
+    const result = spawn(command, args, {
+      stdio: "inherit",
+      env: plan.env,
+      // pnpm is a .cmd shim on Windows.
+      shell: platform === "win32",
+    });
+
+    if (result.status !== 0) {
+      const code = result.status ?? 1;
+
+      exit(code);
+      return { status: code, cleanup: false };
+    }
+  }
+
+  for (const path of plan.cleanup) {
+    remove(path, { recursive: true, force: true });
+  }
+
+  exit(0);
+
+  return { status: 0, cleanup: true };
 }
 
-const result = spawnSync("pnpm", ["--filter", "web", "build"], {
-  stdio: "inherit",
-  env: {
-    ...process.env,
-    STATIC_EXPORT: "1",
-    NEXT_PUBLIC_API_BASE_URL: apiBaseUrl,
-    NEXT_PUBLIC_STREAM_BASE_URL: streamBaseUrl,
-    SKIP_TEST_STREAMS: "1",
-  },
-  // pnpm is a .cmd shim on Windows.
-  shell: process.platform === "win32",
-});
-
-if (result.status !== 0) {
-  process.exit(result.status ?? 1);
+function isInvokedDirectly() {
+  return process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 }
 
-// Fixtures load from the deployed stream base, not the Tauri bundle.
-rmSync(resolve(outDir, "test-streams"), { recursive: true, force: true });
-
-process.exit(0);
+if (isInvokedDirectly()) {
+  runDesktopWebBuild();
+}
