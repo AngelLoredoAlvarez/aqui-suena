@@ -149,13 +149,11 @@ describe("SupportChatConversation", () => {
     "renders a localized date and time label below each message in %s",
     (locale) => {
       const userDate = new Date(2026, 11, 15, 17, 45);
-
       const assistantDate = new Date(2026, 11, 15, 17, 46);
-
-      const formatter = new Intl.DateTimeFormat(locale === "es" ? "es-MX" : "en-US", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      });
+      const expected = {
+        es: { user: "15 dic 2026, 5:45 p.m.", assistant: "15 dic 2026, 5:46 p.m." },
+        en: { user: "Dec 15, 2026, 5:45 PM", assistant: "Dec 15, 2026, 5:46 PM" },
+      }[locale];
 
       renderWithProviders(
         <SupportChatConversation
@@ -183,8 +181,8 @@ describe("SupportChatConversation", () => {
       const assistantBubble = screen.getByTestId("support-chat-message-assistant-2");
       const assistantTimestamp = screen.getByTestId("support-chat-message-timestamp-assistant-2");
 
-      expect(userTimestamp.textContent).toBe(formatter.format(userDate));
-      expect(assistantTimestamp.textContent).toBe(formatter.format(assistantDate));
+      expect(userTimestamp.textContent).toBe(expected.user);
+      expect(assistantTimestamp.textContent).toBe(expected.assistant);
       expect(
         userBubble.compareDocumentPosition(userTimestamp) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
