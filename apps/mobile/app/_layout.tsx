@@ -2,6 +2,7 @@ import { MobileAppHeader } from "@aqui-suena/mobile/components/app-header";
 import {
   type AsyncLocaleStore,
   detectNativeLocale,
+  getDictionary,
   LocaleProvider,
   loadPersistedLocaleAsync,
   PlaybackProvider,
@@ -131,7 +132,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <UiProvider queryClient={queryClient} theme={theme} onThemeChange={handleThemeChange}>
-        <LocaleProvider locale={locale} onChange={handleChange}>
+        <LocaleProvider locale={locale} dictionary={getDictionary(locale)} onChange={handleChange}>
           <PlaybackProvider>
             <AuthSessionProvider client={authClient}>
               <ThemedShell />

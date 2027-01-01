@@ -100,6 +100,7 @@ vi.mock("@aqui-suena/ui", () => ({
       children,
     ),
   detectNativeLocale: ui.detectNativeLocale,
+  getDictionary: () => ({ playing: "Playing" }),
   loadPersistedLocaleAsync: ui.loadPersistedLocaleAsync,
   savePersistedLocaleAsync: ui.savePersistedLocaleAsync,
 }));
