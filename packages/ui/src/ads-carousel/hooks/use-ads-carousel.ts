@@ -22,5 +22,6 @@ export function useAdsCarousel(initialAds?: readonly AdsCarouselItem[]) {
       return fetchAdsCarousel(resolveApiBaseUrl());
     },
     initialData: initialAds === undefined || initialAds.length === 0 ? undefined : [...initialAds],
+    staleTime: 60_000,
   });
 }

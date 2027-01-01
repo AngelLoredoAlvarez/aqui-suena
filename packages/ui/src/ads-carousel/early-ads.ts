@@ -1,4 +1,5 @@
 export const EARLY_ADS_KEY = "__AQUI_SUENA_EARLY_ADS__";
+export const EARLY_ADS_PRELOAD_MIN_WIDTH = 768;
 
 type EarlyAdsWindow = Window & { [EARLY_ADS_KEY]?: Promise<unknown> };
 
@@ -24,5 +25,5 @@ export function earlyAdsScript(baseUrl: string): string {
 
   return `(function(){try{if(window.location&&window.location.pathname!=="/"){return;}var key=${JSON.stringify(EARLY_ADS_KEY)};var pending=fetch(${JSON.stringify(
     url,
-  )},{headers:{accept:"application/json"}}).then(function(response){if(!response.ok){throw new Error("HTTP "+response.status);}return response.json();}).then(function(json){return json&&json.result&&json.result.data;});window[key]=pending;pending.then(function(data){if(!Array.isArray(data)||data.length===0){return;}var item=data[0];var src=item&&item.imageUrl;if(typeof src!=="string"||src.length===0){return;}var image=new Image();image.fetchPriority="high";image.src=src;}).catch(function(){});}catch(error){}})();`;
+  )},{headers:{accept:"application/json"}}).then(function(response){if(!response.ok){throw new Error("HTTP "+response.status);}return response.json();}).then(function(json){return json&&json.result&&json.result.data;});window[key]=pending;pending.then(function(data){if(!Array.isArray(data)||data.length===0){return;}if(!(typeof window.matchMedia==="function"&&window.matchMedia("(min-width: ${EARLY_ADS_PRELOAD_MIN_WIDTH}px)").matches)){return;}var item=data[0];var src=item&&item.imageUrl;if(typeof src!=="string"||src.length===0){return;}var image=new Image();image.fetchPriority="high";image.src=src;}).catch(function(){});}catch(error){}})();`;
 }

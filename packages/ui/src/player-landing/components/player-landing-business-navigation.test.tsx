@@ -60,11 +60,11 @@ describe("PlayerLanding business navigation", () => {
     cleanup();
   });
 
-  it("opens a sidebar business on a wide web viewport", () => {
+  it("opens a sidebar business on a wide web viewport", async () => {
     const onSelectBusiness = vi.fn();
     renderWithProviders(<PlayerLanding onSelectBusiness={onSelectBusiness} />, { locale: "en" });
 
-    fireEvent.click(screen.getByTestId("business-card-a"));
+    fireEvent.click(await screen.findByTestId("business-card-a"));
 
     expect(onSelectBusiness).toHaveBeenCalledWith("a");
   });

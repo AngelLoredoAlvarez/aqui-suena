@@ -2,6 +2,7 @@
 
 import type { SupportedLocale } from "@aqui-suena/ui/i18n";
 import { LocaleProvider } from "@aqui-suena/ui/i18n";
+import { getDictionary } from "@aqui-suena/ui/i18n/locales";
 import { PlaybackProvider } from "@aqui-suena/ui/playback";
 import { PlayerLanding } from "@aqui-suena/ui/player-landing/components/player-landing";
 import { UiProvider } from "@aqui-suena/ui/shared";
@@ -73,7 +74,7 @@ function renderLanding(
   const wrapper = ({ children }: { children: ReactNode }) => (
     <JotaiProvider store={jotaiStore}>
       <UiProvider queryClient={queryClient}>
-        <LocaleProvider locale={locale} onChange={() => {}}>
+        <LocaleProvider locale={locale} dictionary={getDictionary(locale)} onChange={() => {}}>
           <PlaybackProvider>{children}</PlaybackProvider>
         </LocaleProvider>
       </UiProvider>

@@ -8,5 +8,6 @@ export function useListenerStatus(stationId: string) {
     queryKey: ["listener-status", stationId],
     queryFn: () => getListenerStatus(stationId),
     refetchInterval: 30_000,
+    staleTime: 15_000,
   });
 }

@@ -34,6 +34,13 @@ function runScript(baseUrl: string) {
   new Function(earlyAdsScript(baseUrl))();
 }
 
+function stubViewport(matches: boolean) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => ({ matches, addEventListener: () => {}, removeEventListener: () => {} })),
+  );
+}
+
 describe("earlyAdsScript", () => {
   afterEach(() => {
     window.history.replaceState(null, "", "/");
@@ -67,8 +74,9 @@ describe("earlyAdsScript", () => {
     });
   });
 
-  it("prefetches the first flyer with high fetch priority", async () => {
+  it("prefetches the first flyer with high fetch priority on desktop viewports", async () => {
     const images = installImageSpy();
+    stubViewport(true);
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -123,5 +131,22 @@ describe("earlyAdsScript", () => {
 
     expect(takeEarlyAdsPayload()).not.toBeNull();
     expect(takeEarlyAdsPayload()).toBeNull();
+  });
+
+  it("does not preload the full-size flyer on mobile viewports", async () => {
+    const images = installImageSpy();
+    stubViewport(false);
+    const fetchSpy = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => earlyPayload([{ imageUrl: "https://img.test/first.jpg" }]),
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    runScript("https://api.test");
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(images).toHaveLength(0);
   });
 });

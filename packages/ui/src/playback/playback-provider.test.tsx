@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { LocaleProvider } from "@aqui-suena/ui/i18n";
+import { getDictionary } from "@aqui-suena/ui/i18n/locales";
 import { PlaybackProvider, usePlayback } from "@aqui-suena/ui/playback";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { type ReactNode, useEffect } from "react";
@@ -33,7 +34,7 @@ function Consumer({ active = true }: { active?: boolean }) {
 
 function providerTree(children: ReactNode) {
   return (
-    <LocaleProvider locale="en" onChange={() => {}}>
+    <LocaleProvider locale="en" dictionary={getDictionary("en")} onChange={() => {}}>
       <PlaybackProvider>{children}</PlaybackProvider>
     </LocaleProvider>
   );

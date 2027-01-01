@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { defaultStationId } from "@aqui-suena/config";
 import type { SupportedLocale } from "@aqui-suena/ui/i18n";
 import { LocaleProvider } from "@aqui-suena/ui/i18n";
+import { getDictionary } from "@aqui-suena/ui/i18n/locales";
 import { PlaybackProvider } from "@aqui-suena/ui/playback";
 import { PlayerLanding } from "@aqui-suena/ui/player-landing/components/player-landing";
 import { useListenerStatus } from "@aqui-suena/ui/player-landing/hooks/use-listener-status";
@@ -70,7 +72,7 @@ function renderLanding(locale: SupportedLocale = "en") {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <JotaiProvider store={jotaiStore}>
       <UiProvider>
-        <LocaleProvider locale={locale} onChange={() => {}}>
+        <LocaleProvider locale={locale} dictionary={getDictionary(locale)} onChange={() => {}}>
           <PlaybackProvider>
             <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
           </PlaybackProvider>
@@ -123,7 +125,7 @@ describe("PlayerLanding listener status", () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <JotaiProvider store={createStore()}>
         <UiProvider>
-          <LocaleProvider locale="en" onChange={() => {}}>
+          <LocaleProvider locale="en" dictionary={getDictionary("en")} onChange={() => {}}>
             <PlaybackProvider>
               <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
             </PlaybackProvider>
