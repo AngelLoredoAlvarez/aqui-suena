@@ -11,7 +11,7 @@ export default function AuthCallbackPage() {
   const handled = useRef(false);
 
   useEffect(() => {
-    if (handled.current || typeof window === "undefined") {
+    if (handled.current) {
       return;
     }
 

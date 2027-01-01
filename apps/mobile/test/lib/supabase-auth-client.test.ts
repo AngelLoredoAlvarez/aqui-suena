@@ -128,6 +128,17 @@ describe("createMobileAuthSessionClient", () => {
     expect(createSupabase).not.toHaveBeenCalled();
   });
 
+  it("builds the default Supabase client when no factory is injected", () => {
+    const storage = makeStorage();
+
+    const client = createMobileAuthSessionClient({
+      config: { url: "https://example.supabase.co", anonKey: "anon-key" },
+      storage,
+    });
+
+    expect(client).not.toBeNull();
+  });
+
   it("creates a persisted Supabase client with AsyncStorage-compatible storage", async () => {
     const supabase = makeSupabase();
     const storage = makeStorage();

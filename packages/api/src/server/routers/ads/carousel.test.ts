@@ -74,11 +74,11 @@ function makeSubscription(accountId: string): Subscription {
     planId: "commerce",
     billingInterval: "monthly",
     status: "active",
-    startedAt: new Date(Date.now() - 1000),
-    endsAt: new Date(Date.now() + 1000 * 60 * 60),
+    startedAt: new Date("2020-01-01T00:00:00Z"),
+    endsAt: new Date("2099-01-01T00:00:00Z"),
     graceEnd: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    createdAt: new Date("2020-01-01T00:00:00Z"),
+    updatedAt: new Date("2020-01-01T00:00:00Z"),
   };
 }
 

@@ -55,9 +55,8 @@ Conventions: sheet overlays content but never unmounts the player; carousel auto
 ## Testing Strategy
 
 - Framework: Vitest + Testing Library + headed Playwright.
-- Locations: `packages/api/src/domain/ads/ranking.test.ts`, e2e `apps/web/e2e/ads.spec.ts`.
-- Coverage: 100% on ranking + sheet-open audio continuity.
-- Levels: unit (ranking) → integration (carousel query) → e2e (tap card → sheet with full info, audio uninterrupted).
+- Locations: `packages/api/src/domain/ads/ranking.test.ts`, `packages/api/src/server/routers/ads/carousel.test.ts`, `packages/ui/src/ads-carousel/**/*.test.*` and e2e `apps/web/e2e/player.spec.ts` for playback continuity.
+- Coverage: 100% on ranking; the card-to-detail flow is covered by unit tests and Playwright player checks, while a dedicated Playwright ads spec is still pending.
 
 ## Boundaries
 

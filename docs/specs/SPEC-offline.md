@@ -62,9 +62,7 @@ Conventions: offline state is derived from the connectivity hook + query error; 
 ## Testing Strategy
 
 - Framework: Vitest + Testing Library; Playwright headed with network throttling.
-- Locations: `packages/ui/src/offline-banner.test.tsx`, `packages/ui/src/use-connectivity.test.ts`, e2e `apps/web/e2e/offline.spec.ts`.
-- Coverage: 100% on connectivity state machine + retry logic.
-- Levels: unit (connectivity hook, retry backoff) → integration (query offline cache) → e2e (disconnect → offline banner → reconnect → auto-retry).
+- Locations: planned with the offline feature; no offline unit or e2e tests exist yet because no offline code ships (`SPEC-offline.md` status is not started).
 
 ## Boundaries
 

@@ -16,12 +16,12 @@ function BusinessPageContent() {
   const { dictionary } = useLocale();
   const { isWide, ready } = useResponsive();
   const businessId = params.get("id") ?? "";
-  const flyerId = params.get("flyer");
+  const flyerKey = params.get("flyer") ?? "";
 
   const flyer = useQuery({
-    queryKey: ["flyer", flyerId],
-    queryFn: () => fetchFlyer(flyerId ?? ""),
-    enabled: flyerId !== null && flyerId.length > 0,
+    queryKey: ["flyer", flyerKey],
+    queryFn: () => fetchFlyer(flyerKey),
+    enabled: flyerKey.length > 0,
     retry: false,
   });
 

@@ -80,4 +80,20 @@ describe("pickBusinessMedia", () => {
       { compress: 0.8, format: "webp" },
     );
   });
+
+  it("falls back to zero dimensions when the asset omits them", async () => {
+    picker.launchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file:///plain.jpg" }],
+    });
+
+    await expect(pickBusinessMedia()).resolves.toEqual({
+      uri: "file:///prepared.webp",
+      mimeType: "image/webp",
+    });
+    expect(manipulator.manipulateAsync).toHaveBeenCalledWith("file:///plain.jpg", [], {
+      compress: 0.8,
+      format: "webp",
+    });
+  });
 });

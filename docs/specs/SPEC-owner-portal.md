@@ -173,9 +173,8 @@ Contract note: Comercios & Catálogo catalog categories are a controlled shared 
 ## Testing Strategy
 
 - Framework: Vitest + Testing Library + headed Playwright for the owner happy path.
-- Locations: `packages/ui/src/listing-form.test.tsx`, e2e `apps/web/e2e/owner.spec.ts`.
-- Coverage: 100% on ListingSchema and entitlement rejections.
-- Levels: unit (schema) → integration (create→publish→visible in directory) → e2e (owner publishes photo + hours, listener sees it).
+- Locations: `packages/ui/src/owner/owner-home-screen.test.tsx`, `packages/ui/src/business-registration/**/*.test.*`, `packages/api/src/server/routers/account/account.test.ts`, `apps/web/app/owner-*.test.tsx` and `apps/mobile/test/app/owner-*.test.tsx`.
+- Coverage: unit (draft contract, entitlements, validators) → integration (tRPC account/draft procedures) → route tests for `/owner` and the registration routes on web and mobile. A Playwright owner happy-path spec is still pending with the server submission work.
 
 ## Boundaries
 

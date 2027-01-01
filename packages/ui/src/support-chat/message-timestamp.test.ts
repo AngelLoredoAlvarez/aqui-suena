@@ -5,21 +5,11 @@ describe("formatSupportMessageTimestamp", () => {
   const date = new Date(2026, 11, 15, 17, 45);
 
   it("formats the date and time in Spanish", () => {
-    const expected = new Intl.DateTimeFormat("es-MX", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(date);
-
-    expect(formatSupportMessageTimestamp(date.toISOString(), "es")).toBe(expected);
+    expect(formatSupportMessageTimestamp(date.toISOString(), "es")).toBe("15 dic 2026, 5:45 p.m.");
   });
 
   it("formats the date and time in English", () => {
-    const expected = new Intl.DateTimeFormat("en-US", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(date);
-
-    expect(formatSupportMessageTimestamp(date.toISOString(), "en")).toBe(expected);
+    expect(formatSupportMessageTimestamp(date.toISOString(), "en")).toBe("Dec 15, 2026, 5:45 PM");
   });
 
   it("returns null for an invalid timestamp", () => {

@@ -44,4 +44,19 @@ describe("pickSpotAudio", () => {
     picker.getDocumentAsync.mockResolvedValueOnce({ canceled: false, assets: [] });
     await expect(pickSpotAudio()).resolves.toBeNull();
   });
+
+  it("defaults the mime type and size when the asset omits them", async () => {
+    picker.getDocumentAsync.mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: "file:///spot.mp3", name: "spot.mp3" }],
+    });
+
+    await expect(pickSpotAudio()).resolves.toEqual({
+      uri: "file:///spot.mp3",
+      fileName: "spot.mp3",
+      mimeType: "audio/mpeg",
+      sizeBytes: null,
+      durationSeconds: null,
+    });
+  });
 });

@@ -2,7 +2,7 @@
 
 import { useKeyboardVisible } from "@aqui-suena/mobile/lib/use-keyboard-visible";
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { Keyboard } from "react-native";
+import { Keyboard, Platform } from "react-native";
 import { afterEach, describe, expect, it } from "vitest";
 
 afterEach(cleanup);
@@ -39,5 +39,24 @@ describe("useKeyboardVisible", () => {
 
     expect(listenerCount("keyboardWillShow")).toBe(0);
     expect(listenerCount("keyboardWillHide")).toBe(0);
+  });
+
+  it("uses the did-show and did-hide events outside iOS", () => {
+    const original = Platform.OS;
+    (Platform as unknown as { OS: string }).OS = "android";
+
+    try {
+      const { result, unmount } = renderHook(() => useKeyboardVisible());
+
+      act(() => emitKeyboard("keyboardDidShow"));
+      expect(result.current).toBe(true);
+
+      act(() => emitKeyboard("keyboardDidHide"));
+      expect(result.current).toBe(false);
+
+      unmount();
+    } finally {
+      (Platform as unknown as { OS: string }).OS = original;
+    }
   });
 });
